@@ -10,7 +10,9 @@ import {
   FileFieldsInterceptor,
   NoFilesInterceptor,
 } from '@nestjs/platform-express';
+import { CurrentUser } from '../../auth/guards/current-user.decorator';
 import { ResponseMessage } from '../../common/http/response-message.decorator';
+import type { User } from '../../generated/prisma/client';
 import type { UploadedFile } from '../storage/storage.types';
 import { Authenticated } from '../http/authenticated.decorator';
 import { problem } from '../http/problems';
@@ -38,9 +40,10 @@ export class TempMediaController {
     ),
   )
   save(
+    @CurrentUser() user: User,
     @UploadedFiles() files?: { image?: Upload[]; video?: Upload[] },
   ): Promise<string> {
-    return this.service.save(files?.image?.[0], files?.video?.[0]);
+    return this.service.save(user.id, files?.image?.[0], files?.video?.[0]);
   }
 
   @Post('deleteTempMedia')
@@ -48,13 +51,15 @@ export class TempMediaController {
   @ResponseMessage('Data deleted successfully')
   @UseInterceptors(NoFilesInterceptor())
   async remove(
+    @CurrentUser() user: User,
     @Body() body: Record<string, unknown> = {},
   ): Promise<Record<string, unknown>> {
     const paths = body.deleted_images;
     if (!Array.isArray(paths) || paths.some((p) => typeof p !== 'string')) {
       throw problem();
     }
-    await this.service.remove(paths as string[]);
+    // Only the caller's own temp uploads (400 "does not belong" otherwise, nothing deleted).
+    await this.service.remove(paths as string[], user.id);
     return body;
   }
 }

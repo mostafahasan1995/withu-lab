@@ -17,7 +17,10 @@ import {
 } from './exchange-rates/exchange-rate.resource';
 import { dbDateTime, isoDate } from './http/resource-format';
 import { assertImage, assertMimesMax } from './http/upload-rules';
-import { TempMediaService } from './temp-media/temp-media.service';
+import {
+  isTempMediaPath,
+  TempMediaService,
+} from './temp-media/temp-media.service';
 
 const png = {
   originalname: 'a.png',
@@ -176,20 +179,23 @@ describe('upload rules', () => {
 
 describe('TempMediaService', () => {
   const prisma = {
-    tempMedia: { create: jest.fn(), deleteMany: jest.fn() },
+    tempMedia: { create: jest.fn(), deleteMany: jest.fn(), count: jest.fn() },
   };
   const storage = { save: jest.fn(), delete: jest.fn() };
   const service = new TempMediaService(
     prisma as unknown as PrismaService,
     storage,
   );
+  const OWNER = 'owner-id';
+  const A = 'images/PropertySection/TempMedia/a_20260101000000_abcdef.png';
+  const B = 'images/PropertySection/TempMedia/b_20260101000000_abcdef.png';
 
   beforeEach(() => jest.clearAllMocks());
 
-  it('stores the image in the temp folder and records it', async () => {
+  it('stores the image in the temp folder and records it with its uploader', async () => {
     storage.save.mockResolvedValue('images/PropertySection/TempMedia/a.png');
 
-    await expect(service.save(png)).resolves.toBe(
+    await expect(service.save(OWNER, png)).resolves.toBe(
       'images/PropertySection/TempMedia/a.png',
     );
     expect(storage.save).toHaveBeenCalledWith(
@@ -197,7 +203,7 @@ describe('TempMediaService', () => {
       'images/PropertySection/TempMedia',
     );
     expect(prisma.tempMedia.create).toHaveBeenCalledWith({
-      data: { url: 'images/PropertySection/TempMedia/a.png' },
+      data: { url: 'images/PropertySection/TempMedia/a.png', userId: OWNER },
     });
   });
 
@@ -209,27 +215,82 @@ describe('TempMediaService', () => {
       buffer: Buffer.alloc(1),
     };
 
-    await service.save(undefined, video);
+    await service.save(OWNER, undefined, video);
     expect(storage.save).toHaveBeenCalledWith(video, expect.any(String));
-    await service.save(png, video);
+    await service.save(OWNER, png, video);
     expect(storage.save).toHaveBeenLastCalledWith(png, expect.any(String));
   });
 
   it('fails with the 500 problem when there is no file, and stores nothing for a bad image', async () => {
-    await expect(service.save()).rejects.toThrow('infra.some_problem');
+    await expect(service.save(OWNER)).rejects.toThrow('infra.some_problem');
     await expect(
-      service.save({ ...png, mimetype: 'text/plain' }),
+      service.save(OWNER, { ...png, mimetype: 'text/plain' }),
     ).rejects.toBeInstanceOf(ValidationFailedException);
     expect(storage.save).not.toHaveBeenCalled();
   });
 
-  it('deletes each file and its rows', async () => {
-    await service.remove(['a', 'b']);
+  it("deletes each of the caller's files and its row", async () => {
+    prisma.tempMedia.count.mockResolvedValue(1);
 
-    expect(storage.delete.mock.calls).toEqual([['a'], ['b']]);
-    expect(prisma.tempMedia.deleteMany).toHaveBeenCalledWith({
-      where: { url: 'b' },
+    await service.remove([A, B, A], OWNER);
+
+    expect(prisma.tempMedia.count).toHaveBeenCalledWith({
+      where: { url: A, userId: OWNER },
     });
+    expect(storage.delete.mock.calls).toEqual([[A], [B]]);
+    expect(prisma.tempMedia.deleteMany).toHaveBeenLastCalledWith({
+      where: { url: B, userId: OWNER },
+    });
+  });
+
+  it('deletes nothing when one path is not a temp file of the caller', async () => {
+    prisma.tempMedia.count.mockImplementation(
+      ({ where }: { where: { url: string } }) =>
+        Promise.resolve(where.url === A ? 1 : 0),
+    );
+
+    const failure = await service
+      .remove([A, B, 'images/PropertySection/Unit/x.png'], OWNER)
+      .catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(ValidationFailedException);
+    expect((failure as ValidationFailedException).issues).toEqual([
+      expect.objectContaining({
+        path: 'deleted_images.1',
+        rule: 'record_not_owned',
+      }),
+      expect.objectContaining({
+        path: 'deleted_images.2',
+        rule: 'record_not_owned',
+      }),
+    ]);
+    expect(storage.delete).not.toHaveBeenCalled();
+    expect(prisma.tempMedia.deleteMany).not.toHaveBeenCalled();
+    // A path outside the temp folder is refused before any lookup.
+    expect(prisma.tempMedia.count).toHaveBeenCalledTimes(2);
+  });
+
+  it('accepts only one stored file name right inside the temp folder', () => {
+    expect(isTempMediaPath(A)).toBe(true);
+    expect(
+      isTempMediaPath('images/PropertySection/TempMedia/صورة_2026_ab.webp'),
+    ).toBe(true);
+    for (const path of [
+      '',
+      'images/PropertySection/TempMedia',
+      'images/PropertySection/TempMedia/',
+      'images/PropertySection/TempMedia/..',
+      'images/PropertySection/TempMedia/../Unit/x.png',
+      'images/PropertySection/TempMedia/sub/x.png',
+      'images/PropertySection/TempMedia/..\\Unit\\x.png',
+      'images/PropertySection/Unit/x.png',
+      '/images/PropertySection/TempMedia/x.png',
+      '/etc/passwd',
+      '../images/PropertySection/TempMedia/x.png',
+      'images/PropertySection/TempMediaX/x.png',
+    ]) {
+      expect(isTempMediaPath(path)).toBe(false);
+    }
   });
 });
 

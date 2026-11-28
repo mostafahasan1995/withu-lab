@@ -107,6 +107,25 @@ describe('Unit photos and local uploads (e2e)', () => {
     await request(server()).get(`/uploads/${coverPath}`).expect(200);
   });
 
+  it('keeps the photos out of deleteTempMedia, for the owner and anyone else', async () => {
+    const stranger = await createActor(ctx.app, 'business');
+    try {
+      for (const headers of [OWNER, { ...stranger.headers, lang: 'en' }]) {
+        const res = await request(server())
+          .post('/api/v1/business/deleteTempMedia')
+          .set(headers)
+          .send({ deleted_images: [coverPath] })
+          .expect(400);
+        expect(res.body.message).toBe(
+          'The selected record does not belong to the authenticated user.',
+        );
+      }
+    } finally {
+      await stranger.remove();
+    }
+    await request(server()).get(`/uploads/${coverPath}`).expect(200);
+  });
+
   it('lists no folders, hides dotfiles and never leaves the storage folder', async () => {
     writeFileSync(`${storageDir}/images/.hidden`, 'secret');
     const name = outside.split('/').pop() as string;

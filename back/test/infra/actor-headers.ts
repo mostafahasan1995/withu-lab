@@ -5,6 +5,8 @@ import { TokenService } from '../../src/auth/token/token.service';
 import { PrismaService } from '../../src/prisma/prisma.service';
 
 export interface TestActor {
+  /** Id of the admin or business user row. */
+  id: string;
   headers: Record<string, string>;
   remove: () => Promise<void>;
 }
@@ -37,6 +39,7 @@ export async function createActor(
         ).id;
   const { access_token } = await tokens.issue(actor, id);
   return {
+    id,
     headers: { Authorization: `Bearer ${access_token}` },
     remove: async () => {
       if (actor === 'admin') {

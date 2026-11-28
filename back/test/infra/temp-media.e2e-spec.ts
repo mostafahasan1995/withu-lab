@@ -1,14 +1,15 @@
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { storageDir } from './storage-env';
-import { existsSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import request from 'supertest';
 import { PrismaService } from '../../src/prisma/prisma.service';
 import { createTestApp } from '../create-test-app';
-import { createActor } from './actor-headers';
+import { createActor, TestActor } from './actor-headers';
 
 let AUTH: Record<string, string>;
-let removeActor: () => Promise<void>;
+let owner: TestActor;
+let other: TestActor;
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
   'base64',
@@ -20,14 +21,15 @@ describe('Temp media (e2e)', () => {
 
   beforeAll(async () => {
     app = await createTestApp();
-    const actor = await createActor(app, 'business');
-    AUTH = actor.headers;
-    removeActor = actor.remove;
+    owner = await createActor(app, 'business');
+    other = await createActor(app, 'business');
+    AUTH = owner.headers;
     prisma = app.get(PrismaService);
   });
 
   afterAll(async () => {
-    await removeActor();
+    await owner.remove();
+    await other.remove();
     await prisma.tempMedia.deleteMany();
     await app.close();
     rmSync(storageDir, { recursive: true, force: true });
@@ -56,7 +58,8 @@ describe('Temp media (e2e)', () => {
       /^images\/PropertySection\/TempMedia\/photo_\d{14}_.*\.png$/,
     );
     expect(existsSync(join(storageDir, path))).toBe(true);
-    expect(await prisma.tempMedia.count({ where: { url: path } })).toBe(1);
+    const rows = await prisma.tempMedia.findMany({ where: { url: path } });
+    expect(rows.map((row) => row.userId)).toEqual([owner.id]);
   });
 
   it('stores a video as it is', async () => {
@@ -120,6 +123,95 @@ describe('Temp media (e2e)', () => {
     });
     expect(existsSync(join(storageDir, path))).toBe(false);
     expect(await prisma.tempMedia.count({ where: { url: path } })).toBe(0);
+  });
+
+  describe('deletes only temp media of the caller', () => {
+    const NOT_OWNED =
+      'The selected record does not belong to the authenticated user.';
+    // A file where the unit photos are stored (`images/PropertySection/Unit`).
+    const unitPhoto =
+      'images/PropertySection/Unit/cover_20260101000000_abcdef.png';
+    let ownerPath: string;
+
+    const remove = (headers: Record<string, string>, paths: string[]) =>
+      request(server())
+        .post('/api/v1/business/deleteTempMedia')
+        .set({ ...headers, lang: 'en' })
+        .send({ deleted_images: paths });
+
+    beforeAll(async () => {
+      const saved = await request(server())
+        .post('/api/v1/business/saveTempMedia')
+        .set(AUTH)
+        .attach('image', PNG, { filename: 'own.png', contentType: 'image/png' })
+        .expect(200);
+      ownerPath = saved.body.data as string;
+      mkdirSync(dirname(join(storageDir, unitPhoto)), { recursive: true });
+      writeFileSync(join(storageDir, unitPhoto), PNG);
+    });
+
+    const ownerFileKept = async () => {
+      expect(existsSync(join(storageDir, ownerPath))).toBe(true);
+      expect(await prisma.tempMedia.count({ where: { url: ownerPath } })).toBe(
+        1,
+      );
+    };
+
+    it("refuses another business user's temp media and keeps it", async () => {
+      const res = await remove(other.headers, [ownerPath]).expect(400);
+
+      expect(res.body).toEqual({ success: false, message: NOT_OWNED });
+      await ownerFileKept();
+    });
+
+    it('refuses a unit photo path, for any business user', async () => {
+      for (const headers of [other.headers, AUTH]) {
+        const res = await remove(headers, [unitPhoto]).expect(400);
+        expect(res.body.message).toBe(NOT_OWNED);
+      }
+      expect(existsSync(join(storageDir, unitPhoto))).toBe(true);
+    });
+
+    it('refuses traversal, absolute and other-folder paths', async () => {
+      const name = ownerPath.split('/').pop() as string;
+      for (const path of [
+        `images/PropertySection/TempMedia/../Unit/${unitPhoto.split('/').pop()}`,
+        `images/PropertySection/TempMedia/../TempMedia/${name}`,
+        `images/PropertySection/TempMedia/./${name}`,
+        `/${ownerPath}`,
+        `../${ownerPath}`,
+        '/etc/passwd',
+        '../../etc/passwd',
+        'images/PropertySection/TempMedia/..',
+        'images/PropertySection/TempMedia',
+        '',
+      ]) {
+        const res = await remove(AUTH, [path]);
+        expect([path, res.status, res.body.message]).toEqual([
+          path,
+          400,
+          NOT_OWNED,
+        ]);
+      }
+      await ownerFileKept();
+      expect(existsSync(join(storageDir, unitPhoto))).toBe(true);
+    });
+
+    it('deletes nothing when one of the paths is refused', async () => {
+      const res = await remove(AUTH, [ownerPath, unitPhoto]).expect(400);
+
+      expect(res.body.message).toBe(NOT_OWNED);
+      await ownerFileKept();
+    });
+
+    it('lets the uploader delete it', async () => {
+      await remove(AUTH, [ownerPath]).expect(200);
+
+      expect(existsSync(join(storageDir, ownerPath))).toBe(false);
+      expect(await prisma.tempMedia.count({ where: { url: ownerPath } })).toBe(
+        0,
+      );
+    });
   });
 
   it('answers 500 when deleted_images is missing', async () => {

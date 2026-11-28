@@ -99,6 +99,8 @@ model User {
   endOfServiceBenefits     EndOfServiceBenefit[]
   // experiences
   excitingExperiences      ExcitingExperience[]
+  // infra
+  tempMedia                TempMedia[]
 
   @@index([email])
   @@map("users")

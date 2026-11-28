@@ -4,10 +4,14 @@
 model TempMedia {
   id        String   @id @default(uuid()) @db.Uuid
   url       String?
+  /// Business user who uploaded it: only they may delete it. Null on rows saved before this column.
+  userId    String?  @map("user_id") @db.Uuid
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([url])
+  @@index([userId, url])
   @@index([createdAt])
   @@map("temp_media")
 }
