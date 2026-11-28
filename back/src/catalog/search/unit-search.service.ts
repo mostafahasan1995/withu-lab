@@ -17,8 +17,10 @@ import {
   localToday,
   parseLocal,
 } from '../common/app-days';
+import { TRANSLATION_KEYS } from '../common/catalog-translation';
 import { problem, ruleKeyFailure } from '../common/failures';
 import { presentOffer } from '../common/row-presenters';
+import { withTranslatedNames } from '../common/translated-names';
 import {
   MAIN_INFOS,
   PRICES,
@@ -159,11 +161,21 @@ export class UnitSearchService {
       ordinaryId,
       units.map((unit) => unit.id),
     );
+    // Category names in the page's language, like the unit details.
+    const categories = await this.extras.translatedRows(
+      TRANSLATION_KEYS.categories,
+    );
     const today = localToday();
     return Promise.all(
       withImages.map(async ({ deals, ...unit }) => {
         const row: UnitRow = { ...unit, latestDeal: deals[0] ?? null };
         const out = await this.presenter.unit(row, { longPrices: 'search' });
+        if (out.category) {
+          out.category = withTranslatedNames(
+            out.category as Record<string, unknown>,
+            categories,
+          );
+        }
         return {
           ...out,
           ...(options.getOffer && {

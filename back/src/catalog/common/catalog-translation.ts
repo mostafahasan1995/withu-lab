@@ -4,11 +4,13 @@ import {
   TranslationDispatcher,
   TranslationSources,
 } from '../../infra/translation';
+import { toApiRow } from '../../common/serialization/to-api-row';
 import {
   presentCategory,
   presentFeature,
   presentMainInfo,
   presentType,
+  presentTypeHosting,
 } from './row-presenters';
 
 /** Keys of the old `MainTranslationProcess` (plural of the model class name). */
@@ -17,6 +19,9 @@ export const TRANSLATION_KEYS = {
   types: 'UnitTypes',
   features: 'AllFeatures',
   mainInfos: 'UnitMainInfos',
+  // No admin routes change these two; the seed writes their Arabic names.
+  hostings: 'TypeHostings',
+  entryMethods: 'EntryMethods',
   units: 'Units',
   properties: 'Properties',
   locations: 'PropertyLocations',
@@ -51,6 +56,12 @@ export class CatalogTranslation implements OnModuleInit {
     );
     this.constants(TRANSLATION_KEYS.mainInfos, ['name'], async () =>
       (await prisma.unitMainInfo.findMany()).map(presentMainInfo),
+    );
+    this.constants(TRANSLATION_KEYS.hostings, ['name'], async () =>
+      (await prisma.typeHosting.findMany()).map(presentTypeHosting),
+    );
+    this.constants(TRANSLATION_KEYS.entryMethods, ['name'], async () =>
+      (await prisma.entryMethod.findMany()).map((row) => toApiRow(row)),
     );
 
     this.sources.register({
@@ -116,6 +127,22 @@ export class CatalogTranslation implements OnModuleInit {
           where: { id },
           data: { translateFilePath },
         });
+      },
+      // A city of the cities table keeps the English name the admin gave it (جدة is not "grandmother").
+      knownTexts: async (values, lang) => {
+        const city = typeof values.city === 'string' ? values.city.trim() : '';
+        if (lang !== 'en' || city === '') {
+          return {};
+        }
+        const known = await prisma.city.findFirst({
+          where: {
+            name: { equals: city, mode: 'insensitive' },
+            nameEn: { not: null },
+            deletedAt: null,
+          },
+          select: { nameEn: true },
+        });
+        return known?.nameEn ? { city: known.nameEn } : {};
       },
     });
   }

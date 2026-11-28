@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
-import { IsNotEmpty } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { Trimmed } from '../../common/validation/trimmed.decorator';
 
 // Laravel stores these as text whatever the client sends.
 const asText = () =>
@@ -12,6 +13,17 @@ export class CityDto {
   @asText()
   @IsNotEmpty()
   name: string;
+
+  /**
+   * Optional English name. City names are proper nouns that machine translation gets wrong
+   * (جدة becomes "grandmother"), so the English translation uses this name when it is set.
+   * An empty value clears it; leaving it out keeps the current one.
+   */
+  @Trimmed()
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  name_en?: string;
 
   @asText()
   @IsNotEmpty()

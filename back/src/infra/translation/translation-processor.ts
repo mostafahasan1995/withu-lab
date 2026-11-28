@@ -6,6 +6,7 @@ import { translateAttributes } from './translate-attributes';
 import {
   TRANSLATION_SERVICE,
   type TranslationService,
+  type TranslationSource,
 } from './translation.types';
 
 export const TRANSLATION_JOBS = {
@@ -56,7 +57,7 @@ export class TranslationProcessor {
         );
         translated.push({
           ...row,
-          ...(await translateAttributes(this.service, values, lang)),
+          ...(await this.translate(source, row, values, lang)),
         });
       }
       const tempKey = `${key}.${lang}`;
@@ -81,12 +82,33 @@ export class TranslationProcessor {
 
     let path = row.translateFilePath;
     for (const lang of await this.activeLanguages()) {
-      const data = await translateAttributes(this.service, values, lang);
+      const data = await this.translate(source, row.values, values, lang);
       path = await this.files.save(path, id, lang, data);
     }
     if (path && path !== row.translateFilePath) {
       await source.saveFilePath?.(id, path);
     }
+  }
+
+  /** Machine translation of `values`, except the attributes whose text the source already knows. */
+  private async translate(
+    source: TranslationSource,
+    row: Record<string, unknown>,
+    values: Record<string, unknown>,
+    lang: string,
+  ): Promise<Record<string, string>> {
+    const known = Object.fromEntries(
+      Object.entries((await source.knownTexts?.(row, lang)) ?? {}).filter(
+        ([name, text]) => source.attributes.includes(name) && text !== '',
+      ),
+    );
+    const rest = Object.fromEntries(
+      Object.entries(values).filter(([name]) => !(name in known)),
+    );
+    return {
+      ...(await translateAttributes(this.service, rest, lang)),
+      ...known,
+    };
   }
 
   private async activeLanguages(): Promise<string[]> {

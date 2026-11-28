@@ -183,6 +183,49 @@ describe('TranslationProcessor', () => {
     expect(saveFilePath).toHaveBeenCalledWith('c1', 'trans_a.json');
   });
 
+  it('keeps the texts the source knows instead of translating them', async () => {
+    sources.register({
+      key: 'Known',
+      attributes: ['name', 'note'],
+      loadAll: () =>
+        Promise.resolve([
+          { id: '1', name: 'جدة', note: 'x', name_en: 'Jeddah' },
+        ]),
+      loadOne: (id) =>
+        Promise.resolve({
+          id,
+          translateFilePath: 'trans_k.json',
+          values: { name: 'جدة', note: 'x' },
+        }),
+      knownTexts: (row, lang) =>
+        lang === 'en' && row.name === 'جدة' ? { name: 'Jeddah' } : {},
+    });
+    files.save.mockResolvedValue('trans_k.json');
+
+    await processor.translateConstants('Known');
+    await processor.translateContent('Known', 'k1');
+
+    expect(prisma.tempData.create).toHaveBeenCalledWith({
+      data: {
+        key: 'Known.en',
+        data: [{ id: '1', name: 'Jeddah', note: '[en] x', name_en: 'Jeddah' }],
+      },
+    });
+    expect(prisma.tempData.create).toHaveBeenCalledWith({
+      data: {
+        key: 'Known.fr',
+        data: [
+          { id: '1', name: '[fr] جدة', note: '[fr] x', name_en: 'Jeddah' },
+        ],
+      },
+    });
+    expect(files.save).toHaveBeenCalledWith('trans_k.json', 'k1', 'en', {
+      note: '[en] x',
+      name: 'Jeddah',
+    });
+    expect(service.calls).not.toContainEqual({ text: 'جدة', target: 'en' });
+  });
+
   it('rejects an unknown source or job', async () => {
     await expect(processor.translateConstants('Nope')).rejects.toThrow(
       /No translation source/,

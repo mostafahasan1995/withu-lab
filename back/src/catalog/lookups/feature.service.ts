@@ -5,7 +5,10 @@ import { FeatureType } from '../../generated/prisma/client';
 import type { Prisma } from '../../generated/prisma/client';
 import type { UploadedFile } from '../../infra/storage/storage.types';
 import { PrismaService } from '../../prisma/prisma.service';
-import { CatalogTranslation } from '../common/catalog-translation';
+import {
+  CatalogTranslation,
+  TRANSLATION_KEYS,
+} from '../common/catalog-translation';
 import { problem, ruleKeyFailure } from '../common/failures';
 import { MEDIA_FOLDERS, MediaService } from '../common/media.service';
 import {
@@ -17,7 +20,11 @@ import {
   presentType,
   presentTypeHosting,
 } from '../common/row-presenters';
+import { withTranslatedNames } from '../common/translated-names';
+import { UnitExtras } from '../units/unit-extras.service';
 import { FeatureAddDto, FeatureUpdateDto } from './lookup.dto';
+
+type Row = Record<string, unknown>;
 
 const isFeatureType = (value: string): value is FeatureType =>
   (Object.values(FeatureType) as string[]).includes(value);
@@ -28,6 +35,7 @@ export class FeatureService {
     private readonly prisma: PrismaService,
     private readonly media: MediaService,
     private readonly translation: CatalogTranslation,
+    private readonly extras: UnitExtras,
   ) {}
 
   /** Filters `search` (name) and `type`; no pagination. */
@@ -165,13 +173,26 @@ export class FeatureService {
       p.entryMethod.findMany({ orderBy: { createdAt: 'desc' } }),
       p.service.findMany({ where: { userId: ownerId } }),
     ]);
+    // Names in the page's language, when the translation job (or the seed) has them.
+    const [tFeatures, tTypes, tCategories, tHostings, tEntryMethods] =
+      await Promise.all(
+        [
+          TRANSLATION_KEYS.features,
+          TRANSLATION_KEYS.types,
+          TRANSLATION_KEYS.categories,
+          TRANSLATION_KEYS.hostings,
+          TRANSLATION_KEYS.entryMethods,
+        ].map((key) => this.extras.translatedRows(key)),
+      );
+    const named = (rows: Row[], translated: Row[] | null) =>
+      rows.map((row) => withTranslatedNames(row, translated));
 
     return {
-      features,
-      exceptional,
-      safety_element: safetyElement,
+      features: named(features, tFeatures),
+      exceptional: named(exceptional, tFeatures),
+      safety_element: named(safetyElement, tFeatures),
       unit_types: unitTypes.map(({ allowedMainInfos, ...type }) => ({
-        ...presentType(type),
+        ...withTranslatedNames(presentType(type), tTypes),
         main_infos: allowedMainInfos.map(({ unitMainInfo }) => ({
           id: unitMainInfo.id,
           name: unitMainInfo.name,
@@ -181,7 +202,7 @@ export class FeatureService {
       exceptions: exceptions.map(presentException),
       main_description: mainDescription.map(presentMainDescription),
       property: properties,
-      category: categories.map(presentCategory),
+      category: named(categories.map(presentCategory), tCategories),
       reservation_type: reservationTypes.map((row) =>
         toApiRow(row, ['createdAt', 'updatedAt']),
       ),
@@ -192,8 +213,11 @@ export class FeatureService {
         type: row.type,
         long_price: Number(row.longPrice),
       })),
-      hosting_type: hostingTypes.map(presentTypeHosting),
-      entryMethods: entryMethods.map((row) => toApiRow(row)),
+      hosting_type: named(hostingTypes.map(presentTypeHosting), tHostings),
+      entryMethods: named(
+        entryMethods.map((row) => toApiRow(row)),
+        tEntryMethods,
+      ),
       services: services.map(presentService),
     };
   }

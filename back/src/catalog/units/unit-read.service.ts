@@ -27,6 +27,7 @@ import {
   PROPERTY_WITH_LOCATION,
   UnitQueries,
 } from '../common/unit-queries';
+import { withMissingRows } from '../common/translated-names';
 import { UnitPresenter } from '../common/unit.presenter';
 import { dateToString, trimDecimal } from '../common/values';
 import { UnitExtras } from './unit-extras.service';
@@ -200,12 +201,12 @@ export class UnitReadService {
     ]);
     const byId = (rows: Row[] | null, id: string | null) =>
       rows?.find((row) => row.id === id);
-    const featureRows =
-      allFeatures ??
+    const featureRows = withMissingRows(
+      allFeatures,
       withImages.features?.flatMap((l) =>
         l.allFeature ? [presentFeature(l.allFeature)] : [],
-      ) ??
-      [];
+      ) ?? [],
+    );
     const featuresOfType = (type: string) =>
       featureRows.filter(
         (row) =>
@@ -323,7 +324,7 @@ export class UnitReadService {
     const own = unit.features.flatMap((link) =>
       link.allFeature ? [link.allFeature] : [],
     );
-    const rows = translated ?? own.map(presentFeature);
+    const rows = withMissingRows(translated, own.map(presentFeature));
     const ofType = (type: string) =>
       rows.filter(
         (row) =>

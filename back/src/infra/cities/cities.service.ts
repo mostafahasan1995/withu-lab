@@ -31,7 +31,7 @@ export class CitiesService implements OnModuleInit {
     private readonly translation: TranslationDispatcher,
   ) {}
 
-  /** City names are translated into the active languages (old `CityObserver`). */
+  /** City names are translated into the active languages (old `CityObserver`); `name_en` wins for English. */
   onModuleInit(): void {
     this.sources.register({
       key: TRANSLATION_KEY,
@@ -40,6 +40,10 @@ export class CitiesService implements OnModuleInit {
         (await this.prisma.city.findMany({ where: { deletedAt: null } })).map(
           (city) => ({ ...toCityResource(city) }),
         ),
+      knownTexts: (row, lang) =>
+        lang === 'en' && typeof row.name_en === 'string' && row.name_en
+          ? { name: row.name_en }
+          : {},
     });
   }
 
@@ -134,6 +138,7 @@ export class CitiesService implements OnModuleInit {
 function toColumns(dto: CityDto) {
   return {
     name: dto.name,
+    nameEn: dto.name_en === undefined ? undefined : dto.name_en || null,
     centerLatitude: dto.center_latitude,
     centerLongitude: dto.center_longitude,
     southwestLatitude: dto.southwest_latitude,

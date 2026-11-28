@@ -7,6 +7,7 @@ export function toCityResource(city: City) {
     id: city.id,
     unique_id: city.uniqueId,
     name: city.name,
+    name_en: city.nameEn,
     image: city.image,
     center_latitude: city.centerLatitude,
     center_longitude: city.centerLongitude,

@@ -6,6 +6,7 @@ import request from 'supertest';
 import { PrismaService } from '../../src/prisma/prisma.service';
 import { InMemoryJobQueue } from '../../src/infra/queue/in-memory-job-queue';
 import { JOB_QUEUE } from '../../src/infra/queue/job-queue';
+import { TranslationSources } from '../../src/infra/translation/translation-sources';
 import { createTestApp } from '../create-test-app';
 import { createActor } from './actor-headers';
 
@@ -221,5 +222,48 @@ describe('Cities (e2e)', () => {
     expect(row?.deletedAt).not.toBeNull();
     const one = await request(server()).get(`/api/v1/public/cities/${id}`);
     expect(one.body.data).toBeNull();
+  });
+
+  it('keeps an optional English name that wins over the machine translation', async () => {
+    const res = await request(server())
+      .post('/api/v1/admin/cities')
+      .set(ADMIN)
+      .send({ ...body('جدة'), name_en: ' Jeddah ' })
+      .expect(200);
+    const id = res.body.data.id as string;
+    expect(res.body.data).toMatchObject({
+      name: `${PREFIX}جدة`,
+      name_en: 'Jeddah',
+    });
+
+    const sources = app.get(TranslationSources);
+    const cities = sources.get('Cities');
+    const row = (await cities.loadAll()).find((city) => city.id === id);
+    expect(row).toBeDefined();
+    expect(await cities.knownTexts?.(row ?? {}, 'en')).toEqual({
+      name: 'Jeddah',
+    });
+    expect(await cities.knownTexts?.(row ?? {}, 'ar')).toEqual({});
+    // The city written on a property location gets the same English name.
+    const locations = sources.get('PropertyLocations');
+    expect(
+      await locations.knownTexts?.({ city: ` ${PREFIX}جدة ` }, 'en'),
+    ).toEqual({ city: 'Jeddah' });
+    expect(
+      await locations.knownTexts?.({ city: `${PREFIX}nowhere` }, 'en'),
+    ).toEqual({});
+
+    const kept = await request(server())
+      .put(`/api/v1/admin/cities/${id}`)
+      .set(ADMIN)
+      .send(body('جدة 2'))
+      .expect(200);
+    expect(kept.body.data.name_en).toBe('Jeddah');
+    const cleared = await request(server())
+      .put(`/api/v1/admin/cities/${id}`)
+      .set(ADMIN)
+      .send({ ...body('جدة 2'), name_en: '' })
+      .expect(200);
+    expect(cleared.body.data.name_en).toBeNull();
   });
 });

@@ -157,6 +157,8 @@ model City {
   id                 String      @id @default(uuid()) @db.Uuid
   uniqueId           String?     @unique @default(dbgenerated("withu_readable_id(''::text, 'cities_unique_id_seq'::regclass, 1)")) @map("unique_id")
   name               String?
+  /// English name set by the admin; the English translation uses it instead of the machine one.
+  nameEn             String?     @map("name_en")
   image              String?
   centerLatitude     String?     @map("center_latitude")
   centerLongitude    String?     @map("center_longitude")
