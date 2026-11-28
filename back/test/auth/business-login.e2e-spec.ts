@@ -145,6 +145,26 @@ describe('Business phone login (e2e)', () => {
       .expect(401);
   });
 
+  it('checkCode also takes the phone that login answered (9665...)', async () => {
+    const { local, stored } = newMobile();
+    const login = await http()
+      .post('/api/v1/business/login')
+      .send({ phone: local, type_message: 'sms' })
+      .expect(200);
+    expect(login.body.data).toBe(stored);
+
+    const res = await http()
+      .post('/api/v1/business/checkCode')
+      .set('lang', 'en')
+      .send({ phone: stored, code: outbox.codeFor(stored) })
+      .expect(202);
+    expect(res.body.data).toMatchObject({
+      phone: stored,
+      access_token: expect.any(String),
+    });
+    expect(await prisma.user.count({ where: { phone: stored } })).toBe(1);
+  });
+
   it('checkCode: a validation error is 422 { errors }', async () => {
     const res = await http()
       .post('/api/v1/business/checkCode')
