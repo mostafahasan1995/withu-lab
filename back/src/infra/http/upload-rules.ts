@@ -57,3 +57,14 @@ export function assertMimesMax(
     );
   }
 }
+
+/** Photos of units (cover, gallery, temp media): raster formats only, never SVG. */
+export const PHOTO_EXTENSIONS = ['jpeg', 'jpg', 'png', 'webp'];
+/** A phone photo fits; the old API converted to WebP, this one stores the file as sent. */
+export const PHOTO_MAX_KB = 5120;
+
+/** Laravel rules `image|mimes:jpeg,jpg,png,webp|max:5120`. */
+export function assertPhoto(file: UploadedFile, field: string): void {
+  assertImage(file, field);
+  assertMimesMax(file, field, PHOTO_EXTENSIONS, PHOTO_MAX_KB);
+}

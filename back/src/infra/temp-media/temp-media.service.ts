@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { assertImage } from '../http/upload-rules';
+import { assertPhoto } from '../http/upload-rules';
 import { problem } from '../http/problems';
 import {
   FILE_STORAGE,
@@ -17,11 +17,11 @@ export class TempMediaService {
     @Inject(FILE_STORAGE) private readonly storage: StorageAdapter,
   ) {}
 
-  /** Stores the image (or else the video) and remembers it until a form uses it. Returns the path. */
+  /** Stores the photo (or else the video) and remembers it until a form uses it. Returns the path. */
   async save(image?: UploadedFile, video?: UploadedFile): Promise<string> {
     const file = image ?? video;
     if (image) {
-      assertImage(image, 'image');
+      assertPhoto(image, 'image');
     }
     if (!file) {
       throw problem();

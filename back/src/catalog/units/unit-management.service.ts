@@ -237,6 +237,11 @@ export class UnitManagementService {
     if (!unit) {
       return null;
     }
+    // Checked before anything is deleted or stored, so a bad file changes nothing.
+    if (files.mainImage) {
+      this.media.assertUnitImage(files.mainImage, 'main-image');
+    }
+    this.media.assertUnitImages(files.newImages, 'newImages');
     if (body.deleted_images !== undefined) {
       await this.deleteImages(unitId, asArray<string>(body.deleted_images));
     }

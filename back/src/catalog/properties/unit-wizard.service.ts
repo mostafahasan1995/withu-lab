@@ -4,7 +4,6 @@ import { ruleFailure } from '../../common/validation/rule-failure';
 import { RentType, ReservationMode } from '../../generated/prisma/client';
 import type { Prisma } from '../../generated/prisma/client';
 import { notOwned } from '../../hr/hr-support';
-import { assertImage } from '../../infra/http/upload-rules';
 import type { UploadedFile } from '../../infra/storage/storage.types';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CatalogTranslation } from '../common/catalog-translation';
@@ -331,9 +330,9 @@ export class UnitWizardService {
     await this.assertUniqueServiceNumbers(dto, ownerId);
 
     if (files.mainImage) {
-      assertImage(files.mainImage, 'main-image');
+      this.media.assertUnitImage(files.mainImage, 'main-image');
     }
-    files.images.forEach((image, i) => assertImage(image, `images.${i}`));
+    this.media.assertUnitImages(files.images, 'images');
   }
 
   /** `property_id`: a property of the caller (`UserOwnsModel`); its existence is checked before. */
