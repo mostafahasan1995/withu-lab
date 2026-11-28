@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import { mockActiveUnits, mockBusinessBookings } from "@/mocks/business";
 import { formatDay, formatNumber, initialOf, money, riyadhDayOf, timeOf } from "./format";
 import { accountRedirect, businessRedirect } from "./guard";
-import { bookingRowsOf, profileName, toBookingDetails, toBookingRow, totalOf } from "./map";
+import {
+  bookingRowsOf,
+  customerNamesOf,
+  profileName,
+  toBookingDetails,
+  toBookingRow,
+  totalOf,
+} from "./map";
 import { confirmedRevenue, isUpcoming, mockOverview } from "./overview";
 import {
   backendQuery,
@@ -205,6 +212,32 @@ describe("backend reservation -> view models", () => {
       price: { total: 1261.3, discount: 0, tax: 189.2, final: 1450.5, received: 1450.5 },
       createdAt: "2026-11-20T21:30:00.000000Z",
     });
+  });
+
+  it("names guests from their account, then the owner's customer list, then the phone", () => {
+    const names = customerNamesOf({
+      data: [
+        { user_ordinary_id: "o1", username: "سارة القحطاني" },
+        { user_ordinary_id: "o2", company_name: "ACME" },
+        { username: "without an account id" },
+      ],
+    });
+    expect([...names]).toEqual([
+      ["o1", "سارة القحطاني"],
+      ["o2", "ACME"],
+    ]);
+    const guest = (row: Record<string, unknown>) =>
+      toBookingRow({ id: "r1", status: "accept", ...row }, "ar", names)?.guest;
+    expect(guest({ user_ordinary_id: "o1", user_ordinary: { id: "o1", phone: "0552" } })).toBe(
+      "سارة القحطاني",
+    );
+    expect(guest({ user_ordinary: { id: "o2", username: null } })).toBe("ACME");
+    expect(guest({ user_ordinary_id: "o1", user_ordinary: { username: "Own name" } })).toBe(
+      "Own name",
+    );
+    expect(guest({ user_ordinary: { id: "o9", phone: "0552345678" } })).toBe("0552345678");
+    expect(guest({})).toBe("-");
+    expect(customerNamesOf(null).size).toBe(0);
   });
 
   it("reads pages, plain arrays, totals and the profile name", () => {

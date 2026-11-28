@@ -158,6 +158,17 @@ describe("an owner with reservations", () => {
     expect(backend.state.calls).not.toContain(`${R}/../x`);
   });
 
+  it("names reception guests from the owner's customer list", async () => {
+    backend.state.routes[`${R}?page=1&per_page=10`] = page([
+      { ...row("a9", "accept", "2026-12-01", "100"), user_ordinary_id: "o1", user_ordinary: {} },
+    ]);
+    backend.state.routes["/api/v1/business/CustomerList/FiltersAndSearch?per_page=100"] = page([
+      { user_ordinary_id: "o1", username: "سارة القحطاني" },
+    ]);
+    const list = await getBookings("ar", noFilters);
+    expect(list.state === "ok" && list.rows[0]?.guest).toBe("سارة القحطاني");
+  });
+
   it("reads the workspace name from the profile", async () => {
     backend.state.routes["/api/v1/business/profile"] = { user: { company_name: "Areej Co" } };
     expect(await getWorkspaceName("en")).toBe("Areej Co");

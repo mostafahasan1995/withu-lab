@@ -5,7 +5,16 @@ import { cache } from "react";
 import { api, sessionConfig } from "@/lib/auth";
 import { mockBusinessBookings } from "@/mocks/business";
 import { riyadhDayOf } from "./format";
-import { bookingRowsOf, isRow, num, profileName, toBookingDetails, totalOf } from "./map";
+import {
+  bookingRowsOf,
+  customerNamesOf,
+  isRow,
+  num,
+  profileName,
+  toBookingDetails,
+  totalOf,
+  type CustomerNames,
+} from "./map";
 import { confirmedRevenue, mockOverview, RECENT_COUNT } from "./overview";
 import { backendQuery, isUuid, matchesFilters, pageOf, PER_PAGE } from "./query";
 import type { BookingFilters, BookingResult, BookingsResult, OverviewData } from "./types";
@@ -20,6 +29,8 @@ import type { BookingFilters, BookingResult, BookingsResult, OverviewData } from
  * - GET /business/reservation/:id                                         one reservation, 404
  * - GET /business/unit?per_page=1      `total`: the owner's active units on complete properties
  * - GET /business/profile               `user.company_name` / `username` for the workspace card
+ * - GET /business/CustomerList/FiltersAndSearch?per_page=100   names the owner saved for guests
+ *   (reception guests often have no account name; the reservation only carries the account)
  * Revenue is the sum of `final_price` of the confirmed reservations (the backend has no
  * statistics route; account statements only cover paid WithU bookings).
  * While the owner has no reservation at all, every number and list comes from
@@ -69,6 +80,18 @@ const reservationTotal = cache(async (locale: Locale): Promise<number | null> =>
   return result.ok ? totalOf(result.data) : null;
 });
 
+/** Guest names of the owner's customer list (first 100); empty when it cannot be read. */
+const customerNames = cache(async (locale: Locale): Promise<CustomerNames> => {
+  const client = await businessClient(locale);
+  if (!client) return new Map();
+  const result = await getData(
+    client,
+    "/api/v1/business/CustomerList/FiltersAndSearch",
+    "per_page=100",
+  );
+  return result.ok ? customerNamesOf(result.data) : new Map();
+});
+
 /** Today in app time (Asia/Riyadh), `YYYY-MM-DD`. */
 export const today = () => riyadhDayOf(new Date()) ?? new Date().toISOString().slice(0, 10);
 
@@ -93,11 +116,12 @@ export async function getOverview(locale: Locale, day = today()): Promise<Overvi
   if (!client || total === null) return { state: "error" };
   if (total === 0) return mockOverview(locale, day);
 
-  const [recent, upcoming, units, revenue] = await Promise.all([
+  const [recent, upcoming, units, revenue, names] = await Promise.all([
     getData(client, RESERVATIONS, `per_page=${RECENT_COUNT}`),
     getData(client, RESERVATIONS, `per_page=1&status=accept&from_date=${day}`),
     getData(client, "/api/v1/business/unit", "per_page=1"),
     revenueOf(client, locale),
+    customerNames(locale),
   ]);
   const upcomingTotal = upcoming.ok ? totalOf(upcoming.data) : null;
   const activeUnits = units.ok ? totalOf(units.data) : null;
@@ -107,7 +131,7 @@ export async function getOverview(locale: Locale, day = today()): Promise<Overvi
   return {
     state: "ok",
     stats: { totalBookings: total, upcoming: upcomingTotal, revenue, activeUnits },
-    recent: bookingRowsOf(recent.data, locale),
+    recent: bookingRowsOf(recent.data, locale, names),
     sources: {
       totalBookings: "api",
       upcoming: "api",
@@ -131,9 +155,12 @@ export async function getBookings(locale: Locale, f: BookingFilters): Promise<Bo
   }
   const client = await businessClient(locale);
   if (!client || total === null) return { state: "error" };
-  const result = await getData(client, RESERVATIONS, backendQuery(f));
+  const [result, names] = await Promise.all([
+    getData(client, RESERVATIONS, backendQuery(f)),
+    customerNames(locale),
+  ]);
   if (!result.ok || !isRow(result.data)) return { state: "error" };
-  const rows = bookingRowsOf(result.data, locale);
+  const rows = bookingRowsOf(result.data, locale, names);
   return {
     state: "ok",
     source: "api",
@@ -154,9 +181,12 @@ export async function getBooking(locale: Locale, id: string): Promise<BookingRes
   if (!isUuid(id)) return { state: "not_found" };
   const client = await businessClient(locale);
   if (!client || total === null) return { state: "error" };
-  const result = await getData(client, `${RESERVATIONS}/${id}`, "");
+  const [result, names] = await Promise.all([
+    getData(client, `${RESERVATIONS}/${id}`, ""),
+    customerNames(locale),
+  ]);
   if (!result.ok) return { state: result.status === 404 ? "not_found" : "error" };
-  const booking = isRow(result.data) ? toBookingDetails(result.data, locale) : null;
+  const booking = isRow(result.data) ? toBookingDetails(result.data, locale, names) : null;
   return booking ? { state: "ok", source: "api", booking } : { state: "not_found" };
 }
 

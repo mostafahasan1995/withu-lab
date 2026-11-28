@@ -48,9 +48,34 @@ const sourceOf = (v: unknown): BookingSource | null =>
 
 const nameOf = (person: Row) => str(person.username) ?? str(person.company_name);
 
+/** Names the owner saved in the customer list, by tenant account id (`user_ordinary_id`). */
+export type CustomerNames = ReadonlyMap<string, string>;
+
+/**
+ * Guest of a reservation: the tenant account's own name, else the name the owner saved for this
+ * guest in the customer list (reception guests often have no account name), else the phone.
+ */
+function guestOf(row: Row, names?: CustomerNames): string {
+  const tenant = obj(row.user_ordinary);
+  const id = str(row.user_ordinary_id) ?? str(tenant.id);
+  return nameOf(tenant) ?? (id ? names?.get(id) : undefined) ?? str(tenant.phone) ?? "-";
+}
+
+/** `GET /business/CustomerList/FiltersAndSearch` page -> customer names by tenant account id. */
+export function customerNamesOf(page: unknown): Map<string, string> {
+  const rows = isRow(page) && Array.isArray(page.data) ? page.data.filter(isRow) : [];
+  const names = new Map<string, string>();
+  for (const row of rows) {
+    const id = str(row.user_ordinary_id);
+    const name = nameOf(row);
+    if (id && name && !names.has(id)) names.set(id, name);
+  }
+  return names;
+}
+
 const unitsOf = (row: Row) => (Array.isArray(row.units) ? row.units.filter(isRow) : []);
 
-export function toBookingRow(row: Row, locale: Locale): BookingRow | null {
+export function toBookingRow(row: Row, locale: Locale, names?: CustomerNames): BookingRow | null {
   const id = str(row.id);
   const status = row.status;
   if (!id || !isBookingStatus(status)) return null;
@@ -61,7 +86,7 @@ export function toBookingRow(row: Row, locale: Locale): BookingRow | null {
   return {
     id,
     code: str(row.unique_id) ?? id.slice(0, 8),
-    guest: nameOf(tenant) ?? "-",
+    guest: guestOf(row, names),
     phone: str(tenant.phone),
     unit: (units[0] && localized(units[0], "title", locale)) ?? propertyName ?? "-",
     property: propertyName,
@@ -74,8 +99,12 @@ export function toBookingRow(row: Row, locale: Locale): BookingRow | null {
   };
 }
 
-export function toBookingDetails(row: Row, locale: Locale): BookingDetails | null {
-  const base = toBookingRow(row, locale);
+export function toBookingDetails(
+  row: Row,
+  locale: Locale,
+  names?: CustomerNames,
+): BookingDetails | null {
+  const base = toBookingRow(row, locale, names);
   if (!base) return null;
   const tenant = obj(row.user_ordinary);
   const location = obj(obj(row.property).location);
@@ -102,7 +131,7 @@ export function toBookingDetails(row: Row, locale: Locale): BookingDetails | nul
 }
 
 /** Rows of a Laravel-style page (`{ data: [...] }`) or of a plain array, mapped; bad rows dropped. */
-export function bookingRowsOf(page: unknown, locale: Locale): BookingRow[] {
+export function bookingRowsOf(page: unknown, locale: Locale, names?: CustomerNames): BookingRow[] {
   const list = Array.isArray(page)
     ? page
     : isRow(page) && Array.isArray(page.data)
@@ -110,7 +139,7 @@ export function bookingRowsOf(page: unknown, locale: Locale): BookingRow[] {
       : [];
   return list
     .filter(isRow)
-    .map((row) => toBookingRow(row, locale))
+    .map((row) => toBookingRow(row, locale, names))
     .filter((b): b is BookingRow => b !== null);
 }
 
