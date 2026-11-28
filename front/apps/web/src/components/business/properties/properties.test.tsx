@@ -398,10 +398,11 @@ describe("unit photos", () => {
     );
     expect(html).toContain("الصور");
     expect(html).toMatch(
-      /type="file" name="coverImage" accept="image\/jpeg,image\/png,image\/webp"/,
+      // React writes `name` last.
+      /type="file" accept="image\/jpeg,image\/png,image\/webp" [^>]*name="coverImage"/,
     );
     expect(html).toMatch(
-      /type="file" name="images" accept="image\/jpeg,image\/png,image\/webp" multiple=""/,
+      /type="file" accept="image\/jpeg,image\/png,image\/webp" multiple="" [^>]*name="images"/,
     );
     expect(html).toContain('name="hasCover" value="1"');
     expect(html).toContain('data-saved-photos="2"');

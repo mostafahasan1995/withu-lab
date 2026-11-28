@@ -46,6 +46,7 @@ describe('Unit photos and local uploads (e2e)', () => {
       data: {
         propertyId: property.id,
         title: 'E2E photo unit',
+        reservationType: 'auto',
         status: 'active',
         isComplete: true,
         unitCategoryId: fx.categoryId,
