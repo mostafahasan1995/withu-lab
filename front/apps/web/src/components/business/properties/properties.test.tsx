@@ -244,11 +244,11 @@ describe("property and unit forms", () => {
       />,
     );
     expect(html).toContain("<form");
-    expect(html).toContain('novalidate=""');
+    expect(html).toContain('noValidate=""');
     expect(html).toContain('name="locale" value="ar"');
     expect(html).toContain(`name="propertyId" value="${PROPERTY_ID}"`);
     expect(html).toMatch(/name="name"[^>]*value="منتجع أريج"/);
-    expect(html).toMatch(/name="city"[^>]*list="property-cities"[^>]*value="الرياض"/);
+    expect(html).toMatch(/list="property-cities"[^>]*name="city" value="الرياض"/);
     expect(html).toContain('<option value="جدة">');
     expect(html).toContain("منتجع عائلي بثلاث وحدات.</textarea>");
     expect(html).toContain("حفظ التعديلات");
@@ -276,11 +276,12 @@ describe("property and unit forms", () => {
     expect(html).toContain(`name="unitId" value="${UNIT_ID}"`);
     expect(html).toMatch(new RegExp(`<option value="${CATEGORY_ID}" selected="">Chalet</option>`));
     expect(countOf(html, 'type="checkbox"')).toBe(3);
-    expect(html).toMatch(new RegExp(`value="${WIFI_ID}" checked=""`));
-    expect(html).toMatch(new RegExp(`value="${SMOKE_ID}" checked=""`));
+    // React writes `checked` before `value`.
+    expect(html).toContain(`checked="" value="${WIFI_ID}"`);
+    expect(html).toContain(`checked="" value="${SMOKE_ID}"`);
     expect(html).toMatch(new RegExp(`name="room\\.${BEDROOMS_ID}"[^>]*value="2"`));
-    expect(html).toMatch(/name="rent" value="day" checked=""/);
-    expect(html).toMatch(/name="reservationType" value="auto" checked=""/);
+    expect(html).toContain('name="rent" checked="" value="day"');
+    expect(html).toContain('name="reservationType" checked="" value="auto"');
     expect(html).toMatch(/name="price"[^>]*value="650"/);
     expect(html).toMatch(/name="checkIn"[^>]*value="16:00"/);
     for (const text of [
