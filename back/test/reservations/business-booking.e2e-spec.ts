@@ -273,6 +273,25 @@ describe('Lessor reception booking, invoices and cancellation (e2e)', () => {
       where: { id: reservationId },
     });
     const cancelPath = api(`reservation/cancellation/${reservationId}/false`);
+    // Another lessor gets the unknown-id answer, whatever the booking's amounts and state.
+    const unknownPath = api(
+      'reservation/cancellation/9d2e313c-0000-4000-8000-000000000000/false',
+    );
+    const foreign = async (body: object) => {
+      for (const path of [cancelPath, unknownPath]) {
+        const res = await request(w.server())
+          .post(path)
+          .set({ ...intruder.headers, lang: 'en' })
+          .send(body)
+          .expect(400);
+        expect([path, res.body.message]).toEqual([
+          path,
+          'The selected id is invalid.',
+        ]);
+      }
+    };
+    await foreign({});
+    await foreign({ payment_methods: [{ id: w.methods.Cash, amount: 51 }] });
     const noMethod = await request(w.server())
       .post(cancelPath)
       .set(lessor())
@@ -331,6 +350,7 @@ describe('Lessor reception booking, invoices and cancellation (e2e)', () => {
     expect(again.body.message).toBe(
       'The reservation has already been canceled.',
     );
+    await foreign({ payment_methods: [{ id: w.methods.Cash, amount: 10 }] });
     // The dates are free again.
     const rebook = await add({
       reservationPrice_id: await quote(),

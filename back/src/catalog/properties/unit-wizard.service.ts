@@ -277,8 +277,22 @@ export class UnitWizardService {
     }
   }
 
-  exists(table: 'properties' | 'units', id: string): Promise<boolean> {
-    return this.references.has(table, id);
+  /** `exists` limited to the owner: their property, or a unit of one of their properties. */
+  async owns(
+    table: 'properties' | 'units',
+    id: string,
+    ownerId: string,
+  ): Promise<boolean> {
+    if (!isUuid(id)) {
+      return false;
+    }
+    const count =
+      table === 'properties'
+        ? await this.prisma.property.count({ where: { id, userId: ownerId } })
+        : await this.prisma.unit.count({
+            where: { id, property: { userId: ownerId } },
+          });
+    return count > 0;
   }
 
   async isUnitComplete(unitId: string): Promise<boolean> {

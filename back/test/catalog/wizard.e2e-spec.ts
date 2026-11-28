@@ -216,10 +216,12 @@ describe('Add-property wizard and approval (e2e)', () => {
     expect(draft.body.data.unit.images).toHaveLength(2);
     expect(draft.body.data).not.toHaveProperty('units');
 
-    await request(server())
+    // Another owner's draft fails like an unknown property.
+    const foreign = await request(server())
       .get(`/api/v1/business/property/${propertyId}/${unitId}`)
       .set(STRANGER)
-      .expect(404);
+      .expect(400);
+    expect(foreign.body.message).toBe('The selected property id is invalid.');
   });
 
   it('saves type, main info, features and guests in step 2', async () => {
@@ -364,6 +366,26 @@ describe('Add-property wizard and approval (e2e)', () => {
       .set(OWNER)
       .expect(400);
     expect(done.body.message).toBe('The selected unit is completed.');
+
+    // Others learn nothing about the unit: the answers of unknown ids.
+    const unknown = '9d2e313c-0000-4000-8000-000000000000';
+    for (const path of [`${propertyId}/${unitId}`, `${unknown}/${unitId}`]) {
+      const res = await request(server())
+        .get(`/api/v1/business/property/${path}`)
+        .set(STRANGER)
+        .expect(400);
+      expect(res.body.message).toBe('The selected property id is invalid.');
+    }
+    const own = await ctx.prisma.property.create({
+      data: { userId: strangerId, name: 'E2E stranger property' },
+    });
+    for (const id of [unitId, unknown]) {
+      const res = await request(server())
+        .get(`/api/v1/business/property/${own.id}/${id}`)
+        .set(STRANGER)
+        .expect(400);
+      expect(res.body.message).toBe('The selected unit id is invalid.');
+    }
     const drafts = await request(server())
       .get('/api/v1/business/property/propertyWithAnCompletedUnits')
       .set(OWNER)

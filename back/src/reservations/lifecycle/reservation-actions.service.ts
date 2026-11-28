@@ -316,12 +316,16 @@ export class ReservationActions {
     dto: CancellationDto,
     isRequest: boolean,
   ): Promise<Reservation> {
-    const reservation = isUuid(id)
+    const found = isUuid(id)
       ? await this.prisma.reservation.findFirst({
           where: { id, deletedAt: null },
           include: { cancellationRequests: true },
         })
       : null;
+    const column = caller.actor === 'business' ? 'userId' : 'userOrdinaryId';
+    // Only the caller's own reservation is looked at: amounts, status and source of another
+    // one never shape the answer.
+    const reservation = found && found[column] === caller.id ? found : null;
     const lines = dto.payment_methods ?? [];
     if (reservation) {
       if (
@@ -353,15 +357,17 @@ export class ReservationActions {
     }
     const issues: ValidationIssue[] = [];
     if (!reservation) {
-      issues.push(...missing('id').issues);
+      // A lessor gets the unknown-id answer for another lessor's reservation; a tenant keeps
+      // the old "does not belong" message.
+      issues.push(
+        ...(found && caller.actor === 'ordinary'
+          ? notOwned('id')
+          : missing('id')
+        ).issues,
+      );
     } else {
-      const column = caller.actor === 'business' ? 'userId' : 'userOrdinaryId';
-      if (reservation[column] !== caller.id) {
-        issues.push(...notOwned('id').issues);
-      } else {
-        const blocker = await this.blocker(caller, reservation, isRequest);
-        if (blocker) issues.push(...fail('id', blocker).issues);
-      }
+      const blocker = await this.blocker(caller, reservation, isRequest);
+      if (blocker) issues.push(...fail('id', blocker).issues);
       if (
         !dto.payment_methods &&
         reservation.reservationSource === 'reception' &&

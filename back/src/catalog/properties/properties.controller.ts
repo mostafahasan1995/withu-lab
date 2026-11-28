@@ -20,7 +20,6 @@ import {
 import { ResponseMessage } from '../../common/http/response-message.decorator';
 import { Page } from '../../common/pagination/page-request.decorator';
 import type { PageRequest } from '../../common/pagination/paginate';
-import { isUuid } from '../../common/validation/is-uuid';
 import { ruleFailure } from '../../common/validation/rule-failure';
 import type { UploadedFile } from '../../infra/storage/storage.types';
 import type { User } from '../../generated/prisma/client';
@@ -169,17 +168,22 @@ export class BusinessPropertiesController {
     @Param('unit_id') unitId: string,
     @CurrentUser() user: User,
   ) {
-    await this.assertDraft(propertyId, unitId);
+    await this.assertDraft(propertyId, unitId, user.id);
     return orNotFound(
       await this.properties.toComplete(propertyId, unitId, user.id),
     );
   }
 
-  private async assertDraft(propertyId: string, unitId: string) {
-    if (!(await this.wizard.exists('properties', propertyId))) {
+  /** Another owner's property or unit fails like an unknown one: nothing about its state. */
+  private async assertDraft(
+    propertyId: string,
+    unitId: string,
+    ownerId: string,
+  ) {
+    if (!(await this.wizard.owns('properties', propertyId, ownerId))) {
       throw ruleFailure('property_id', 'exists');
     }
-    if (!isUuid(unitId) || !(await this.wizard.exists('units', unitId))) {
+    if (!(await this.wizard.owns('units', unitId, ownerId))) {
       throw ruleFailure('unit_id', 'exists');
     }
     if (await this.wizard.isUnitComplete(unitId)) {
