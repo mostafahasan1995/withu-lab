@@ -2,7 +2,7 @@ import type { Locale } from "@withu/i18n";
 import { cn } from "@withu/ui";
 import Form from "next/form";
 import { useLocale, useTranslations } from "next-intl";
-import { PageNav, SkeletonRows } from "@/components/business/bookings/bookings-table";
+import { PageNav } from "@/components/business/bookings/bookings-table";
 import {
   ArrowEndIcon,
   BuildingIcon,
@@ -390,9 +390,4 @@ export function PropertiesError({ filters }: { filters: PropertyFilters }) {
       </Link>
     </section>
   );
-}
-
-export function PropertiesSkeleton() {
-  const t = useTranslations("web.business.properties");
-  return <SkeletonRows label={t("loading")} />;
 }

@@ -198,17 +198,3 @@ export function UnitDrawerBody({
     </div>
   );
 }
-
-export function UnitDrawerSkeleton() {
-  const t = useTranslations("web.business.properties.unit");
-  return (
-    <div aria-busy="true" data-state="loading" className="flex flex-col gap-4">
-      <span className="sr-only" role="status">
-        {t("loading")}
-      </span>
-      {Array.from({ length: 4 }, (_, i) => (
-        <div key={i} aria-hidden="true" className="h-28 animate-pulse rounded-lg bg-muted" />
-      ))}
-    </div>
-  );
-}

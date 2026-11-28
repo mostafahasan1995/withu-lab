@@ -46,7 +46,9 @@ describe("business nav", () => {
     expect(businessNav.map((i) => i.key)).toEqual(["overview", "bookings", "properties"]);
     const app = new URL("../../app/[locale]/", import.meta.url).pathname;
     for (const path of Object.values(businessRoutes)) {
-      expect(existsSync(`${app}${path.slice(1)}/page.tsx`), path).toBe(true);
+      // The overview sits in a route group: its loading.tsx covers only that page.
+      const page = path === businessRoutes.overview ? `${path}/(overview)` : path;
+      expect(existsSync(`${app}${page.slice(1)}/page.tsx`), path).toBe(true);
     }
   });
 

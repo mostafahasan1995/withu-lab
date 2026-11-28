@@ -2,10 +2,9 @@ import { isLocale, type Locale } from "@withu/i18n";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Suspense } from "react";
 import { DrawerFrame } from "@/components/business/bookings/booking-drawer";
-import { UnitDrawerBody, UnitDrawerSkeleton } from "@/components/business/properties/unit-details";
 import { PropertyProblem, PropertyView } from "@/components/business/properties/property-view";
+import { UnitDrawerBody } from "@/components/business/properties/unit-details";
 import { parseUnitParam, propertyHref, type UnitResult } from "@/lib/business/properties";
 import { getProperty, getUnit, getUnitLookups } from "@/lib/business/properties-data";
 import type { SearchParams } from "@/lib/business/query";
@@ -53,7 +52,8 @@ async function UnitPanel({
 
 /**
  * One property: its data, location and units. `?unit=` opens a unit's details in a drawer
- * rendered on the server. Guarded by ../../layout.tsx.
+ * rendered on the server (no Suspense: complete HTML, also without JavaScript).
+ * Guarded by ../../layout.tsx.
  */
 export default async function PropertyPage({ params, searchParams }: Props) {
   const { locale, propertyId } = await params;
@@ -76,9 +76,7 @@ export default async function PropertyPage({ params, searchParams }: Props) {
           title={t("title")}
           closeLabel={t("close")}
         >
-          <Suspense key={selected} fallback={<UnitDrawerSkeleton />}>
-            <UnitPanel locale={locale} propertyId={propertyId} unitId={selected} />
-          </Suspense>
+          <UnitPanel locale={locale} propertyId={propertyId} unitId={selected} />
         </DrawerFrame>
       ) : null}
     </>

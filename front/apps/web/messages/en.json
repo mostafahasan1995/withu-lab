@@ -537,7 +537,6 @@
         "noMatchingUnits": "No units of this property have this status.",
         "perNight": "/ night",
         "perHour": "/ hour",
-        "loading": "Loading properties…",
         "filters": {
           "label": "Filter properties",
           "status": "Unit status",
@@ -606,7 +605,6 @@
         "unit": {
           "title": "Unit details",
           "close": "Close details",
-          "loading": "Loading details…",
           "notFound": "This unit was not found.",
           "error": "Could not load the unit details.",
           "retry": "Try again",

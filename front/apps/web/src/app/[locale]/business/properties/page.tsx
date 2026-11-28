@@ -2,7 +2,6 @@ import { isLocale, type Locale } from "@withu/i18n";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Suspense } from "react";
 import { PlusIcon } from "@/components/business/icons";
 import { primaryLink } from "@/components/business/properties/parts";
 import {
@@ -10,7 +9,6 @@ import {
   PropertiesError,
   PropertiesFilters,
   PropertiesResults,
-  PropertiesSkeleton,
   SavedNotice,
 } from "@/components/business/properties/properties-list";
 import { Link } from "@/i18n/navigation";
@@ -18,7 +16,6 @@ import {
   newPropertyHref,
   parsePropertyFilters,
   parseSaved,
-  propertiesHref,
   type PropertyFilters,
 } from "@/lib/business/properties";
 import { getProperties } from "@/lib/business/properties-data";
@@ -42,7 +39,9 @@ async function Results({ locale, filters }: { locale: Locale; filters: PropertyF
 
 /**
  * The owner's properties with their units: unit status tabs, search by name and pages.
- * Every filter is a URL search param, so the list renders on the server. Guarded by ../layout.tsx.
+ * Every filter is a URL search param, so the list renders on the server. No Suspense boundary
+ * (and no loading.tsx): the page arrives as complete HTML, so the forms' redirect back here
+ * shows the saved notice without JavaScript too. Guarded by ../layout.tsx.
  */
 export default async function BusinessPropertiesPage({ params, searchParams }: Props) {
   const { locale } = await params;
@@ -70,9 +69,7 @@ export default async function BusinessPropertiesPage({ params, searchParams }: P
 
       <PropertiesFilters filters={filters} />
 
-      <Suspense key={propertiesHref(filters)} fallback={<PropertiesSkeleton />}>
-        <Results locale={locale} filters={filters} />
-      </Suspense>
+      <Results locale={locale} filters={filters} />
     </div>
   );
 }

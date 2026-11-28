@@ -14,7 +14,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: t("overview"), robots: { index: false } };
 }
 
-/** Business overview: key figures, recent bookings and quick links. Guarded by ./layout.tsx. */
+/**
+ * Business overview: key figures, recent bookings and quick links. Guarded by ../layout.tsx.
+ * The (overview) group keeps its loading.tsx to this page, so the other business pages (and
+ * their no-JavaScript forms) are not behind a streamed fallback.
+ */
 export default async function BusinessOverviewPage({ params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
