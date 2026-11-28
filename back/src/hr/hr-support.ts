@@ -60,11 +60,14 @@ export const idOrNull = (id: string): string | null => (isUuid(id) ? id : null);
 const failure = (path: string, rule: string, fallback: string) =>
   new ValidationFailedException([{ path, rule, args: {}, fallback }]);
 
-/** Laravel `UserOwnsModel` rule message. */
+/**
+ * Laravel `UserOwnsModel` rule message. Its own key: `not_owned` is the other rule's
+ * text ("The attribute does not belong..."), which would replace this one.
+ */
 export const notOwned = (path: string) =>
   failure(
     path,
-    'not_owned',
+    'record_not_owned',
     'The selected record does not belong to the authenticated user.',
   );
 

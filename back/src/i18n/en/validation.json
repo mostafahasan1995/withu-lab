@@ -44,5 +44,6 @@
   "more_errors_other": "(and {count} more errors)",
   "attributes": {},
   "customer_not_belongs_to_business": "you cannot make this action about customer not in your customers",
-  "not_owned": "The attribute does not belong to the authenticated user"
+  "not_owned": "The attribute does not belong to the authenticated user",
+  "record_not_owned": "The selected record does not belong to the authenticated user."
 }

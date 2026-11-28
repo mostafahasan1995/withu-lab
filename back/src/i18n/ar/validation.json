@@ -74,5 +74,6 @@
     "size": "الحجم"
   },
   "customer_not_belongs_to_business": "لا يمكنك اجراء هذه العملية على عميل غير موجود ضمن عملائك",
-  "not_owned": "The attribute does not belong to the authenticated user"
+  "not_owned": "هذا العنصر لا يخص المستخدم الحالي",
+  "record_not_owned": "السجل المحدد لا يخص المستخدم الحالي."
 }
