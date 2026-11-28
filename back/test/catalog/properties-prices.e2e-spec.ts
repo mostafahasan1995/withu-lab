@@ -424,6 +424,28 @@ describe('Properties, prices and blocked dates (e2e)', () => {
       );
     });
 
+    it("answers 404 for another owner's unit prices and keeps them", async () => {
+      await request(server())
+        .get(api(`business/PriceInterfaceSection/showUnitPrice/${priced}`))
+        .set(STRANGER)
+        .expect(404);
+      await request(server())
+        .post(api(`business/PriceInterfaceSection/updateUnitPrice/${priced}`))
+        .set(STRANGER)
+        .send({
+          type: 'day',
+          price: 1,
+          less_time_reservation: 0,
+          more_time_reservation: 2,
+        })
+        .expect(404);
+      const price = await ctx.prisma.price.findUniqueOrThrow({
+        where: { unitId: priced },
+      });
+      expect(price.type).toBe('hour');
+      expect(Number(price.price)).toBe(12.5);
+    });
+
     it('lists priced units for the owner and the admin', async () => {
       const mine = await request(server())
         .get(api('business/PriceInterfaceSection/displayAllUnitsWithPrice'))
@@ -549,6 +571,13 @@ describe('Properties, prices and blocked dates (e2e)', () => {
         .send({ blocked_dates: [{ date: '2030-03-01' }] })
         .expect(400);
       expect(foreign.body.message).toBe(
+        'cant execute this operation unit not your',
+      );
+      const hidden = await request(server())
+        .get(api(`business/indexBlockedDate/${target}`))
+        .set(STRANGER)
+        .expect(400);
+      expect(hidden.body.message).toBe(
         'cant execute this operation unit not your',
       );
       await request(server())

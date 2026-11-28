@@ -178,6 +178,19 @@ describe('Add-property wizard and approval (e2e)', () => {
     );
   });
 
+  it("does not add a unit to another owner's property", async () => {
+    const before = await ctx.prisma.unit.count({ where: { propertyId } });
+    const res = await request(server())
+      .post('/api/v1/business/property/add')
+      .set(STRANGER)
+      .send({ num_step: 1, property_id: propertyId, nameUnit: 'Intruder' })
+      .expect(400);
+    expect(res.body.message).toBe(
+      'The selected record does not belong to the authenticated user.',
+    );
+    expect(await ctx.prisma.unit.count({ where: { propertyId } })).toBe(before);
+  });
+
   it('lists the draft and returns it to continue the wizard', async () => {
     const drafts = await request(server())
       .get('/api/v1/business/property/propertyWithAnCompletedUnits')
@@ -300,6 +313,21 @@ describe('Add-property wizard and approval (e2e)', () => {
       .send({ unit_id: unitId, num_step: 5 })
       .expect(400);
     expect(res.body.message).toBe('cant execute this operation unit not your');
+  });
+
+  it("does not let another business user edit the owner's property", async () => {
+    const res = await request(server())
+      .put('/api/v1/business/property/updatePropertyUnit')
+      .set(STRANGER)
+      .send({ property_id: propertyId, nameProperty: 'Hijacked', num_step: 2 })
+      .expect(400);
+    expect(res.body.message).toBe(
+      'The selected record does not belong to the authenticated user.',
+    );
+    const property = await ctx.prisma.property.findUniqueOrThrow({
+      where: { id: propertyId },
+    });
+    expect(property.name).toBe('E2E tower');
   });
 
   it('completes the unit and the property, then hides the draft', async () => {
@@ -433,5 +461,17 @@ describe('Add-property wizard and approval (e2e)', () => {
     expect(other.body.message).toBe(
       'The attribute does not belong to the authenticated user',
     );
+  });
+
+  it('adds another unit to the own property', async () => {
+    const res = await request(server())
+      .post('/api/v1/business/property/add')
+      .set(OWNER)
+      .send({ num_step: 1, property_id: propertyId, nameUnit: 'E2E second' })
+      .expect(201);
+    const unit = await ctx.prisma.unit.findUniqueOrThrow({
+      where: { id: res.body.data.unit_id as string },
+    });
+    expect(unit).toMatchObject({ propertyId, title: 'E2E second' });
   });
 });

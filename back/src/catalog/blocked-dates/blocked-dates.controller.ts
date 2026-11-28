@@ -31,7 +31,8 @@ export class BlockedDatesController {
 
   @Get('indexBlockedDate/:id')
   @ResponseMessage(MSG.displayed)
-  index(@Param('id') id: string) {
+  async index(@Param('id') id: string, @CurrentUser() user: User) {
+    await this.access.require(id, businessCaller(user.id));
     return this.blocked.list(id);
   }
 

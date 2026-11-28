@@ -3,6 +3,7 @@ import { isUuid } from '../../common/validation/is-uuid';
 import { ruleFailure } from '../../common/validation/rule-failure';
 import { RentType, ReservationMode } from '../../generated/prisma/client';
 import type { Prisma } from '../../generated/prisma/client';
+import { notOwned } from '../../hr/hr-support';
 import { assertImage } from '../../infra/http/upload-rules';
 import type { UploadedFile } from '../../infra/storage/storage.types';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -269,6 +270,9 @@ export class UnitWizardService {
         { values: 'mainInfo.*.id' },
       );
     }
+    if (caller.kind === 'business') {
+      await this.assertOwnProperty(dto.property_id, caller.userId);
+    }
     if (dto.unit_id) {
       await this.access.require(dto.unit_id, caller, 'unit_id');
     }
@@ -322,6 +326,7 @@ export class UnitWizardService {
       ),
     ];
     await this.references.require(rules);
+    await this.assertOwnProperty(dto.property_id, ownerId);
     await this.assertOwnServices(dto, ownerId);
     await this.assertUniqueServiceNumbers(dto, ownerId);
 
@@ -329,6 +334,19 @@ export class UnitWizardService {
       assertImage(files.mainImage, 'main-image');
     }
     files.images.forEach((image, i) => assertImage(image, `images.${i}`));
+  }
+
+  /** `property_id`: a property of the caller (`UserOwnsModel`); its existence is checked before. */
+  private async assertOwnProperty(propertyId: unknown, ownerId: string) {
+    if (typeof propertyId !== 'string' || propertyId === '') {
+      return;
+    }
+    const owned = await this.prisma.property.count({
+      where: { id: propertyId, userId: ownerId },
+    });
+    if (owned === 0) {
+      throw notOwned('property_id');
+    }
   }
 
   /** `selected_services.*`: existing services of the caller (`UserOwnsModel`). */
