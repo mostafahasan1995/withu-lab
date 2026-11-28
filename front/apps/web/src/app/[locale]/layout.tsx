@@ -1,5 +1,4 @@
 import "../globals.css";
-import { readSession } from "@withu/auth";
 import { directionOf, isLocale, locales } from "@withu/i18n";
 import { themeConfig } from "@withu/theme/config";
 import { fontVariables } from "@withu/theme/fonts";
@@ -9,9 +8,6 @@ import { connection } from "next/server";
 import { NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
-import { SiteFooter } from "@/components/site/site-footer";
-import { SiteHeader } from "@/components/site/site-header";
-import { sessionConfig } from "@/lib/auth";
 
 type Props = { children: ReactNode; params: Promise<{ locale: string }> };
 
@@ -40,16 +36,13 @@ export default async function LocaleLayout({ children, params }: Props) {
   // Render per request: the CSP nonce is new on every request.
   await connection();
   setRequestLocale(locale);
-  const signedIn = Boolean(await readSession(sessionConfig()));
 
   return (
     <html lang={locale} dir={directionOf(locale)} className={fontVariables}>
       <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
-        <NextIntlClientProvider>
-          <SiteHeader signedIn={signedIn} />
-          <div className="flex flex-1 flex-col">{children}</div>
-          <SiteFooter />
-        </NextIntlClientProvider>
+        {/* The public pages get the site header and footer from (site)/layout.tsx and
+            login/layout.tsx; the business area has its own shell (business/layout.tsx). */}
+        <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>
     </html>
   );

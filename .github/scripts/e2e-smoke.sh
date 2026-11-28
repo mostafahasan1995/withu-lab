@@ -26,4 +26,7 @@ done
 got=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' "$ADMIN/ar")
 echo "GET $ADMIN/ar (guest) -> $got"
 case "$got" in 30[0-9]*login*) ;; *) fail "admin home should redirect a guest to login" ;; esac
+got=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' "$WEB/ar/business")
+echo "GET $WEB/ar/business (guest) -> $got"
+case "$got" in 30[0-9]*login*) ;; *) fail "business area should redirect a guest to login" ;; esac
 echo "E2E OK"

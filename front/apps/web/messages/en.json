@@ -343,6 +343,169 @@
         "open": "Open {title}",
         "loading": "Loading the map…"
       }
+    },
+    "business": {
+      "meta": {
+        "overview": "Owner dashboard",
+        "bookings": "My property bookings"
+      },
+      "workspace": {
+        "title": "Owner workspace",
+        "subtitle": "Business account"
+      },
+      "nav": {
+        "label": "Owner workspace menu",
+        "overview": "Overview",
+        "bookings": "Bookings",
+        "site": "Back to the site"
+      },
+      "topbar": {
+        "breadcrumb": "Breadcrumb",
+        "openMenu": "Open menu",
+        "closeMenu": "Close menu",
+        "accountMenu": "Account menu",
+        "switchLanguage": "العربية"
+      },
+      "currency": "SAR",
+      "currencyShort": "SAR",
+      "sample": "Sample data",
+      "sampleNote": "Your account has no bookings yet, so sample data is shown for illustration only.",
+      "status": {
+        "accept": "Confirmed",
+        "pending": "Awaiting approval",
+        "payment_pending": "Awaiting payment",
+        "cancel": "Cancelled"
+      },
+      "overview": {
+        "title": "Welcome to your owner workspace",
+        "subtitle": "A summary of your properties, units and bookings, and what needs your attention.",
+        "stats": {
+          "label": "Key figures",
+          "totalBookings": {
+            "title": "Total bookings",
+            "hint": "All bookings of your units"
+          },
+          "upcoming": {
+            "title": "Upcoming check-ins",
+            "hint": "Confirmed stays from today on"
+          },
+          "revenue": {
+            "title": "Revenue",
+            "hint": "Sum of confirmed bookings"
+          },
+          "activeUnits": {
+            "title": "Active units",
+            "hint": "Listed and open for booking"
+          }
+        },
+        "recent": {
+          "title": "Recent bookings",
+          "subtitle": "The latest bookings of your units",
+          "viewAll": "View all",
+          "view": "View booking {code}",
+          "emptyTitle": "No bookings yet.",
+          "emptyBody": "Bookings of your units show up here as soon as they arrive."
+        },
+        "quick": {
+          "title": "Quick links",
+          "subtitle": "Straight to the pages you use most",
+          "allBookings": "All bookings",
+          "pending": "Awaiting approval",
+          "upcoming": "Upcoming check-ins",
+          "site": "Browse the site"
+        },
+        "error": {
+          "title": "Some data could not be loaded.",
+          "body": "Something went wrong while reaching the server. Please try again.",
+          "retry": "Try again"
+        }
+      },
+      "bookings": {
+        "title": "Bookings",
+        "subtitle": "Follow the bookings of your units, their status and details.",
+        "filters": {
+          "label": "Filter bookings",
+          "status": "Status",
+          "all": "All",
+          "from": "Check-in from",
+          "to": "Check-out by",
+          "apply": "Apply",
+          "clear": "Clear filters"
+        },
+        "columns": {
+          "booking": "Guest / booking",
+          "unit": "Unit",
+          "checkIn": "Check-in",
+          "checkOut": "Check-out",
+          "amount": "Amount",
+          "status": "Status",
+          "details": "Details"
+        },
+        "view": "View details of booking {code}",
+        "results": "{from}–{to} of {total}",
+        "empty": {
+          "title": "No bookings yet.",
+          "body": "Bookings of your units show up here as soon as they arrive.",
+          "filteredTitle": "No bookings match.",
+          "filteredBody": "Try other filters."
+        },
+        "error": {
+          "title": "Bookings could not be loaded.",
+          "body": "Something went wrong while reaching the server. Please try again.",
+          "retry": "Try again"
+        },
+        "loading": "Loading bookings…",
+        "pagination": {
+          "label": "Booking pages",
+          "previous": "Previous",
+          "next": "Next",
+          "page": "Page {page}"
+        },
+        "duration": {
+          "nights": "{count, plural, one {# night} other {# nights}}",
+          "hours": "{count, plural, one {# hour} other {# hours}}"
+        },
+        "source": {
+          "with_u": "Online (With U)",
+          "reception": "Reception booking"
+        },
+        "drawer": {
+          "title": "Booking details",
+          "close": "Close details",
+          "loading": "Loading details…",
+          "notFound": "This booking was not found.",
+          "error": "The booking details could not be loaded.",
+          "retry": "Try again",
+          "sections": {
+            "stay": "Stay",
+            "guest": "Guest",
+            "unit": "Unit",
+            "payment": "Payment"
+          },
+          "fields": {
+            "checkIn": "Check-in",
+            "checkOut": "Check-out",
+            "duration": "Length",
+            "adults": "Companions",
+            "children": "Children",
+            "source": "Booking source",
+            "name": "Name",
+            "phone": "Phone",
+            "email": "Email",
+            "units": "Units",
+            "property": "Property",
+            "city": "City",
+            "total": "Rent",
+            "discount": "Discount",
+            "tax": "Tax",
+            "insurance": "Insurance",
+            "final": "Total",
+            "received": "Paid",
+            "remaining": "Remaining",
+            "createdAt": "Created on"
+          }
+        }
+      }
     }
   }
 }

@@ -4,7 +4,7 @@ import { defaultLocale, isLocale } from "@withu/i18n";
 import { NextResponse, type NextRequest } from "next/server";
 
 /** Pages that need a session. The rest of the site is public. */
-const PROTECTED_PREFIXES = ["/account"];
+const PROTECTED_PREFIXES = ["/account", "/business"];
 
 const isProtected = (page: string) =>
   PROTECTED_PREFIXES.some((p) => page === p || page.startsWith(`${p}/`));
