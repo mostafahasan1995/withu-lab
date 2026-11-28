@@ -24,7 +24,8 @@ expect_status() { [ "$STATUS" = "$1" ] || fail "expected HTTP $1, got $STATUS"; 
 
 echo "== health"
 call GET "$BASE/health"; expect_status 200
-[ "$(echo "$BODY" | jq -r .database)" = up ] || fail "database not up"
+# /health answers in the usual envelope: {success, message, data: {status, database, redis}}.
+[ "$(echo "$BODY" | jq -r '.data.database // .database')" = up ] || fail "database not up"
 
 echo "== swagger"
 STATUS=$(curl -sS -o /tmp/swagger.json -w '%{http_code}' "$BASE/docs-json")
