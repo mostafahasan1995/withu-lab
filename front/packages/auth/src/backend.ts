@@ -94,7 +94,8 @@ export type OtpChannel = "sms" | "whatsapp";
 /**
  * `POST business/login` or `POST ordinaries/login`: sends a 4-digit code and creates the
  * account on first use. Returns the phone the code went to (business normalises it to 9665...),
- * which `checkPhoneCode` must use.
+ * for display only: `checkPhoneCode` must get the phone exactly as it was sent here, because
+ * business `checkCode` normalises it again and rejects one that is already 9665... (401).
  */
 export function requestPhoneCode(
   api: ApiClient,

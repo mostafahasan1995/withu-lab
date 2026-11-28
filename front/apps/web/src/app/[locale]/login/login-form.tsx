@@ -75,7 +75,9 @@ export function LoginForm({ locale, next, method }: Props) {
         <input type="hidden" name="actor" value={state.actor} />
         <input type="hidden" name="channel" value={state.channel ?? "sms"} />
         <input type="hidden" name="phone" value={state.phone} />
-        <p className="text-sm text-muted-foreground">{t("codeSentTo", { phone: state.phone })}</p>
+        <p className="text-sm text-muted-foreground">
+          {t("codeSentTo", { phone: state.sentTo ?? state.phone })}
+        </p>
         <div className="flex flex-col gap-2">
           <Label htmlFor="code">{t("code")}</Label>
           <Input

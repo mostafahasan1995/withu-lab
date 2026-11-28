@@ -4,7 +4,7 @@ import { safeRedirectPath } from "./redirect";
 import { cookieNameOf } from "./cookie";
 import { isSessionValid, sessionOptions, sessionTtl, ttlFromExpiresIn } from "./session";
 import type { ApiClient } from "@withu/api-client";
-import { errorCodeOf, parseLogin, requestPhoneCode, adminLogin } from "./backend";
+import { errorCodeOf, parseLogin, requestPhoneCode, adminLogin, checkPhoneCode } from "./backend";
 
 const secret = "x".repeat(32);
 
@@ -141,6 +141,24 @@ describe("backend calls", () => {
       type_message: "sms",
     });
     expect(ordinary).toEqual({ ok: true, data: { phone: "9665" } });
+  });
+
+  it("posts the phone to checkCode exactly as given (business normalises it again)", async () => {
+    const calls: unknown[][] = [];
+    const api = {
+      POST: async (...args: unknown[]) => {
+        calls.push(args);
+        return {
+          response: new Response(null, { status: 202 }),
+          data: { data: { id: "b1", access_token: "jwt", expires_in: 60 } },
+        };
+      },
+    } as unknown as ApiClient;
+    const res = await checkPhoneCode(api, "business", { phone: "0512345678", code: "0000" });
+    expect(calls).toEqual([
+      ["/api/v1/business/checkCode", { body: { phone: "0512345678", code: "0000" } }],
+    ]);
+    expect(res.ok).toBe(true);
   });
 
   it("turns a 401 into invalid_credentials with the backend message", async () => {

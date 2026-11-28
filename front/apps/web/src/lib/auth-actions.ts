@@ -22,11 +22,13 @@ export type Channel = "sms" | "whatsapp";
 
 export type LoginState = {
   error?: AuthErrorCode;
-  /** After a code was sent: the phone as the backend normalised it. */
   step?: "code";
   actor?: PhoneActor;
   channel?: Channel;
+  /** The phone as the user typed it: `verify` (and a resend) must post this one. */
   phone?: string;
+  /** The phone the backend says the code went to (business: 9665...); shown only. */
+  sentTo?: string;
   email?: string;
 };
 
@@ -89,7 +91,13 @@ export async function loginAction(prev: LoginState, form: FormData): Promise<Log
       type_message: input.channel,
     });
     if (!sent.ok) return { error: sent.code, actor: input.actor, channel: input.channel };
-    return { step: "code", actor: input.actor, channel: input.channel, phone: sent.data.phone };
+    return {
+      step: "code",
+      actor: input.actor,
+      channel: input.channel,
+      phone: input.phone,
+      sentTo: sent.data.phone,
+    };
   }
 
   if (input.intent === "verify") {
@@ -104,6 +112,7 @@ export async function loginAction(prev: LoginState, form: FormData): Promise<Log
         actor: input.actor,
         channel: input.channel,
         phone: input.phone,
+        sentTo: prev.sentTo,
       };
     }
     return finish(result.data, locale, input.next);
