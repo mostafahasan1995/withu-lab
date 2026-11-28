@@ -42,8 +42,8 @@ describe("business messages", () => {
 });
 
 describe("business nav", () => {
-  it("has the overview and bookings, each with a page file", () => {
-    expect(businessNav.map((i) => i.key)).toEqual(["overview", "bookings"]);
+  it("has the overview, bookings and properties, each with a page file", () => {
+    expect(businessNav.map((i) => i.key)).toEqual(["overview", "bookings", "properties"]);
     const app = new URL("../../app/[locale]/", import.meta.url).pathname;
     for (const path of Object.values(businessRoutes)) {
       expect(existsSync(`${app}${path.slice(1)}/page.tsx`), path).toBe(true);
@@ -55,6 +55,7 @@ describe("business nav", () => {
     expect(isActive("/business/bookings", "/business")).toBe(false);
     expect(isActive("/business/bookings", "/business/bookings")).toBe(true);
     expect(currentPage("/business/bookings")?.key).toBe("bookings");
+    expect(currentPage("/business/properties/abc/units/new")?.key).toBe("properties");
     expect(currentPage("/stays")).toBeUndefined();
   });
 });

@@ -22,7 +22,7 @@ export const num = (v: unknown): number | null => {
   const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
   return Number.isFinite(n) ? n : null;
 };
-const obj = (v: unknown): Row => (isRow(v) ? v : {});
+export const obj = (v: unknown): Row => (isRow(v) ? v : {});
 
 /** A text that may be translated (`{ ar, en }`) or plain. */
 function textOf(value: unknown, locale: Locale): string | null {
@@ -31,7 +31,7 @@ function textOf(value: unknown, locale: Locale): string | null {
 }
 
 /** `translated_data` holds the machine translation of the request language; else the raw field. */
-function localized(row: Row, field: string, locale: Locale): string | null {
+export function localized(row: Row, field: string, locale: Locale): string | null {
   return str(obj(row.translated_data)[field]) ?? textOf(row[field], locale);
 }
 

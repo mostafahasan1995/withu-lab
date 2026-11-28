@@ -5,6 +5,7 @@
 export const businessRoutes = {
   overview: "/business",
   bookings: "/business/bookings",
+  properties: "/business/properties",
 } as const;
 
 export type BusinessPageKey = keyof typeof businessRoutes;

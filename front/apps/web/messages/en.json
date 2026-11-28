@@ -350,7 +350,13 @@
     "business": {
       "meta": {
         "overview": "Owner dashboard",
-        "bookings": "My property bookings"
+        "bookings": "My property bookings",
+        "properties": "My properties & units",
+        "property": "Property details",
+        "newProperty": "Add property",
+        "editProperty": "Edit property",
+        "newUnit": "Add unit",
+        "editUnit": "Edit unit"
       },
       "workspace": {
         "title": "Owner workspace",
@@ -360,6 +366,7 @@
         "label": "Owner workspace menu",
         "overview": "Overview",
         "bookings": "Bookings",
+        "properties": "Properties & units",
         "site": "Back to the site"
       },
       "topbar": {
@@ -506,6 +513,240 @@
             "received": "Paid",
             "remaining": "Remaining",
             "createdAt": "Created on"
+          }
+        }
+      },
+      "properties": {
+        "title": "My properties & units",
+        "subtitle": "Manage your properties and their units: prices, capacity, amenities and approval status.",
+        "add": "Add property",
+        "addUnit": "Add unit",
+        "edit": "Edit",
+        "editProperty": "Edit property",
+        "editUnit": "Edit unit",
+        "details": "Details",
+        "back": "All properties",
+        "viewProperty": "View property {name}",
+        "viewUnit": "View unit {name}",
+        "editUnitOf": "Edit unit {name}",
+        "unitCount": "{count, plural, =0 {No units} one {# unit} other {# units}}",
+        "guests": "{count, plural, one {# guest} other {# guests}}",
+        "amenityCount": "{count, plural, =0 {No amenities} one {# amenity} other {# amenities}}",
+        "results": "{from}–{to} of {total}",
+        "noUnits": "This property has no units yet.",
+        "noMatchingUnits": "No units of this property have this status.",
+        "perNight": "/ night",
+        "perHour": "/ hour",
+        "loading": "Loading properties…",
+        "filters": {
+          "label": "Filter properties",
+          "status": "Unit status",
+          "all": "All",
+          "search": "Property name",
+          "searchPlaceholder": "Search by property name",
+          "apply": "Search",
+          "clear": "Clear search"
+        },
+        "columns": {
+          "unit": "Unit",
+          "category": "Category",
+          "guests": "Capacity",
+          "price": "Price",
+          "status": "Status",
+          "details": "Details"
+        },
+        "status": {
+          "active": "Active",
+          "wait": "Pending approval",
+          "inactive": "Inactive",
+          "refuse": "Refused",
+          "draft": "Incomplete"
+        },
+        "empty": {
+          "title": "No properties yet.",
+          "body": "Add your first property, then its units; units are shown to guests once an admin approves them.",
+          "filteredTitle": "No matching properties.",
+          "filteredBody": "Try another name or clear the search."
+        },
+        "error": {
+          "title": "Could not load your properties.",
+          "body": "Something went wrong talking to the server. Please try again.",
+          "retry": "Try again"
+        },
+        "pagination": {
+          "label": "Property pages"
+        },
+        "saved": {
+          "property_created": "Property added. Now add its units.",
+          "property_updated": "Property changes saved.",
+          "unit_created": "Unit added. It is waiting for admin approval before guests can see it.",
+          "unit_updated": "Unit changes saved."
+        },
+        "property": {
+          "info": "Property information",
+          "infoHint": "Name, description and location",
+          "units": "Units",
+          "unitsHint": "Open a unit to see its prices, amenities and approval status",
+          "notFound": "This property was not found.",
+          "notFoundBody": "It may have been deleted or belong to another account.",
+          "error": "Could not load the property.",
+          "retry": "Try again",
+          "fields": {
+            "name": "Property name",
+            "code": "Property number",
+            "description": "Description",
+            "city": "City",
+            "neighborhood": "District",
+            "street": "Street",
+            "building": "Building number",
+            "zipCode": "Postal code",
+            "coordinates": "Coordinates"
+          }
+        },
+        "unit": {
+          "title": "Unit details",
+          "close": "Close details",
+          "loading": "Loading details…",
+          "notFound": "This unit was not found.",
+          "error": "Could not load the unit details.",
+          "retry": "Try again",
+          "pendingNote": "This unit is waiting for admin approval and is not shown to guests yet.",
+          "refusedNote": "An admin refused this unit.",
+          "inactiveNote": "This unit is inactive and not shown to guests.",
+          "draftNote": "This unit is not complete yet; finish it in the With U app.",
+          "adminMessage": "Admin note",
+          "noAmenities": "No amenities set for this unit.",
+          "sections": {
+            "basics": "Basics",
+            "capacity": "Capacity and rooms",
+            "pricing": "Price and booking",
+            "times": "Check-in and check-out",
+            "amenities": "Amenities",
+            "rules": "House rules",
+            "description": "Description"
+          },
+          "fields": {
+            "code": "Unit number",
+            "property": "Property",
+            "category": "Category",
+            "unitType": "Unit type",
+            "hosting": "Hosting type",
+            "entryMethod": "Entry method",
+            "reservationType": "Booking mode",
+            "guests": "Guests",
+            "price": "Price",
+            "rent": "Rent type",
+            "deposit": "Deposit",
+            "checkIn": "Check-in time",
+            "checkOut": "Check-out time"
+          }
+        },
+        "reservationType": {
+          "auto": "Instant booking",
+          "request": "Booking after my approval"
+        },
+        "rent": {
+          "day": "Daily (per night)",
+          "hour": "Hourly"
+        },
+        "groups": {
+          "feature": "Amenities",
+          "exceptional_feature": "Special features",
+          "safety_element": "Safety"
+        },
+        "form": {
+          "save": "Save",
+          "saving": "Saving…",
+          "cancel": "Cancel",
+          "choose": "Choose…",
+          "optional": "Optional",
+          "property": {
+            "newTitle": "Add property",
+            "newSubtitle": "Enter the property's details and location, then add its units.",
+            "editTitle": "Edit property",
+            "editSubtitle": "Change the details and location of {name}.",
+            "submitNew": "Add property",
+            "submitEdit": "Save changes",
+            "sections": {
+              "basics": "Property details",
+              "location": "Location"
+            },
+            "fields": {
+              "name": "Property name",
+              "description": "Description",
+              "city": "City",
+              "neighborhood": "District",
+              "street": "Street",
+              "building": "Building number",
+              "zipCode": "Postal code",
+              "lat": "Latitude",
+              "lng": "Longitude"
+            },
+            "hints": {
+              "description": "Guests see it on the unit page.",
+              "coordinates": "Optional: the property on the map, e.g. 24.7136 and 46.6753."
+            }
+          },
+          "unit": {
+            "newTitle": "Add unit",
+            "newSubtitle": "A new unit in {property}. Guests see it once an admin approves it.",
+            "editTitle": "Edit unit",
+            "editSubtitle": "{name} in {property}",
+            "submitNew": "Add unit",
+            "submitEdit": "Save changes",
+            "sections": {
+              "basics": "Unit details",
+              "capacity": "Capacity and rooms",
+              "pricing": "Price and booking",
+              "times": "Times and rules",
+              "amenities": "Amenities"
+            },
+            "fields": {
+              "title": "Unit name",
+              "description": "Description",
+              "category": "Category",
+              "unitType": "Unit type",
+              "hosting": "Hosting type",
+              "entryMethod": "Entry method",
+              "reservationType": "Booking mode",
+              "guests": "Guests",
+              "price": "Price (SAR)",
+              "rent": "Rent type",
+              "deposit": "Deposit (SAR)",
+              "checkIn": "Check-in time",
+              "checkOut": "Check-out time",
+              "houseRules": "House rules"
+            },
+            "hints": {
+              "price": "A whole number, no decimals.",
+              "rooms": "Room counts are saved with the unit type.",
+              "approval": "An admin reviews new units before guests can see them."
+            },
+            "rooms": "Rooms"
+          },
+          "lookupsError": {
+            "title": "Could not load the form choices.",
+            "body": "The unit cannot be saved before the categories and amenities load. Please try again.",
+            "retry": "Try again"
+          },
+          "errors": {
+            "required": "This field is required.",
+            "too_long": "The text is too long.",
+            "number": "Enter a valid number.",
+            "integer": "Enter a whole number.",
+            "min": "The value is too small.",
+            "max": "The value is too large.",
+            "time": "Enter the time as hours:minutes.",
+            "invalid": "Invalid value.",
+            "type_for_rooms": "Choose the unit type to save the room counts."
+          },
+          "failure": {
+            "invalid": "Check the marked fields and try again.",
+            "backend": "The server did not accept the data.",
+            "not_found": "The property or unit was not found.",
+            "unavailable": "Could not reach the server. Please try again.",
+            "rate_limited": "Too many requests. Wait a moment and try again.",
+            "session": "Your session ended. Please sign in again."
           }
         }
       }

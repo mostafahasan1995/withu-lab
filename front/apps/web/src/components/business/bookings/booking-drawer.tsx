@@ -12,12 +12,25 @@ export const DRAWER_CLOSE_ID = "booking-drawer-close";
 
 /**
  * Side panel over the page (at the end side: left in Arabic, right in English). Rendered on the
- * server when the URL has `?booking=`; the backdrop and the close button are links without it.
+ * server when the URL has `?booking=` (or `?unit=` on a property page); the backdrop and the
+ * close button are links without it. Title and close label default to the booking drawer's.
  */
-export function DrawerFrame({ closeHref, children }: { closeHref: string; children: ReactNode }) {
+export function DrawerFrame({
+  closeHref,
+  children,
+  kind = "booking",
+  title,
+  closeLabel,
+}: {
+  closeHref: string;
+  children: ReactNode;
+  kind?: string;
+  title?: string;
+  closeLabel?: string;
+}) {
   const t = useTranslations("web.business.bookings.drawer");
   return (
-    <div className="fixed inset-0 z-50" data-drawer="booking">
+    <div className="fixed inset-0 z-50" data-drawer={kind}>
       <Link
         href={closeHref}
         scroll={false}
@@ -33,13 +46,13 @@ export function DrawerFrame({ closeHref, children }: { closeHref: string; childr
       >
         <header className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
           <h2 id="booking-drawer-title" className="text-lg font-bold text-foreground">
-            {t("title")}
+            {title ?? t("title")}
           </h2>
           <Link
             id={DRAWER_CLOSE_ID}
             href={closeHref}
             scroll={false}
-            aria-label={t("close")}
+            aria-label={closeLabel ?? t("close")}
             className="flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <CloseIcon className="size-5" />
@@ -52,7 +65,8 @@ export function DrawerFrame({ closeHref, children }: { closeHref: string; childr
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+/** A titled block of label/value rows in a drawer. */
+export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
       <h3 className="text-sm font-bold text-foreground">{title}</h3>
@@ -63,7 +77,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Item({
+export function Item({
   label,
   children,
   ltr,

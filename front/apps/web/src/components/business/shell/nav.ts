@@ -1,4 +1,9 @@
-import { CalendarIcon, GridIcon, type IconComponent } from "@/components/business/icons";
+import {
+  BuildingIcon,
+  CalendarIcon,
+  GridIcon,
+  type IconComponent,
+} from "@/components/business/icons";
 import { businessRoutes, type BusinessPageKey } from "@/lib/business/routes";
 
 export { businessRoutes, type BusinessPageKey };
@@ -9,6 +14,7 @@ export type BusinessNavItem = { key: BusinessPageKey; href: string; icon: IconCo
 export const businessNav: readonly BusinessNavItem[] = [
   { key: "overview", href: businessRoutes.overview, icon: GridIcon },
   { key: "bookings", href: businessRoutes.bookings, icon: CalendarIcon },
+  { key: "properties", href: businessRoutes.properties, icon: BuildingIcon },
 ];
 
 /** True when `href` is the current page or a parent section of it (the overview only matches itself). */

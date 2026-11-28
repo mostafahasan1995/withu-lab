@@ -45,17 +45,17 @@ const MAX_PER_PAGE = 100;
 /** Pages of confirmed bookings read for the revenue (300 bookings; the API allows 60 calls a minute). */
 const REVENUE_PAGES = 3;
 
-type Client = ReturnType<typeof api>;
-type Fetched = { ok: true; data: unknown } | { ok: false; status: number };
+export type Client = ReturnType<typeof api>;
+export type Fetched = { ok: true; data: unknown } | { ok: false; status: number };
 
 /** Backend client with the owner's token, or null without a business session. */
-const businessClient = cache(async (locale: Locale): Promise<Client | null> => {
+export const businessClient = cache(async (locale: Locale): Promise<Client | null> => {
   const session = await readSession(sessionConfig());
   return session?.actor === "business" ? api(locale, session.accessToken) : null;
 });
 
 /** `data` of the envelope (`{ success, message, data }`); status 0 for a network error. */
-async function getData(client: Client, path: string, query: string): Promise<Fetched> {
+export async function getData(client: Client, path: string, query: string): Promise<Fetched> {
   try {
     // Swagger has no query params or response schema for these routes.
     const { data, response } = await client.GET(path as typeof RESERVATIONS, {

@@ -188,8 +188,30 @@ const pageButton =
 
 export function Pagination({ list, filters }: { list: BookingsList; filters: BookingFilters }) {
   const t = useTranslations("web.business.bookings.pagination");
-  if (list.lastPage <= 1) return null;
-  const go = (page: number) => bookingsHref({ ...filters, page });
+  return (
+    <PageNav
+      page={list.page}
+      lastPage={list.lastPage}
+      href={(page) => bookingsHref({ ...filters, page })}
+      label={t("label")}
+    />
+  );
+}
+
+/** Previous / page numbers / next links of a server-rendered list. Nothing for one page. */
+export function PageNav({
+  page: current,
+  lastPage,
+  href: go,
+  label,
+}: {
+  page: number;
+  lastPage: number;
+  href: (page: number) => string;
+  label: string;
+}) {
+  const t = useTranslations("web.business.bookings.pagination");
+  if (lastPage <= 1) return null;
   const edge = (page: number, text: string, disabled: boolean) =>
     disabled ? (
       <span
@@ -209,12 +231,12 @@ export function Pagination({ list, filters }: { list: BookingsList; filters: Boo
 
   return (
     <nav
-      aria-label={t("label")}
+      aria-label={label}
       className="flex flex-wrap items-center justify-center gap-2 border-t border-border px-5 py-4 sm:justify-between lg:px-6"
     >
-      {edge(list.page - 1, t("previous"), list.page <= 1)}
+      {edge(current - 1, t("previous"), current <= 1)}
       <ol className="flex flex-wrap items-center gap-1">
-        {pageWindow(list.page, list.lastPage).map((page, i) =>
+        {pageWindow(current, lastPage).map((page, i) =>
           page === null ? (
             <li key={`gap-${i}`} aria-hidden="true" className="px-1 text-sm text-muted-foreground">
               …
@@ -224,10 +246,10 @@ export function Pagination({ list, filters }: { list: BookingsList; filters: Boo
               <Link
                 href={go(page)}
                 aria-label={t("page", { page })}
-                aria-current={page === list.page ? "page" : undefined}
+                aria-current={page === current ? "page" : undefined}
                 className={cn(
                   pageButton,
-                  page === list.page
+                  page === current
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border text-foreground hover:bg-accent",
                 )}
@@ -238,7 +260,7 @@ export function Pagination({ list, filters }: { list: BookingsList; filters: Boo
           ),
         )}
       </ol>
-      {edge(list.page + 1, t("next"), list.page >= list.lastPage)}
+      {edge(current + 1, t("next"), current >= lastPage)}
     </nav>
   );
 }
