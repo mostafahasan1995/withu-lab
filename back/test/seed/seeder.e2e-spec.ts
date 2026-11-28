@@ -46,9 +46,15 @@ describe('Seeder (e2e)', () => {
       }),
     ]);
 
+  let cityId: string;
+
   beforeAll(async () => {
     app = await createTestApp();
     prisma = app.get(PrismaService);
+    // A city an admin added under its Arabic name, without an English one.
+    cityId = (
+      await prisma.city.create({ data: { name: CITY, uniqueId: 'SEED-E2E' } })
+    ).id;
   });
 
   afterAll(async () => {
@@ -119,31 +125,23 @@ describe('Seeder (e2e)', () => {
     expect(JSON.stringify(hostings.data)).toContain('المكان بالكامل');
   });
 
-  it('gives a known city its English name and keeps one an admin set', async () => {
-    const city = await prisma.city.create({
-      data: { name: CITY, uniqueId: 'SEED-E2E' },
-    });
-    await new Seeder(prisma).run(admin);
-    expect(
-      (await prisma.city.findUniqueOrThrow({ where: { id: city.id } })).nameEn,
-    ).toBe('Jeddah');
-
-    await prisma.city.update({
-      where: { id: city.id },
-      data: { nameEn: 'Jiddah' },
-    });
-    await new Seeder(prisma).run(admin);
-    expect(
-      (await prisma.city.findUniqueOrThrow({ where: { id: city.id } })).nameEn,
-    ).toBe('Jiddah');
+  it('gives a known city its English name', async () => {
+    const city = await prisma.city.findUniqueOrThrow({ where: { id: cityId } });
+    expect(city.nameEn).toBe('Jeddah');
   });
 
-  it('adds nothing when it runs again', async () => {
+  it('adds nothing when it runs again, and keeps an English name an admin set', async () => {
     const before = await counts();
+    await prisma.city.update({
+      where: { id: cityId },
+      data: { nameEn: 'Jiddah' },
+    });
 
     await new Seeder(prisma).run(admin);
 
     expect(await counts()).toEqual(before);
     expect(await prisma.admin.count({ where: { email: admin.email } })).toBe(1);
+    const city = await prisma.city.findUniqueOrThrow({ where: { id: cityId } });
+    expect(city.nameEn).toBe('Jiddah');
   });
 });
