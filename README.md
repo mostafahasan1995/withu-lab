@@ -6,7 +6,7 @@ and code changes can be built and tested on GitHub Actions without waiting on th
 ## Rules
 
 - **GitLab is the source of truth.** Changes made here go back as GitLab merge requests into `dev`
-  (front) / `develop` (back). Nothing here is deployed anywhere.
+  (front) / `develop` (back). Nothing here goes to production (only the temporary preview below).
 - **Never copy real secrets here.** Only fake test values (see `back/.env.ci.example`). No `.env` files.
 
 ## Source
@@ -25,8 +25,12 @@ The backend default branch (`main`) holds only a README; `develop` is the active
 | `back.yml`  | `back/**`          | typecheck, lint, format check, unit tests, build (as `back/.gitlab-ci.yml`); smoke job: Postgres + Redis, `db:setup`, seed, boot the API, OTP login with code `0000`; e2e job: `npm run test:e2e` on Postgres |
 | `front.yml` | `front/**`         | for `web` and `admin`: format, lint, typecheck, unit, build (as `front/ci/web.yml` and `front/ci/admin.yml`) |
 | `e2e.yml`   | both               | backend + both Next.js apps (standalone) pointed at it; API smoke + page checks |
+| `images.yml` | `back/**`, `front/**`, `deploy/preview/**` (main) | builds the preview images and pushes them to GHCR: `ghcr.io/mostafahasan1995/withu-lab-{back,web,admin}:preview` and `:<sha>` |
 
-All three also run on pull requests and by hand (`workflow_dispatch`).
+The first three also run on pull requests; all run by hand (`workflow_dispatch`).
+
+`deploy/preview/` holds a temporary preview stack (compose + backend Dockerfile, fake values only):
+Postgres, Redis, the three images and Cloudflare quick tunnels, no host ports.
 
 ## Backend facts
 

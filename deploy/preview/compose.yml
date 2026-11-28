@@ -1,0 +1,137 @@
+# With U lab: temporary live preview behind Cloudflare quick tunnels. FAKE values only.
+# Copy next to a .env (see .env.example in this folder), then:
+#   docker compose -p withu-preview up -d
+# No host ports: the only way in is the three trycloudflare.com tunnels.
+name: withu-preview
+
+x-base: &base
+  restart: unless-stopped
+  cpu_shares: 256 # lower CPU weight than other containers on the host
+  oom_score_adj: 500 # under memory pressure the OOM killer picks these first
+  logging:
+    driver: json-file
+    options: { max-size: "5m", max-file: "2" }
+
+services:
+  postgres:
+    <<: *base
+    image: postgres:16-alpine
+    command: [postgres, -c, shared_buffers=48MB, -c, max_connections=40, -c, work_mem=2MB]
+    environment:
+      POSTGRES_DB: withu
+      POSTGRES_USER: withu
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U withu -d withu]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 256m
+    cpus: 0.5
+
+  redis:
+    <<: *base
+    image: redis:7-alpine
+    # BullMQ needs noeviction. No persistence: preview data only.
+    command: [redis-server, --save, "", --appendonly, "no", --maxmemory, 40mb, --maxmemory-policy, noeviction]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 64m
+    cpus: 0.5
+
+  back:
+    <<: *base
+    image: ghcr.io/mostafahasan1995/withu-lab-back:${IMAGE_TAG:-preview}
+    pull_policy: missing
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    environment:
+      NODE_ENV: development # keeps OTP_FIXED_CODE allowed and Swagger on /docs
+      NODE_OPTIONS: --max-old-space-size=320
+      PORT: "3000"
+      DATABASE_URL: postgresql://withu:${POSTGRES_PASSWORD}@postgres:5432/withu?schema=public
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      TRUST_PROXY_HOPS: "1"
+      JWT_SECRET_BUSINESS: ${JWT_SECRET_BUSINESS:?}
+      JWT_SECRET_ORDINARY: ${JWT_SECRET_ORDINARY:?}
+      JWT_SECRET_ADMIN: ${JWT_SECRET_ADMIN:?}
+      JWT_SECRET_EMPLOYEE: ${JWT_SECRET_EMPLOYEE:?}
+      OTP_FIXED_CODE: "0000"
+      STORAGE_DRIVER: local
+      STORAGE_LOCAL_DIR: storage/uploads
+      STORAGE_PUBLIC_URL: ${API_PUBLIC_URL:-http://localhost:3000}/uploads
+      TRANSLATIONS_DIR: storage/translations
+      REDIS_URL: redis://redis:6379
+      QUEUE_DRIVER: bullmq
+      REALTIME_DRIVER: redis
+      EXCHANGE_RATE_API_KEY: demo
+      ZATCA_ENV: sandbox
+      ZATCA_ENCRYPTION_KEY: ${ZATCA_ENCRYPTION_KEY:?}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:?}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@withu.test}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?}
+    volumes: [storage:/app/storage]
+    mem_limit: 512m
+    cpus: 1
+
+  # Both apps call the backend from their server only (BFF), over the internal network.
+  web:
+    <<: *base
+    image: ghcr.io/mostafahasan1995/withu-lab-web:${IMAGE_TAG:-preview}
+    pull_policy: missing
+    depends_on: [back]
+    environment:
+      NODE_OPTIONS: --max-old-space-size=256
+      API_URL: http://back:3000
+      APP_URL: ${WEB_PUBLIC_URL:-http://localhost:3000}
+      SESSION_SECRET: ${WEB_SESSION_SECRET:?}
+    mem_limit: 384m
+    cpus: 1
+
+  admin:
+    <<: *base
+    image: ghcr.io/mostafahasan1995/withu-lab-admin:${IMAGE_TAG:-preview}
+    pull_policy: missing
+    depends_on: [back]
+    environment:
+      NODE_OPTIONS: --max-old-space-size=256
+      API_URL: http://back:3000
+      APP_URL: ${ADMIN_PUBLIC_URL:-http://localhost:3001}
+      SESSION_SECRET: ${ADMIN_SESSION_SECRET:?}
+    mem_limit: 384m
+    cpus: 1
+
+  # Quick tunnels: a new random https://*.trycloudflare.com URL each time one (re)starts.
+  cloudflared-web:
+    <<: *base
+    image: cloudflare/cloudflared:2026.9.1
+    pull_policy: missing
+    command: [tunnel, --no-autoupdate, --url, http://web:3000]
+    mem_limit: 64m
+    cpus: 0.5
+
+  cloudflared-admin:
+    <<: *base
+    image: cloudflare/cloudflared:2026.9.1
+    pull_policy: missing
+    command: [tunnel, --no-autoupdate, --url, http://admin:3001]
+    mem_limit: 64m
+    cpus: 0.5
+
+  # Not needed by the browser (the apps are BFFs); for Swagger (/docs) and API checks.
+  cloudflared-api:
+    <<: *base
+    image: cloudflare/cloudflared:2026.9.1
+    pull_policy: missing
+    command: [tunnel, --no-autoupdate, --url, http://back:3000]
+    mem_limit: 64m
+    cpus: 0.5
+
+volumes:
+  pgdata:
+  storage:
