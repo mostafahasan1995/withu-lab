@@ -261,7 +261,7 @@ export function FormSection({
   );
 }
 
-/** What went wrong with the last submit; takes the focus so it is read and seen. */
+/** What went wrong with the last submit; takes the focus so it is read and seen (below the sticky top bar). */
 export function FormFailure({ state }: { state: FormState }) {
   const t = useTranslations("web.business.properties.form.failure");
   const ref = useRef<HTMLDivElement>(null);
@@ -275,7 +275,7 @@ export function FormFailure({ state }: { state: FormState }) {
       tabIndex={-1}
       role="alert"
       data-form-error={state.error}
-      className="flex flex-col gap-1 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive focus-visible:outline-none"
+      className="flex scroll-mt-24 flex-col gap-1 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive focus-visible:outline-none"
     >
       <p className="font-bold">{t(state.error)}</p>
       {state.message ? <p className="whitespace-pre-line">{state.message}</p> : null}
