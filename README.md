@@ -58,7 +58,7 @@ All values in the file are fake. Validated at startup by `back/src/config/env.va
 | `JWT_SECRET_BUSINESS` / `_ORDINARY` / `_ADMIN` / `_EMPLOYEE` | fake, 32+ chars | any shared/real environment |
 | `JWT_TTL`, `PRICE_SNAPSHOT_TTL_MINUTES`, `OTP_TTL_SECONDS`, `OTP_MAX_ATTEMPTS` | defaults | - |
 | `OTP_FIXED_CODE` | `0000` | must be unset in production |
-| `STORAGE_DRIVER`, `STORAGE_LOCAL_DIR`, `STORAGE_PUBLIC_URL`, `TRANSLATIONS_DIR` | `local` disk | - |
+| `STORAGE_DRIVER`, `STORAGE_LOCAL_DIR`, `STORAGE_PUBLIC_URL`, `TRANSLATIONS_DIR` | `local` disk, served read-only under the path of `STORAGE_PUBLIC_URL` (`/uploads`) | - |
 | `STORAGE_ENDPOINT` / `_REGION` / `_BUCKET` / `_KEY` / `_SECRET` | not set | **real** DigitalOcean Spaces (S3) storage, only with `STORAGE_DRIVER=s3` |
 | `REDIS_URL`, `QUEUE_DRIVER`, `REALTIME_DRIVER` | CI Redis container, `bullmq`, `redis` | a real Redis |
 | `EXCHANGE_RATE_API_KEY` | `demo` (public demo key) | **real** fastforex.io key for real exchange rates |
@@ -74,3 +74,6 @@ payment gateway. Google Translate uses the public endpoint with no key.
 
 Each app (`front/apps/web`, `front/apps/admin`) needs `API_URL` (backend origin, no `/api/v1`),
 `APP_URL` and `SESSION_SECRET` (32+ chars, different per app); see each `.env.example`. CI uses fake values.
+The web app shows unit photos through its own `/media/<stored path>` route (the CSP allows same-origin
+images only); `STORAGE_URL` is where that route fetches them, as seen from the web server (the backend's
+`STORAGE_PUBLIC_URL`; default `API_URL` + `/uploads`, the S3/Spaces URL in production).

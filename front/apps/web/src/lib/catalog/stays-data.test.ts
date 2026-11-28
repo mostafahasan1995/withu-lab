@@ -125,6 +125,21 @@ describe("displayActiveUnits rows -> stays", () => {
     });
   });
 
+  it("shows the unit's cover, else its first photo, through the same-origin /media route", () => {
+    const cover = "images/PropertySection/Unit/cover_20261128120000_a1b2c3.jpg";
+    const pool = "images/PropertySection/Unit/pool_20261128120001_d4e5f6.png";
+    const images = [{ id: "i1", url: pool, video: null }];
+    expect(toListing(unit("u1", { "main-image": cover, images }), "ar")?.image).toBe(
+      `/media/${cover}`,
+    );
+    expect(toListing(unit("u1", { "main-image": null, images }), "ar")?.image).toBe(
+      `/media/${pool}`,
+    );
+    // Only stored paths of the photo folders: anything else keeps the placeholder.
+    const outside = unit("u1", { "main-image": "https://evil.example/a.jpg", images: [] });
+    expect(toListing(outside, "ar")?.image).toBe("/mock/stay-2.webp");
+  });
+
   it("falls back to the stored texts and drops impossible coordinates", () => {
     const row = unit("u2", {
       translated_data: null,

@@ -3,8 +3,8 @@
 import { defaultLocale, isLocale, type Locale } from "@withu/i18n";
 import { redirect } from "next/navigation";
 import { businessClient, getData } from "./data";
-import { noPropertyFilters, propertiesHref, type SavedKind } from "./properties";
-import { PROPERTIES, sendData, type Sent } from "./properties-data";
+import { editUnitHref, noPropertyFilters, propertiesHref, type SavedKind } from "./properties";
+import { PROPERTIES, sendData, sendPhotos, type Sent } from "./properties-data";
 import {
   backendFailure,
   parsePropertyForm,
@@ -18,7 +18,9 @@ import {
   type FormState,
   type FormValues,
 } from "./properties-form";
+import { createdIdsOf } from "./properties-map";
 import { isUuid } from "./query";
+import { parseUnitPhotos, PHOTO_BACKEND_FIELDS, PHOTO_FIELDS, unitPhotosBody } from "./unit-photos";
 
 /**
  * Server actions of the property and unit forms (they work without JavaScript, like the login
@@ -30,6 +32,8 @@ import { isUuid } from "./query";
  * - new unit:      POST /business/property/add          `{ property_id, nameUnit, ..., price }`
  *                  (the unit starts as `wait`: an admin accepts it with PUT /admin/unit/acceptUnit/:id)
  * - edit unit:     PUT  /business/property/updatePropertyUnit   `{ unit_id, title, ..., price }`
+ * - unit photos:   PUT  /business/unit/updateImages/:id   multipart `main-image`, `newImages[]`,
+ *                  `deleted_images[]` (after the unit is saved; see ./unit-photos.ts)
  */
 
 const localeOf = (value: FormDataEntryValue | null): Locale =>
@@ -53,6 +57,24 @@ function failed(
 
 const done = (locale: Locale, saved: SavedKind): never =>
   redirect(`/${locale}${propertiesHref(noPropertyFilters, { saved })}`);
+
+/** The unit was saved but not its photos: their errors next to the photo fields. */
+function photosFailed(
+  prev: FormState,
+  sent: Extract<Sent, { ok: false }>,
+  values: FormValues,
+): FormState {
+  const failure = backendFailure(sent.status, sent.body, PHOTO_BACKEND_FIELDS);
+  if (failure.error === "session" || failure.error === "rate_limited") {
+    return { ...failure, values, seq: next(prev) };
+  }
+  const fieldErrors = { ...failure.fieldErrors };
+  // A 400 `{ message }` of this route is about the photos: shown under the photo input.
+  if (failure.message && !fieldErrors[PHOTO_FIELDS.cover] && !fieldErrors[PHOTO_FIELDS.photos]) {
+    fieldErrors[PHOTO_FIELDS.photos] = { text: failure.message };
+  }
+  return { error: "photos", fieldErrors, values, seq: next(prev) };
+}
 
 export async function savePropertyAction(prev: FormState, form: FormData): Promise<FormState> {
   const locale = localeOf(form.get("locale"));
@@ -86,8 +108,21 @@ export async function saveUnitAction(prev: FormState, form: FormData): Promise<F
   const propertyId = idOf(form, "propertyId");
   const unitId = idOf(form, "unitId");
   const parsed = parseUnitForm(form);
-  if (!parsed.ok) return { ...parsed.state, seq: next(prev) };
+  const photos = parseUnitPhotos(form);
   const values = valuesOfUnit(form);
+  if (!parsed.ok || !photos.ok) {
+    return {
+      error: "invalid",
+      fieldErrors: {
+        ...(parsed.ok ? {} : parsed.state.fieldErrors),
+        ...(photos.ok ? {} : photos.errors),
+      },
+      values: parsed.ok
+        ? values
+        : { ...parsed.state.values, [PHOTO_FIELDS.remove]: values[PHOTO_FIELDS.remove] ?? [] },
+      seq: next(prev),
+    };
+  }
 
   const client = await businessClient(locale);
   if (!client) return { error: "session", values, seq: next(prev) };
@@ -103,6 +138,11 @@ export async function saveUnitAction(prev: FormState, form: FormData): Promise<F
       unitUpdateBody(parsed.data, unitId),
     );
     if (!sent.ok) return failed(prev, sent, UNIT_BACKEND_FIELDS, values);
+    const body = unitPhotosBody(photos.data, form.get("hasCover") === "1");
+    if (body) {
+      const uploaded = await sendPhotos(client, unitId, body);
+      if (!uploaded.ok) return photosFailed(prev, uploaded, values);
+    }
     return done(locale, "unit_updated");
   }
 
@@ -122,18 +162,31 @@ export async function saveUnitAction(prev: FormState, form: FormData): Promise<F
     unitCreateBody(parsed.data, propertyId),
   );
   if (!sent.ok) return failed(prev, sent, UNIT_BACKEND_FIELDS, values);
+  const body = unitPhotosBody(photos.data, false);
+  const created = createdIdsOf(sent.data).unitId;
+  if (body && created && isUuid(created)) {
+    const uploaded = await sendPhotos(client, created, body);
+    // The unit exists now: its edit page says the photos are missing (posting again would add a
+    // second unit).
+    if (!uploaded.ok) redirect(`/${locale}${editUnitHref(propertyId, created)}?photos=failed`);
+  }
   return done(locale, "unit_created");
 }
 
-/** The typed unit values (text fields, features and room counters) to fill the form again. */
+/** Fields posted once per checked box. */
+const LIST_FIELDS = new Set(["features", PHOTO_FIELDS.remove]);
+
+/**
+ * The typed unit values (text fields, features, room counters and the photos ticked for
+ * removal) to fill the form again. Picked files cannot be given back to a file input.
+ */
 function valuesOfUnit(form: FormData): FormValues {
-  const values: FormValues = {};
-  const features: string[] = [];
+  const values: FormValues = { features: [], [PHOTO_FIELDS.remove]: [] };
   for (const [name, value] of form.entries()) {
     if (typeof value !== "string" || name.startsWith("$") || name === "locale") continue;
-    if (name === "features") features.push(value);
+    const list = values[name];
+    if (LIST_FIELDS.has(name) && Array.isArray(list)) list.push(value);
     else values[name] = value;
   }
-  values.features = features;
   return values;
 }

@@ -113,6 +113,7 @@ describe("properties mapping", () => {
         price: 650,
         rent: "day",
         state: "active",
+        cover: null,
       },
       expect.objectContaining({ state: "wait", price: 300, rent: "hour", guests: 2 }),
     ]);
@@ -162,6 +163,48 @@ describe("properties mapping", () => {
       { id: WIFI_ID, name: "Wi-Fi", group: "feature" },
       { id: SMOKE_ID, name: "Smoke detector", group: "safety_element" },
     ]);
+  });
+
+  it("shows each unit with its cover photo and each property with its first unit's", () => {
+    const cover = "images/PropertySection/Unit/cover_20261128120000_a1b2c3.jpg";
+    const pool = "images/PropertySection/Unit/pool_20261128120001_d4e5f6.webp";
+    const page = {
+      ...backendPropertiesPage,
+      data: [
+        {
+          ...backendProperty,
+          units: [
+            { ...backendProperty.units[0], "main-image": null, images: [] },
+            { ...backendProperty.units[1], "main-image": null, images: [{ id: "i1", url: pool }] },
+          ],
+        },
+      ],
+    };
+    const [row] = propertyRowsOf(page, "ar");
+    expect(row!.units.map((u) => u.cover)).toEqual([null, `/media/${pool}`]);
+    expect(row!.cover).toBe(`/media/${pool}`);
+    expect(propertyRowsOf(backendPropertiesPage, "ar")[0]!.cover).toBeNull();
+
+    const details = toPropertyDetails(
+      { ...backendProperty, units: [{ ...backendProperty.units[0], "main-image": cover }] },
+      "ar",
+    )!;
+    expect(details.units[0]!.cover).toBe(`/media/${cover}`);
+
+    const unit = toUnitDetails(
+      {
+        ...backendUnitDetails,
+        "main-image": cover,
+        images: [
+          { id: "i1", url: pool, video: null },
+          { id: "i2", url: null, video: "images/PropertySection/Unit/videos/v.mp4" },
+        ],
+      },
+      "ar",
+    )!;
+    expect(unit.cover).toBe(`/media/${cover}`);
+    expect(unit.photos).toEqual([{ id: "i1", src: `/media/${pool}` }]);
+    expect(toUnitDetails(backendUnitDetails, "ar")).toMatchObject({ cover: null, photos: [] });
   });
 
   it("maps the unit form lookups and the city suggestions", () => {

@@ -268,3 +268,97 @@ describe("saveUnitAction", () => {
     expect(backend.state.calls).toEqual([]);
   });
 });
+
+describe("saveUnitAction with photos", () => {
+  const fields = { ...validUnit, locale: "ar", propertyId: PROPERTY_ID };
+  const U = "/api/v1/business/unit";
+  const IMAGE_ID = "7d2b5c1e-0000-4000-8000-000000000031";
+  const jpeg = (name: string, size = 2000) =>
+    new File([new Uint8Array(size)], name, { type: "image/jpeg" });
+  const routesOf = () => backend.state.sent.map((s) => `${s.method} ${s.path}`);
+  const keysOf = (body: unknown) => [...(body as FormData).keys()];
+
+  it("saves the unit's data, then its photos as multipart", async () => {
+    backend.state.writes[`PUT ${P}/updatePropertyUnit`] = { data: { unit: {} } };
+    backend.state.writes[`PUT ${U}/updateImages/${UNIT_ID}`] = { data: {} };
+    const form = formOf({ ...fields, unitId: UNIT_ID, hasCover: "1", removeImages: [IMAGE_ID] });
+    form.append("coverImage", new File([], "")); // the cover input was not used
+    form.append("images", jpeg("pool.jpg"));
+
+    await expect(saveUnitAction({}, form)).rejects.toThrow(
+      "redirect /ar/business/properties?saved=unit_updated",
+    );
+    expect(routesOf()).toEqual([`PUT ${P}/updatePropertyUnit`, `PUT ${U}/updateImages/${UNIT_ID}`]);
+    const body = backend.state.sent[1]!.body;
+    expect(body).toBeInstanceOf(FormData);
+    expect(keysOf(body)).toEqual(["newImages[]", "deleted_images[]"]);
+    expect(((body as FormData).get("newImages[]") as File).name).toBe("pool.jpg");
+    expect((body as FormData).get("deleted_images[]")).toBe(IMAGE_ID);
+  });
+
+  it("adds a unit, then uploads its photos with the first one as the cover", async () => {
+    backend.state.routes[`${P}/show/${PROPERTY_ID}`] = backendProperty;
+    backend.state.writes[`POST ${P}/add`] = { data: { unit_id: UNIT_ID } };
+    backend.state.writes[`PUT ${U}/updateImages/${UNIT_ID}`] = { data: {} };
+    const form = formOf(fields);
+    form.append("images", jpeg("a.jpg"));
+    form.append("images", jpeg("b.jpg"));
+
+    await expect(saveUnitAction({}, form)).rejects.toThrow(
+      "redirect /ar/business/properties?saved=unit_created",
+    );
+    expect(routesOf()).toEqual([`POST ${P}/add`, `PUT ${U}/updateImages/${UNIT_ID}`]);
+    expect(keysOf(backend.state.sent[1]!.body)).toEqual(["main-image", "newImages[]"]);
+  });
+
+  it("checks the photos before anything is sent, with the other field errors", async () => {
+    const form = formOf({ ...fields, unitId: UNIT_ID, price: "", removeImages: [IMAGE_ID] });
+    form.append("images", new File(["<svg/>"], "x.svg", { type: "image/svg+xml" }));
+
+    const state = await saveUnitAction({}, form);
+    expect(state).toMatchObject({
+      error: "invalid",
+      fieldErrors: { price: { code: "required" }, images: { code: "photo_type" } },
+      values: { removeImages: [IMAGE_ID], features: validUnit.features },
+    });
+    expect(backend.state.sent).toEqual([]);
+  });
+
+  it("shows the backend's photo error under the photo field (the data is saved)", async () => {
+    backend.state.writes[`PUT ${P}/updatePropertyUnit`] = { data: { unit: {} } };
+    backend.state.writes[`PUT ${U}/updateImages/${UNIT_ID}`] = {
+      status: 400,
+      body: { success: false, message: "The new images.0 must be an image." },
+    };
+    const form = formOf({ ...fields, unitId: UNIT_ID, hasCover: "1" });
+    form.append("images", jpeg("pool.jpg"));
+
+    expect(await saveUnitAction({ seq: 2 }, form)).toMatchObject({
+      error: "photos",
+      fieldErrors: { images: { text: "The new images.0 must be an image." } },
+      values: { title: "شاليه البحر" },
+      seq: 3,
+    });
+
+    backend.state.writes[`PUT ${U}/updateImages/${UNIT_ID}`] = {
+      status: 422,
+      body: { message: "x", errors: { "main-image": ["The main-image must be an image."] } },
+    };
+    expect(await saveUnitAction({}, form)).toMatchObject({
+      error: "photos",
+      fieldErrors: { coverImage: { text: "The main-image must be an image." } },
+    });
+  });
+
+  it("opens the new unit's edit page when only its photos failed", async () => {
+    backend.state.routes[`${P}/show/${PROPERTY_ID}`] = backendProperty;
+    backend.state.writes[`POST ${P}/add`] = { data: { unit_id: UNIT_ID } };
+    const form = formOf(fields);
+    form.append("coverImage", jpeg("cover.jpg"));
+
+    await expect(saveUnitAction({}, form)).rejects.toThrow(
+      `redirect /ar/business/properties/${PROPERTY_ID}/units/${UNIT_ID}/edit?photos=failed`,
+    );
+    expect(routesOf()).toEqual([`POST ${P}/add`, `PUT ${U}/updateImages/${UNIT_ID}`]);
+  });
+});

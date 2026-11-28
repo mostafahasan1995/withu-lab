@@ -21,6 +21,12 @@ const config: NextConfig = {
     "@withu/theme",
     "@withu/ui",
   ],
+  experimental: {
+    // The unit form posts its photos through a server action (a 5 MB cover and 20 MB of other
+    // photos at most, src/lib/business/unit-photos.ts); proxy.ts runs first and buffers the body.
+    serverActions: { bodySizeLimit: "30mb" },
+    proxyClientMaxBodySize: "30mb",
+  },
   async headers() {
     // The Content-Security-Policy (with a per-request nonce) is set in src/proxy.ts.
     return [{ source: "/:path*", headers: staticSecurityHeaders("web") }];

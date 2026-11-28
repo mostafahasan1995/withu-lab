@@ -34,13 +34,24 @@ export const FIELD_ERRORS = [
   "time",
   "invalid",
   "type_for_rooms",
+  "photo_type",
+  "photo_size",
+  "photo_count",
+  "photo_total",
 ] as const;
 export type FieldErrorCode = (typeof FIELD_ERRORS)[number];
 /** A message key of the form, or a backend text shown as is. */
 export type FieldError = { code: FieldErrorCode } | { text: string };
 
 export type FormError =
-  "invalid" | "backend" | "not_found" | "unavailable" | "rate_limited" | "session";
+  | "invalid"
+  | "backend"
+  | "not_found"
+  | "unavailable"
+  | "rate_limited"
+  | "session"
+  /** The unit's data was saved, its photos were not (src/lib/business/unit-photos.ts). */
+  | "photos";
 
 /** Raw form values, kept to fill the form again after an error. */
 export type FormValues = Record<string, string | string[]>;
@@ -346,9 +357,14 @@ export const UNIT_BACKEND_FIELDS: Record<string, string> = {
   house_rules: "houseRules",
 };
 
-/** `features.2` -> `features`, `mainInfo.0.id` -> `rooms` (the room counters). */
+/**
+ * `features.2` -> `features`, `mainInfo.0.id` -> `rooms` (the room counters), and an indexed
+ * key of a mapped field (`newImages.3`) -> that field.
+ */
 function formFieldOf(key: string, fields: Record<string, string>): string | null {
   if (fields[key]) return fields[key];
+  const base = key.split(".")[0] ?? "";
+  if (base !== key && fields[base]) return fields[base];
   if (key.startsWith("features.")) return "features";
   if (key.startsWith("mainInfo.")) return "rooms";
   return null;

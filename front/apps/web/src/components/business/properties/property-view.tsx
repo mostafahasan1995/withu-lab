@@ -20,7 +20,7 @@ import {
   type PropertyDetails,
   type UnitSummary,
 } from "@/lib/business/properties";
-import { iconLink, joined, outlineLink, primaryLink, UnitStatePill } from "./parts";
+import { iconLink, joined, outlineLink, primaryLink, UnitStatePill, UnitThumb } from "./parts";
 
 /** "← All properties" (or another way back) above the title of the property pages and forms. */
 export function BackToList({
@@ -88,24 +88,27 @@ function UnitItem({ propertyId, unit: u }: { propertyId: string; unit: UnitSumma
       data-unit={u.id}
       className="relative flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
     >
-      <div className="flex min-w-0 flex-col gap-1">
-        {draft ? (
-          <span className="text-sm font-bold text-foreground">{u.title}</span>
-        ) : (
-          <Link
-            href={propertyHref(propertyId, { unit: u.id })}
-            scroll={false}
-            className="text-sm font-bold text-foreground hover:text-primary"
-          >
-            {u.title}
-          </Link>
-        )}
-        <span className="text-xs text-muted-foreground">{meta}</span>
-        {u.code ? (
-          <span className="text-[11px] text-muted-foreground" dir="ltr">
-            #{u.code}
-          </span>
-        ) : null}
+      <div className="flex min-w-0 items-center gap-3">
+        <UnitThumb src={u.cover} width={56} className="size-14" />
+        <div className="flex min-w-0 flex-col gap-1">
+          {draft ? (
+            <span className="text-sm font-bold text-foreground">{u.title}</span>
+          ) : (
+            <Link
+              href={propertyHref(propertyId, { unit: u.id })}
+              scroll={false}
+              className="text-sm font-bold text-foreground hover:text-primary"
+            >
+              {u.title}
+            </Link>
+          )}
+          <span className="text-xs text-muted-foreground">{meta}</span>
+          {u.code ? (
+            <span className="text-[11px] text-muted-foreground" dir="ltr">
+              #{u.code}
+            </span>
+          ) : null}
+        </div>
       </div>
       <div className="flex items-center gap-2">
         <UnitStatePill state={u.state} />

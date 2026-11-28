@@ -63,8 +63,10 @@ services:
       JWT_SECRET_EMPLOYEE: ${JWT_SECRET_EMPLOYEE:?}
       OTP_FIXED_CODE: "0000"
       STORAGE_DRIVER: local
+      # Uploads live in the `storage` volume below. The backend serves them read-only at the path of
+      # STORAGE_PUBLIC_URL; the web app's /media proxy fetches them over the internal network.
       STORAGE_LOCAL_DIR: storage/uploads
-      STORAGE_PUBLIC_URL: ${API_PUBLIC_URL:-http://localhost:3000}/uploads
+      STORAGE_PUBLIC_URL: http://back:3000/uploads
       TRANSLATIONS_DIR: storage/translations
       REDIS_URL: redis://redis:6379
       QUEUE_DRIVER: bullmq
@@ -90,6 +92,8 @@ services:
       API_URL: http://back:3000
       APP_URL: ${WEB_PUBLIC_URL:-http://localhost:3000}
       SESSION_SECRET: ${WEB_SESSION_SECRET:?}
+      # Where /media/<path> fetches unit photos (the backend's STORAGE_PUBLIC_URL).
+      STORAGE_URL: http://back:3000/uploads
     mem_limit: 384m
     cpus: 1
 

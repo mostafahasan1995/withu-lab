@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { ROOM_PREFIX, type FeatureGroup, type UnitLookups } from "@/lib/business/properties";
 import { saveUnitAction } from "@/lib/business/properties-actions";
 import type { FormState, FormValues } from "@/lib/business/properties-form";
+import type { UnitPhoto } from "@/lib/media";
 import {
   ErrorText,
   FormFailure,
@@ -16,6 +17,7 @@ import {
   TextAreaField,
   TextField,
 } from "./form-parts";
+import { UnitPhotosSection } from "./unit-photos-field";
 
 type Props = {
   propertyId: string;
@@ -24,15 +26,30 @@ type Props = {
   initial: FormValues;
   lookups: UnitLookups;
   cancelHref: string;
+  /** Saved cover and gallery photos of the edited unit. */
+  cover?: string | null;
+  photos?: UnitPhoto[];
+  /** The unit was just added but its photos could not be saved (`?photos=failed`). */
+  photosFailed?: boolean;
 };
 
 const GROUPS: FeatureGroup[] = ["feature", "exceptional_feature", "safety_element"];
 
 /**
- * New or edited unit: data, capacity and rooms, price and booking mode, times and rules,
- * amenities. A new unit waits for an admin's approval. Works without JavaScript.
+ * New or edited unit: data, photos, capacity and rooms, price and booking mode, times and rules,
+ * amenities. A new unit waits for an admin's approval. Works without JavaScript (the photos
+ * post as multipart/form-data).
  */
-export function UnitForm({ propertyId, unitId, initial, lookups, cancelHref }: Props) {
+export function UnitForm({
+  propertyId,
+  unitId,
+  initial,
+  lookups,
+  cancelHref,
+  cover = null,
+  photos = [],
+  photosFailed = false,
+}: Props) {
   const t = useTranslations("web.business.properties.form.unit");
   const tp = useTranslations("web.business.properties");
   const locale = useLocale();
@@ -54,6 +71,15 @@ export function UnitForm({ propertyId, unitId, initial, lookups, cancelHref }: P
       <input type="hidden" name="propertyId" value={propertyId} />
       {unitId ? <input type="hidden" name="unitId" value={unitId} /> : null}
       <FormFailure state={state} />
+      {photosFailed && !state.error ? (
+        <p
+          role="alert"
+          data-photos-failed="true"
+          className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm font-medium text-destructive"
+        >
+          {t("photosFailed")}
+        </p>
+      ) : null}
 
       <FormSection
         id="unit-basics"
@@ -67,6 +93,8 @@ export function UnitForm({ propertyId, unitId, initial, lookups, cancelHref }: P
         <SelectField {...field("entryMethodId", "entryMethod")} options={lookups.entryMethods} />
         <TextAreaField {...field("description")} maxLength={5000} wide />
       </FormSection>
+
+      <UnitPhotosSection cover={cover} photos={photos} values={values} errors={errors} />
 
       <FormSection id="unit-capacity" title={t("sections.capacity")} hint={t("hints.rooms")}>
         <TextField

@@ -11,7 +11,7 @@ import {
   type UnitDetails,
   type UnitResult,
 } from "@/lib/business/properties";
-import { PriceText, primaryLink, UnitStatePill } from "./parts";
+import { PriceText, primaryLink, UnitStatePill, UnitThumb } from "./parts";
 
 const GROUPS: FeatureGroup[] = ["feature", "exceptional_feature", "safety_element"];
 
@@ -38,6 +38,45 @@ function Note({ unit }: { unit: UnitDetails }) {
         </p>
       ) : null}
     </div>
+  );
+}
+
+/** The cover first, then the gallery photos; a note when the unit has none. */
+function Photos({ unit: u }: { unit: UnitDetails }) {
+  const t = useTranslations("web.business.properties.unit");
+  const all = [...(u.cover ? [u.cover] : []), ...u.photos.map((photo) => photo.src)];
+  const [first, ...rest] = all;
+  if (!first) {
+    return (
+      <p
+        data-photos="0"
+        className="flex items-center gap-3 rounded-lg border border-dashed border-border px-4 py-3 text-sm text-muted-foreground"
+      >
+        <UnitThumb src={null} width={40} className="size-10" />
+        {t("noPhotos")}
+      </p>
+    );
+  }
+  return (
+    <section data-photos={all.length} aria-label={t("photos")} className="flex flex-col gap-2">
+      <UnitThumb
+        src={first}
+        width={432}
+        height={240}
+        sizes="(min-width: 640px) 432px, 100vw"
+        alt={u.title}
+        className="aspect-[9/5] h-auto w-full"
+      />
+      {rest.length > 0 ? (
+        <ul className="grid grid-cols-4 gap-2">
+          {rest.map((src) => (
+            <li key={src}>
+              <UnitThumb src={src} width={96} className="aspect-square h-auto w-full" />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
   );
 }
 
@@ -81,6 +120,8 @@ export function UnitDetailsView({
         </span>
         <UnitStatePill state={u.state} />
       </div>
+
+      <Photos unit={u} />
 
       <Note unit={u} />
 

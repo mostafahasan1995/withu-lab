@@ -1,4 +1,5 @@
 import type { Locale } from "@withu/i18n";
+import { firstCoverOf, mediaSrc, unitCoverOf, unitPhotosOf } from "@/lib/media";
 import { isRow, localized, num, obj, str, type Row } from "./map";
 import {
   isUnitStatus,
@@ -75,6 +76,7 @@ export function toUnitRow(row: Row, locale: Locale): UnitRow | null {
     price: num(price.price),
     rent: rentOf(price.type),
     state: unitStateOf(row),
+    cover: unitCoverOf(row),
   };
 }
 
@@ -91,6 +93,7 @@ export function toPropertyRow(row: Row, locale: Locale): PropertyRow | null {
     units: list(row.units)
       .map((unit) => toUnitRow(unit, locale))
       .filter((u): u is UnitRow => u !== null),
+    cover: firstCoverOf(row.units),
   };
 }
 
@@ -114,6 +117,7 @@ function toUnitSummary(row: Row, locale: Locale): UnitSummary | null {
     guests: num(row.num_person_guest),
     amenities: list(row.features).length,
     state: unitStateOf(row),
+    cover: unitCoverOf(row),
   };
 }
 
@@ -184,6 +188,8 @@ export function toUnitDetails(row: Row, locale: Locale): UnitDetails | null {
     houseRules: localized(row, "house_rules", locale),
     amenities: amenitiesOf(list(row.features)),
     rooms,
+    cover: mediaSrc(row["main-image"]),
+    photos: unitPhotosOf(row),
     raw: {
       title: str(row.title) ?? "",
       description: str(row.description) ?? "",

@@ -1,3 +1,4 @@
+import type { UnitPhoto } from "@/lib/media";
 import { isUuid, type SearchParams } from "./query";
 import { businessRoutes } from "./routes";
 
@@ -40,6 +41,8 @@ export type UnitRow = {
   price: number | null;
   rent: RentType | null;
   state: UnitState;
+  /** `/media/...` URL of the cover photo (src/lib/media.ts), or null. */
+  cover: string | null;
 };
 
 /** One property card of the list. */
@@ -50,6 +53,8 @@ export type PropertyRow = {
   city: string | null;
   neighborhood: string | null;
   units: UnitRow[];
+  /** The first unit photo (properties have no photos of their own), or null. */
+  cover: string | null;
 };
 
 export type PropertiesList = {
@@ -82,6 +87,7 @@ export type UnitSummary = {
   guests: number | null;
   amenities: number;
   state: UnitState;
+  cover: string | null;
 };
 
 export type PropertyDetails = {
@@ -132,6 +138,10 @@ export type UnitDetails = {
   houseRules: string | null;
   amenities: Amenity[];
   rooms: RoomCount[];
+  /** `/media/...` URL of the saved cover (`main-image`), or null. */
+  cover: string | null;
+  /** Gallery photos (`images`), oldest first. */
+  photos: UnitPhoto[];
   raw: { title: string; description: string; houseRules: string };
 };
 

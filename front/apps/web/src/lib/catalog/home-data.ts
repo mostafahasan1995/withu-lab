@@ -3,6 +3,7 @@ import type { Locale } from "@withu/i18n";
 import { cache } from "react";
 import { api } from "@/lib/auth";
 import type { ExperienceSummary, SearchCity, StayCategory, StaySummary } from "@/lib/catalog/types";
+import { unitCoverOf } from "@/lib/media";
 import { mockCities, mockExperiences, mockStays } from "@/mocks/home";
 
 /**
@@ -111,6 +112,9 @@ export async function getSearchCities(locale: Locale): Promise<SearchCity[]> {
   return cities.length ? cities : mockCities(locale);
 }
 
+/** Photo of a unit without any (the cards and the map list always show one). */
+export const STAY_PLACEHOLDER = "/mock/stay-2.webp";
+
 export function toStay(row: Row, locale: Locale): StaySummary | null {
   const id = str(row.id);
   if (!id) return null;
@@ -130,9 +134,8 @@ export function toStay(row: Row, locale: Locale): StaySummary | null {
     id,
     title: str(translated.title) ?? str(row.title) ?? "",
     location: place.join(locale === "ar" ? "، " : ", "),
-    // TODO: unit photos are relative storage paths (images[].url); placeholder until the storage
-    // URL, next/image remotePatterns and the CSP img-src are set up.
-    image: "/mock/stay-2.webp",
+    // The cover (`main-image`), else the first gallery photo, through the same-origin /media proxy.
+    image: unitCoverOf(row) ?? STAY_PLACEHOLDER,
     rating: num(rating.current_overall_rating) ?? 0,
     reviewCount: num(rating.total_reviewers) ?? 0,
     currency: "SAR",

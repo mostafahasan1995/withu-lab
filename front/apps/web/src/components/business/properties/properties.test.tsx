@@ -35,6 +35,7 @@ import { PropertyForm } from "./property-form";
 import { PropertyProblem, PropertyView } from "./property-view";
 import { UnitDrawerBody } from "./unit-details";
 import { UnitForm } from "./unit-form";
+import { UnitPhotosSection } from "./unit-photos-field";
 
 vi.mock("@/i18n/navigation", () => import("@/test/navigation-mock"));
 // The forms post to server actions; markup tests only need a function.
@@ -329,5 +330,118 @@ describe("property and unit forms", () => {
     expect(failure).toContain("لم يقبل الخادم البيانات.");
     expect(failure).toContain("The price must be an integer.");
     expect(render(<FormFailure state={{}} />)).toBe("");
+  });
+});
+
+describe("unit photos", () => {
+  const COVER = "images/PropertySection/Unit/cover_20261128120000_a1b2c3.jpg";
+  const POOL = "images/PropertySection/Unit/pool_20261128120001_d4e5f6.webp";
+  const IMAGE_ID = "7d2b5c1e-0000-4000-8000-000000000031";
+  /** `src` of the Next.js image route for a stored path. */
+  const optimized = (path: string) => `/_next/image?url=${encodeURIComponent(`/media/${path}`)}`;
+
+  it("shows unit and property photos in the list, a placeholder without one", () => {
+    const [first, second] = backendProperty.units;
+    const page = {
+      ...backendPropertiesPage,
+      data: [{ ...backendProperty, units: [{ ...first, "main-image": COVER }, second] }],
+    };
+    const html = render(
+      <PropertiesResults
+        list={list({ rows: propertyRowsOf(page, "ar") })}
+        filters={noPropertyFilters}
+      />,
+    );
+    // Property cover + the unit in the phone list and the table.
+    expect(countOf(html, `src="${optimized(COVER)}`)).toBe(3);
+    expect(countOf(html, 'data-photo="unit"')).toBe(3);
+    expect(countOf(html, 'data-photo="none"')).toBe(2); // the second unit, twice
+    expect(html).not.toContain("style=");
+    expect(html).not.toContain("/mock/");
+  });
+
+  it("shows the photos in the unit drawer, or says there are none", () => {
+    const unit = toUnitDetails(
+      { ...backendUnitDetails, "main-image": COVER, images: [{ id: IMAGE_ID, url: POOL }] },
+      "ar",
+    )!;
+    const props = { propertyId: PROPERTY_ID, entryMethod: null, retryHref: "/x" };
+    const html = render(<UnitDrawerBody result={{ state: "ok", unit }} {...props} />);
+    expect(html).toContain('data-photos="2"');
+    expect(html).toContain(`src="${optimized(COVER)}`);
+    expect(html).toContain(`src="${optimized(POOL)}`);
+    expect(html).toContain('alt="شاليه أريج ١"');
+    expect(html).not.toContain("style=");
+    const none = render(
+      <UnitDrawerBody
+        result={{ state: "ok", unit: { ...unit, cover: null, photos: [] } }}
+        {...props}
+      />,
+    );
+    expect(none).toContain("لا توجد صور لهذه الوحدة بعد.");
+  });
+
+  it("has cover and gallery inputs, the saved photos to remove and their errors", () => {
+    const html = render(
+      <UnitForm
+        propertyId={PROPERTY_ID}
+        unitId={UNIT_ID}
+        initial={{ ...unitFormValues(null), removeImages: [IMAGE_ID] }}
+        lookups={toUnitLookups(backendLookups)}
+        cancelHref="/x"
+        cover={`/media/${COVER}`}
+        photos={[
+          { id: IMAGE_ID, src: `/media/${POOL}` },
+          { id: null, src: `/media/${COVER}` },
+        ]}
+      />,
+    );
+    expect(html).toContain("الصور");
+    expect(html).toMatch(
+      /type="file" name="coverImage" accept="image\/jpeg,image\/png,image\/webp"/,
+    );
+    expect(html).toMatch(
+      /type="file" name="images" accept="image\/jpeg,image\/png,image\/webp" multiple=""/,
+    );
+    expect(html).toContain('name="hasCover" value="1"');
+    expect(html).toContain('data-saved-photos="2"');
+    // Only photos with an id can be removed; a ticked one stays ticked after an error.
+    expect(countOf(html, 'name="removeImages"')).toBe(1);
+    expect(html).toContain(`checked="" value="${IMAGE_ID}"`);
+    expect(html).toContain("اختر صورة لتحل محل الغلاف الحالي.");
+    expect(html).not.toContain("style=");
+
+    const fresh = render(
+      <UnitForm
+        propertyId={PROPERTY_ID}
+        initial={unitFormValues(null)}
+        lookups={toUnitLookups(backendLookups)}
+        cancelHref="/x"
+        photosFailed
+      />,
+      "en",
+    );
+    expect(fresh).toContain('name="hasCover" value="0"');
+    expect(fresh).not.toContain("data-saved-photos");
+    expect(fresh).toContain("Without a cover, the first of the other photos becomes the cover.");
+    expect(fresh).toContain('data-photos-failed="true"');
+  });
+
+  it("shows photo errors next to the photo inputs", () => {
+    const html = render(
+      <UnitPhotosSection
+        cover={null}
+        photos={[]}
+        values={{}}
+        errors={{
+          coverImage: { code: "photo_type" },
+          images: { text: "The new images.0 may not be greater than 5120 kilobytes." },
+        }}
+      />,
+    );
+    expect(html).toContain('id="field-coverImage-error"');
+    expect(html).toContain("اختر صوراً بصيغة JPG أو PNG أو WebP.");
+    expect(html).toContain("The new images.0 may not be greater than 5120 kilobytes.");
+    expect(countOf(html, 'aria-invalid="true"')).toBe(2);
   });
 });

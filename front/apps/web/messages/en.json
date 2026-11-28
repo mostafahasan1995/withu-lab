@@ -637,7 +637,9 @@
             "deposit": "Deposit",
             "checkIn": "Check-in time",
             "checkOut": "Check-out time"
-          }
+          },
+          "photos": "Unit photos",
+          "noPhotos": "This unit has no photos yet."
         },
         "reservationType": {
           "auto": "Instant booking",
@@ -697,7 +699,8 @@
               "capacity": "Capacity and rooms",
               "pricing": "Price and booking",
               "times": "Times and rules",
-              "amenities": "Amenities"
+              "amenities": "Amenities",
+              "photos": "Photos"
             },
             "fields": {
               "title": "Unit name",
@@ -713,14 +716,24 @@
               "deposit": "Deposit (SAR)",
               "checkIn": "Check-in time",
               "checkOut": "Check-out time",
-              "houseRules": "House rules"
+              "houseRules": "House rules",
+              "coverImage": "Cover photo",
+              "images": "More photos",
+              "savedPhotos": "Saved photos"
             },
             "hints": {
               "price": "A whole number, no decimals.",
               "rooms": "Room counts are saved with the unit type.",
-              "approval": "An admin reviews new units before guests can see them."
+              "approval": "An admin reviews new units before guests can see them.",
+              "photos": "JPG, PNG or WebP, up to 5 MB each and 20 MB per save. The cover is shown first on the cards.",
+              "coverReplace": "Pick a photo to replace the current cover.",
+              "coverFirst": "Without a cover, the first of the other photos becomes the cover.",
+              "images": "You can pick several photos, up to {max} per save."
             },
-            "rooms": "Rooms"
+            "rooms": "Rooms",
+            "removePhoto": "Remove",
+            "removePhotoOf": "Remove photo {number}",
+            "photosFailed": "The unit was added, but its photos could not be saved. Pick them again and save."
           },
           "lookupsError": {
             "title": "Could not load the form choices.",
@@ -736,7 +749,11 @@
             "max": "The value is too large.",
             "time": "Enter the time as hours:minutes.",
             "invalid": "Invalid value.",
-            "type_for_rooms": "Choose the unit type to save the room counts."
+            "type_for_rooms": "Choose the unit type to save the room counts.",
+            "photo_type": "Pick JPG, PNG or WebP photos.",
+            "photo_size": "A photo is larger than 5 MB.",
+            "photo_count": "Too many photos for one save.",
+            "photo_total": "The photos are larger than 20 MB together; save them in parts."
           },
           "failure": {
             "invalid": "Check the marked fields and try again.",
@@ -744,7 +761,8 @@
             "not_found": "The property or unit was not found.",
             "unavailable": "Could not reach the server. Please try again.",
             "rate_limited": "Too many requests. Wait a moment and try again.",
-            "session": "Your session ended. Please sign in again."
+            "session": "Your session ended. Please sign in again.",
+            "photos": "The unit's data was saved, but not its photos."
           }
         }
       }

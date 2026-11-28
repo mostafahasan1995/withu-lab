@@ -29,7 +29,7 @@ import {
   type UnitStatus,
 } from "@/lib/business/properties";
 import { businessRoutes } from "@/lib/business/routes";
-import { joined, outlineLink, PriceText, primaryLink, UnitStatePill } from "./parts";
+import { joined, outlineLink, PriceText, primaryLink, UnitStatePill, UnitThumb } from "./parts";
 
 const field =
   "h-11 w-full rounded-lg border border-border bg-card ps-10 pe-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -152,7 +152,11 @@ export function PropertyCard({
     >
       <div className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-start sm:justify-between lg:px-6">
         <div className="flex min-w-0 items-start gap-3">
-          <IconTile icon={BuildingIcon} tone="primary" />
+          {p.cover ? (
+            <UnitThumb src={p.cover} width={40} className="size-10" />
+          ) : (
+            <IconTile icon={BuildingIcon} tone="primary" />
+          )}
           <div className="flex min-w-0 flex-col gap-1">
             <h2 id={`property-${p.id}`} className="text-base font-bold text-foreground">
               <Link href={propertyHref(p.id)} className="hover:text-primary">
@@ -205,6 +209,7 @@ export function PropertyCard({
                   aria-label={t("viewUnit", { name: u.title })}
                   className="flex items-center gap-3 px-5 py-4"
                 >
+                  <UnitThumb src={u.cover} width={48} className="size-12" />
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
                     <span className="truncate text-sm font-bold text-foreground">{u.title}</span>
                     <span className="truncate text-xs text-muted-foreground">
@@ -257,19 +262,22 @@ export function PropertyCard({
                     className="relative border-b border-border transition-colors last:border-b-0 hover:bg-muted"
                   >
                     <td className={cn(cell, "ps-5 lg:ps-6")}>
-                      <span className="flex flex-col">
-                        {/* The link covers the whole row (after:inset-0), so a click anywhere opens it. */}
-                        <Link
-                          href={propertyHref(p.id, { unit: u.id })}
-                          className="text-sm font-bold text-foreground after:absolute after:inset-0 focus-visible:outline-none"
-                        >
-                          {u.title}
-                        </Link>
-                        {u.code ? (
-                          <span className="text-[11px]" dir="ltr">
-                            #{u.code}
-                          </span>
-                        ) : null}
+                      <span className="flex items-center gap-3">
+                        <UnitThumb src={u.cover} width={40} className="size-10" />
+                        <span className="flex flex-col">
+                          {/* The link covers the whole row (after:inset-0), so a click anywhere opens it. */}
+                          <Link
+                            href={propertyHref(p.id, { unit: u.id })}
+                            className="text-sm font-bold text-foreground after:absolute after:inset-0 focus-visible:outline-none"
+                          >
+                            {u.title}
+                          </Link>
+                          {u.code ? (
+                            <span className="text-[11px]" dir="ltr">
+                              #{u.code}
+                            </span>
+                          ) : null}
+                        </span>
                       </span>
                     </td>
                     <td className={cell}>

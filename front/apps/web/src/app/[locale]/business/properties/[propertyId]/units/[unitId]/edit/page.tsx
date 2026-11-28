@@ -8,18 +8,26 @@ import { UnitForm } from "@/components/business/properties/unit-form";
 import { editUnitHref, propertyHref } from "@/lib/business/properties";
 import { getUnit, getUnitLookups } from "@/lib/business/properties-data";
 import { unitFormValues } from "@/lib/business/properties-form";
+import type { SearchParams } from "@/lib/business/query";
 
-type Props = { params: Promise<{ locale: string; propertyId: string; unitId: string }> };
+type Props = {
+  params: Promise<{ locale: string; propertyId: string; unitId: string }>;
+  searchParams: Promise<SearchParams>;
+};
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const t = await getTranslations({ locale, namespace: "web.business.meta" });
   return { title: t("editUnit"), robots: { index: false } };
 }
 
-/** Edit a unit (PUT /business/property/updatePropertyUnit through the form's server action). */
-export default async function EditUnitPage({ params }: Props) {
+/**
+ * Edit a unit (PUT /business/property/updatePropertyUnit and, for its photos,
+ * PUT /business/unit/updateImages/:id through the form's server action). `?photos=failed`: the
+ * unit was just added, its photos were not saved.
+ */
+export default async function EditUnitPage({ params, searchParams }: Props) {
   const { locale, propertyId, unitId } = await params;
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
@@ -52,6 +60,9 @@ export default async function EditUnitPage({ params }: Props) {
           initial={unitFormValues(unit)}
           lookups={lookups}
           cancelHref={back}
+          cover={unit.cover}
+          photos={unit.photos}
+          photosFailed={(await searchParams).photos === "failed"}
         />
       ) : (
         <LookupsError retryHref={editUnitHref(propertyId, unit.id)} />

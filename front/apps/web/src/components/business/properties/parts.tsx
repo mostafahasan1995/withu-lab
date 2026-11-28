@@ -1,5 +1,7 @@
 import { cn } from "@withu/ui";
+import { getImageProps } from "next/image";
 import { useTranslations } from "next-intl";
+import { ImageIcon } from "@/components/business/icons";
 import { tones, type Tone } from "@/components/business/panel";
 import { money } from "@/lib/business/format";
 import type { RentType, UnitState } from "@/lib/business/properties";
@@ -54,3 +56,49 @@ export function PriceText({ price, rent }: { price: number | null; rent: RentTyp
 /** Joins the parts that exist with " · ". */
 export const joined = (parts: (string | null | undefined)[]) =>
   parts.filter((p): p is string => Boolean(p)).join(" · ");
+
+/**
+ * A unit photo (`/media/...`, resized by the Next.js image route) in a fixed box, or a neutral
+ * placeholder without one. A plain <img> with the props of next/image minus its inline style,
+ * which the production CSP blocks (`style-src` has no 'unsafe-inline').
+ */
+export function UnitThumb({
+  src,
+  width,
+  height = width,
+  alt = "",
+  sizes,
+  className,
+}: {
+  src: string | null;
+  /** Shown size in CSS pixels; the image route picks 1x and 2x widths from it. */
+  width: number;
+  height?: number;
+  alt?: string;
+  /** For a photo that changes width with the screen. */
+  sizes?: string;
+  className?: string;
+}) {
+  const box = cn("shrink-0 overflow-hidden rounded-lg bg-muted", className);
+  if (!src) {
+    return (
+      <span
+        data-photo="none"
+        className={cn(box, "flex items-center justify-center text-muted-foreground")}
+      >
+        <ImageIcon className="size-5" />
+      </span>
+    );
+  }
+  const { props } = getImageProps({ src, alt, width, height, sizes });
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- next/image would add style=""
+    <img
+      {...props}
+      alt={alt}
+      style={undefined}
+      data-photo="unit"
+      className={cn(box, "object-cover")}
+    />
+  );
+}

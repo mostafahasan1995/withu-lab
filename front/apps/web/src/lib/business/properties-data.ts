@@ -100,6 +100,27 @@ export async function getCityNames(locale: Locale): Promise<string[]> {
 
 export type Sent = { ok: true; data: unknown } | { ok: false; status: number; body: unknown };
 
+/** Photos take longer than JSON writes (up to 20 MB over the internal network). */
+const PHOTOS_TIMEOUT_MS = 30_000;
+
+/**
+ * PUT /business/unit/updateImages/:id as multipart/form-data (unit-photos.ts builds the body;
+ * openapi-fetch sends FormData as it is, with the multipart boundary).
+ */
+export async function sendPhotos(client: Client, unitId: string, body: FormData): Promise<Sent> {
+  try {
+    const { data, error, response } = await client.PUT(
+      `${UNITS}/updateImages/${unitId}` as "/api/v1/business/property/updatePropertyUnit",
+      { body: body as never, signal: AbortSignal.timeout(PHOTOS_TIMEOUT_MS) },
+    );
+    const ok: unknown = data;
+    if (response.ok) return { ok: true, data: isRow(ok) ? ok.data : null };
+    return { ok: false, status: response.status, body: error };
+  } catch {
+    return { ok: false, status: 0, body: null };
+  }
+}
+
 /** POST/PUT a JSON body; the envelope's `data`, or the status and error body (0: no answer). */
 export async function sendData(
   client: Client,
