@@ -7,8 +7,7 @@ import { CatalogIntro } from "@/components/site/catalog-intro";
 import { siteContainer } from "@/components/site/container";
 import { StaysResults } from "@/components/stays/stays-results";
 import { StaysSearch } from "@/components/stays/stays-search";
-import { getSearchCities } from "@/lib/catalog/home-data";
-import { getStayFilterOptions, searchStays } from "@/lib/catalog/stays-data";
+import { getStayCities, getStayFilterOptions, searchStays } from "@/lib/catalog/stays-data";
 import { parseSearch } from "@/lib/search/query";
 import { parseFilters, readerOf } from "@/lib/stays/filters";
 
@@ -34,7 +33,7 @@ export default async function StaysPage({ params, searchParams }: Props) {
   const filters = parseFilters(read);
 
   const [cities, options, results] = await Promise.all([
-    getSearchCities(locale),
+    getStayCities(locale),
     getStayFilterOptions(locale),
     searchStays(locale, filters, search),
   ]);

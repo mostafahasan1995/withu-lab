@@ -31,5 +31,8 @@ export function useStaysUrl() {
     [hrefOf, router],
   );
 
-  return { go, hrefOf, pending };
+  /** Renders the same URL again on the server (the "try again" of the error state). */
+  const refresh = useCallback(() => startTransition(() => router.refresh()), [router]);
+
+  return { go, hrefOf, pending, refresh };
 }

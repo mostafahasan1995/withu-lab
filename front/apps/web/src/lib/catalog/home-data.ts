@@ -89,16 +89,25 @@ export async function getStayCategories(
   return Object.values(categoryArt).map(({ key, image }) => ({ id: "", ...text(key), image }));
 }
 
-/** Real: GET /translatedConfig `cities`; mock while staging has none. */
-export async function getSearchCities(locale: Locale): Promise<SearchCity[]> {
-  const config = await translatedConfig(locale);
-  const rows = Array.isArray(config?.cities) ? config.cities.filter(isRow) : [];
-  const cities = rows.flatMap((row): SearchCity[] => {
+/** `id` + `name` rows (cities) as search bar choices. */
+export function citiesOf(rows: unknown[]): SearchCity[] {
+  return rows.filter(isRow).flatMap((row): SearchCity[] => {
     const id = str(row.id);
     const name = str(row.name);
     // TODO: city images are relative storage paths; show them once the storage URL is configured.
     return id && name ? [{ id, name, image: null }] : [];
   });
+}
+
+/** Real only: GET /translatedConfig `cities`, names in the page's language (may be empty). */
+export async function getRealSearchCities(locale: Locale): Promise<SearchCity[]> {
+  const config = await translatedConfig(locale);
+  return citiesOf(Array.isArray(config?.cities) ? config.cities : []);
+}
+
+/** Real: GET /translatedConfig `cities`; mock while staging has none. */
+export async function getSearchCities(locale: Locale): Promise<SearchCity[]> {
+  const cities = await getRealSearchCities(locale);
   return cities.length ? cities : mockCities(locale);
 }
 

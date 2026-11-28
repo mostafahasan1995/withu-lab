@@ -248,6 +248,9 @@
       "empty": "No stays match these choices right now.",
       "emptyHint": "Try another destination or dates, or clear some filters.",
       "clearAll": "Clear filters",
+      "error": "We couldn't load the stays right now.",
+      "errorHint": "Something went wrong while reaching the server. Please try again in a moment.",
+      "retry": "Try again",
       "pagination": {
         "label": "Pages",
         "prev": "Previous page",

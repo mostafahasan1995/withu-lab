@@ -78,8 +78,11 @@ export type StaysPage = {
   total: number;
   page: number;
   pageCount: number;
-  /** "api" when the backend answered with units, "mock" while staging has none. */
-  source: "api" | "mock";
+  /**
+   * "api": real units from the backend; "mock": the backend answered but has no active units yet;
+   * "error": the backend failed (the page shows an error, never the mock).
+   */
+  source: "api" | "mock" | "error";
 };
 
 /** An experience of the experiences page: the card data plus what the map and its list need. */

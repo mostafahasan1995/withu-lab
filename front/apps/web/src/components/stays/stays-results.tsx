@@ -34,7 +34,7 @@ export function StaysResults({
   results: StaysPage;
 }) {
   const t = useTranslations("web.stays");
-  const { go, hrefOf, pending } = useStaysUrl();
+  const { go, hrefOf, pending, refresh } = useStaysUrl();
   const [drawer, setDrawer] = useState(false);
   const closeDrawer = useCallback(() => setDrawer(false), []);
   const active = activeFilterCount(filters);
@@ -43,7 +43,11 @@ export function StaysResults({
   const setFurnishing = (furnishing: Furnishing | null) => go({ ...filters, furnishing, page: 1 });
 
   return (
-    <section aria-labelledby="stays-results" className="mt-10 md:mt-[50px]">
+    <section
+      aria-labelledby="stays-results"
+      data-source={results.source}
+      className="mt-10 md:mt-[50px]"
+    >
       <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <h2 id="stays-results" className="text-xl font-bold md:text-2xl">
           {t("resultsTitle")}
@@ -156,7 +160,22 @@ export function StaysResults({
         aria-busy={pending}
         className={cn("mt-6 transition-opacity md:mt-[30px]", pending && "opacity-60")}
       >
-        {results.stays.length === 0 ? (
+        {results.source === "error" ? (
+          <div
+            role="alert"
+            className="rounded-3xl border border-dashed border-border px-6 py-16 text-center"
+          >
+            <p className="text-base font-bold">{t("error")}</p>
+            <p className="mt-2 text-sm text-muted-foreground">{t("errorHint")}</p>
+            <button
+              type="button"
+              onClick={refresh}
+              className="mt-5 h-11 rounded-xl bg-accent px-5 text-sm font-bold text-primary hover:bg-accent-strong"
+            >
+              {t("retry")}
+            </button>
+          </div>
+        ) : results.stays.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-border px-6 py-16 text-center">
             <p className="text-base font-bold">{t("empty")}</p>
             <p className="mt-2 text-sm text-muted-foreground">{t("emptyHint")}</p>
