@@ -40,7 +40,7 @@ export class CitiesService implements OnModuleInit {
         (await this.prisma.city.findMany({ where: { deletedAt: null } })).map(
           (city) => ({ ...toCityResource(city) }),
         ),
-      knownTexts: (row, lang) =>
+      knownTexts: (row, lang): Record<string, string> =>
         lang === 'en' && typeof row.name_en === 'string' && row.name_en
           ? { name: row.name_en }
           : {},

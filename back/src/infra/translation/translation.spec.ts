@@ -197,7 +197,7 @@ describe('TranslationProcessor', () => {
           translateFilePath: 'trans_k.json',
           values: { name: 'جدة', note: 'x' },
         }),
-      knownTexts: (row, lang) =>
+      knownTexts: (row, lang): Record<string, string> =>
         lang === 'en' && row.name === 'جدة' ? { name: 'Jeddah' } : {},
     });
     files.save.mockResolvedValue('trans_k.json');

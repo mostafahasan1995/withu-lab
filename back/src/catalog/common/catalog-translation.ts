@@ -129,7 +129,7 @@ export class CatalogTranslation implements OnModuleInit {
         });
       },
       // A city of the cities table keeps the English name the admin gave it (جدة is not "grandmother").
-      knownTexts: async (values, lang) => {
+      knownTexts: async (values, lang): Promise<Record<string, string>> => {
         const city = typeof values.city === 'string' ? values.city.trim() : '';
         if (lang !== 'en' || city === '') {
           return {};
