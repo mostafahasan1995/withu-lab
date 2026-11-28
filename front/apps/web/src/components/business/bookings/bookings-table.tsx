@@ -67,8 +67,9 @@ export function BookingsTable({ list, filters, selected }: Props) {
               <Avatar name={b.guest} />
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="truncate text-sm font-bold text-foreground">{b.guest}</span>
-                <span className="truncate text-xs text-muted-foreground">
-                  {b.unit} · {formatDay(b.checkIn)} – {formatDay(b.checkOut)}
+                <span className="truncate text-xs text-muted-foreground">{b.unit}</span>
+                <span className="text-xs text-muted-foreground">
+                  {formatDay(b.checkIn)} – {formatDay(b.checkOut)}
                 </span>
                 <span className="text-[11px] text-muted-foreground" dir="ltr">
                   {b.code}
