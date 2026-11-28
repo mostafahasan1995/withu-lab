@@ -1,0 +1,117 @@
+// Favorites, reviews, comments and complaints written by tenants.
+
+/// Tenant's favorites list (`status` true = the automatic "recently viewed" list).
+model Favorite {
+  id             String         @id @default(uuid()) @db.Uuid
+  uniqueId       String?        @unique @default(dbgenerated("withu_readable_id(''::text, 'favorites_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  userOrdinaryId String         @map("user_ordinary_id") @db.Uuid
+  groupName      String         @map("group_name")
+  status         Boolean        @default(false)
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+  userOrdinary   UserOrdinary   @relation(fields: [userOrdinaryId], references: [id], onDelete: Cascade)
+  units          UnitFavorite[]
+
+  @@index([userOrdinaryId, status])
+  @@map("favorites")
+}
+
+model UnitFavorite {
+  id         String   @id @default(uuid()) @db.Uuid
+  unitId     String   @map("unit_id") @db.Uuid
+  favoriteId String   @map("favorite_id") @db.Uuid
+  note       String?
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+  unit       Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  favorite   Favorite @relation(fields: [favoriteId], references: [id], onDelete: Cascade)
+
+  @@unique([favoriteId, unitId])
+  @@index([unitId])
+  @@map("unit_favorite")
+}
+
+/// Tenant review of a unit. Ratings are 0.0 - 5.0.
+model UnitReview {
+  id                String       @id @default(uuid()) @db.Uuid
+  uniqueId          String?      @unique @default(dbgenerated("withu_readable_id(''::text, 'unit_reviews_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  unitId            String       @map("unit_id") @db.Uuid
+  userOrdinaryId    String       @map("user_ordinary_id") @db.Uuid
+  reason            String?
+  rating            Decimal      @db.Decimal(3, 1)
+  cleanliness       Decimal      @default(0) @db.Decimal(3, 1)
+  accuracy          Decimal      @default(0) @db.Decimal(3, 1)
+  checkIn           Decimal      @default(0) @map("check_in") @db.Decimal(3, 1)
+  communication     Decimal      @default(0) @db.Decimal(3, 1)
+  value             Decimal      @default(0) @db.Decimal(3, 1)
+  /// JSON file with the machine translations of this row.
+  translateFilePath String?      @map("translate_file_path")
+  deletedAt         DateTime?    @map("deleted_at")
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+  unit              Unit         @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  userOrdinary      UserOrdinary @relation(fields: [userOrdinaryId], references: [id], onDelete: Cascade)
+
+  @@index([unitId])
+  @@index([userOrdinaryId, unitId])
+  @@map("unit_reviews")
+}
+
+/// Tenant review of a lessor. One review per tenant and lessor.
+model BusinessReview {
+  id             String        @id @default(uuid()) @db.Uuid
+  uniqueId       String?       @unique @default(dbgenerated("withu_readable_id(''::text, 'business_reviews_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  reason         String?
+  rating         Decimal       @db.Decimal(3, 1)
+  userOrdinaryId String?       @map("user_ordinary_id") @db.Uuid
+  userId         String?       @map("user_id") @db.Uuid
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+  userOrdinary   UserOrdinary? @relation(fields: [userOrdinaryId], references: [id], onDelete: Cascade)
+  user           User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, userOrdinaryId])
+  @@index([userOrdinaryId])
+  @@map("business_reviews")
+}
+
+/// Tenant comment on a unit or an experience. No timestamps, only `date`.
+model Comment {
+  id              String       @id @default(uuid()) @db.Uuid
+  uniqueId        String?      @unique @default(dbgenerated("withu_readable_id(''::text, 'comments_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  body            String
+  userOrdinaryId  String       @map("user_ordinary_id") @db.Uuid
+  /// Morph: Unit or ExcitingExperience (see docs/db/mapping.md).
+  commentableId   String       @map("commentable_id") @db.Uuid
+  commentableType String       @map("commentable_type")
+  date            DateTime     @db.Date
+  userOrdinary    UserOrdinary @relation(fields: [userOrdinaryId], references: [id], onDelete: NoAction)
+
+  @@index([commentableType, commentableId])
+  @@index([userOrdinaryId])
+  @@map("comments")
+}
+
+model UnitComplaint {
+  id                String          @id @default(uuid()) @db.Uuid
+  uniqueId          String?         @unique @default(dbgenerated("withu_readable_id(''::text, 'unit_complaints_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  unitId            String          @map("unit_id") @db.Uuid
+  userOrdinaryId    String          @map("user_ordinary_id") @db.Uuid
+  /// Owner (lessor) of the unit.
+  userId            String          @map("user_id") @db.Uuid
+  reasonComplaintId String          @map("reason_complaint_id") @db.Uuid
+  complaint         String?
+  deletedAt         DateTime?       @map("deleted_at")
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedAt         DateTime        @updatedAt @map("updated_at")
+  unit              Unit            @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  userOrdinary      UserOrdinary    @relation(fields: [userOrdinaryId], references: [id], onDelete: Cascade)
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reasonComplaint   ReasonComplaint @relation(fields: [reasonComplaintId], references: [id], onDelete: Cascade)
+
+  @@index([unitId])
+  @@index([userOrdinaryId])
+  @@index([userId])
+  @@index([reasonComplaintId])
+  @@map("unit_complaints")
+}

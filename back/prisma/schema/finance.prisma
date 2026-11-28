@@ -1,0 +1,186 @@
+// Lessor account statements and payouts, payment methods, payout (receiving) methods,
+// lessor bank accounts and the lessor's customer list.
+
+enum LessorPaymentStatus {
+  paid_in_full   @map("Paid in Full")
+  partially_paid @map("Partially Paid")
+}
+
+/// Financial summary of one reservation for the lessor statement.
+model AccountStatement {
+  id                        String        @id @default(uuid()) @db.Uuid
+  uniqueId                  String?       @unique @default(dbgenerated("withu_readable_id(''::text, 'account_statements_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  /// Readable booking number (reservations.unique_id) at the time of the statement.
+  uniqueReservation         String?       @map("unique_reservation")
+  userId                    String?       @map("user_id") @db.Uuid
+  userOrdinaryId            String?       @map("user_ordinary_id") @db.Uuid
+  reservationId             String?       @map("reservation_id") @db.Uuid
+  data                      Json?
+  tenantName                String?       @map("tenant_name")
+  tenantPhone               String?       @map("tenant_phone")
+  lessorName                String?       @map("lessor_name")
+  /// Total price for the lessor.
+  totalPrice                Decimal       @default(0) @map("total_price") @db.Decimal(10, 2)
+  tenantCommissionTaxAmount Decimal       @default(0) @map("tenant_commission_tax_amount") @db.Decimal(10, 2)
+  lessorCommissionTaxAmount Decimal       @default(0) @map("lessor_commission_tax_amount") @db.Decimal(10, 2)
+  /// Net price for the lessor.
+  netPrice                  Decimal       @default(0) @map("net_price") @db.Decimal(10, 2)
+  /// Amount received by the lessor.
+  receivedAmountLessor      Decimal       @default(0) @map("received_amount_lessor") @db.Decimal(10, 2)
+  /// Amount received by WithU.
+  receivedAmount            Decimal       @default(0) @map("received_amount") @db.Decimal(10, 2)
+  finalPrice                Decimal       @default(0) @map("final_price") @db.Decimal(10, 2)
+  createdAt                 DateTime      @default(now()) @map("created_at")
+  updatedAt                 DateTime      @updatedAt @map("updated_at")
+  user                      User?         @relation(fields: [userId], references: [id], onDelete: NoAction)
+  userOrdinary              UserOrdinary? @relation(fields: [userOrdinaryId], references: [id], onDelete: NoAction)
+  reservation               Reservation?  @relation(fields: [reservationId], references: [id], onDelete: NoAction)
+
+  @@index([userId])
+  @@index([userOrdinaryId])
+  @@index([reservationId])
+  @@map("account_statements")
+}
+
+/// Running total WithU owes a lessor.
+model PaymentsToDelivered {
+  id              String   @id @default(uuid()) @db.Uuid
+  uniqueId        String?  @unique @default(dbgenerated("withu_readable_id(''::text, 'payments_to_delivered_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  userId          String?  @map("user_id") @db.Uuid
+  lessorName      String?  @map("lessor_name")
+  phone           String?
+  totalAmount     Decimal  @default(0) @map("total_amount") @db.Decimal(10, 2)
+  paidAmount      Decimal  @default(0) @map("paid_amount") @db.Decimal(10, 2)
+  remainingAmount Decimal  @default(0) @map("remaining_amount") @db.Decimal(10, 2)
+  numOrders       Int      @default(0) @map("num_orders")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  user            User?    @relation(fields: [userId], references: [id], onDelete: NoAction)
+
+  @@index([userId])
+  @@map("payments_to_delivered")
+}
+
+/// Payout made by WithU to a lessor.
+model PaymentsDueToLessor {
+  id               String              @id @default(uuid()) @db.Uuid
+  uniqueId         String?             @unique @default(dbgenerated("withu_readable_id(''::text, 'payments_due_to_lessors_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  userId           String?             @map("user_id") @db.Uuid
+  referenceNum     String?             @map("reference_num")
+  paymentMethodId  String?             @map("payment_method_id") @db.Uuid
+  description      String?
+  image            String?
+  destination      String?
+  phone            String?
+  date             DateTime?           @db.Date
+  amountPaid       Decimal             @default(0) @map("amount_paid") @db.Decimal(12, 2)
+  remainingBalance Decimal             @default(0) @map("remaining_balance") @db.Decimal(12, 2)
+  invoiceStatus    LessorPaymentStatus @default(paid_in_full) @map("invoice_status")
+  createdAt        DateTime            @default(now()) @map("created_at")
+  updatedAt        DateTime            @updatedAt @map("updated_at")
+  user             User?               @relation(fields: [userId], references: [id], onDelete: NoAction)
+  paymentMethod    PaymentMethod?      @relation(fields: [paymentMethodId], references: [id], onDelete: NoAction)
+
+  @@index([userId, date])
+  @@index([paymentMethodId])
+  @@map("payments_due_to_lessors")
+}
+
+/// Payment method lookup (Cash, Bank, Network, ...).
+model PaymentMethod {
+  id                     String                  @id @default(uuid()) @db.Uuid
+  uniqueId               String?                 @unique @default(dbgenerated("withu_readable_id(''::text, 'payment_methods_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name                   String?                 @unique
+  createdAt              DateTime                @default(now()) @map("created_at")
+  updatedAt              DateTime                @updatedAt @map("updated_at")
+  wayReceiveAmounts      WayReceiveAmount[]
+  paymentsDueToLessors   PaymentsDueToLessor[]
+  paymentAccountSettings PaymentAccountSetting[]
+
+  @@map("payment_methods")
+}
+
+/// How a lessor wants to receive payouts (bank account or wallet).
+model WayReceiveAmount {
+  id                String         @id @default(uuid()) @db.Uuid
+  uniqueId          String?        @unique @default(dbgenerated("withu_readable_id(''::text, 'way_receive_amounts_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  paymentMethodId   String?        @map("payment_method_id") @db.Uuid
+  bankId            String?        @map("bank_id") @db.Uuid
+  accountHolderName String?        @map("account_holder_name")
+  numAccount        String?        @map("num_account")
+  phone             String?
+  /// Morph: User (the only type the old code writes; see docs/db/mapping.md).
+  userId            String         @map("user_id") @db.Uuid
+  userType          String         @map("user_type")
+  createdAt         DateTime       @default(now()) @map("created_at")
+  updatedAt         DateTime       @updatedAt @map("updated_at")
+  paymentMethod     PaymentMethod? @relation(fields: [paymentMethodId], references: [id], onDelete: NoAction)
+  bank              Bank?          @relation(fields: [bankId], references: [id], onDelete: NoAction)
+
+  @@index([userType, userId])
+  @@index([paymentMethodId])
+  @@index([bankId])
+  @@map("way_receive_amounts")
+}
+
+/// Lessor bank account linked to its bank and network (POS) accounts in the chart of accounts.
+model BankAccount {
+  id                 String       @id @default(uuid()) @db.Uuid
+  uniqueId           String?      @unique @default(dbgenerated("withu_readable_id(''::text, 'bank_accounts_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  bankName           String?      @map("bank_name")
+  accountName        String?      @map("account_name")
+  accountNumber      String?      @map("account_number")
+  ibanNumber         String?      @map("iban_number")
+  accountTreeBank    String?      @map("account_tree_bank") @db.Uuid
+  accountTreeNetwork String?      @map("account_tree_network") @db.Uuid
+  userId             String?      @map("user_id") @db.Uuid
+  deletedAt          DateTime?    @map("deleted_at")
+  createdAt          DateTime     @default(now()) @map("created_at")
+  updatedAt          DateTime     @updatedAt @map("updated_at")
+  bankAccountTree    AccountTree? @relation("BankAccountTreeBank", fields: [accountTreeBank], references: [id], onDelete: NoAction)
+  networkAccountTree AccountTree? @relation("BankAccountTreeNetwork", fields: [accountTreeNetwork], references: [id], onDelete: NoAction)
+  user               User?        @relation(fields: [userId], references: [id], onDelete: NoAction)
+
+  @@index([userId])
+  @@index([accountTreeBank])
+  @@index([accountTreeNetwork])
+  @@map("bank_accounts")
+}
+
+/// Customer in a lessor's customer list (optionally linked to a tenant account).
+model BusinessTenant {
+  id                          String              @id @default(uuid()) @db.Uuid
+  uniqueId                    String?             @unique @default(dbgenerated("withu_readable_id(''::text, 'business_tenants_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  /// Lessor.
+  userId                      String?             @map("user_id") @db.Uuid
+  userOrdinaryId              String?             @map("user_ordinary_id") @db.Uuid
+  username                    String?
+  companyName                 String?             @map("company_name")
+  identityResidence           String?             @map("identity_residence")
+  identityType                IdentityType?       @map("identity_type")
+  taxNumber                   String?             @map("tax_number")
+  commercialRegister          String?             @map("commercial_register")
+  fullAddress                 String?             @map("full_address")
+  nationality                 String?
+  country                     String?
+  city                        String?
+  phone                       String?
+  dateOfBirth                 DateTime?           @map("date_of_birth") @db.Date
+  type                        CustomerType        @default(individual)
+  nationalAddressCountry      String?             @map("national_address_country")
+  nationalAddressNeighborhood String?             @map("national_address_neighborhood")
+  nationalAddressStreet       String?             @map("national_address_street")
+  nationalAddressPostalCode   String?             @map("national_address_postal_code")
+  nationalAddressBuildingNum  String?             @map("national_address_building_num")
+  nationalAddressSubNumber    String?             @map("national_address_sub_number")
+  deletedAt                   DateTime?           @map("deleted_at")
+  createdAt                   DateTime            @default(now()) @map("created_at")
+  updatedAt                   DateTime            @updatedAt @map("updated_at")
+  user                        User?               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userOrdinary                UserOrdinary?       @relation(fields: [userOrdinaryId], references: [id], onDelete: Cascade)
+  electronicInvoices          ElectronicInvoice[]
+
+  @@index([userId])
+  @@index([userOrdinaryId])
+  @@map("business_tenants")
+}

@@ -1,0 +1,33 @@
+{
+  "name": "@withu/auth",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./cookie": "./src/cookie.ts",
+    "./actors": "./src/actors.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@withu/api-client": "workspace:*",
+    "iron-session": "9.1.0",
+    "server-only": "0.0.1"
+  },
+  "peerDependencies": {
+    "next": "^16.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "@withu/config": "workspace:*",
+    "eslint": "9.39.5",
+    "next": "16.4.6",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  }
+}

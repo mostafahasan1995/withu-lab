@@ -1,0 +1,109 @@
+# Full stack: the backend (Postgres + Redis, seeded) and both Next.js apps pointed at it.
+name: e2e
+
+on:
+  push:
+    paths:
+      - "back/**"
+      - "front/**"
+      - ".github/workflows/e2e.yml"
+      - ".github/scripts/**"
+  pull_request:
+    paths:
+      - "back/**"
+      - "front/**"
+      - ".github/workflows/e2e.yml"
+      - ".github/scripts/**"
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+  NEXT_TELEMETRY_DISABLED: "1"
+  TURBO_TELEMETRY_DISABLED: "1"
+  API_PORT: "4000"
+
+jobs:
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: withu
+          POSTGRES_USER: withu
+          POSTGRES_PASSWORD: withu
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U withu -d withu" --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7.4.11-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: back/.nvmrc
+          cache: npm
+          cache-dependency-path: back/package-lock.json
+
+      - name: backend - install, db:setup, seed
+        working-directory: back
+        run: |
+          cp .env.ci.example .env
+          sed -i -e "s/^PORT=.*/PORT=$API_PORT/" -e "s#^STORAGE_PUBLIC_URL=.*#STORAGE_PUBLIC_URL=http://localhost:$API_PORT/uploads#" .env
+          npm ci --no-audit --no-fund
+          npm run db:setup
+          npm run seed
+      - name: backend - start
+        working-directory: back
+        run: |
+          nohup node --env-file=.env dist/main > /tmp/api.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -fsS "http://localhost:$API_PORT/health" && { echo; echo "API up after ${i}s"; exit 0; }
+            sleep 1
+          done
+          cat /tmp/api.log; exit 1
+
+      - name: front - install and build web + admin
+        working-directory: front
+        run: |
+          corepack enable pnpm
+          pnpm install --frozen-lockfile
+          pnpm exec turbo run build --filter="@withu/web..." --filter="@withu/admin..."
+      # Standalone servers, laid out like apps/*/Dockerfile. Fake session secrets.
+      - name: front - start web (:3000) and admin (:3001)
+        working-directory: front
+        run: |
+          start() { # app port secret
+            local dir=apps/$1/.next/standalone
+            cp -r apps/$1/.next/static $dir/apps/$1/.next/static
+            [ ! -d apps/$1/public ] || cp -r apps/$1/public $dir/apps/$1/public
+            (cd $dir && NODE_ENV=production PORT=$2 HOSTNAME=127.0.0.1 \
+              API_URL=http://localhost:$API_PORT APP_URL=http://localhost:$2 SESSION_SECRET=$3 \
+              nohup node apps/$1/server.js > /tmp/$1.log 2>&1 &)
+          }
+          start web 3000 ci-fake-web-session-secret-not-real-0123456789
+          start admin 3001 ci-fake-admin-session-secret-not-real-0123456789
+          for port in 3000 3001; do
+            for i in $(seq 1 60); do curl -fsS "http://localhost:$port/healthz" > /dev/null && break; sleep 1; done
+          done
+
+      - name: smoke - API (OTP login with 0000)
+        working-directory: back
+        run: |
+          set -a; . ./.env; set +a
+          ../.github/scripts/back-smoke.sh "http://localhost:$API_PORT"
+      - name: smoke - web and admin pages against the CI backend
+        run: .github/scripts/e2e-smoke.sh
+
+      - name: logs
+        if: always()
+        run: |
+          for f in api web admin; do echo "===== $f"; tail -n 80 /tmp/$f.log || true; done

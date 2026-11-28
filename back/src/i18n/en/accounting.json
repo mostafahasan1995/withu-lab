@@ -1,0 +1,11 @@
+{
+  "journal_not_found": "Journal not found.",
+  "not_found": "not found data",
+  "client_not_for_you": "client_not_for_you",
+  "supplier_not_for_you": "supplier_not_for_you",
+  "invoice_delete_restricted_after_payment": "invoice_delete_restricted_after_payment",
+  "data_wrong": "data wrong",
+  "amount_paid_wrong": "the amount paid is wrong",
+  "posting_totals_mismatch": "The document totals do not add up, so no journal entry can be posted.",
+  "posting_account_missing": "A default account needed for the journal entry is missing from the chart of accounts."
+}

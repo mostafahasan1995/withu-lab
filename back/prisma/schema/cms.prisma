@@ -1,0 +1,230 @@
+// Site content and general lookups: banners, pages, menus, footer, cities, languages,
+// exchange rates, banks and complaint reasons.
+
+enum MenuType {
+  ordinary
+  business
+}
+
+enum MenuTarget {
+  self
+  blank
+  top
+}
+
+model Banner {
+  id                String       @id @default(uuid()) @db.Uuid
+  uniqueId          String?      @unique @default(dbgenerated("withu_readable_id(''::text, 'banners_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  title             String
+  description       String
+  nameButton        String       @map("name_button")
+  link              String
+  image             String
+  status            ActiveStatus @default(active)
+  numSlider         Int          @default(0) @map("num_slider")
+  /// JSON file with the machine translations of this row.
+  translateFilePath String?      @map("translate_file_path")
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+
+  @@index([status, numSlider])
+  @@map("banners")
+}
+
+model Page {
+  id              String       @id @default(uuid()) @db.Uuid
+  uniqueId        String?      @unique @default(dbgenerated("withu_readable_id(''::text, 'pages_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name            String?
+  title           String?
+  subTitle        String?      @map("sub_title")
+  status          ActiveStatus @default(active)
+  body            String?
+  serialNumber    Int          @default(0) @map("serial_number")
+  metaKeywords    String?      @map("meta_keywords")
+  metaDescription String?      @map("meta_description")
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+  menus           Menu[]
+  items           Item[]
+
+  @@map("pages")
+}
+
+/// Site menu tree (one tree per `type`).
+model Menu {
+  id                String     @id @default(uuid()) @db.Uuid
+  uniqueId          String?    @unique @default(dbgenerated("withu_readable_id(''::text, 'menus_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  pageId            String?    @map("page_id") @db.Uuid
+  type              MenuType
+  parentId          String?    @map("parent_id") @db.Uuid
+  position          Int        @default(0)
+  text              String?
+  url               String?
+  target            MenuTarget @default(self)
+  /// True when the entry links to `pageId` instead of `url`.
+  page              Boolean    @default(false)
+  /// JSON file with the machine translations of this row.
+  translateFilePath String?    @map("translate_file_path")
+  createdAt         DateTime   @default(now()) @map("created_at")
+  updatedAt         DateTime   @updatedAt @map("updated_at")
+  linkedPage        Page?      @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  parent            Menu?      @relation("MenuTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children          Menu[]     @relation("MenuTree")
+
+  @@index([type, parentId, position])
+  @@index([parentId, position])
+  @@index([pageId])
+  @@map("menus")
+}
+
+model Footer {
+  id                String        @id @default(uuid()) @db.Uuid
+  uniqueId          String?       @unique @default(dbgenerated("withu_readable_id(''::text, 'footers_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name              String?
+  logo              String?
+  introduction      String?
+  copyright         String?
+  numberOfIcons     Int           @default(0) @map("number_of_icons")
+  numberOfGroups    Int           @default(0) @map("number_of_groups")
+  numberOfItems     Int           @default(0) @map("number_of_items")
+  /// JSON file with the machine translations of this row.
+  translateFilePath String?       @map("translate_file_path")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+  groups            Group[]
+  socialMedia       SocialMedia[]
+
+  @@map("footers")
+}
+
+/// Footer link group.
+model Group {
+  id                String   @id @default(uuid()) @db.Uuid
+  uniqueId          String?  @unique @default(dbgenerated("withu_readable_id(''::text, 'groups_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  footerId          String   @map("footer_id") @db.Uuid
+  name              String
+  /// JSON file with the machine translations of this row.
+  translateFilePath String?  @map("translate_file_path")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+  footer            Footer   @relation(fields: [footerId], references: [id], onDelete: Cascade)
+  items             Item[]
+
+  @@index([footerId])
+  @@map("groups")
+}
+
+/// Footer social media icon.
+model SocialMedia {
+  id        String   @id @default(uuid()) @db.Uuid
+  uniqueId  String?  @unique @default(dbgenerated("withu_readable_id(''::text, 'social_media_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  footerId  String   @map("footer_id") @db.Uuid
+  icon      String
+  url       String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  footer    Footer   @relation(fields: [footerId], references: [id], onDelete: Cascade)
+
+  @@index([footerId])
+  @@map("social_media")
+}
+
+/// Link inside a footer group.
+model Item {
+  id                String   @id @default(uuid()) @db.Uuid
+  uniqueId          String?  @unique @default(dbgenerated("withu_readable_id(''::text, 'items_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  groupId           String   @map("group_id") @db.Uuid
+  pageId            String?  @map("page_id") @db.Uuid
+  icon              String?
+  content           String?
+  url               String?
+  /// 1 when the item links to `pageId` instead of `url` (old int flag, kept as int).
+  page              Int      @default(0)
+  sort              Int
+  /// JSON file with the machine translations of this row.
+  translateFilePath String?  @map("translate_file_path")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+  group             Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  linkedPage        Page?    @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@index([groupId, sort])
+  @@index([pageId])
+  @@map("items")
+}
+
+model City {
+  id                 String      @id @default(uuid()) @db.Uuid
+  uniqueId           String?     @unique @default(dbgenerated("withu_readable_id(''::text, 'cities_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name               String?
+  image              String?
+  centerLatitude     String?     @map("center_latitude")
+  centerLongitude    String?     @map("center_longitude")
+  southwestLatitude  String?     @map("southwest_latitude")
+  northeastLatitude  String?     @map("northeast_latitude")
+  southwestLongitude String?     @map("southwest_longitude")
+  northeastLongitude String?     @map("northeast_longitude")
+  sortNumber         Int         @default(999) @map("sort_number")
+  deletedAt          DateTime?   @map("deleted_at")
+  createdAt          DateTime    @default(now()) @map("created_at")
+  updatedAt          DateTime    @updatedAt @map("updated_at")
+  wareHouses         WareHouse[]
+
+  @@index([sortNumber])
+  @@map("cities")
+}
+
+/// Language the content is machine-translated into (`status` 1 = active).
+model LanguagesTranslation {
+  id        String   @id @default(uuid()) @db.Uuid
+  uniqueId  String?  @unique @default(dbgenerated("withu_readable_id(''::text, 'languages_translations_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name      String?
+  code      String?
+  status    Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@map("languages_translations")
+}
+
+model ExchangeRate {
+  id             String    @id @default(uuid()) @db.Uuid
+  baseCurrency   String    @map("base_currency")
+  targetCurrency String    @map("target_currency")
+  countryTarget  String?   @map("country_target")
+  countryBase    String?   @map("country_base")
+  rate           Decimal   @db.Decimal(15, 8)
+  rateUpdatedAt  DateTime? @map("rate_updated_at")
+  autoUpdate     Boolean   @default(false) @map("auto_update")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@unique([baseCurrency, targetCurrency])
+  @@map("exchange_rates")
+}
+
+model Bank {
+  id                String             @id @default(uuid()) @db.Uuid
+  uniqueId          String?            @unique @default(dbgenerated("withu_readable_id(''::text, 'banks_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name              String
+  image             String?
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+  wayReceiveAmounts WayReceiveAmount[]
+
+  @@map("banks")
+}
+
+/// Reason a tenant can pick when filing a unit complaint.
+model ReasonComplaint {
+  id        String   @id @default(uuid()) @db.Uuid
+  uniqueId  String?  @unique @default(dbgenerated("withu_readable_id(''::text, 'reason_complaints_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  unitComplaints UnitComplaint[]
+
+  @@map("reason_complaints")
+}

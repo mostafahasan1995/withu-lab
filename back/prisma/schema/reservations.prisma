@@ -1,0 +1,257 @@
+// Reservations, reserved units, cancellation, WithU invoices, lessor contracts and terms,
+// and booking payments through the payment gateway.
+
+enum ReservationSource {
+  with_u
+  reception
+}
+
+enum ReservationStatus {
+  cancel
+  accept
+  pending
+  payment_pending
+}
+
+/// Fixed set from the old column comment. Only `tentative` was ever written.
+enum BookingStatus {
+  confirmed
+  pending
+  cancelled
+  expired
+  checked_in
+  checked_out @map("checked-out")
+  no_show     @map("no-show")
+  in_progress @map("in-progress")
+  completed
+  rejected
+  on_hold     @map("on-hold")
+  tentative
+}
+
+enum CancellationStatus {
+  pending
+  accepted
+  rejected
+}
+
+enum WithUInvoiceStatus {
+  paid
+  partiallyPaid
+  cancelled
+}
+
+enum PaymentStatus {
+  pending
+  paid
+  failed
+  cancelled
+}
+
+model Reservation {
+  id                            String                @id @default(uuid()) @db.Uuid
+  /// Readable booking number, e.g. BN000123.
+  uniqueId                      String?               @unique @default(dbgenerated("withu_readable_id('BN'::text, 'reservations_unique_id_seq'::regclass, 6)")) @map("unique_id")
+  propertyId                    String?               @map("property_id") @db.Uuid
+  /// Lessor.
+  userId                        String?               @map("user_id") @db.Uuid
+  /// Tenant.
+  userOrdinaryId                String?               @map("user_ordinary_id") @db.Uuid
+  reservationSource             ReservationSource?    @map("reservation_source")
+  rentType                      RentType?             @map("rent_type")
+  numDays                       Int                   @default(0) @map("num_days")
+  numHours                      Int                   @default(0) @map("num_hours")
+  escorts                       Int                   @default(0)
+  escortsChild                  Int                   @default(0) @map("escorts_child")
+  status                        ReservationStatus     @default(pending)
+  rentDiscountType              DiscountType          @default(fixed) @map("rent_discount_type")
+  /// Percent or amount, depending on `rentDiscountType`.
+  rentDiscount                  Decimal               @default(0) @map("rent_discount") @db.Decimal(12, 2)
+  rentDiscountAmount            Decimal               @default(0) @map("rent_discount_amount") @db.Decimal(10, 2)
+  insurance                     Decimal               @default(0) @db.Decimal(10, 2)
+  /// Percent.
+  lessorCommission              Int                   @default(0) @map("lessor_commission")
+  lessorCommissionAmount        Decimal               @default(0) @map("lessor_commission_amount") @db.Decimal(10, 2)
+  /// Percent.
+  tenantCommission              Int                   @default(0) @map("tenant_commission")
+  tenantCommissionAmount        Decimal               @default(0) @map("tenant_commission_amount") @db.Decimal(10, 2)
+  /// Percent.
+  stateTax                      Int                   @default(0) @map("state_tax")
+  stateTaxAmount                Decimal               @default(0) @map("state_tax_amount") @db.Decimal(10, 2)
+  stateTaxAmountFromWithUTenant Decimal               @default(0) @map("state_tax_amount_from_withU_tenant") @db.Decimal(10, 2)
+  stateTaxAmountFromWithULessor Decimal               @default(0) @map("state_tax_amount_from_withU_lessor") @db.Decimal(10, 2)
+  stateTaxAmountFromWithU       Decimal               @default(0) @map("state_tax_amount_from_withU") @db.Decimal(10, 2)
+  stateTaxAmountFromLessor      Decimal               @default(0) @map("state_tax_amount_from_lessor") @db.Decimal(10, 2)
+  /// Unit price after the lessor discount.
+  totalPrice                    Decimal               @default(0) @map("total_price") @db.Decimal(10, 2)
+  /// Total price with discount and tax.
+  finalPrice                    Decimal               @default(0) @map("final_price") @db.Decimal(10, 2)
+  receivedAmount                Decimal               @default(0) @map("received_amount") @db.Decimal(10, 2)
+  remainingAmount               Decimal               @default(0) @map("remaining_amount") @db.Decimal(10, 2)
+  bookingStatus                 BookingStatus         @default(tentative) @map("booking_status")
+  /// Contract text accepted for this booking.
+  contract                      String?
+  from                          DateTime?
+  to                            DateTime?
+  giftedToUserOrdinaryId        String?               @map("gifted_to_user_ordinary_id") @db.Uuid
+  priceCalculationDetails       Json?                 @map("price_calculation_details")
+  invoiceId                     String?               @map("invoice_id") @db.Uuid
+  deletedAt                     DateTime?             @map("deleted_at")
+  createdAt                     DateTime              @default(now()) @map("created_at")
+  updatedAt                     DateTime              @updatedAt @map("updated_at")
+  property                      Property?             @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  user                          User?                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userOrdinary                  UserOrdinary?         @relation("ReservationTenant", fields: [userOrdinaryId], references: [id], onDelete: Cascade)
+  giftedTo                      UserOrdinary?         @relation("ReservationGift", fields: [giftedToUserOrdinaryId], references: [id], onDelete: SetNull)
+  reservedUnits                 ReservedUnit[]
+  notes                         ReservationNote[]
+  cancellationRequests          CancellationRequest[]
+  withUInvoices                 WithUInvoice[]
+  payments                      ReservationPayment[]
+  accountStatements             AccountStatement[]
+  invoice                       ElectronicInvoice?    @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+
+  @@index([propertyId])
+  @@index([userId, status])
+  @@index([userOrdinaryId, status])
+  @@index([giftedToUserOrdinaryId])
+  @@index([invoiceId])
+  @@index([from, to])
+  @@map("reservations")
+}
+
+/// Unit booked by a reservation, with its booked period.
+model ReservedUnit {
+  id            String       @id @default(uuid()) @db.Uuid
+  uniqueId      String?      @unique @default(dbgenerated("withu_readable_id(''::text, 'reserved_units_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  reservationId String?      @map("reservation_id") @db.Uuid
+  unitId        String?      @map("unit_id") @db.Uuid
+  from          DateTime?
+  to            DateTime?
+  /// Booked hours per day for hourly rent.
+  dayHour       Json?        @map("day_hour")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+  reservation   Reservation? @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  unit          Unit?        @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@index([unitId, from, to])
+  @@index([reservationId])
+  @@map("reserved_units")
+}
+
+model ReservationNote {
+  id            String      @id @default(uuid()) @db.Uuid
+  reservationId String      @map("reservation_id") @db.Uuid
+  note          String?
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+
+  @@index([reservationId])
+  @@map("reservation_notes")
+}
+
+model CancellationRequest {
+  id            String             @id @default(uuid()) @db.Uuid
+  /// Morph: User or UserOrdinary (see docs/db/mapping.md).
+  requesterId   String             @map("requester_id") @db.Uuid
+  requesterType String             @map("requester_type")
+  reason        String?
+  status        CancellationStatus @default(pending)
+  reservationId String             @map("reservation_id") @db.Uuid
+  createdAt     DateTime           @default(now()) @map("created_at")
+  updatedAt     DateTime           @updatedAt @map("updated_at")
+  reservation   Reservation        @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+
+  @@index([requesterType, requesterId])
+  @@index([reservationId, status])
+  @@map("cancellation_requests")
+}
+
+/// Invoice WithU issues to the tenant for a reservation.
+model WithUInvoice {
+  id                  String             @id @default(uuid()) @db.Uuid
+  tenantName          String?            @map("tenant_name")
+  identityNumber      String?            @map("identity_number")
+  nationality         String?
+  phone               String
+  address             Json?
+  unitName            String?            @map("unit_name")
+  unitType            RentType           @map("unit_type")
+  unitNumber          Int?               @map("unit_number")
+  reservationDuration Int                @map("reservation_duration")
+  reservationStart    DateTime           @map("reservation_start")
+  reservationEnd      DateTime           @map("reservation_end")
+  finalAmount         Decimal            @map("final_amount") @db.Decimal(20, 2)
+  receivedAmount      Decimal            @map("received_amount") @db.Decimal(20, 2)
+  remainingAmount     Decimal            @map("remaining_amount") @db.Decimal(20, 2)
+  reservationId       String?            @map("reservation_id") @db.Uuid
+  status              WithUInvoiceStatus
+  haveReturned        Boolean            @default(false) @map("have_returned")
+  createdAt           DateTime           @default(now()) @map("created_at")
+  updatedAt           DateTime           @updatedAt @map("updated_at")
+  reservation         Reservation?       @relation(fields: [reservationId], references: [id], onDelete: NoAction)
+
+  @@index([reservationId])
+  @@map("with_u_invoices")
+}
+
+/// Lessor rental contract template.
+model Contract {
+  id          String   @id @default(uuid()) @db.Uuid
+  uniqueId    String?  @unique @default(dbgenerated("withu_readable_id(''::text, 'contracts_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name        String
+  description String
+  active      Boolean
+  content     String
+  userId      String?  @map("user_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("contracts")
+}
+
+/// Lessor booking terms: insurance, conditions and cancellation policy. One row per lessor.
+model TermsConditionsUser {
+  id                          String   @id @default(uuid()) @db.Uuid
+  uniqueId                    String?  @unique @default(dbgenerated("withu_readable_id(''::text, 'terms_conditions_users_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  insurance                   Boolean  @default(false)
+  insuranceValue              Decimal  @default(0) @map("insurance_value") @db.Decimal(12, 2)
+  conditions                  String?
+  cancellationPolicy          String?  @map("cancellation_policy")
+  numberCancellationDays      Boolean  @default(false) @map("number_cancellation_days")
+  numberCancellationDaysValue Int      @default(0) @map("number_cancellation_days_value")
+  userId                      String   @unique @map("user_id") @db.Uuid
+  createdAt                   DateTime @default(now()) @map("created_at")
+  updatedAt                   DateTime @updatedAt @map("updated_at")
+  user                        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("terms_conditions_users")
+}
+
+/// Booking payment through the payment gateway (new; no old data).
+/// `provider` + `providerPaymentId` identify the payment in webhooks.
+model ReservationPayment {
+  id                String        @id @default(uuid()) @db.Uuid
+  reservationId     String        @map("reservation_id") @db.Uuid
+  provider          String
+  providerPaymentId String?       @map("provider_payment_id")
+  status            PaymentStatus @default(pending)
+  amount            Decimal       @db.Decimal(12, 2)
+  currency          String        @default("SAR")
+  checkoutUrl       String?       @map("checkout_url")
+  failureReason     String?       @map("failure_reason")
+  /// Last raw payload received from the provider.
+  providerPayload   Json?         @map("provider_payload")
+  paidAt            DateTime?     @map("paid_at")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+  reservation       Reservation   @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+
+  @@unique([provider, providerPaymentId])
+  @@index([reservationId, status])
+  @@map("reservation_payments")
+}

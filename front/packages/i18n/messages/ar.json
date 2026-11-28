@@ -1,0 +1,32 @@
+{
+  "common": {
+    "appName": "ويذ يو",
+    "language": "اللغة",
+    "switchLanguage": "English",
+    "loading": "جارٍ التحميل…",
+    "errors": {
+      "generic": "حدث خطأ غير متوقع. حاول مرة أخرى.",
+      "notFound": "الصفحة غير موجودة.",
+      "forbidden": "ليست لديك صلاحية لهذه الصفحة.",
+      "tooManyRequests": "طلبات كثيرة. انتظر قليلًا ثم حاول مرة أخرى."
+    },
+    "auth": {
+      "errors": {
+        "invalid_credentials": "بيانات الدخول غير صحيحة.",
+        "deactivated": "هذا الحساب موقوف.",
+        "invalid_input": "تحقق من البيانات المدخلة.",
+        "rate_limited": "محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.",
+        "unavailable": "الخدمة غير متاحة الآن. حاول لاحقًا."
+      },
+      "signOut": "تسجيل الخروج",
+      "signIn": "تسجيل الدخول",
+      "signedInAs": "مسجّل الدخول كـ {actor}",
+      "actors": {
+        "admin": "مدير",
+        "employee": "موظف",
+        "business": "حساب أعمال",
+        "ordinary": "مستخدم"
+      }
+    }
+  }
+}

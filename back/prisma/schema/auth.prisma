@@ -1,0 +1,290 @@
+// Accounts of every type, OTP codes, employee permissions and notifications.
+
+enum BusinessAccountType {
+  business
+  company
+}
+
+enum NotificationType {
+  general
+  personal
+}
+
+/// Business account (lessor / ERP owner).
+model User {
+  id                          String              @id @default(uuid()) @db.Uuid
+  uniqueId                    String?             @unique @default(dbgenerated("withu_readable_id(''::text, 'users_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  username                    String?
+  typeAccount                 BusinessAccountType @default(business) @map("type_account")
+  phone                       String              @unique
+  companyName                 String?             @map("company_name")
+  email                       String?
+  commercialRegistrationNo    String?             @map("commercial_registration_no")
+  about                       String?
+  identityResidence           String?             @unique @map("identity_residence")
+  identityType                IdentityType?       @map("identity_type")
+  taxNumber                   String?             @map("tax_number")
+  image                       String?
+  statusAccount               ActiveStatus        @default(active) @map("status_account")
+  logo                        String?
+  seal                        String?
+  nationalAddressCountry      String?             @map("national_address_country")
+  nationalAddressNeighborhood String?             @map("national_address_neighborhood")
+  nationalAddressStreet       String?             @map("national_address_street")
+  nationalAddressPostalCode   String?             @map("national_address_postal_code")
+  nationalAddressBuildingNum  String?             @map("national_address_building_num")
+  nationalAddressSubNumber    String?             @map("national_address_sub_number")
+  /// Average chat response time in seconds.
+  responseDuration            Int?                @map("response_duration")
+  deletedAt                   DateTime?           @map("deleted_at")
+  createdAt                   DateTime            @default(now()) @map("created_at")
+  updatedAt                   DateTime            @updatedAt @map("updated_at")
+
+  // catalog
+  properties               Property[]
+  services                 Service[]
+  // social
+  businessReviews          BusinessReview[]
+  unitComplaints           UnitComplaint[]
+  // pricing
+  coupons                  Coupon[]
+  deals                    Deal[]
+  // reservations
+  reservations             Reservation[]
+  contracts                Contract[]
+  termsConditions          TermsConditionsUser?
+  // finance
+  accountStatements        AccountStatement[]
+  paymentsToDelivered      PaymentsToDelivered[]
+  paymentsDueToLessors     PaymentsDueToLessor[]
+  bankAccounts             BankAccount[]
+  customers                BusinessTenant[]
+  // accounting
+  accountTrees             AccountTree[]
+  journals                 Journal[]
+  easyJournals             JournalsEasy[]
+  costCenters              CostCenter[]
+  financialBonds           FinancialBond[]
+  accountingInvoices       AccountingInvoice[]
+  productInvoices          ProductInvoice[]
+  billPayments             BillPayment[]
+  creditorNotices          CreditorNotice[]
+  pledges                  Pledge[]
+  fixedAssetsCategories    FixedAssetsCategory[]
+  fixedAssets              FixedAsset[]
+  accountingGeneralSetting AccountingGeneralSetting?
+  paymentAccountSettings   PaymentAccountSetting[]
+  // warehouse
+  wareHouses               WareHouse[]
+  productCategories        ProductCategory[]
+  productBrands            ProductBrand[]
+  productUnits             ProductUnit[]
+  suppliers                Supplier[]
+  products                 Product[]
+  stockings                Stocking[]
+  // einvoice
+  electronicInvoices       ElectronicInvoice[]
+  creditorEInvoices        CreditorEInvoice[]
+  zatcaSetting             ZatcaSetting?
+  zatcaDocuments           ZatcaDocument[]
+  // hr
+  employees                Employee[]
+  settingsHr               SettingsHr[]
+  employeeRewards          EmployeeReward[]
+  socialInsurancePlans     SocialInsurancePlan[]
+  employeeDiscounts        EmployeeDiscount[]
+  salarySettings           SalarySetting[]
+  employeeAttendances      EmployeeAttendance[]
+  advances                 Advance[]
+  endOfServiceBenefits     EndOfServiceBenefit[]
+  // experiences
+  excitingExperiences      ExcitingExperience[]
+
+  @@index([email])
+  @@map("users")
+}
+
+/// Platform administrator.
+model Admin {
+  id               String   @id @default(uuid()) @db.Uuid
+  uniqueId         String?  @unique @default(dbgenerated("withu_readable_id(''::text, 'admins_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name             String
+  email            String   @unique
+  password         String
+  /// Average chat response time in seconds.
+  responseDuration Int?     @map("response_duration")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@map("admins")
+}
+
+/// Tenant (guest) account.
+model UserOrdinary {
+  id                          String        @id @default(uuid()) @db.Uuid
+  uniqueId                    String?       @unique @default(dbgenerated("withu_readable_id(''::text, 'user_ordinaries_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  status                      ActiveStatus  @default(active)
+  /// Email OTP (email + password sign-up). Store a hash, never the plain code.
+  code                        String?
+  codeExpiresAt               DateTime?     @map("code_expires_at")
+  codeAttempts                Int           @default(0) @map("code_attempts")
+  /// Set when the email code was confirmed; the password step requires it.
+  codeVerifiedAt              DateTime?     @map("code_verified_at")
+  username                    String?
+  companyName                 String?       @map("company_name")
+  email                       String?       @unique
+  password                    String?
+  identityResidence           String?       @unique @map("identity_residence")
+  identityType                IdentityType? @map("identity_type")
+  taxNumber                   String?       @map("tax_number")
+  nationality                 String?
+  country                     String?
+  city                        String?
+  fullAddress                 String?       @map("full_address")
+  phone                       String?       @unique
+  dateOfBirth                 DateTime?     @map("date_of_birth") @db.Date
+  type                        CustomerType  @default(individual)
+  image                       String?
+  nationalAddressCountry      String?       @map("national_address_country")
+  nationalAddressNeighborhood String?       @map("national_address_neighborhood")
+  nationalAddressStreet       String?       @map("national_address_street")
+  nationalAddressPostalCode   String?       @map("national_address_postal_code")
+  nationalAddressBuildingNum  String?       @map("national_address_building_num")
+  nationalAddressSubNumber    String?       @map("national_address_sub_number")
+  lastUpdatePassword          DateTime?     @map("last_update_password")
+  lastUpdatePhone             DateTime?     @map("last_update_phone")
+  /// Average chat response time in seconds.
+  responseDuration            Int?          @map("response_duration")
+  deletedAt                   DateTime?     @map("deleted_at")
+  createdAt                   DateTime      @default(now()) @map("created_at")
+  updatedAt                   DateTime      @updatedAt @map("updated_at")
+
+  // social
+  favorites          Favorite[]
+  unitReviews        UnitReview[]
+  businessReviews    BusinessReview[]
+  comments           Comment[]
+  unitComplaints     UnitComplaint[]
+  // reservations
+  reservations       Reservation[]      @relation("ReservationTenant")
+  giftedReservations Reservation[]      @relation("ReservationGift")
+  // finance
+  accountStatements  AccountStatement[]
+  lessorCustomers    BusinessTenant[]
+
+  @@map("user_ordinaries")
+}
+
+/// Phone login OTP (business and tenant logins). One active code per phone.
+model VerificationCode {
+  id        String   @id @default(uuid()) @db.Uuid
+  phone     String   @unique
+  /// Store a hash, never the plain code.
+  code      String
+  attempts  Int      @default(0)
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("verification_codes")
+}
+
+/// OTP sent to a new phone number before it replaces the account phone.
+model PhoneConfirmation {
+  id               String   @id @default(uuid()) @db.Uuid
+  newPhone         String   @map("new_phone")
+  /// Store a hash, never the plain code.
+  confirmationCode String   @map("confirmation_code")
+  attempts         Int      @default(0)
+  expiresAt        DateTime @map("expires_at")
+  /// Morph: User or UserOrdinary (see docs/db/mapping.md).
+  userId           String   @map("user_id") @db.Uuid
+  userType         String   @map("user_type")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@index([userType, userId])
+  @@map("phone_confirmations")
+}
+
+/// Top-level permission group shown in the employee permissions screen.
+model MainDepartment {
+  id                 String          @id @default(uuid()) @db.Uuid
+  uniqueId           String?         @unique @default(dbgenerated("withu_readable_id(''::text, 'main_departments_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  nameMainDepartment String          @map("name_main_department")
+  createdAt          DateTime        @default(now()) @map("created_at")
+  updatedAt          DateTime        @updatedAt @map("updated_at")
+  subDepartments     SubDepartment[]
+
+  @@map("main_departments")
+}
+
+/// Permission group inside a main department.
+model SubDepartment {
+  id                String         @id @default(uuid()) @db.Uuid
+  uniqueId          String?        @unique @default(dbgenerated("withu_readable_id(''::text, 'sub_departments_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  nameSubDepartment String         @map("name_sub_department")
+  mainDepartmentId  String         @map("main_department_id") @db.Uuid
+  createdAt         DateTime       @default(now()) @map("created_at")
+  updatedAt         DateTime       @updatedAt @map("updated_at")
+  mainDepartment    MainDepartment @relation(fields: [mainDepartmentId], references: [id], onDelete: Cascade)
+  permissions       Permission[]
+
+  @@index([mainDepartmentId])
+  @@map("sub_departments")
+}
+
+/// Employee permission (e.g. `show_employee`), grouped by sub department.
+model Permission {
+  id              String               @id @default(uuid()) @db.Uuid
+  uniqueId        String?              @unique @default(dbgenerated("withu_readable_id(''::text, 'permissions_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name            String
+  guardName       String               @map("guard_name")
+  subDepartmentId String               @map("sub_department_id") @db.Uuid
+  createdAt       DateTime             @default(now()) @map("created_at")
+  updatedAt       DateTime             @updatedAt @map("updated_at")
+  subDepartment   SubDepartment        @relation(fields: [subDepartmentId], references: [id], onDelete: Cascade)
+  employees       EmployeePermission[]
+
+  @@unique([name, guardName])
+  @@index([subDepartmentId])
+  @@map("permissions")
+}
+
+/// Permission granted directly to an employee (replaces Spatie `model_has_permissions`).
+model EmployeePermission {
+  employeeId   String     @map("employee_id") @db.Uuid
+  permissionId String     @map("permission_id") @db.Uuid
+  employee     Employee   @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([employeeId, permissionId])
+  @@index([permissionId])
+  @@map("employee_permissions")
+}
+
+/// In-app notification. `data` holds the payload (title, body, target_id, type).
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  uniqueId  String?          @unique @default(dbgenerated("withu_readable_id(''::text, 'notifications_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  /// Morph: User or UserOrdinary (see docs/db/mapping.md). Null for general notifications.
+  userId    String?          @map("user_id") @db.Uuid
+  userType  String?          @map("user_type")
+  data      Json?
+  type      NotificationType @default(personal)
+  readAt    DateTime?        @map("read_at")
+  createdAt DateTime         @default(now()) @map("created_at")
+  updatedAt DateTime         @updatedAt @map("updated_at")
+
+  @@index([userType, userId, readAt])
+  @@map("notifications")
+}
+
+/// Logged-out JWT ids, kept until the token would have expired anyway.
+model RevokedToken {
+  jti       String   @id
+  expiresAt DateTime @map("expires_at")
+
+  @@index([expiresAt])
+  @@map("revoked_tokens")
+}

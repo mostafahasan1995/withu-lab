@@ -1,0 +1,7 @@
+{
+  "already_onboarded": "تم ربط هذا النشاط التجاري مع هيئة الزكاة والضريبة والجمارك مسبقاً.",
+  "compliance_required": "اطلب شهادة الامتثال (Compliance CSID) أولاً.",
+  "gateway_unreachable": "تعذر الوصول إلى بوابة الهيئة. يرجى المحاولة مرة أخرى.",
+  "compliance_csid_issued": "تم إصدار شهادة الامتثال بنجاح.",
+  "production_csid_issued": "تم إصدار شهادة الإنتاج بنجاح."
+}

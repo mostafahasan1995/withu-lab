@@ -1,0 +1,42 @@
+# Checks each app on the shell runner of the server (Node 24 from /opt/alt, pnpm from corepack).
+# Shared setup lives here; each app's jobs live in ci/<app>.yml.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    # Skip the branch pipeline when the same push already runs an MR pipeline.
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+stages:
+  - check
+  - test
+  - build
+  - deploy
+
+variables:
+  COREPACK_HOME: $CI_PROJECT_DIR/.corepack
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+  NEXT_TELEMETRY_DISABLED: "1"
+  TURBO_TELEMETRY_DISABLED: "1"
+
+default:
+  tags:
+    - withunew-back-deploy
+  interruptible: true
+  cache:
+    key:
+      files: [pnpm-lock.yaml]
+    paths: [.pnpm-store/, .corepack/]
+  before_script:
+    - export PATH="/opt/alt/alt-nodejs24/root/usr/bin:$PATH"
+    # pnpm version comes from the packageManager field of package.json.
+    - mkdir -p "$CI_PROJECT_DIR/.corepack/bin"
+    - corepack enable --install-directory "$CI_PROJECT_DIR/.corepack/bin" pnpm
+    - export PATH="$CI_PROJECT_DIR/.corepack/bin:$PATH"
+    - node --version && pnpm --version
+    - pnpm install --frozen-lockfile --store-dir .pnpm-store --prefer-offline
+
+include:
+  - local: ci/web.yml
+  - local: ci/admin.yml

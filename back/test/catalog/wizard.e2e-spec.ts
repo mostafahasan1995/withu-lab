@@ -1,0 +1,437 @@
+import request from 'supertest';
+import {
+  businessIdOf,
+  CatalogApp,
+  createActor,
+  createFixture,
+  pngFile,
+  removeBusiness,
+  startCatalogApp,
+  TestActor,
+} from './catalog-test-app';
+
+type Fixture = Awaited<ReturnType<typeof createFixture>>;
+
+describe('Add-property wizard and approval (e2e)', () => {
+  let ctx: CatalogApp;
+  let fx: Fixture;
+  let admin: TestActor;
+  let owner: TestActor;
+  let stranger: TestActor;
+  let ownerId: string;
+  let strangerId: string;
+  let OWNER: Record<string, string>;
+  let STRANGER: Record<string, string>;
+  let ADMIN: Record<string, string>;
+  let propertyId: string;
+  let unitId: string;
+  const server = () => ctx.app.getHttpServer();
+
+  beforeAll(async () => {
+    ctx = await startCatalogApp();
+    fx = await createFixture(ctx.prisma);
+    admin = await createActor(ctx.app, 'admin');
+    owner = await createActor(ctx.app, 'business');
+    stranger = await createActor(ctx.app, 'business');
+    ownerId = await businessIdOf(ctx.prisma, owner.headers);
+    strangerId = await businessIdOf(ctx.prisma, stranger.headers);
+    OWNER = { ...owner.headers, lang: 'en' };
+    STRANGER = { ...stranger.headers, lang: 'en' };
+    ADMIN = { ...admin.headers, lang: 'en' };
+  });
+
+  afterAll(async () => {
+    await removeBusiness(ctx.prisma, ownerId);
+    await removeBusiness(ctx.prisma, strangerId);
+    await admin.remove();
+    await fx.remove();
+    await ctx.close();
+  });
+
+  it('needs a business token', async () => {
+    await request(server())
+      .post('/api/v1/business/property/add')
+      .send({})
+      .expect(401);
+    await request(server())
+      .post('/api/v1/business/property/add')
+      .set(ADMIN)
+      .send({})
+      .expect(401);
+  });
+
+  describe('step rules (addUnitRequest)', () => {
+    const post = (body: object) =>
+      request(server())
+        .post('/api/v1/business/property/add')
+        .set(OWNER)
+        .send(body);
+
+    it('requires num_step between 1 and 20', async () => {
+      const missing = await post({ nameProperty: 'x' }).expect(400);
+      expect(missing.body.message).toBe('The num step field is required.');
+      for (const num_step of [0, 21]) {
+        const res = await post({ num_step }).expect(400);
+        expect(res.body.message).toBe('The num step must be between 1 and 20.');
+      }
+    });
+
+    it('checks every rule and joins the first message of each field', async () => {
+      const res = await post({
+        num_step: 1,
+        reservation_type: 'sometimes',
+        price: 'abc',
+        type: 'week',
+        is_complete_unit: 0,
+        access_time: '25:00',
+      }).expect(400);
+      expect(res.body.message.split(' \n ')).toEqual([
+        'The selected reservation type is invalid.',
+        'The price must be an integer.',
+        'The selected type is invalid.',
+        'The selected is complete unit is invalid.',
+        'The access time does not match the format H:i.',
+      ]);
+    });
+
+    it("checks that referenced rows exist and that services are the caller's", async () => {
+      const unknown = '9d2e313c-0000-4000-8000-000000000000';
+      const res = await post({
+        num_step: 1,
+        unit_type_id: unknown,
+        features: [unknown],
+        mainInfo: [{ id: unknown, count: 1 }],
+      }).expect(400);
+      expect(res.body.message).toBe(
+        'The selected unit type id is invalid. \n The selected features.0 is invalid. \n The selected main info.0.id is invalid.',
+      );
+    });
+  });
+
+  it('creates the property and its draft unit in step 1', async () => {
+    ctx.queue.jobs.length = 0;
+    const image = pngFile('main.png');
+    const res = await request(server())
+      .post('/api/v1/business/property/add')
+      .set(OWNER)
+      .field('nameProperty', 'E2E tower')
+      .field('descriptionProperty', 'A property')
+      .field('location[lat]', '24.7136')
+      .field('location[lng]', '46.6753')
+      .field('location[city]', 'Riyadh')
+      .field('nameUnit', 'E2E flat')
+      .field('descriptionUnit', 'A flat')
+      .field('num_step', '1')
+      .field('reservation_type', 'request')
+      .field('unit_category_id', fx.categoryId)
+      .field('type_hosting_id', fx.typeHostingId)
+      .attach('main-image', image.buffer, image.options)
+      .attach('images[]', image.buffer, image.options)
+      .attach('images[]', image.buffer, {
+        filename: 'second.png',
+        contentType: 'image/png',
+      })
+      .expect(201);
+
+    expect(res.body.message).toBe('Data created successfully');
+    propertyId = res.body.data.property.id as string;
+    unitId = res.body.data.unit_id as string;
+    expect(res.body.data.property).toMatchObject({
+      name: 'E2E tower',
+      user_id: ownerId,
+      is_complete: 0,
+      translated_data: null,
+    });
+
+    const unit = await ctx.prisma.unit.findUniqueOrThrow({
+      where: { id: unitId },
+    });
+    expect(unit).toMatchObject({
+      numStep: 1,
+      isComplete: false,
+      status: 'wait',
+      reservationType: 'request',
+      title: 'E2E flat',
+      description: 'A flat',
+      propertyId,
+    });
+    expect(unit.mainImage).toMatch(/^images\/PropertySection\/Unit\//);
+    expect(unit.ratingDetails).toMatchObject({
+      total_reviewers: 0,
+      current_badge_code: 0,
+    });
+    const location = await ctx.prisma.propertyLocation.findUniqueOrThrow({
+      where: { propertyId },
+    });
+    expect(location).toMatchObject({ city: 'Riyadh', lat: '24.7136' });
+    expect(
+      await ctx.prisma.image.count({ where: { imageableId: unitId } }),
+    ).toBe(2);
+
+    // The old observers translated the unit, the property and its location.
+    expect(ctx.queue.jobs.map((job) => job.data)).toEqual(
+      expect.arrayContaining([
+        { key: 'Properties', id: propertyId },
+        { key: 'PropertyLocations', id: location.id },
+        { key: 'Units', id: unitId },
+      ]),
+    );
+  });
+
+  it('lists the draft and returns it to continue the wizard', async () => {
+    const drafts = await request(server())
+      .get('/api/v1/business/property/propertyWithAnCompletedUnits')
+      .set(OWNER)
+      .expect(200);
+    expect(drafts.body.data).toHaveLength(1);
+    expect(drafts.body.data[0].units).toEqual([
+      {
+        id: unitId,
+        title: 'E2E flat',
+        property_id: propertyId,
+        is_complete: 0,
+        translated_data: null,
+      },
+    ]);
+
+    const draft = await request(server())
+      .get(`/api/v1/business/property/${propertyId}/${unitId}`)
+      .set(OWNER)
+      .expect(200);
+    expect(draft.body.data.unit.id).toBe(unitId);
+    expect(draft.body.data.location.city).toBe('Riyadh');
+    expect(draft.body.data.unit.images).toHaveLength(2);
+    expect(draft.body.data).not.toHaveProperty('units');
+
+    await request(server())
+      .get(`/api/v1/business/property/${propertyId}/${unitId}`)
+      .set(STRANGER)
+      .expect(404);
+  });
+
+  it('saves type, main info, features and guests in step 2', async () => {
+    const res = await request(server())
+      .put('/api/v1/business/property/updatePropertyUnit')
+      .set(OWNER)
+      .send({
+        property_id: propertyId,
+        unit_id: unitId,
+        unit_type_id: fx.unitTypeId,
+        mainInfo: [{ id: fx.mainInfoId, count: 3 }],
+        features: [fx.featureId, fx.safetyId],
+        num_person_guest: 4,
+        num_step: 2,
+      })
+      .expect(200);
+    expect(res.body.message).toBe('Data created successfully');
+    expect(res.body.data.mainInfo.mainInfo).toMatchObject({
+      unit_main_info_id: fx.mainInfoId,
+      count: 3,
+    });
+    expect(res.body.data.mainInfo.unit).toMatchObject({
+      num_person_guest: 4,
+      unit_type_id: fx.unitTypeId,
+    });
+    expect(res.body.data.features).toHaveLength(2);
+    expect(res.body.data.unit).toMatchObject({ num_step: 2, is_complete: 0 });
+
+    // The unit type is required when main info is sent.
+    const invalid = await request(server())
+      .put('/api/v1/business/property/updatePropertyUnit')
+      .set(OWNER)
+      .send({ unit_id: unitId, mainInfo: [{ id: fx.mainInfoId, count: 1 }] })
+      .expect(400);
+    expect(invalid.body.message).toBe(
+      'The unit type id field is required when mainInfo.*.id is present.',
+    );
+  });
+
+  it('stores day price, weekend prices and long-stay discounts in step 3', async () => {
+    const res = await request(server())
+      .put('/api/v1/business/property/updatePropertyUnit')
+      .set(OWNER)
+      .send({
+        unit_id: unitId,
+        price: 150,
+        type: 'day',
+        last_week_price: [{ day: 'thursday', price: 200 }],
+        long_time_prices: [{ id: fx.longPriceId, price: 10 }],
+        num_step: 3,
+      })
+      .expect(200);
+    expect(res.body.data.price).toMatchObject({
+      price: '150',
+      type: 'day',
+      unit_id: unitId,
+    });
+    expect(res.body.data.last_week_price).toHaveLength(1);
+    expect(res.body.data.long_time_prices[0]).toMatchObject({
+      long_price_id: fx.longPriceId,
+      price: 10,
+    });
+
+    // The reservations module reads these rows through Prisma.
+    expect(
+      await ctx.prisma.price.findUniqueOrThrow({ where: { unitId } }),
+    ).toMatchObject({ type: 'day' });
+    expect(
+      await ctx.prisma.priceLastWeek.count({
+        where: { unitId, day: 'thursday' },
+      }),
+    ).toBe(1);
+    expect(
+      await ctx.prisma.longPriceUnitPivot.count({ where: { unitId } }),
+    ).toBe(1);
+  });
+
+  it('answers 404 when a step changes nothing (empty result)', async () => {
+    const res = await request(server())
+      .put('/api/v1/business/property/updatePropertyUnit')
+      .set(OWNER)
+      .send({ num_step: 4 })
+      .expect(404);
+    expect(res.body).toEqual({ success: false, message: 'not found data' });
+  });
+
+  it('does not let another business user touch the unit', async () => {
+    const res = await request(server())
+      .put('/api/v1/business/property/updatePropertyUnit')
+      .set(STRANGER)
+      .send({ unit_id: unitId, num_step: 5 })
+      .expect(400);
+    expect(res.body.message).toBe('cant execute this operation unit not your');
+  });
+
+  it('completes the unit and the property, then hides the draft', async () => {
+    const res = await request(server())
+      .put('/api/v1/business/property/updatePropertyUnit')
+      .set(OWNER)
+      .send({
+        property_id: propertyId,
+        unit_id: unitId,
+        title: 'E2E final title',
+        is_complete_unit: 1,
+        is_complete_property: 1,
+        num_step: 20,
+      })
+      .expect(200);
+    expect(res.body.data.property.is_complete).toBe(1);
+    expect(res.body.data.unit).toMatchObject({
+      is_complete: 1,
+      num_step: 20,
+      title: 'E2E final title',
+    });
+
+    const unit = await ctx.prisma.unit.findUniqueOrThrow({
+      where: { id: unitId },
+    });
+    expect(unit).toMatchObject({
+      isComplete: true,
+      numStep: 20,
+      status: 'wait',
+    });
+
+    const done = await request(server())
+      .get(`/api/v1/business/property/${propertyId}/${unitId}`)
+      .set(OWNER)
+      .expect(400);
+    expect(done.body.message).toBe('The selected unit is completed.');
+    const drafts = await request(server())
+      .get('/api/v1/business/property/propertyWithAnCompletedUnits')
+      .set(OWNER)
+      .expect(200);
+    expect(drafts.body.data).toEqual([]);
+  });
+
+  it('keeps the unit out of the public search until an admin accepts it', async () => {
+    const waiting = await request(server())
+      .get('/api/v1/displayActiveUnits')
+      .query({ per_page: 50 })
+      .expect(200);
+    expect(
+      waiting.body.data.data.map((u: { id: string }) => u.id),
+    ).not.toContain(unitId);
+
+    const queue = await request(server())
+      .get('/api/v1/admin/unit/notAccepted')
+      .query({ per_page: 100 })
+      .set(ADMIN)
+      .expect(200);
+    const queued = queue.body.data.data.find(
+      (u: { id: string }) => u.id === unitId,
+    ) as {
+      property: { user: { id: string } };
+    };
+    expect(queued.property.user.id).toBe(ownerId);
+
+    await request(server())
+      .put(`/api/v1/admin/unit/acceptUnit/${unitId}`)
+      .set(OWNER)
+      .send({})
+      .expect(401);
+    const invalid = await request(server())
+      .put(`/api/v1/admin/unit/acceptUnit/${unitId}`)
+      .set(ADMIN)
+      .send({ status: 'maybe' })
+      .expect(400);
+    expect(invalid.body.message).toBe('The selected status is invalid.');
+  });
+
+  it('refuses, then accepts, notifying the owner each time', async () => {
+    const refused = await request(server())
+      .put(`/api/v1/admin/unit/acceptUnit/${unitId}`)
+      .set(ADMIN)
+      .send({ status: 'refused', message: 'Photos are blurry' })
+      .expect(200);
+    expect(refused.body.data).toMatchObject({
+      status: 'refuse',
+      message_of_admin: 'Photos are blurry',
+    });
+
+    const accepted = await request(server())
+      .put(`/api/v1/admin/unit/acceptUnit/${unitId}`)
+      .set(ADMIN)
+      .send({ status: 'accepted', message: 'Looks good' })
+      .expect(200);
+    expect(accepted.body.message).toBe('Update data successfully');
+    expect(accepted.body.data).toMatchObject({
+      status: 'active',
+      message_of_admin: 'Looks good',
+    });
+
+    const notes = await ctx.prisma.notification.findMany({
+      where: { userId: ownerId },
+      orderBy: { createdAt: 'asc' },
+    });
+    expect(
+      notes.map((n) => (n.data as { data: { title: string } }).data.title),
+    ).toEqual(['وحدة مرفوضة', 'وحدة مقبولة']);
+    expect(notes[1].data).toMatchObject({ type: 'Unit', target_id: unitId });
+
+    const visible = await request(server())
+      .get('/api/v1/displayActiveUnits')
+      .query({ per_page: 50 })
+      .expect(200);
+    expect(visible.body.data.data.map((u: { id: string }) => u.id)).toContain(
+      unitId,
+    );
+  });
+
+  it('shows the finished unit to its owner and the admin, not to others', async () => {
+    await request(server())
+      .get(`/api/v1/business/unit/show/${unitId}`)
+      .set(OWNER)
+      .expect(200);
+    await request(server())
+      .get(`/api/v1/admin/unit/show/${unitId}`)
+      .set(ADMIN)
+      .expect(200);
+    const other = await request(server())
+      .get(`/api/v1/business/unit/show/${unitId}`)
+      .set(STRANGER)
+      .expect(400);
+    expect(other.body.message).toBe(
+      'The attribute does not belong to the authenticated user',
+    );
+  });
+});

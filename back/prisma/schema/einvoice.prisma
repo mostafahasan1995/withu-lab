@@ -1,0 +1,219 @@
+// Sales e-invoices, their lines and credit notes, plus ZATCA Phase 2 onboarding
+// (keys and CSIDs per lessor) and the signed documents sent to ZATCA.
+
+enum EInvoiceType {
+  simplified
+  tax
+}
+
+enum EInvoiceStatus {
+  paid
+  unpaid
+  partiallyPaid
+  deferredPayment
+  cancelled
+}
+
+enum EInvoiceLineType {
+  returned
+  selling
+}
+
+enum ZatcaEnvironment {
+  sandbox
+  simulation
+  production
+}
+
+/// pending = keys and CSR created; compliance = compliance CSID received; active = production CSID received.
+enum ZatcaOnboardingStatus {
+  pending
+  compliance
+  active
+}
+
+/// reporting = simplified invoices (B2C), clearance = tax invoices (B2B).
+enum ZatcaSubmissionType {
+  reporting
+  clearance
+}
+
+/// failed = not accepted for a technical reason (retry); rejected = refused by ZATCA;
+/// not_onboarded = the lessor had no production CSID when the document was created (nothing was signed).
+enum ZatcaDocumentStatus {
+  pending
+  notOnboarded @map("not_onboarded")
+  reported
+  cleared
+  rejected
+  failed
+}
+
+/// Sales e-invoice from a lessor (`from`) to a customer of their list (`to`).
+model ElectronicInvoice {
+  id                 String                     @id @default(uuid()) @db.Uuid
+  uniqueId           String?                    @unique @default(dbgenerated("withu_readable_id(''::text, 'electronic_invoices_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  invoiceType        EInvoiceType               @map("invoice_type")
+  supplyDate         DateTime                   @map("supply_date") @db.Date
+  date               DateTime                   @db.Date
+  status             EInvoiceStatus             @default(paid)
+  clientName         String?                    @map("client_name")
+  clientPhone        String?                    @map("client_phone")
+  clientEmail        String?                    @map("client_email")
+  clientTaxNumber    String?                    @map("client_tax_number")
+  partialPayment     Decimal                    @default(0) @map("partial_payment") @db.Decimal(20, 2)
+  remainingBalance   Decimal                    @default(0) @map("remaining_balance") @db.Decimal(20, 2)
+  discount           Decimal                    @default(0) @db.Decimal(20, 2)
+  discountType       DiscountType               @default(fixed) @map("discount_type")
+  totalDiscount      Decimal                    @default(0) @map("total_discount") @db.Decimal(20, 2)
+  totalAfterDiscount Decimal                    @default(0) @map("total_after_discount") @db.Decimal(20, 2)
+  totalTaxable       Decimal                    @default(0) @map("total_taxable") @db.Decimal(20, 2)
+  totalVat           Decimal                    @default(0) @map("total_VAT") @db.Decimal(20, 2)
+  totalIncludingVat  Decimal                    @default(0) @map("total_including_VAT") @db.Decimal(20, 2)
+  /// Seller (lessor) id.
+  from               String?                    @db.Uuid
+  /// Customer (BusinessTenant) id.
+  to                 String?                    @db.Uuid
+  accountTreeId      String?                    @map("account_tree_id") @db.Uuid
+  isDraft            Boolean                    @default(false) @map("is_draft")
+  /// Payment lines: [{ name, amount, bank_id, ... }].
+  paymentMethods     Json                       @map("payment_methods")
+  haveReturned       Boolean                    @default(false) @map("have_returned")
+  createdAt          DateTime                   @default(now()) @map("created_at")
+  updatedAt          DateTime                   @updatedAt @map("updated_at")
+  seller             User?                      @relation(fields: [from], references: [id], onDelete: NoAction)
+  client             BusinessTenant?            @relation(fields: [to], references: [id], onDelete: NoAction)
+  accountTree        AccountTree?               @relation(fields: [accountTreeId], references: [id], onDelete: NoAction)
+  returnedLines      ElectronicInvoiceProduct[]
+  creditorInvoices   CreditorEInvoice[]
+  reservations       Reservation[]
+  financialBonds     FinancialBond[]
+  zatcaDocument      ZatcaDocument?
+
+  @@index([from, date])
+  @@index([to])
+  @@index([accountTreeId])
+  @@map("electronic_invoices")
+}
+
+/// Line of a sales invoice or of a credit note (see `invoiceable*`).
+model ElectronicInvoiceProduct {
+  id                  String             @id @default(uuid()) @db.Uuid
+  uniqueId            String?            @unique @default(dbgenerated("withu_readable_id(''::text, 'electronic_invoice_products_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  /// Product id.
+  itemId              String             @map("item_id") @db.Uuid
+  itemName            String             @map("item_name")
+  categoryName        String             @map("category_name")
+  quantity            Decimal            @default(0) @db.Decimal(12, 2)
+  unit                String             @default("0")
+  price               Decimal            @default(0) @db.Decimal(20, 2)
+  totalPrice          Decimal            @default(0) @map("total_price") @db.Decimal(20, 2)
+  finalWithVat        Decimal            @default(0) @map("final_with_VAT") @db.Decimal(20, 2)
+  taxPercent          Decimal            @default(0) @map("tax_percent") @db.Decimal(20, 2)
+  taxAmount           Decimal            @default(0) @map("tax_amount") @db.Decimal(20, 2)
+  taxId               String?            @map("tax_id") @db.Uuid
+  /// Returned lines only: the original sales invoice.
+  electronicInvoiceId String?            @map("electronic_invoice_id") @db.Uuid
+  /// Morph: ElectronicInvoice or CreditorEInvoice (see docs/db/mapping.md).
+  invoiceableType     String?            @map("invoiceable_type")
+  invoiceableId       String?            @map("invoiceable_id") @db.Uuid
+  type                EInvoiceLineType   @default(selling)
+  createdAt           DateTime           @default(now()) @map("created_at")
+  updatedAt           DateTime           @updatedAt @map("updated_at")
+  item                Product            @relation(fields: [itemId], references: [id], onDelete: NoAction)
+  tax                 Tax?               @relation(fields: [taxId], references: [id], onDelete: NoAction)
+  electronicInvoice   ElectronicInvoice? @relation(fields: [electronicInvoiceId], references: [id], onDelete: NoAction)
+
+  @@index([invoiceableType, invoiceableId])
+  @@index([itemId])
+  @@index([taxId])
+  @@index([electronicInvoiceId])
+  @@map("electronic_invoice_products")
+}
+
+/// Credit note (returned sales invoice).
+model CreditorEInvoice {
+  id                      String             @id @default(uuid()) @db.Uuid
+  uniqueId                String?            @unique @default(dbgenerated("withu_readable_id(''::text, 'creditor_e_invoices_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  electronicInvoiceId     String?            @map("electronic_invoice_id") @db.Uuid
+  date                    DateTime           @db.Date
+  totalTaxable            Decimal            @default(0) @map("total_taxable") @db.Decimal(20, 2)
+  totalVat                Decimal            @default(0) @map("total_VAT") @db.Decimal(20, 2)
+  totalIncludingVat       Decimal            @default(0) @map("total_including_VAT") @db.Decimal(20, 2)
+  userId                  String?            @map("user_id") @db.Uuid
+  discountPercent         Decimal            @default(0) @map("discount_percent") @db.Decimal(20, 2)
+  discountAmount          Decimal            @default(0) @map("discount_amount") @db.Decimal(20, 2)
+  finalPriceAfterDiscount Decimal            @default(0) @db.Decimal(20, 2)
+  discountType            DiscountType       @default(fixed) @map("discount_type")
+  paymentMethods          Json?              @map("payment_methods")
+  deletedAt               DateTime?          @map("deleted_at")
+  createdAt               DateTime           @default(now()) @map("created_at")
+  updatedAt               DateTime           @updatedAt @map("updated_at")
+  electronicInvoice       ElectronicInvoice? @relation(fields: [electronicInvoiceId], references: [id], onDelete: NoAction)
+  user                    User?              @relation(fields: [userId], references: [id], onDelete: NoAction)
+  zatcaDocument           ZatcaDocument?
+
+  @@index([electronicInvoiceId])
+  @@index([userId])
+  @@map("creditor_e_invoices")
+}
+
+/// ZATCA Phase 2 onboarding of one lessor's e-invoicing unit (EGS). New; no old data.
+/// Private keys and CSID secrets must be stored encrypted by the application.
+model ZatcaSetting {
+  id                    String                @id @default(uuid()) @db.Uuid
+  userId                String                @unique @map("user_id") @db.Uuid
+  environment           ZatcaEnvironment      @default(sandbox)
+  status                ZatcaOnboardingStatus @default(pending)
+  egsSerialNumber       String                @map("egs_serial_number")
+  commonName            String                @map("common_name")
+  organizationUnitName  String                @map("organization_unit_name")
+  /// Four-digit flag set of the invoice types the EGS issues (e.g. 1100).
+  invoiceTypes          String                @default("1100") @map("invoice_types")
+  csr                   String?
+  privateKey            String?               @map("private_key")
+  complianceCertificate String?               @map("compliance_certificate")
+  complianceSecret      String?               @map("compliance_secret")
+  complianceRequestId   String?               @map("compliance_request_id")
+  productionCertificate String?               @map("production_certificate")
+  productionSecret      String?               @map("production_secret")
+  certificateExpiresAt  DateTime?             @map("certificate_expires_at")
+  /// Invoice counter value (ICV) of the last document; take the next value under a row lock.
+  lastIcv               Int                   @default(0) @map("last_icv")
+  /// Hash of the last document (PIH of the next one); null before the first document.
+  lastInvoiceHash       String?               @map("last_invoice_hash")
+  createdAt             DateTime              @default(now()) @map("created_at")
+  updatedAt             DateTime              @updatedAt @map("updated_at")
+  user                  User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("zatca_settings")
+}
+
+/// Signed UBL document of an invoice or a credit note and its ZATCA result. New; no old data.
+model ZatcaDocument {
+  id                  String              @id @default(uuid()) @db.Uuid
+  userId              String              @map("user_id") @db.Uuid
+  electronicInvoiceId String?             @unique @map("electronic_invoice_id") @db.Uuid
+  creditorEInvoiceId  String?             @unique @map("creditor_e_invoice_id") @db.Uuid
+  /// cbc:UUID of the UBL document.
+  documentUuid        String              @unique @map("document_uuid") @db.Uuid
+  /// Null while the status is not_onboarded.
+  icv                 Int?
+  invoiceHash         String?             @map("invoice_hash")
+  previousInvoiceHash String?             @map("previous_invoice_hash")
+  signedXml           String?             @map("signed_xml")
+  qrCode              String?             @map("qr_code")
+  submissionType      ZatcaSubmissionType @map("submission_type")
+  status              ZatcaDocumentStatus @default(pending)
+  responsePayload     Json?               @map("response_payload")
+  submittedAt         DateTime?           @map("submitted_at")
+  createdAt           DateTime            @default(now()) @map("created_at")
+  updatedAt           DateTime            @updatedAt @map("updated_at")
+  user                User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  electronicInvoice   ElectronicInvoice?  @relation(fields: [electronicInvoiceId], references: [id], onDelete: Restrict)
+  creditorEInvoice    CreditorEInvoice?   @relation(fields: [creditorEInvoiceId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, icv])
+  @@index([status])
+  @@map("zatca_documents")
+}

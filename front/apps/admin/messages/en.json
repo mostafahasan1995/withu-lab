@@ -1,0 +1,253 @@
+{
+  "admin": {
+    "meta": {
+      "title": "With U Admin"
+    },
+    "login": {
+      "title": "Sign in",
+      "subtitle": "For admins and employees.",
+      "email": "Email or employee name",
+      "password": "Password",
+      "submit": "Sign in",
+      "emailHint": "Admins use their email, employees their employee name."
+    },
+    "workspace": {
+      "label": "Workspace",
+      "switch": "Switch workspace",
+      "admin": {
+        "title": "Admin workspace",
+        "subtitle": "Platform management"
+      }
+    },
+    "nav": {
+      "label": "Main menu",
+      "groups": {
+        "overview": "Overview",
+        "stays": "Stays",
+        "operations": "Operations",
+        "finance": "Finance"
+      },
+      "dashboard": "Dashboard",
+      "properties": "Properties & units",
+      "bookings": "Bookings",
+      "amenities": "Amenities",
+      "customers": "Customers",
+      "employees": "Employees",
+      "warehouse": "Warehouse & suppliers",
+      "references": "Lists & reference settings",
+      "statements": "Account statements",
+      "payments": "Payments",
+      "invoices": "Invoices & vouchers",
+      "settings": "Settings",
+      "badge": "{count} awaiting action"
+    },
+    "topbar": {
+      "breadcrumb": "Breadcrumb",
+      "searchLabel": "Search",
+      "searchPlaceholder": "Search bookings or properties...",
+      "searchShortcut": "Ctrl K",
+      "notifications": "Notifications",
+      "alerts": "Alerts",
+      "openMenu": "Open menu",
+      "closeMenu": "Close menu",
+      "accountMenu": "Account menu",
+      "switchLanguage": "العربية"
+    },
+    "pages": {
+      "emptyTitle": "Under construction",
+      "emptyBody": "This page is in the menu and will be built in a coming step."
+    },
+    "dashboard": {
+      "title": "Welcome to your workspace",
+      "subtitle": "Here is a summary of stays, bookings and what needs your attention today.",
+      "currency": "SAR",
+      "currencyShort": "SAR",
+      "stats": {
+        "label": "Key figures",
+        "totalBookings": {
+          "title": "Total bookings",
+          "hint": "Compared with the previous period"
+        },
+        "revenue": {
+          "title": "Booking revenue",
+          "hint": "Sum of bookings in the period"
+        },
+        "pending": {
+          "title": "Awaiting action",
+          "hint": "Pending approvals and payments"
+        },
+        "activeUnits": {
+          "title": "Active units",
+          "hint": "Complete and approved for listing"
+        }
+      },
+      "performance": {
+        "title": "Business performance",
+        "subtitle": "Bookings and revenue over the selected period",
+        "revenue": "Revenue",
+        "bookings": "Bookings",
+        "current": {
+          "revenue": "Revenue (SAR)",
+          "bookings": "Bookings"
+        },
+        "previous": "Previous period",
+        "tabs": "Metric shown",
+        "chartLabel": "{metric}: current period compared with the previous period"
+      },
+      "occupancy": {
+        "title": "Occupancy summary",
+        "subtitle": "Occupancy and bookings by status",
+        "rate": "Occupancy rate",
+        "headline": "Steady performance this month",
+        "body": "Estimated unit occupancy, with the most common booking statuses.",
+        "more": "More",
+        "confirmed": "Confirmed bookings",
+        "awaiting": "Awaiting approval or payment",
+        "cancelled": "Cancelled bookings"
+      },
+      "latest": {
+        "title": "Latest bookings",
+        "subtitle": "Follow booking statuses and guest arrival dates",
+        "viewAll": "View all",
+        "guest": "Guest / booking",
+        "unit": "Unit",
+        "arrival": "Arrival date",
+        "amount": "Amount",
+        "status": "Status",
+        "view": "View booking {code}",
+        "empty": "No bookings yet."
+      },
+      "status": {
+        "accept": "Confirmed",
+        "pending": "Awaiting approval",
+        "payment_pending": "Awaiting payment",
+        "cancel": "Cancelled"
+      },
+      "followUps": {
+        "title": "Needs follow-up",
+        "subtitle": "The main items waiting for your action.",
+        "tasks": "{count, plural, one {# task} other {# tasks}}",
+        "bookingRequests": {
+          "title": "{count, plural, one {Booking request awaiting approval} other {Booking requests awaiting approval}}",
+          "hint": "Review the new requests"
+        },
+        "payments": {
+          "title": "{count, plural, one {Payment awaiting completion} other {Payments awaiting completion}}",
+          "hint": "Review pending payments"
+        },
+        "units": {
+          "title": "{count, plural, one {Unit awaiting review} other {Units awaiting review}}",
+          "hint": "Follow the unit listing status"
+        }
+      },
+      "quick": {
+        "title": "Quick access",
+        "subtitle": "The most used actions",
+        "walkIn": "Walk-in booking",
+        "units": "Manage units",
+        "statement": "Account statement",
+        "team": "Team"
+      }
+    },
+    "bookings": {
+      "title": "Bookings",
+      "subtitle": "Search bookings and follow their status and details.",
+      "search": {
+        "label": "Search bookings",
+        "placeholder": "Booking number, guest name, phone or unit"
+      },
+      "filters": {
+        "label": "Filter bookings",
+        "status": "Status",
+        "all": "All",
+        "from": "Check-in from",
+        "to": "Check-out by",
+        "apply": "Apply",
+        "clear": "Clear filters"
+      },
+      "columns": {
+        "booking": "Guest / booking",
+        "unit": "Unit",
+        "checkIn": "Check-in",
+        "checkOut": "Check-out",
+        "duration": "Length",
+        "amount": "Amount",
+        "status": "Status",
+        "details": "Details"
+      },
+      "view": "View details of booking {code}",
+      "results": "{from}–{to} of {total}",
+      "searchLimited": "Text search covers the latest {count} bookings only. Narrow the results by status or date.",
+      "empty": {
+        "title": "No bookings yet.",
+        "body": "Bookings show up here as soon as they arrive.",
+        "filteredTitle": "No bookings match.",
+        "filteredBody": "Try another search or other filters."
+      },
+      "error": {
+        "title": "Bookings could not be loaded.",
+        "body": "Something went wrong while reaching the server. Please try again.",
+        "retry": "Try again"
+      },
+      "loading": "Loading bookings…",
+      "pagination": {
+        "label": "Booking pages",
+        "previous": "Previous",
+        "next": "Next",
+        "page": "Page {page}"
+      },
+      "duration": {
+        "nights": "{count, plural, one {# night} other {# nights}}",
+        "hours": "{count, plural, one {# hour} other {# hours}}"
+      },
+      "source": {
+        "with_u": "Online (With U)",
+        "reception": "Reception booking"
+      },
+      "guestType": {
+        "individual": "Individual",
+        "company": "Company"
+      },
+      "drawer": {
+        "title": "Booking details",
+        "close": "Close details",
+        "loading": "Loading details…",
+        "notFound": "This booking was not found.",
+        "error": "The booking details could not be loaded.",
+        "retry": "Try again",
+        "sections": {
+          "stay": "Stay",
+          "guest": "Guest",
+          "property": "Property",
+          "payment": "Payment"
+        },
+        "fields": {
+          "checkIn": "Check-in",
+          "checkOut": "Check-out",
+          "duration": "Length",
+          "adults": "Companions",
+          "children": "Children",
+          "source": "Booking source",
+          "name": "Name",
+          "phone": "Phone",
+          "email": "Email",
+          "type": "Customer type",
+          "units": "Units",
+          "property": "Property",
+          "city": "City",
+          "address": "Address",
+          "lessor": "Lessor",
+          "lessorPhone": "Lessor phone",
+          "total": "Rent",
+          "discount": "Discount",
+          "tax": "Tax",
+          "insurance": "Insurance",
+          "final": "Total",
+          "received": "Paid",
+          "remaining": "Remaining",
+          "createdAt": "Created on"
+        }
+      }
+    }
+  }
+}

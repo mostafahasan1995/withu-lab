@@ -1,0 +1,74 @@
+# Frontend (front/): the same jobs as front/ci/web.yml and front/ci/admin.yml, one matrix leg per app.
+name: front
+
+on:
+  push:
+    paths:
+      - "front/**"
+      - ".github/workflows/front.yml"
+  pull_request:
+    paths:
+      - "front/**"
+      - ".github/workflows/front.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: front-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: front
+
+env:
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+  NEXT_TELEMETRY_DISABLED: "1"
+  TURBO_TELEMETRY_DISABLED: "1"
+
+jobs:
+  app:
+    name: ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [web, admin]
+    env:
+      # @withu/<app> and every workspace package it depends on.
+      FILTER: "@withu/${{ matrix.app }}..."
+    steps:
+      - uses: actions/checkout@v5
+      # GitLab runs these jobs on Node 24 (/opt/alt/alt-nodejs24); .nvmrc says 22, engines >=22.13.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      # pnpm version comes from the packageManager field of front/package.json.
+      - name: pnpm via corepack
+        run: |
+          corepack enable pnpm
+          node --version && pnpm --version
+          echo "PNPM_STORE=$(pnpm store path --silent)" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.PNPM_STORE }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('front/pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - id: install
+        run: pnpm install --frozen-lockfile
+      # Each step runs even if an earlier one failed, so one run shows every problem.
+      - name: format
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm exec prettier --check apps/${{ matrix.app }} packages package.json turbo.json pnpm-workspace.yaml .gitlab-ci.yml ci
+      - name: lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm exec turbo run lint --filter="$FILTER"
+      - name: typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm exec turbo run typecheck --filter="$FILTER"
+      - name: unit
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm exec turbo run test --filter="$FILTER"
+      - name: build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm exec turbo run build --filter="$FILTER"

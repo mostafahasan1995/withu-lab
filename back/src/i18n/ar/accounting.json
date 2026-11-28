@@ -1,0 +1,11 @@
+{
+  "journal_not_found": "Journal not found.",
+  "not_found": "not found data",
+  "client_not_for_you": "client_not_for_you",
+  "supplier_not_for_you": "supplier_not_for_you",
+  "invoice_delete_restricted_after_payment": "invoice_delete_restricted_after_payment",
+  "data_wrong": "data wrong",
+  "amount_paid_wrong": "the amount paid is wrong",
+  "posting_totals_mismatch": "مجاميع المستند غير متطابقة، لذلك لا يمكن ترحيل قيد اليومية.",
+  "posting_account_missing": "حساب افتراضي مطلوب لقيد اليومية غير موجود في شجرة الحسابات."
+}

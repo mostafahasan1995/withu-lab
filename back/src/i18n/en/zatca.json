@@ -1,0 +1,7 @@
+{
+  "already_onboarded": "This business is already onboarded to ZATCA.",
+  "compliance_required": "Request the compliance CSID first.",
+  "gateway_unreachable": "The ZATCA gateway could not be reached. Please try again.",
+  "compliance_csid_issued": "Compliance CSID issued successfully.",
+  "production_csid_issued": "Production CSID issued successfully."
+}

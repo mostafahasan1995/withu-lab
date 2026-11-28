@@ -1,0 +1,72 @@
+# withu-lab
+
+Private test lab for the company project **With U** (backend + frontend). It exists so design (Figma)
+and code changes can be built and tested on GitHub Actions without waiting on the company staging server.
+
+## Rules
+
+- **GitLab is the source of truth.** Changes made here go back as GitLab merge requests into `dev`
+  (front) / `develop` (back). Nothing here is deployed anywhere.
+- **Never copy real secrets here.** Only fake test values (see `back/.env.ci.example`). No `.env` files.
+
+## Source
+
+| Folder   | GitLab project (gitlab.diriw.com)    | Id | Branch    | Commit                                     |
+| -------- | ------------------------------------ | -- | --------- | ------------------------------------------ |
+| `back/`  | `withu-new/withunew-back` (NestJS)   | 70 | `develop` | `cd08d51e8477fc156470c56d2ba6a28b1d05dd0d` |
+| `front/` | `withu-new/withunew-front` (Next.js) | 71 | `dev`     | `7406b9a1163a466a7098bf8fe8de5f6dae8b69cf` |
+
+The backend default branch (`main`) holds only a README; `develop` is the active branch.
+
+## CI (GitHub Actions)
+
+| Workflow    | Runs on changes to | What it does |
+| ----------- | ------------------ | ------------ |
+| `back.yml`  | `back/**`          | typecheck, lint, format check, unit tests, build (as `back/.gitlab-ci.yml`); smoke job: Postgres + Redis, `db:setup`, seed, boot the API, OTP login with code `0000`; e2e job: `npm run test:e2e` on Postgres |
+| `front.yml` | `front/**`         | for `web` and `admin`: format, lint, typecheck, unit, build (as `front/ci/web.yml` and `front/ci/admin.yml`) |
+| `e2e.yml`   | both               | backend + both Next.js apps (standalone) pointed at it; API smoke + page checks |
+
+All three also run on pull requests and by hand (`workflow_dispatch`).
+
+## Backend facts
+
+- PostgreSQL 16 through Prisma 7 (`@prisma/adapter-pg`). No migrations folder: schema is applied with
+  `npm run db:setup` (`prisma/sql/sequences.sql`, then `prisma db push`). Seed: `npm run seed`
+  (admin + reference data).
+- Redis: BullMQ queue and realtime pub/sub. `QUEUE_DRIVER=memory` / `REALTIME_DRIVER=memory` run without it
+  (default when `NODE_ENV=test`).
+- Start: `npm run build && npm run start:prod` (`node dist/main`). Port `PORT` (3000). Prefix `api/v1`;
+  `/health` has no prefix. Swagger at `/docs` (JSON `/docs-json`), off when `NODE_ENV=production`.
+- OTP: `POST /api/v1/ordinaries/login` or `/api/v1/business/login` `{phone, type_message: "sms"}`, then
+  `POST .../checkCode` `{phone, code}` returns `data.access_token`. `OTP_FIXED_CODE=0000` makes every code
+  `0000`; startup refuses it when `NODE_ENV=production`. SMS and e-mail are only logged (no provider yet).
+
+## Backend environment (`back/.env.ci.example`)
+
+All values in the file are fake. Validated at startup by `back/src/config/env.validation.ts`.
+
+| Variable | CI value | Real value needed for |
+| -------- | -------- | --------------------- |
+| `NODE_ENV` | `development` (`test` in the e2e job) | - |
+| `PORT` | `3000` | - |
+| `DATABASE_URL` | CI Postgres container | a real database |
+| `CORS_ORIGIN`, `TRUST_PROXY_HOPS` | `*`, `0` | deployment behind a proxy |
+| `JWT_SECRET_BUSINESS` / `_ORDINARY` / `_ADMIN` / `_EMPLOYEE` | fake, 32+ chars | any shared/real environment |
+| `JWT_TTL`, `PRICE_SNAPSHOT_TTL_MINUTES`, `OTP_TTL_SECONDS`, `OTP_MAX_ATTEMPTS` | defaults | - |
+| `OTP_FIXED_CODE` | `0000` | must be unset in production |
+| `STORAGE_DRIVER`, `STORAGE_LOCAL_DIR`, `STORAGE_PUBLIC_URL`, `TRANSLATIONS_DIR` | `local` disk | - |
+| `STORAGE_ENDPOINT` / `_REGION` / `_BUCKET` / `_KEY` / `_SECRET` | not set | **real** DigitalOcean Spaces (S3) storage, only with `STORAGE_DRIVER=s3` |
+| `REDIS_URL`, `QUEUE_DRIVER`, `REALTIME_DRIVER` | CI Redis container, `bullmq`, `redis` | a real Redis |
+| `EXCHANGE_RATE_API_KEY` | `demo` (public demo key) | **real** fastforex.io key for real exchange rates |
+| `ZATCA_ENV`, `ZATCA_BASE_URL` | `sandbox`, unset | **real** ZATCA onboarding for simulation/production e-invoicing |
+| `ZATCA_ENCRYPTION_KEY` | fake, 32+ bytes | any environment that stores real ZATCA keys |
+| `PAYMENT_WEBHOOK_SECRET` | fake | **real** payment provider (the code has only a fake gateway today) |
+| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | `admin@withu.test` / fake | seed script only |
+
+Not configurable yet in the backend code (adapters only log or fake): SMS/WhatsApp provider, e-mail sender,
+payment gateway. Google Translate uses the public endpoint with no key.
+
+## Frontend environment
+
+Each app (`front/apps/web`, `front/apps/admin`) needs `API_URL` (backend origin, no `/api/v1`),
+`APP_URL` and `SESSION_SECRET` (32+ chars, different per app); see each `.env.example`. CI uses fake values.

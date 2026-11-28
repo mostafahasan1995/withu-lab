@@ -1,0 +1,82 @@
+// Coupons, offers, deals and reservation price snapshots.
+
+/// Lessor coupon. The code is unique per lessor.
+model Coupon {
+  id             String       @id @default(uuid()) @db.Uuid
+  uniqueId       String?      @unique @default(dbgenerated("withu_readable_id(''::text, 'coupons_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name           String
+  code           String
+  numUsage       Int          @default(0) @map("num_usage")
+  remainingUsage Int          @default(0) @map("remaining_usage")
+  status         ActiveStatus @default(active)
+  typeCoupon     DiscountType @default(fixed) @map("type_coupon")
+  valueCoupon    Decimal      @default(0) @map("value_coupon") @db.Decimal(10, 2)
+  from           DateTime     @db.Date
+  to             DateTime     @db.Date
+  userId         String?      @map("user_id") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  user           User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, code])
+  @@map("coupons")
+}
+
+/// Time-limited discount on one unit.
+model Offer {
+  id             String       @id @default(uuid()) @db.Uuid
+  uniqueId       String?      @unique @default(dbgenerated("withu_readable_id(''::text, 'offers_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name           String
+  numUsage       Int          @default(0) @map("num_usage")
+  remainingUsage Int          @default(0) @map("remaining_usage")
+  status         ActiveStatus @default(active)
+  typeOffer      DiscountType @default(fixed) @map("type_offer")
+  valueOffer     Decimal      @default(0) @map("value_offer") @db.Decimal(10, 2)
+  from           DateTime     @db.Date
+  to             DateTime     @db.Date
+  unitId         String?      @map("unit_id") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  unit           Unit?        @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@index([unitId, status, from, to])
+  @@map("offers")
+}
+
+/// Special (deal) price of a unit until `expireAt`.
+model Deal {
+  id        String       @id @default(uuid()) @db.Uuid
+  uniqueId  String?      @unique @default(dbgenerated("withu_readable_id(''::text, 'deals_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  status    ActiveStatus @default(active)
+  price     Decimal      @default(0) @db.Decimal(12, 2)
+  userId    String?      @map("user_id") @db.Uuid
+  unitId    String?      @map("unit_id") @db.Uuid
+  expireAt  DateTime?    @map("expire_at")
+  deletedAt DateTime?    @map("deleted_at")
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+  user      User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  unit      Unit?        @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@index([unitId, expireAt])
+  @@index([userId])
+  @@map("deals")
+}
+
+/// Price snapshot returned by CalculateTheReservationPrice and used to book.
+/// Bound to its owner (null for anonymous quotes) and valid until `expiresAt`.
+model ReservationPrice {
+  id           String      @id @default(uuid()) @db.Uuid
+  priceDetails Json        @map("price_details")
+  /// Morph: User or UserOrdinary (see docs/db/mapping.md).
+  ownerId      String?     @map("owner_id") @db.Uuid
+  ownerType    String?     @map("owner_type")
+  expiresAt    DateTime    @map("expires_at")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+  unitsChats   UnitsChat[]
+
+  @@index([ownerType, ownerId])
+  @@index([expiresAt])
+  @@map("reservation_prices")
+}

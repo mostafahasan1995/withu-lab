@@ -1,0 +1,85 @@
+# Jobs for the admin app: @withu/admin and the workspace packages it uses. Included from .gitlab-ci.yml.
+variables:
+  # @withu/admin and every workspace package it depends on; leaves @withu/web out.
+  ADMIN_FILTER: "@withu/admin..."
+
+# Runs on dev always; elsewhere only when the admin app, a shared package or root config changed.
+.admin_rules:
+  rules:
+    - if: $CI_COMMIT_BRANCH == "dev"
+    - changes:
+        - apps/admin/**/*
+        - packages/**/*
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - turbo.json
+        - .nvmrc
+        - .prettierrc.mjs
+        - .prettierignore
+        - .gitlab-ci.yml
+        - ci/admin.yml
+
+admin:format:
+  stage: check
+  extends: .admin_rules
+  script:
+    - pnpm exec prettier --check apps/admin packages package.json turbo.json pnpm-workspace.yaml .gitlab-ci.yml ci
+
+admin:lint:
+  stage: check
+  extends: .admin_rules
+  script:
+    - pnpm exec turbo run lint --filter="$ADMIN_FILTER"
+
+admin:typecheck:
+  stage: check
+  extends: .admin_rules
+  script:
+    - pnpm exec turbo run typecheck --filter="$ADMIN_FILTER"
+
+admin:unit:
+  stage: test
+  extends: .admin_rules
+  script:
+    - pnpm exec turbo run test --filter="$ADMIN_FILTER"
+
+admin:build:
+  stage: build
+  extends: .admin_rules
+  script:
+    - pnpm exec turbo run build --filter="$ADMIN_FILTER"
+
+# Future: deploy dev to the test server, like deploy_test in withunew-back.
+# Not active: the test domain, port and server path are not confirmed yet.
+#
+# admin:deploy_test:
+#   stage: deploy
+#   inherit:
+#     default: false
+#   tags:
+#     - withunew-back-deploy
+#   needs: []
+#   resource_group: withunew-admin-test
+#   interruptible: false
+#   timeout: 20m
+#   environment:
+#     name: test-admin
+#     url: https://TODO-admin-test-domain
+#   variables:
+#     DEPLOY_USER: withu
+#     DEPLOY_PATH: /home/withu/withunew-front
+#     NODE_BIN: /opt/alt/alt-nodejs24/root/usr/bin
+#     PM2_APP: withu-admin
+#     HEALTH_URL: http://127.0.0.1:4171/
+#   rules:
+#     - if: '$CI_COMMIT_BRANCH == "dev" && $CI_PIPELINE_SOURCE == "push"'
+#   script:
+#     - |
+#       set -Eeuo pipefail
+#       # Copy the repo to $DEPLOY_PATH (keep apps/admin/.env.production), then as $DEPLOY_USER:
+#       #   pnpm install --frozen-lockfile
+#       #   pnpm exec turbo run build --filter="@withu/admin..."
+#       #   pm2 restart "$PM2_APP" --update-env   # next start --port 4171
+#       #   curl --fail --retry 12 --retry-connrefused "$HEALTH_URL"
+#       echo "Not implemented yet."

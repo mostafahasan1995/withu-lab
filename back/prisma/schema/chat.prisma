@@ -1,0 +1,97 @@
+// Chats between tenants, lessors and admins, and the unit/price context of a chat message.
+
+model Chat {
+  id           String            @id @default(uuid()) @db.Uuid
+  uniqueId     String?           @unique @default(dbgenerated("withu_readable_id(''::text, 'chats_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  isGroup      Boolean           @default(false) @map("is_group")
+  name         String?
+  deletedAt    DateTime?         @map("deleted_at")
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+  participants ChatParticipant[]
+  messages     Message[]
+  unitsChats   UnitsChat[]
+
+  @@map("chats")
+}
+
+model ChatParticipant {
+  id              String    @id @default(uuid()) @db.Uuid
+  uniqueId        String?   @unique @default(dbgenerated("withu_readable_id(''::text, 'chat_participants_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  /// Morph: User, UserOrdinary or Admin (see docs/db/mapping.md).
+  participantId   String    @map("chat_participant_table_id") @db.Uuid
+  participantType String    @map("chat_participant_table_type")
+  chatId          String?   @map("chat_id") @db.Uuid
+  deletedAt       DateTime? @map("deleted_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  chat            Chat?     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  @@index([participantType, participantId])
+  @@index([chatId])
+  @@map("chat_participants")
+}
+
+model Message {
+  id               String      @id @default(uuid()) @db.Uuid
+  uniqueId         String?     @unique @default(dbgenerated("withu_readable_id(''::text, 'messages_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  chatId           String?     @map("chat_id") @db.Uuid
+  message          String?
+  media            String?
+  isRead           Boolean     @default(false) @map("is_read")
+  readAt           DateTime?   @map("read_at")
+  responseTime     DateTime?   @map("response_time")
+  /// Seconds between the previous message and this reply.
+  responseDuration Int?        @map("response_duration")
+  /// Morph (sender): User, UserOrdinary or Admin (see docs/db/mapping.md).
+  senderId         String      @map("chat_participant_table_id") @db.Uuid
+  senderType       String      @map("chat_participant_table_type")
+  deletedAt        DateTime?   @map("deleted_at")
+  createdAt        DateTime    @default(now()) @map("created_at")
+  updatedAt        DateTime    @updatedAt @map("updated_at")
+  chat             Chat?       @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  unitsChats       UnitsChat[]
+
+  @@index([chatId, createdAt])
+  @@index([senderType, senderId])
+  @@map("messages")
+}
+
+/// One reply time sample of a participant; their average is stored on the account.
+model ResponseDuration {
+  id                String   @id @default(uuid()) @db.Uuid
+  /// Account id (User, UserOrdinary or Admin) of the participant who replied.
+  participantId     String?  @map("chat_participant_table_id") @db.Uuid
+  /// Seconds.
+  responseDurations Int?     @map("response_durations")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@index([participantId])
+  @@map("response_durations")
+}
+
+/// Unit (and optional price snapshot) a chat message is about.
+model UnitsChat {
+  id                 String            @id @default(uuid()) @db.Uuid
+  uniqueId           String?           @unique @default(dbgenerated("withu_readable_id(''::text, 'units_chats_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  status             String?
+  from               DateTime?
+  to                 DateTime?
+  chatId             String?           @map("chat_id") @db.Uuid
+  unitId             String?           @map("unit_id") @db.Uuid
+  messageId          String?           @map("message_id") @db.Uuid
+  reservationPriceId String?           @map("reservation_price_id") @db.Uuid
+  createdAt          DateTime          @default(now()) @map("created_at")
+  updatedAt          DateTime          @updatedAt @map("updated_at")
+  chat               Chat?             @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  unit               Unit?             @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  message            Message?          @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  reservationPrice   ReservationPrice? @relation(fields: [reservationPriceId], references: [id], onDelete: Cascade)
+
+  @@index([chatId])
+  @@index([unitId])
+  @@index([messageId])
+  @@index([reservationPriceId])
+  @@map("units_chats")
+}

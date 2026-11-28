@@ -1,0 +1,25 @@
+// Technical tables: uploaded media waiting to be attached, and cached translations of lookups.
+
+/// File uploaded before the form that uses it is saved.
+model TempMedia {
+  id        String   @id @default(uuid()) @db.Uuid
+  url       String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([url])
+  @@index([createdAt])
+  @@map("temp_media")
+}
+
+/// Cached translations of a lookup table, by key (e.g. `Cities`, `UnitTypes`).
+model TempData {
+  id        String   @id @default(uuid()) @db.Uuid
+  key       String?
+  data      Json?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([key])
+  @@map("temp_data")
+}

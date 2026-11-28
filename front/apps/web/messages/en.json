@@ -1,0 +1,348 @@
+{
+  "web": {
+    "meta": {
+      "title": "With U",
+      "description": "The With U platform"
+    },
+    "home": {
+      "hero": {
+        "badge": "Your next stay starts here",
+        "title": "Your favourite place <br></br>may be <hl>closer than <br></br>you think.</hl>",
+        "subtitle": "Discover exceptional stays and pick the space that feels like you. From quiet chalets to luxury villas, your trip starts with one choice.",
+        "social": "<b>Explore a wide choice</b> for your next stay",
+        "scroll": "Scroll to explore"
+      },
+      "steps": {
+        "lead": "Everything you need for a better stay, in one place.",
+        "label": "Booking steps",
+        "search": "Search easily",
+        "choose": "Pick your stay",
+        "book": "Book with confidence"
+      },
+      "categories": {
+        "eyebrow": "FIND YOUR PLACE",
+        "title": "Stays to suit your taste.",
+        "subtitle": "Every trip has a story and every mood has its place. Choose the type of stay that fits your plans.",
+        "all": "Explore all units",
+        "chalet": {
+          "title": "Chalets",
+          "description": "Room for calm and rest"
+        },
+        "villa": {
+          "title": "Villas",
+          "description": "Privacy with luxury details"
+        },
+        "apartment": {
+          "title": "Apartments",
+          "description": "Comfort that feels like home"
+        },
+        "resort": {
+          "title": "Resorts",
+          "description": "An experience worth repeating"
+        }
+      },
+      "featured": {
+        "eyebrow": "HANDPICKED FOR YOU",
+        "title": "Places worth discovering.",
+        "filtersLabel": "Filter by furnishing",
+        "all": "All",
+        "furnished": "Furnished",
+        "unfurnished": "Unfurnished",
+        "moreFilters": "Filters",
+        "empty": "No places match this choice yet."
+      },
+      "provider": {
+        "eyebrow": "For property owners and service providers",
+        "title": "Own a property?<br></br>Let the opportunities come to you.",
+        "body": "Join WithU as a service provider and manage your properties, units and bookings in one place, with business and accounting tools for hosts.",
+        "cta": "Join as a provider",
+        "panelTitle": "Provider dashboard",
+        "panelBadge": "Business suite",
+        "units": "Your properties and units",
+        "bookings": "Bookings and check-in",
+        "invoices": "Invoices and accounting"
+      },
+      "experiences": {
+        "eyebrow": "MAKE YOUR TRIP UNFORGETTABLE",
+        "title": "Experiences to live, memories to keep.",
+        "subtitle": "From nature adventures to cultural experiences, discover activities that add something different to your trip.",
+        "all": "Explore all experiences"
+      },
+      "app": {
+        "eyebrow": "A closer experience",
+        "title": "Your whole trip,",
+        "titleHighlight": "in your hands.",
+        "body": "Browse stays and travel experiences more easily, and follow your trip from anywhere with the WithU app.",
+        "explore": "Discover easily",
+        "save": "Save favourites",
+        "track": "Track bookings",
+        "googleTop": "Get it on",
+        "appleTop": "Download on the",
+        "chip": "Your whole trip in one app",
+        "phoneAlt": "The WithU mobile app",
+        "soon": "Coming soon"
+      },
+      "stars": {
+        "eyebrow": "GROW WITH WITHU",
+        "title": "Technology behind <hl>every exceptional experience.</hl>",
+        "body": "Starstech – Nojoom IT develops and runs the WithU platform, delivering a complete digital experience that connects guests with service providers.",
+        "cta": "About Starstech",
+        "logoAlt": "Starstech – Nojoom IT"
+      }
+    },
+    "login": {
+      "title": "Sign in",
+      "subtitle": "Sign in with your mobile number or email.",
+      "methodPhone": "Mobile number",
+      "methodEmail": "Email",
+      "accountType": "Account type",
+      "business": "Business account",
+      "ordinary": "User",
+      "phone": "Mobile number",
+      "channel": "Send the code by",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp",
+      "sendCode": "Send code",
+      "code": "Verification code",
+      "codeSentTo": "We sent a 4-digit code to {phone}.",
+      "verify": "Verify and sign in",
+      "changePhone": "Change number",
+      "email": "Email",
+      "password": "Password",
+      "submit": "Sign in",
+      "emailNote": "Email sign-in is for user accounts only."
+    },
+    "account": {
+      "title": "My account",
+      "subtitle": "The user dashboard is under construction."
+    },
+    "nav": {
+      "account": "My account",
+      "home": "Home",
+      "stays": "Stays",
+      "experiences": "Travel experiences",
+      "becomeProvider": "Join as a service provider",
+      "mainLabel": "Main menu",
+      "openMenu": "Open menu",
+      "closeMenu": "Close menu",
+      "switchLanguage": "العربية"
+    },
+    "footer": {
+      "description": "Discover the place that feels like you. WithU brings stay options together in one easy experience.",
+      "discover": "Discover",
+      "stayTypes": "Stay types",
+      "stays": "Stays",
+      "experiences": "Travel experiences",
+      "yourAccount": "Your account",
+      "signIn": "Sign in",
+      "myBookings": "My bookings",
+      "joinAsProvider": "Join as a service provider",
+      "contact": "Contact us",
+      "helpCenter": "Help center",
+      "privacy": "Privacy policy",
+      "terms": "Terms and conditions",
+      "tagline": "Designed to make your trip easier.",
+      "copyright": "© {year} WithU. All rights reserved.",
+      "social": "Our social accounts",
+      "facebook": "Facebook",
+      "instagram": "Instagram",
+      "x": "X",
+      "threads": "Threads"
+    },
+    "search": {
+      "label": "Search for a stay",
+      "experiencesLabel": "Search for an experience",
+      "tabsLabel": "Search type",
+      "stays": "Stays",
+      "experiences": "Experiences",
+      "destination": "Destination",
+      "destinationHint": "City or area",
+      "citiesTitle": "Search by city",
+      "noCities": "No city with this name.",
+      "checkIn": "Check-in",
+      "checkOut": "Check-out",
+      "date": "Date",
+      "datePlaceholder": "Day / month / year",
+      "guests": "Guests",
+      "guestsHint": "Add guests",
+      "guestsSummary": "{count, plural, =1 {1 guest} other {# guests}}",
+      "infantsSummary": "{count, plural, =1 {1 infant} other {# infants}}",
+      "petsSummary": "{count, plural, =1 {1 pet} other {# pets}}",
+      "submit": "Search",
+      "close": "Close",
+      "datesTitle": "Choose your dates",
+      "datesSubtitle": "Pick the check-in date, then the check-out date",
+      "clearDates": "Clear dates",
+      "dateTitle": "Choose a date",
+      "dateSubtitle": "Pick the day of the experience",
+      "clearDate": "Clear date",
+      "prevMonth": "Previous month",
+      "nextMonth": "Next month",
+      "nights": "{count, plural, =1 {1 night} other {# nights}}",
+      "weekdays": ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"],
+      "guestsTitle": "Guests",
+      "adults": "Adults",
+      "adultsHint": "Ages 13 or above",
+      "children": "Children",
+      "childrenHint": "Ages 2 to 12",
+      "infants": "Infants",
+      "infantsHint": "Under 2",
+      "pets": "Pets",
+      "petsHint": "Bringing a service animal?",
+      "increase": "Add {label}",
+      "decrease": "Remove {label}"
+    },
+    "cards": {
+      "viaWithU": "Stay available on WithU",
+      "perNight": "night",
+      "total": "total",
+      "perPerson": "person",
+      "rating": "Rated {rating} out of 5",
+      "reviews": "({count})",
+      "hours": "{count, plural, =1 {1 hour} other {# hours}}",
+      "save": "Save to favourites",
+      "saved": "Remove from favourites",
+      "share": "Share",
+      "copied": "Link copied",
+      "open": "View {title}",
+      "startsIn": "Starts in",
+      "days": "days",
+      "hoursUnit": "hrs",
+      "minutes": "min",
+      "seconds": "sec"
+    },
+    "stays": {
+      "meta": {
+        "title": "Stays",
+        "description": "Find your stay in Saudi Arabia: apartments, chalets, villas and resorts, on a map or in a list."
+      },
+      "breadcrumb": {
+        "label": "Breadcrumb",
+        "home": "Home",
+        "all": "All stays"
+      },
+      "title": "A stay <hl>to your taste.</hl> In your favourite place.",
+      "subtitle": "From quiet apartments to standout chalets and villas, find options that fit your trip.",
+      "badgeTitle": "Every option in one place",
+      "badgeBody": "Search, compare and choose with ease",
+      "resultsTitle": "All stays",
+      "toolbar": {
+        "view": "View",
+        "grid": "Grid view",
+        "map": "Map view",
+        "furnishing": "Filter by furnishing",
+        "all": "All",
+        "furnished": "Furnished",
+        "unfurnished": "Unfurnished",
+        "filters": "Filters",
+        "activeFilters": "{count, plural, =1 {1 filter on} other {# filters on}}",
+        "sort": "Sort",
+        "sorts": {
+          "newest": "Newest",
+          "priceAsc": "Price: low to high",
+          "priceDesc": "Price: high to low",
+          "rating": "Top rated"
+        }
+      },
+      "count": "{count, plural, =0 {No matching stays} =1 {1 matching stay} other {# matching stays}}",
+      "empty": "No stays match these choices right now.",
+      "emptyHint": "Try another destination or dates, or clear some filters.",
+      "clearAll": "Clear filters",
+      "pagination": {
+        "label": "Pages",
+        "prev": "Previous page",
+        "next": "Next page",
+        "page": "Page {page}"
+      },
+      "map": {
+        "eyebrow": "Explore on the map",
+        "hint": "Tap a stay to see where it is",
+        "label": "Map of stays",
+        "zoomIn": "Zoom in",
+        "zoomOut": "Zoom out",
+        "fit": "Show all stays",
+        "close": "Close",
+        "open": "Open {title}",
+        "loading": "Loading the map…"
+      },
+      "filters": {
+        "title": "Filter results",
+        "subtitle": "Adjust your choices to get results closer to what you want",
+        "close": "Close",
+        "type": "Property type",
+        "anyType": "Any type",
+        "price": "Price range",
+        "priceNote": "(nightly prices before fees and taxes)",
+        "min": "Minimum",
+        "max": "Maximum",
+        "minAria": "Lowest price per night",
+        "maxAria": "Highest price per night",
+        "basics": "Basic information",
+        "rooms": {
+          "balconies": "Balconies",
+          "kitchens": "Kitchens",
+          "livingRooms": "Living rooms",
+          "bathrooms": "Bathrooms",
+          "bedrooms": "Bedrooms",
+          "guestRooms": "Guest rooms",
+          "floors": "Floors",
+          "parking": "Parking spaces"
+        },
+        "any": "Any",
+        "increase": "More {label}",
+        "decrease": "Fewer {label}",
+        "amenities": "Amenities",
+        "features": "Standout features",
+        "safety": "Safety",
+        "booking": "Booking options",
+        "instant": "Instant booking",
+        "instantHint": "Listings you can book without waiting for the host",
+        "request": "Booking request",
+        "requestHint": "Listings that need the host's approval first",
+        "hourly": "Hourly booking",
+        "hourlyHint": "Listings booked by the hour instead of the night",
+        "furnishing": "Furnishing",
+        "furnished": "Furnished home",
+        "unfurnished": "Unfurnished home",
+        "apply": "Show results",
+        "clear": "Clear filters"
+      }
+    },
+    "experiences": {
+      "meta": {
+        "title": "Travel experiences",
+        "description": "Find experiences worth living in Saudi Arabia: desert safaris, diving, road trips and more, on a map or in a list."
+      },
+      "breadcrumb": {
+        "label": "Breadcrumb",
+        "home": "Home",
+        "all": "All experiences"
+      },
+      "title": "Experiences <hl>worth living.</hl>",
+      "subtitle": "From city details to the magic of the desert and the depths of the sea, discover activities that suit your interests and give your trip a different meaning.",
+      "badgeTitle": "Your trip starts with a different experience",
+      "badgeBody": "Search, compare and choose with ease",
+      "resultsTitle": "All travel experiences",
+      "toolbar": {
+        "view": "View",
+        "grid": "Grid view",
+        "map": "Map view"
+      },
+      "count": "{count, plural, =0 {No matching experiences} =1 {1 matching experience} other {# matching experiences}}",
+      "empty": "No experiences match these choices right now.",
+      "emptyHint": "Try another destination, date or number of guests.",
+      "map": {
+        "eyebrow": "Explore on the map",
+        "title": "Travel experiences",
+        "hint": "Tap an experience to see where it is",
+        "label": "Map of experiences",
+        "zoomIn": "Zoom in",
+        "zoomOut": "Zoom out",
+        "fit": "Show all experiences",
+        "close": "Close",
+        "open": "Open {title}",
+        "loading": "Loading the map…"
+      }
+    }
+  }
+}

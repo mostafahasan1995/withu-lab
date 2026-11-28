@@ -1,0 +1,187 @@
+// Exciting experiences (tours/activities offered by lessors) and their lookups.
+
+enum ExperiencePackagePrice {
+  just_time
+  time_date
+  package
+  price
+}
+
+model ExperiencesCategory {
+  id          String               @id @default(uuid()) @db.Uuid
+  uniqueId    String?              @unique @default(dbgenerated("withu_readable_id(''::text, 'experiences_categories_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name        String
+  image       String?
+  createdAt   DateTime             @default(now()) @map("created_at")
+  updatedAt   DateTime             @updatedAt @map("updated_at")
+  children    CategoryChild[]
+  experiences ExcitingExperience[]
+
+  @@map("experiences_categories")
+}
+
+/// Sub category of an experience category (audience: adults, children, ...).
+model CategoryChild {
+  id                    String               @id @default(uuid()) @db.Uuid
+  uniqueId              String?              @unique @default(dbgenerated("withu_readable_id(''::text, 'category_children_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name                  String
+  description           String?
+  image                 String?
+  experiencesCategoryId String               @map("experiences_category_id") @db.Uuid
+  createdAt             DateTime             @default(now()) @map("created_at")
+  updatedAt             DateTime             @updatedAt @map("updated_at")
+  experiencesCategory   ExperiencesCategory  @relation(fields: [experiencesCategoryId], references: [id], onDelete: Cascade)
+  experiences           CategoryChildPivot[]
+
+  @@index([experiencesCategoryId])
+  @@map("category_children")
+}
+
+model CategoryChildPivot {
+  id                   String             @id @default(uuid()) @db.Uuid
+  count                Int                @default(0)
+  categoryChildId      String             @map("category_child_id") @db.Uuid
+  excitingExperienceId String             @map("exciting_experience_id") @db.Uuid
+  createdAt            DateTime           @default(now()) @map("created_at")
+  updatedAt            DateTime           @updatedAt @map("updated_at")
+  categoryChild        CategoryChild      @relation(fields: [categoryChildId], references: [id], onDelete: Cascade)
+  excitingExperience   ExcitingExperience @relation(fields: [excitingExperienceId], references: [id], onDelete: Cascade)
+
+  @@unique([excitingExperienceId, categoryChildId])
+  @@index([categoryChildId])
+  @@map("category_child_pivots")
+}
+
+model ExcitingExperience {
+  id                    String                      @id @default(uuid()) @db.Uuid
+  uniqueId              String?                     @unique @default(dbgenerated("withu_readable_id(''::text, 'exciting_experiences_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  title                 String?
+  link                  String?
+  description           String?
+  special               Boolean                     @default(false)
+  period                Int                         @default(0)
+  maxNumPerson          Int                         @default(0) @map("max_num_person")
+  closed                Boolean                     @default(false)
+  discount              Boolean                     @default(false)
+  priceDiscount         Int                         @default(0) @map("price_discount")
+  status                Boolean                     @default(true)
+  mainPrice             Decimal                     @map("main_price") @db.Decimal(12, 2)
+  childPrice            Decimal                     @map("child_price") @db.Decimal(12, 2)
+  infantPrice           Decimal                     @map("infant_price") @db.Decimal(12, 2)
+  cancelDescription     String                      @map("cancel_description")
+  mainImage             String?                     @map("main_image")
+  packagePrice          ExperiencePackagePrice      @map("package_price")
+  reservationType       ReservationMode             @map("reservation_type")
+  userId                String                      @map("user_id") @db.Uuid
+  experiencesCategoryId String                      @map("experiences_category_id") @db.Uuid
+  createdAt             DateTime                    @default(now()) @map("created_at")
+  updatedAt             DateTime                    @updatedAt @map("updated_at")
+  user                  User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category              ExperiencesCategory         @relation(fields: [experiencesCategoryId], references: [id], onDelete: Cascade)
+  locations             ExperienceLocation[]
+  categoryChildren      CategoryChildPivot[]
+  features              ExperiencesFeaturePivot[]
+  exceptions            ExperiencesExceptionPivot[]
+  languages             LanguageExperiencesPivot[]
+
+  @@index([userId])
+  @@index([experiencesCategoryId])
+  @@map("exciting_experiences")
+}
+
+model ExperienceLocation {
+  id                   String             @id @default(uuid()) @db.Uuid
+  uniqueId             String?            @unique @default(dbgenerated("withu_readable_id(''::text, 'experience_locations_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  lng                  String?
+  lat                  String?
+  city                 String?
+  street               String?
+  building             String?
+  neighborhood         String?
+  zipCode              String?            @map("zip_code")
+  excitingExperienceId String             @map("exciting_experience_id") @db.Uuid
+  createdAt            DateTime           @default(now()) @map("created_at")
+  updatedAt            DateTime           @updatedAt @map("updated_at")
+  excitingExperience   ExcitingExperience @relation(fields: [excitingExperienceId], references: [id], onDelete: Cascade)
+
+  @@index([excitingExperienceId])
+  @@map("experience_locations")
+}
+
+model ExperiencesFeature {
+  id          String                    @id @default(uuid()) @db.Uuid
+  uniqueId    String?                   @unique @default(dbgenerated("withu_readable_id(''::text, 'experiences_features_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name        String
+  image       String?
+  createdAt   DateTime                  @default(now()) @map("created_at")
+  updatedAt   DateTime                  @updatedAt @map("updated_at")
+  experiences ExperiencesFeaturePivot[]
+
+  @@map("experiences_features")
+}
+
+model ExperiencesFeaturePivot {
+  id                   String             @id @default(uuid()) @db.Uuid
+  title                String?
+  experiencesFeatureId String             @map("experiences_feature_id") @db.Uuid
+  excitingExperienceId String             @map("exciting_experience_id") @db.Uuid
+  createdAt            DateTime           @default(now()) @map("created_at")
+  updatedAt            DateTime           @updatedAt @map("updated_at")
+  experiencesFeature   ExperiencesFeature @relation(fields: [experiencesFeatureId], references: [id], onDelete: Cascade)
+  excitingExperience   ExcitingExperience @relation(fields: [excitingExperienceId], references: [id], onDelete: Cascade)
+
+  @@unique([excitingExperienceId, experiencesFeatureId])
+  @@index([experiencesFeatureId])
+  @@map("experiences_feature_pivots")
+}
+
+model ExperiencesException {
+  id          String                      @id @default(uuid()) @db.Uuid
+  uniqueId    String?                     @unique @default(dbgenerated("withu_readable_id(''::text, 'experiences_exceptions_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name        String
+  createdAt   DateTime                    @default(now()) @map("created_at")
+  updatedAt   DateTime                    @updatedAt @map("updated_at")
+  experiences ExperiencesExceptionPivot[]
+
+  @@map("experiences_exceptions")
+}
+
+model ExperiencesExceptionPivot {
+  id                     String               @id @default(uuid()) @db.Uuid
+  experiencesExceptionId String               @map("experiences_exception_id") @db.Uuid
+  excitingExperienceId   String               @map("exciting_experience_id") @db.Uuid
+  createdAt              DateTime             @default(now()) @map("created_at")
+  updatedAt              DateTime             @updatedAt @map("updated_at")
+  experiencesException   ExperiencesException @relation(fields: [experiencesExceptionId], references: [id], onDelete: Cascade)
+  excitingExperience     ExcitingExperience   @relation(fields: [excitingExperienceId], references: [id], onDelete: Cascade)
+
+  @@unique([excitingExperienceId, experiencesExceptionId])
+  @@index([experiencesExceptionId])
+  @@map("experiences_exception_pivots")
+}
+
+/// Language an experience is guided in (not the UI languages, see LanguagesTranslation).
+model Language {
+  id          String                     @id @default(uuid()) @db.Uuid
+  uniqueId    String?                    @unique @default(dbgenerated("withu_readable_id(''::text, 'languages_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name        String
+  createdAt   DateTime                   @default(now()) @map("created_at")
+  updatedAt   DateTime                   @updatedAt @map("updated_at")
+  experiences LanguageExperiencesPivot[]
+
+  @@map("languages")
+}
+
+model LanguageExperiencesPivot {
+  id                   String             @id @default(uuid()) @db.Uuid
+  languageId           String             @map("language_id") @db.Uuid
+  excitingExperienceId String             @map("exciting_experience_id") @db.Uuid
+  createdAt            DateTime           @default(now()) @map("created_at")
+  updatedAt            DateTime           @updatedAt @map("updated_at")
+  language             Language           @relation(fields: [languageId], references: [id], onDelete: Cascade)
+  excitingExperience   ExcitingExperience @relation(fields: [excitingExperienceId], references: [id], onDelete: Cascade)
+
+  @@unique([excitingExperienceId, languageId])
+  @@index([languageId])
+  @@map("language_experiences_pivots")
+}

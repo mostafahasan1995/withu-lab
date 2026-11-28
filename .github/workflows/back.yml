@@ -1,0 +1,135 @@
+# Backend (back/): the same checks as back/.gitlab-ci.yml, plus a booted-API smoke test and the e2e suite.
+name: back
+
+on:
+  push:
+    paths:
+      - "back/**"
+      - ".github/workflows/back.yml"
+      - ".github/scripts/back-*"
+  pull_request:
+    paths:
+      - "back/**"
+      - ".github/workflows/back.yml"
+      - ".github/scripts/back-*"
+  workflow_dispatch:
+
+concurrency:
+  group: back-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: back
+
+env:
+  # Only used by `prisma generate` during install in the checks job; the smoke/e2e jobs use .env.
+  DATABASE_URL: postgresql://withu:withu@localhost:5432/withu?schema=public
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: back/.nvmrc
+          cache: npm
+          cache-dependency-path: back/package-lock.json
+      - id: install
+        run: npm ci --no-audit --no-fund
+      # Each check runs even if an earlier one failed, so one run shows every problem.
+      - name: typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run typecheck
+      - name: lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run lint
+      - name: format:check
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run format:check
+      - name: unit tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm test -- --ci
+      - name: build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run build
+
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: withu
+          POSTGRES_USER: withu
+          POSTGRES_PASSWORD: withu
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U withu -d withu" --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7.4.11-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: back/.nvmrc
+          cache: npm
+          cache-dependency-path: back/package-lock.json
+      - name: CI env (fake values)
+        run: cp .env.ci.example .env
+      - run: npm ci --no-audit --no-fund
+      - name: db:setup (sequences + prisma db push)
+        run: npm run db:setup
+      - name: seed (builds, then seeds the admin and reference data)
+        run: npm run seed
+      - name: start API
+        run: |
+          nohup node --env-file=.env dist/main > /tmp/api.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:3000/health; then echo; echo "API up after ${i}s"; exit 0; fi
+            sleep 1
+          done
+          echo "API did not become healthy"; cat /tmp/api.log; exit 1
+      - name: API smoke test
+        run: |
+          set -a; . ./.env; set +a
+          ../.github/scripts/back-smoke.sh http://localhost:3000
+      - name: API log
+        if: always()
+        run: tail -n 200 /tmp/api.log || true
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: withu
+          POSTGRES_USER: withu
+          POSTGRES_PASSWORD: withu
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U withu -d withu" --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: back/.nvmrc
+          cache: npm
+          cache-dependency-path: back/package-lock.json
+      # NODE_ENV=test: queue and realtime default to memory, so no Redis is needed.
+      - name: CI env (fake values)
+        run: |
+          cp .env.ci.example .env
+          sed -i -e 's/^NODE_ENV=.*/NODE_ENV=test/' -e '/^QUEUE_DRIVER=/d' -e '/^REALTIME_DRIVER=/d' .env
+      - run: npm ci --no-audit --no-fund
+      - run: npm run db:setup
+      - name: e2e tests
+        run: npm run test:e2e -- --ci

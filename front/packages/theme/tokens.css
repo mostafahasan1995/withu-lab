@@ -1,0 +1,201 @@
+/*
+ * With U design tokens. THE ONLY PLACE that holds real colours, fonts, radius and shadows.
+ * When the final identity arrives, change this file (and src/theme.config.ts) only.
+ *
+ * Layer 1 - primitives: raw scales handed over by the designer (brand-*, neutral-*, ...).
+ * Layer 2 - semantic:   what components use (background, primary, border, ...).
+ *                       Components and pages never use layer 1 directly.
+ * Layer 3 - other:      fonts, text sizes, radius, shadows, motion.
+ */
+
+:root {
+  /* ---- Layer 1: primitives (With U identity, from the Figma designs) ---- */
+  /* Purple: the main brand colour (#5a409b = brand-600, logo "With", buttons, active links). */
+  --brand-50: #f4f0fa;
+  --brand-100: #eae3f5;
+  --brand-200: #d6caec;
+  --brand-300: #b7a2db;
+  --brand-400: #9479c6;
+  --brand-500: #7558b0;
+  --brand-600: #5a409b;
+  --brand-700: #4a3482;
+  --brand-800: #3b2967;
+  --brand-900: #2c1f4d;
+
+  /* Orange: the "U" of the logo and highlighted words (#f8a15b = orange-400). */
+  --orange-50: #fef5ec;
+  --orange-100: #fde8d5;
+  --orange-200: #fbd2ae;
+  --orange-300: #faba85;
+  --orange-400: #f8a15b;
+  --orange-500: #f2863a;
+  --orange-600: #e06b22;
+  --orange-700: #b9531b;
+  --orange-800: #93421b;
+  --orange-900: #773819;
+
+  /* Neutrals with a slight purple tint, from the designs: 900 = text, 950 = footer navy. */
+  --neutral-0: #ffffff;
+  --neutral-50: #fcfbfd;
+  --neutral-100: #f6f4f8;
+  --neutral-200: #eeeaf2;
+  --neutral-300: #d4d0d9;
+  --neutral-400: #bcb3c9;
+  --neutral-500: #a29aaa;
+  --neutral-600: #8c8596;
+  --neutral-700: #575461;
+  --neutral-800: #383044;
+  --neutral-900: #201d2d;
+  --neutral-950: #20172e;
+
+  --red-500: oklch(0.577 0.245 27.3);
+  --red-400: oklch(0.704 0.191 22.2);
+  --green-600: oklch(0.527 0.154 150.1);
+  --green-400: oklch(0.792 0.209 151.7);
+  --amber-600: oklch(0.666 0.179 58.3);
+  --amber-400: oklch(0.828 0.189 84.4);
+  /* Pale blue of water and rail lines on the stays map. */
+  --sky-200: #b9d9f4;
+  --sky-600: #2f78bd;
+  --sky-900: #1f3550;
+
+  /* ---- Layer 2: semantic (light) ---- */
+  --background: var(--neutral-50);
+  /* Headings and body text (#201d2d); secondary text is muted-foreground (#8c8596). */
+  --foreground: var(--neutral-900);
+  --card: var(--neutral-0);
+  --card-foreground: var(--neutral-900);
+  --popover: var(--neutral-0);
+  --popover-foreground: var(--neutral-900);
+  --primary: var(--brand-600);
+  --primary-foreground: var(--neutral-0);
+  --secondary: var(--brand-50);
+  --secondary-foreground: var(--brand-700);
+  --muted: var(--neutral-100);
+  --muted-foreground: var(--neutral-600);
+  --accent: var(--brand-50);
+  --accent-foreground: var(--brand-700);
+  /* Orange highlight: logo "U", highlighted words, small badges. */
+  --highlight: var(--orange-400);
+  --highlight-foreground: var(--neutral-900);
+  --destructive: var(--red-500);
+  --destructive-foreground: var(--neutral-0);
+  --success: var(--green-600);
+  --success-foreground: var(--neutral-0);
+  --warning: var(--amber-600);
+  --warning-foreground: var(--neutral-950);
+  /* Neutral information (blue icon tiles, info chips in the admin dashboard). */
+  --info: var(--sky-600);
+  --info-foreground: var(--neutral-0);
+  --border: var(--neutral-200);
+  /* Stronger purple line: header bottom border, outline buttons. */
+  --border-strong: var(--brand-300);
+  --input: var(--neutral-300);
+  --ring: var(--brand-500);
+  /* Site footer (dark navy band). */
+  --footer: var(--neutral-950);
+  --footer-foreground: var(--neutral-0);
+  --footer-muted: var(--neutral-400);
+  --footer-border: var(--neutral-800);
+  /* Text and lines drawn over photos (e.g. the transparent header over the home hero). */
+  --overlay-foreground: var(--neutral-0);
+  /* Dark tint laid over photos (hero, image cards) so white text stays readable. */
+  --scrim: var(--neutral-950);
+  /* Stronger tint than accent: selected date range, icon tiles. */
+  --accent-strong: var(--brand-100);
+  /* Purple promo band (Stars Tech banner): gradient from promo to promo-end. */
+  --promo: var(--brand-800);
+  --promo-end: var(--brand-500);
+  --promo-foreground: var(--neutral-0);
+  /* Stays map (read by the map at runtime): grey land, white streets, purple green-spaces. */
+  --map-land: var(--neutral-300);
+  --map-road: var(--neutral-0);
+  --map-area: var(--brand-300);
+  --map-water: var(--sky-200);
+  --map-building: var(--neutral-200);
+
+  /* ---- Layer 3: fonts, sizes, radius, shadows, motion ---- */
+  /* --font-arabic / --font-latin are set by next/font (src/fonts.ts); these are fallbacks. */
+  --font-sans-ar:
+    var(--font-arabic, "Tajawal"), var(--font-latin, "Tajawal"), system-ui, sans-serif;
+  --font-sans-en:
+    var(--font-latin, "Tajawal"), var(--font-arabic, "Tajawal"), system-ui, sans-serif;
+  /* Body font follows the page language (see :root:lang(en) below). */
+  --font-body: var(--font-sans-ar);
+
+  --radius: 0.75rem;
+  --radius-sm-token: calc(var(--radius) - 4px);
+  --radius-md-token: calc(var(--radius) - 2px);
+  --radius-lg-token: var(--radius);
+  --radius-xl-token: calc(var(--radius) + 4px);
+  /* Image cards (20px) and large promo blocks (30px). */
+  --radius-2xl-token: calc(var(--radius) + 8px);
+  --radius-3xl-token: calc(var(--radius) + 18px);
+
+  --shadow-sm-token: 0 1px 2px 0 rgb(32 23 46 / 0.05);
+  --shadow-md-token: 0 4px 6px -1px rgb(32 23 46 / 0.08), 0 2px 4px -2px rgb(32 23 46 / 0.08);
+  --shadow-lg-token: 0 10px 15px -3px rgb(32 23 46 / 0.08), 0 4px 6px -4px rgb(32 23 46 / 0.08);
+  /* Floating panels: search popups, cards over photos. */
+  --shadow-xl-token: 0 24px 48px -12px rgb(32 23 46 / 0.18);
+
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 320ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  color-scheme: light;
+}
+
+/* English pages put the Latin font first. */
+:root:lang(en) {
+  --font-body: var(--font-sans-en);
+}
+
+/* ---- Layer 2: semantic (dark) ---- */
+.dark {
+  --background: var(--neutral-950);
+  --foreground: var(--neutral-50);
+  --card: var(--neutral-800);
+  --card-foreground: var(--neutral-50);
+  --popover: var(--neutral-800);
+  --popover-foreground: var(--neutral-50);
+  --primary: var(--brand-400);
+  --primary-foreground: var(--neutral-950);
+  --secondary: var(--neutral-800);
+  --secondary-foreground: var(--neutral-50);
+  --muted: var(--neutral-800);
+  --muted-foreground: var(--neutral-400);
+  --accent: var(--neutral-800);
+  --accent-foreground: var(--neutral-50);
+  --highlight: var(--orange-400);
+  --highlight-foreground: var(--neutral-950);
+  --destructive: var(--red-400);
+  --destructive-foreground: var(--neutral-950);
+  --success: var(--green-400);
+  --success-foreground: var(--neutral-950);
+  --warning: var(--amber-400);
+  --warning-foreground: var(--neutral-950);
+  --info: var(--sky-200);
+  --info-foreground: var(--neutral-950);
+  --border: var(--neutral-700);
+  --border-strong: var(--brand-700);
+  --input: var(--neutral-700);
+  --ring: var(--brand-400);
+  --footer: var(--neutral-900);
+  --footer-foreground: var(--neutral-0);
+  --footer-muted: var(--neutral-400);
+  --footer-border: var(--neutral-800);
+  --overlay-foreground: var(--neutral-0);
+  --scrim: var(--neutral-950);
+  --accent-strong: var(--brand-800);
+  --promo: var(--brand-900);
+  --promo-end: var(--brand-700);
+  --promo-foreground: var(--neutral-0);
+  --map-land: var(--neutral-800);
+  --map-road: var(--neutral-700);
+  --map-area: var(--brand-800);
+  --map-water: var(--sky-900);
+  --map-building: var(--neutral-700);
+
+  color-scheme: dark;
+}

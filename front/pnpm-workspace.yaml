@@ -1,0 +1,14 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# pnpm 10 skips install scripts unless the package is listed here.
+onlyBuiltDependencies:
+  - sharp
+  - unrs-resolver
+  - esbuild
+
+# Optional native helpers that ship prebuilt binaries; their install scripts are not needed.
+ignoredBuiltDependencies:
+  - "@parcel/watcher"
+  - "@swc/core"

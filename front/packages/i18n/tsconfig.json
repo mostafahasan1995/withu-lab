@@ -1,0 +1,4 @@
+{
+  "extends": "@withu/config/tsconfig/library.json",
+  "include": ["src", "messages"]
+}

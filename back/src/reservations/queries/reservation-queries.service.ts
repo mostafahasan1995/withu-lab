@@ -1,0 +1,353 @@
+import { Injectable } from '@nestjs/common';
+import { fromAppDateTime } from '../../common/serialization/app-time';
+import { localToday } from '../../catalog/common/app-days';
+import { UnitPresenter } from '../../catalog/common/unit.presenter';
+import { FEATURES, MAIN_INFOS } from '../../catalog/common/unit-queries';
+import {
+  paginateOrAll,
+  type PageRequest,
+} from '../../common/pagination/paginate';
+import { toLaravelTimestamp } from '../../common/serialization/to-api-row';
+import { isUuid } from '../../common/validation/is-uuid';
+import type { Prisma } from '../../generated/prisma/client';
+import { dbDateTime } from '../../infra/http/resource-format';
+import { PrismaService } from '../../prisma/prisma.service';
+import { presentBusiness, presentOrdinary } from '../../users/user.presenter';
+import { canCancel, type CancelTerms } from '../common/cancel-terms';
+import { presentReservation } from '../common/reservation-presenter';
+import { presentTerms } from '../terms/terms.service';
+
+/** Who is asking: a lessor and a tenant see their own reservations, the admin sees all. */
+export type ReservationScope =
+  | { kind: 'business'; id: string }
+  | { kind: 'ordinary'; id: string }
+  | { kind: 'admin' };
+
+export interface ReservationFilters {
+  id?: string;
+  status?: string;
+  from_date?: string;
+  to_date?: string;
+  /** Reservations that booked this unit. */
+  unit_id?: string;
+  /** Reservations with a payment in this state. */
+  payment_status?: string;
+}
+
+const STATUSES = ['cancel', 'accept', 'pending', 'payment_pending'];
+const PAYMENT_STATUSES = ['pending', 'paid', 'failed', 'cancelled'];
+const NO_MATCH: Prisma.ReservationWhereInput = { id: { in: [] } };
+
+const TENANT_BRIEF = {
+  select: {
+    id: true,
+    username: true,
+    companyName: true,
+    type: true,
+    phone: true,
+    country: true,
+    city: true,
+  },
+} as const;
+
+const pivot = (item: {
+  id: string;
+  reservationId: string | null;
+  unitId: string | null;
+  from: Date | null;
+  to: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}) => ({
+  reservation_details: {
+    reservation_id: item.reservationId,
+    unit_id: item.unitId,
+    id: item.id,
+    from: dbDateTime(item.from),
+    to: dbDateTime(item.to),
+    created_at: toLaravelTimestamp(item.createdAt),
+    updated_at: toLaravelTimestamp(item.updatedAt),
+  },
+});
+
+/** Reads reservations (lists and details) for lessors, tenants and the admin. */
+@Injectable()
+export class ReservationQueries {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly presenter: UnitPresenter,
+  ) {}
+
+  /** `reservation` list: filtered by status and by start / end date, with `can_cancel`. */
+  async list(
+    scope: ReservationScope,
+    filters: ReservationFilters,
+    page: PageRequest,
+  ) {
+    const where = this.listWhere(scope, filters);
+    const terms = new Map<string, CancelTerms | null>();
+    return paginateOrAll(
+      async (skip, take) => {
+        const rows = await this.prisma.reservation.findMany({
+          where,
+          include: {
+            userOrdinary: TENANT_BRIEF,
+            property: { select: { id: true, name: true, location: true } },
+            reservedUnits: { include: { unit: true } },
+          },
+          orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+          skip,
+          take,
+        });
+        const today = localToday();
+        return Promise.all(
+          rows.map(async (row) => {
+            const key = row.userId ?? '';
+            if (!terms.has(key)) terms.set(key, await this.termsOf(row.userId));
+            return {
+              ...presentReservation(row),
+              user_ordinary: row.userOrdinary && {
+                id: row.userOrdinary.id,
+                username: row.userOrdinary.username,
+                company_name: row.userOrdinary.companyName,
+                type: row.userOrdinary.type,
+                phone: row.userOrdinary.phone,
+                country: row.userOrdinary.country,
+                city: row.userOrdinary.city,
+              },
+              property: row.property && {
+                id: row.property.id,
+                name: row.property.name,
+                location:
+                  row.property.location &&
+                  (await this.presenter.location(row.property.location)),
+              },
+              units: await this.units(row.reservedUnits),
+              can_cancel: canCancel(
+                row.status,
+                row.from ? (dbDateTime(row.from)?.slice(0, 10) ?? null) : null,
+                today,
+                terms.get(key) ?? null,
+              ),
+            };
+          }),
+        );
+      },
+      () => this.prisma.reservation.count({ where }),
+      page,
+    );
+  }
+
+  /** The lessor's list with filters; `per_page` 0 returns a plain array. Dates filter `created_at`. */
+  listOwn(
+    scope: ReservationScope,
+    filters: ReservationFilters,
+    page: PageRequest,
+  ) {
+    const created = this.createdBetween(filters);
+    const where: Prisma.ReservationWhereInput = {
+      ...this.owner(scope),
+      deletedAt: null,
+      ...(filters.id && (isUuid(filters.id) ? { id: filters.id } : NO_MATCH)),
+      ...(filters.status &&
+        (STATUSES.includes(filters.status)
+          ? { status: filters.status as never }
+          : NO_MATCH)),
+      ...(created ? { createdAt: created } : NO_MATCH),
+      ...this.unitAndPayment(filters),
+    };
+    return paginateOrAll(
+      async (skip, take) => {
+        const rows = await this.prisma.reservation.findMany({
+          where,
+          include: {
+            userOrdinary: true,
+            property: { select: { id: true, name: true, location: true } },
+            reservedUnits: { include: { unit: true } },
+          },
+          orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+          skip,
+          take,
+        });
+        return Promise.all(
+          rows.map(async (row) => ({
+            ...presentReservation(row),
+            user_ordinary:
+              row.userOrdinary && presentOrdinary(row.userOrdinary),
+            property: row.property && {
+              id: row.property.id,
+              name: row.property.name,
+              location:
+                row.property.location &&
+                (await this.presenter.location(row.property.location)),
+            },
+            units: await this.units(row.reservedUnits),
+          })),
+        );
+      },
+      () => this.prisma.reservation.count({ where }),
+      page,
+    );
+  }
+
+  /** One reservation with its property, lessor, tenant and units; null when the caller may not see it. */
+  async show(scope: ReservationScope, id: string) {
+    if (!isUuid(id)) {
+      return null;
+    }
+    const row = await this.prisma.reservation.findFirst({
+      where: { id, deletedAt: null, ...this.owner(scope) },
+      include: {
+        userOrdinary: true,
+        property: { include: { location: true, user: true } },
+        reservedUnits: {
+          include: { unit: { include: { ...MAIN_INFOS, ...FEATURES } } },
+        },
+      },
+    });
+    if (!row) {
+      return null;
+    }
+    const lessor = row.property?.user;
+    const terms = lessor
+      ? await this.prisma.termsConditionsUser.findUnique({
+          where: { userId: lessor.id },
+        })
+      : null;
+    return {
+      ...presentReservation(row),
+      property:
+        row.property &&
+        (await this.presenter.property({
+          ...row.property,
+          user: lessor && {
+            ...presentBusiness(lessor),
+            terms_conditions_user: terms && presentTerms(terms),
+          },
+        })),
+      user_ordinary: row.userOrdinary && presentOrdinary(row.userOrdinary),
+      units: await this.units(row.reservedUnits),
+    };
+  }
+
+  /** Active, complete, available units of the lessor's complete properties (for the booking form). */
+  async unitsForBooking(lessorId: string) {
+    const rows = await this.prisma.unit.findMany({
+      where: {
+        status: 'active',
+        isComplete: true,
+        reservationStatus: 'available',
+        deletedAt: null,
+        property: {
+          is: { userId: lessorId, isComplete: true, deletedAt: null },
+        },
+      },
+      select: {
+        id: true,
+        title: true,
+        propertyId: true,
+        status: true,
+        reservationStatus: true,
+        property: { select: { id: true, name: true } },
+      },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      property_id: row.propertyId,
+      status: row.status,
+      reservation_status: row.reservationStatus,
+      property: row.property,
+    }));
+  }
+
+  private async units(
+    items: (Parameters<typeof pivot>[0] & {
+      unit: Parameters<UnitPresenter['unit']>[0] | null;
+    })[],
+  ) {
+    return Promise.all(
+      items.flatMap((item) =>
+        item.unit
+          ? [
+              this.presenter
+                .unit(item.unit)
+                .then((unit) => ({ ...unit, ...pivot(item) })),
+            ]
+          : [],
+      ),
+    );
+  }
+
+  private termsOf(userId: string | null) {
+    return userId
+      ? this.prisma.termsConditionsUser.findUnique({ where: { userId } })
+      : Promise.resolve(null);
+  }
+
+  private owner(scope: ReservationScope): Prisma.ReservationWhereInput {
+    if (scope.kind === 'business') return { userId: scope.id };
+    if (scope.kind === 'ordinary') return { userOrdinaryId: scope.id };
+    return {};
+  }
+
+  private listWhere(
+    scope: ReservationScope,
+    filters: ReservationFilters,
+  ): Prisma.ReservationWhereInput {
+    const from = filters.from_date
+      ? fromAppDateTime(filters.from_date)
+      : undefined;
+    const to = filters.to_date ? fromAppDateTime(filters.to_date) : undefined;
+    const invalid =
+      (filters.status && !STATUSES.includes(filters.status)) ||
+      (filters.from_date && !from) ||
+      (filters.to_date && !to);
+    if (invalid) {
+      return NO_MATCH;
+    }
+    return {
+      ...this.owner(scope),
+      deletedAt: null,
+      ...(filters.status && { status: filters.status as never }),
+      ...(from && { from: { gte: from } }),
+      ...(to && { to: { lte: to } }),
+      ...this.unitAndPayment(filters),
+    };
+  }
+
+  /** The `unit_id` and `payment_status` filters; a value that cannot match gives no rows. */
+  private unitAndPayment(
+    filters: ReservationFilters,
+  ): Prisma.ReservationWhereInput {
+    const { unit_id: unitId, payment_status: paymentStatus } = filters;
+    const and: Prisma.ReservationWhereInput[] = [];
+    if (unitId) {
+      and.push(
+        isUuid(unitId) ? { reservedUnits: { some: { unitId } } } : NO_MATCH,
+      );
+    }
+    if (paymentStatus) {
+      and.push(
+        PAYMENT_STATUSES.includes(paymentStatus)
+          ? { payments: { some: { status: paymentStatus as never } } }
+          : NO_MATCH,
+      );
+    }
+    return and.length ? { AND: and } : {};
+  }
+
+  private createdBetween(
+    filters: ReservationFilters,
+  ): Prisma.DateTimeFilter | null {
+    const from = filters.from_date
+      ? fromAppDateTime(filters.from_date)
+      : undefined;
+    const to = filters.to_date ? fromAppDateTime(filters.to_date) : undefined;
+    if ((filters.from_date && !from) || (filters.to_date && !to)) {
+      return null;
+    }
+    return { ...(from && { gte: from }), ...(to && { lte: to }) };
+  }
+}

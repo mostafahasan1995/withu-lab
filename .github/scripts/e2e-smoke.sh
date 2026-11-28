@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Front pointed at the CI backend: the apps' health routes and the main pages must render.
+set -Eeuo pipefail
+WEB=${WEB_URL:-http://localhost:3000}
+ADMIN=${ADMIN_URL:-http://localhost:3001}
+fail() { echo "E2E FAIL: $*" >&2; exit 1; }
+
+check() { # check URL EXPECTED_STATUS [TEXT]
+  local url=$1 want=$2 text=${3:-} got
+  got=$(curl -sS -o /tmp/e2e-page -w '%{http_code}' "$url")
+  echo "GET $url -> $got ($(wc -c < /tmp/e2e-page) bytes)"
+  [ "$got" = "$want" ] || { head -c 1000 /tmp/e2e-page; fail "$url: expected $want"; }
+  if [ -n "$text" ]; then grep -q "$text" /tmp/e2e-page || fail "$url: missing '$text'"; fi
+}
+
+check "$WEB/healthz" 200 '"ok"'
+check "$ADMIN/healthz" 200 '"ok"'
+for locale in ar en; do
+  check "$WEB/$locale" 200 '<html'
+  check "$WEB/$locale/stays" 200 '<html'
+  check "$WEB/$locale/experiences" 200 '<html'
+  check "$WEB/$locale/login" 200 '<html'
+  check "$ADMIN/$locale/login" 200 '<html'
+done
+# Protected pages send a guest to the login page.
+got=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' "$ADMIN/ar")
+echo "GET $ADMIN/ar (guest) -> $got"
+case "$got" in 30[0-9]*login*) ;; *) fail "admin home should redirect a guest to login" ;; esac
+echo "E2E OK"

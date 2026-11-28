@@ -1,0 +1,258 @@
+// ERP inventory: warehouses, products and their categories, brands and units, suppliers,
+// combined products and stock counts.
+
+/// Old values kept as is (`cache` means cash).
+enum SupplierPaymentMethod {
+  cache
+  delivery
+}
+
+enum ProductDiscountType {
+  fixed
+  percentage
+}
+
+enum ProductTaxType {
+  excluded
+  included
+}
+
+enum ProductType {
+  product
+  combined
+}
+
+enum ProductPriceType {
+  product
+  unit
+}
+
+model WareHouse {
+  id        String     @id @default(uuid()) @db.Uuid
+  uniqueId  String?    @unique @default(dbgenerated("withu_readable_id(''::text, 'ware_houses_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name      String
+  phone     String?
+  country   String?
+  userId    String?    @map("user_id") @db.Uuid
+  cityId    String?    @map("city_id") @db.Uuid
+  street    String?
+  email     String?
+  deletedAt DateTime?  @map("deleted_at")
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+  user      User?      @relation(fields: [userId], references: [id], onDelete: NoAction)
+  city      City?      @relation(fields: [cityId], references: [id], onDelete: NoAction)
+  products  Product[]
+  stockings Stocking[]
+
+  @@index([userId])
+  @@index([cityId])
+  @@map("ware_houses")
+}
+
+model ProductCategory {
+  id        String    @id @default(uuid()) @db.Uuid
+  uniqueId  String?   @unique @default(dbgenerated("withu_readable_id(''::text, 'product_categories_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name      String
+  userId    String?   @map("user_id") @db.Uuid
+  deletedAt DateTime? @map("deleted_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  user      User?     @relation(fields: [userId], references: [id], onDelete: NoAction)
+  products  Product[]
+
+  @@index([userId])
+  @@map("product_categories")
+}
+
+model ProductBrand {
+  id          String    @id @default(uuid()) @db.Uuid
+  uniqueId    String?   @unique @default(dbgenerated("withu_readable_id(''::text, 'product_brands_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name        String?
+  description String?
+  image       String?
+  userId      String?   @map("user_id") @db.Uuid
+  deletedAt   DateTime? @map("deleted_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  user        User?     @relation(fields: [userId], references: [id], onDelete: NoAction)
+  products    Product[]
+
+  @@index([userId])
+  @@map("product_brands")
+}
+
+/// Unit of measure of products (piece, box, ...).
+model ProductUnit {
+  id               String             @id @default(uuid()) @db.Uuid
+  uniqueId         String?            @unique @default(dbgenerated("withu_readable_id(''::text, 'product_units_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  userId           String?            @map("user_id") @db.Uuid
+  name             String
+  symbol           String
+  deletedAt        DateTime?          @map("deleted_at")
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+  user             User?              @relation(fields: [userId], references: [id], onDelete: NoAction)
+  purchaseProducts Product[]          @relation("ProductPurchaseUnit")
+  saleProducts     Product[]          @relation("ProductSaleUnit")
+  pivotsAsMain     ProductUnitPivot[] @relation("ProductUnitPivotMainUnit")
+  pivotsAsUnit     ProductUnitPivot[] @relation("ProductUnitPivotUnit")
+  fixedAssets      FixedAsset[]
+
+  @@index([userId])
+  @@map("product_units")
+}
+
+model Supplier {
+  id                 String                 @id @default(uuid()) @db.Uuid
+  uniqueId           String?                @unique @default(dbgenerated("withu_readable_id(''::text, 'suppliers_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  userId             String?                @map("user_id") @db.Uuid
+  name               String
+  companyName        String                 @map("company_name")
+  phone              String
+  email              String
+  address            String?
+  paymentMethod      SupplierPaymentMethod? @map("payment_method")
+  deletedAt          DateTime?              @map("deleted_at")
+  createdAt          DateTime               @default(now()) @map("created_at")
+  updatedAt          DateTime               @updatedAt @map("updated_at")
+  user               User?                  @relation(fields: [userId], references: [id], onDelete: NoAction)
+  accountingInvoices AccountingInvoice[]
+  billPayments       BillPayment[]
+  creditorNotices    CreditorNotice[]
+
+  @@index([userId])
+  @@map("suppliers")
+}
+
+model Product {
+  id                  String                     @id @default(uuid()) @db.Uuid
+  uniqueId            String?                    @unique @default(dbgenerated("withu_readable_id(''::text, 'products_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  accountTreeId       String?                    @map("account_tree_id") @db.Uuid
+  name                String
+  details             String?
+  code                String
+  /// Quantity in stock.
+  count               Int                        @default(0)
+  purchasePrice       Decimal                    @default(0) @map("purchase_price") @db.Decimal(10, 2)
+  forSale             Boolean                    @default(false) @map("for_sale")
+  sellingPrice        Decimal                    @default(0) @map("selling_price") @db.Decimal(10, 2)
+  purchaseUnitId      String?                    @map("purchase_unit_id") @db.Uuid
+  productUnitId       String?                    @map("product_unit_id") @db.Uuid
+  alertQuantity       Int                        @default(0) @map("alert_quantity")
+  isGeneralDiscount   Boolean                    @default(false) @map("is_general_discount")
+  generalDiscount     Decimal                    @default(0) @map("general_discount") @db.Decimal(10, 2)
+  generalDiscountType ProductDiscountType        @default(percentage) @map("general_discount_type")
+  image               String?
+  taxId               String?                    @map("tax_id") @db.Uuid
+  isExternal          Boolean                    @default(false) @map("is_external")
+  taxType             ProductTaxType             @default(excluded) @map("tax_type")
+  productType         ProductType?               @map("product_type")
+  productBrandId      String?                    @map("product_brand_id") @db.Uuid
+  productCategoryId   String?                    @map("product_category_id") @db.Uuid
+  userId              String?                    @map("user_id") @db.Uuid
+  wareHouseId         String?                    @map("ware_house_id") @db.Uuid
+  isSimilar           Boolean                    @default(false) @map("is_similar")
+  similarProductId    String?                    @map("similar_product_id") @db.Uuid
+  deletedAt           DateTime?                  @map("deleted_at")
+  createdAt           DateTime                   @default(now()) @map("created_at")
+  updatedAt           DateTime                   @updatedAt @map("updated_at")
+  accountTree         AccountTree?               @relation(fields: [accountTreeId], references: [id], onDelete: NoAction)
+  purchaseUnit        ProductUnit?               @relation("ProductPurchaseUnit", fields: [purchaseUnitId], references: [id], onDelete: NoAction)
+  productUnit         ProductUnit?               @relation("ProductSaleUnit", fields: [productUnitId], references: [id], onDelete: NoAction)
+  tax                 Tax?                       @relation(fields: [taxId], references: [id], onDelete: NoAction)
+  productBrand        ProductBrand?              @relation(fields: [productBrandId], references: [id], onDelete: NoAction)
+  productCategory     ProductCategory?           @relation(fields: [productCategoryId], references: [id], onDelete: NoAction)
+  user                User?                      @relation(fields: [userId], references: [id], onDelete: NoAction)
+  wareHouse           WareHouse?                 @relation(fields: [wareHouseId], references: [id], onDelete: NoAction)
+  similarProduct      Product?                   @relation("SimilarProducts", fields: [similarProductId], references: [id], onDelete: NoAction)
+  similarProducts     Product[]                  @relation("SimilarProducts")
+  unitPrices          ProductUnitPivot[]
+  combinedAsMain      ProductsCombined[]         @relation("CombinedMainProduct")
+  combinedAsSub       ProductsCombined[]         @relation("CombinedSubProduct")
+  productInvoices     ProductInvoice[]
+  eInvoiceLines       ElectronicInvoiceProduct[]
+
+  @@index([userId, wareHouseId])
+  @@index([wareHouseId])
+  @@index([accountTreeId])
+  @@index([purchaseUnitId])
+  @@index([productUnitId])
+  @@index([taxId])
+  @@index([productBrandId])
+  @@index([productCategoryId])
+  @@index([similarProductId])
+  @@map("products")
+}
+
+/// Price of a product in another unit of measure.
+model ProductUnitPivot {
+  id               String           @id @default(uuid()) @db.Uuid
+  purchasePrice    Decimal          @default(0) @map("purchase_price") @db.Decimal(10, 2)
+  purchasePriceTax Boolean          @default(false) @map("purchase_price_tax")
+  sellingPrice     Decimal          @default(0) @map("selling_price") @db.Decimal(10, 2)
+  sellingPriceTax  Boolean          @default(false) @map("selling_price_tax")
+  priceType        ProductPriceType @default(product) @map("price_type")
+  mainUnitId       String?          @map("main_unit_id") @db.Uuid
+  productUnitId    String?          @map("product_unit_id") @db.Uuid
+  productId        String?          @map("product_id") @db.Uuid
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
+  mainUnit         ProductUnit?     @relation("ProductUnitPivotMainUnit", fields: [mainUnitId], references: [id], onDelete: NoAction)
+  productUnit      ProductUnit?     @relation("ProductUnitPivotUnit", fields: [productUnitId], references: [id], onDelete: NoAction)
+  product          Product?         @relation(fields: [productId], references: [id], onDelete: NoAction)
+
+  @@index([productId])
+  @@index([mainUnitId])
+  @@index([productUnitId])
+  @@map("product_unit_pivots")
+}
+
+/// Component (`subProduct`, `count` pieces) of a combined product.
+model ProductsCombined {
+  id            String    @id @default(uuid()) @db.Uuid
+  uniqueId      String?   @unique @default(dbgenerated("withu_readable_id(''::text, 'products_combined_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  mainProductId String?   @map("main_product_id") @db.Uuid
+  subProductId  String?   @map("sub_product_id") @db.Uuid
+  count         Int       @default(0)
+  deletedAt     DateTime? @map("deleted_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  mainProduct   Product?  @relation("CombinedMainProduct", fields: [mainProductId], references: [id], onDelete: NoAction)
+  subProduct    Product?  @relation("CombinedSubProduct", fields: [subProductId], references: [id], onDelete: NoAction)
+
+  @@index([mainProductId])
+  @@index([subProductId])
+  @@map("products_combined")
+}
+
+/// Stock count of a warehouse; `products` holds the counted lines.
+model Stocking {
+  id                      String       @id @default(uuid()) @db.Uuid
+  uniqueId                String?      @unique @default(dbgenerated("withu_readable_id(''::text, 'stockings_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  userId                  String?      @map("user_id") @db.Uuid
+  wareHouseId             String?      @map("ware_house_id") @db.Uuid
+  date                    DateTime?    @db.Date
+  /// Revenue account for excess quantities.
+  revenueExcessQuantities String?      @map("revenue_excess_quantities") @db.Uuid
+  /// Cost account for missing quantities.
+  costMissingQuantities   String?      @map("cost_missing_quantities") @db.Uuid
+  description             String?
+  file                    String?
+  products                Json?
+  isDraft                 Boolean      @default(false) @map("is_draft")
+  excessQuantityAmount    Decimal      @default(0) @map("excess_quantity_amount") @db.Decimal(10, 2)
+  missingQuantityAmount   Decimal      @default(0) @map("missing_quantity_amount") @db.Decimal(10, 2)
+  createdAt               DateTime     @default(now()) @map("created_at")
+  updatedAt               DateTime     @updatedAt @map("updated_at")
+  user                    User?        @relation(fields: [userId], references: [id], onDelete: NoAction)
+  wareHouse               WareHouse?   @relation(fields: [wareHouseId], references: [id], onDelete: NoAction)
+  revenueAccount          AccountTree? @relation("StockingRevenueAccount", fields: [revenueExcessQuantities], references: [id], onDelete: NoAction)
+  costAccount             AccountTree? @relation("StockingCostAccount", fields: [costMissingQuantities], references: [id], onDelete: NoAction)
+
+  @@index([userId])
+  @@index([wareHouseId])
+  @@index([revenueExcessQuantities])
+  @@index([costMissingQuantities])
+  @@map("stockings")
+}

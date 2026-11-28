@@ -1,0 +1,546 @@
+// ERP accounting: chart of accounts, journals, cost centers, taxes, financial bonds,
+// purchase invoices, bill payments, pledges, fixed assets and accounting settings.
+
+enum AccountNature {
+  debit
+  credit
+}
+
+enum JournalType {
+  easy
+  manual
+}
+
+/// Fixed set from JournalsConst::getTypes().
+enum JournalEasyType {
+  Transfer_Money
+  Add_Capital
+  Add_Depreciation
+  Owners_Drawing
+  Cash_Dividends
+  Salary_Accounting
+}
+
+/// catch = receipt voucher, exchange = payment voucher.
+enum BondType {
+  catch
+  exchange
+}
+
+enum AccountingInvoiceStatus {
+  approved
+  partially_paid
+  paid
+}
+
+enum AccountingInvoiceType {
+  returned
+  purchase
+}
+
+enum BillPaymentStatus {
+  partially_paid
+  paid
+}
+
+/// Chart of accounts node. `userId` null = shared template account.
+model AccountTree {
+  id                        String                  @id @default(uuid()) @db.Uuid
+  uniqueId                  String?                 @unique @default(dbgenerated("withu_readable_id(''::text, 'account_trees_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  /// Value of the code enum AccountKey for seeded accounts.
+  accountKey                String?                 @map("account_key")
+  position                  Int
+  nameEn                    String                  @map("name_en")
+  nameAr                    String                  @map("name_ar")
+  code                      String
+  canReceiveAndPay          Boolean                 @map("can_receive_and_pay")
+  options                   Json?
+  descriptionAr             String?                 @map("description_ar")
+  descriptionEn             String?                 @map("description_en")
+  balance                   Decimal                 @default(0) @db.Decimal(20, 2)
+  accountNature             AccountNature           @map("account_nature")
+  userId                    String?                 @map("user_id") @db.Uuid
+  parentId                  String?                 @map("parent_id") @db.Uuid
+  deletedAt                 DateTime?               @map("deleted_at")
+  createdAt                 DateTime                @default(now()) @map("created_at")
+  updatedAt                 DateTime                @updatedAt @map("updated_at")
+  user                      User?                   @relation(fields: [userId], references: [id], onDelete: NoAction)
+  parent                    AccountTree?            @relation("AccountTreeHierarchy", fields: [parentId], references: [id], onDelete: NoAction)
+  children                  AccountTree[]           @relation("AccountTreeHierarchy")
+  types                     AccountTreeType[]
+  journalLines              AccountTreeJournal[]
+  easyJournalsFrom          JournalsEasy[]          @relation("JournalsEasyFrom")
+  easyJournalsTo            JournalsEasy[]          @relation("JournalsEasyTo")
+  financialBonds            FinancialBond[]
+  productInvoices           ProductInvoice[]
+  billPayments              BillPayment[]
+  paidReturnInvoices        AccountingInvoice[]
+  fixedAssetsCategories     FixedAssetsCategory[]
+  paymentAccountSettings    PaymentAccountSetting[]
+  // finance
+  bankAccountsBank          BankAccount[]           @relation("BankAccountTreeBank")
+  bankAccountsNetwork       BankAccount[]           @relation("BankAccountTreeNetwork")
+  // warehouse
+  products                  Product[]
+  stockingsRevenue          Stocking[]              @relation("StockingRevenueAccount")
+  stockingsCost             Stocking[]              @relation("StockingCostAccount")
+  // einvoice
+  electronicInvoices        ElectronicInvoice[]
+  // hr
+  socialInsuranceDeductions SocialInsurancePlan[]   @relation("SocialInsuranceDeductions")
+  socialInsuranceExpenses   SocialInsurancePlan[]   @relation("SocialInsuranceExpenses")
+  salaryEmployeeDues        SalarySetting[]         @relation("SalaryEmployeeDues")
+  salaryDirectCost          SalarySetting[]         @relation("SalaryDirectCost")
+  salaryGeneral             SalarySetting[]         @relation("SalaryGeneral")
+  salaryBonus               SalarySetting[]         @relation("SalaryBonus")
+  salaryDeductions          SalarySetting[]         @relation("SalaryDeductions")
+
+  @@index([userId, parentId])
+  @@index([parentId])
+  @@index([userId, accountKey])
+  @@map("account_trees")
+}
+
+model AccountTypeTree {
+  id           String            @id @default(uuid()) @db.Uuid
+  uniqueId     String?           @unique @default(dbgenerated("withu_readable_id(''::text, 'account_type_trees_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  nameAr       String            @map("name_ar")
+  nameEn       String            @map("name_en")
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+  accountTrees AccountTreeType[]
+
+  @@map("account_type_trees")
+}
+
+/// Type(s) of an account; `mainType` marks the main one.
+model AccountTreeType {
+  id                String           @id @default(uuid()) @db.Uuid
+  accountTypeTreeId String?          @map("account_type_tree_id") @db.Uuid
+  accountTreeId     String?          @map("account_tree_id") @db.Uuid
+  mainType          Boolean          @default(false) @map("main_type")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+  accountTypeTree   AccountTypeTree? @relation(fields: [accountTypeTreeId], references: [id], onDelete: NoAction)
+  accountTree       AccountTree?     @relation(fields: [accountTreeId], references: [id], onDelete: NoAction)
+
+  @@unique([accountTreeId, accountTypeTreeId])
+  @@index([accountTypeTreeId])
+  @@map("account_tree_type")
+}
+
+/// Journal entry (header). Lines are in AccountTreeJournal.
+model Journal {
+  id          String               @id @default(uuid()) @db.Uuid
+  uniqueId    String?              @unique @default(dbgenerated("withu_readable_id(''::text, 'journals_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  userId      String?              @map("user_id") @db.Uuid
+  type        JournalType
+  date        DateTime             @db.Date
+  amount      Decimal              @db.Decimal(15, 2)
+  description String?
+  file        String?
+  /// Morph: document that created an automatic entry (new; null for manual entries).
+  sourceId    String?              @map("source_id") @db.Uuid
+  sourceType  String?              @map("source_type")
+  deletedAt   DateTime?            @map("deleted_at")
+  createdAt   DateTime             @default(now()) @map("created_at")
+  updatedAt   DateTime             @updatedAt @map("updated_at")
+  user        User?                @relation(fields: [userId], references: [id], onDelete: NoAction)
+  lines       AccountTreeJournal[]
+
+  @@index([userId, date])
+  @@index([type])
+  @@index([sourceType, sourceId])
+  @@map("journals")
+}
+
+/// Journal line: debit or credit on one account.
+model AccountTreeJournal {
+  id            String      @id @default(uuid()) @db.Uuid
+  journalId     String      @map("journal_id") @db.Uuid
+  accountTreeId String      @map("account_tree_id") @db.Uuid
+  debit         Decimal     @default(0) @db.Decimal(15, 2)
+  credit        Decimal     @default(0) @db.Decimal(15, 2)
+  comment       String?
+  costCenterId  String?     @map("cost_center_id") @db.Uuid
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  journal       Journal     @relation(fields: [journalId], references: [id], onDelete: NoAction)
+  accountTree   AccountTree @relation(fields: [accountTreeId], references: [id], onDelete: NoAction)
+  costCenter    CostCenter? @relation(fields: [costCenterId], references: [id], onDelete: SetNull)
+
+  @@index([journalId])
+  @@index([accountTreeId])
+  @@index([costCenterId])
+  @@map("account_tree_journal")
+}
+
+/// Simple two-account journal (from -> to) of a predefined type.
+model JournalsEasy {
+  id            String           @id @default(uuid()) @db.Uuid
+  uniqueId      String?          @unique @default(dbgenerated("withu_readable_id(''::text, 'journals_easies_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  fromAccountId String?          @map("from_account") @db.Uuid
+  toAccountId   String?          @map("to_account") @db.Uuid
+  ownerId       String?          @map("owner_id") @db.Uuid
+  type          JournalEasyType?
+  date          DateTime         @db.Date
+  month         String
+  day           String
+  year          String
+  amount        Decimal          @db.Decimal(15, 2)
+  description   String?
+  file          String?
+  deletedAt     DateTime?        @map("deleted_at")
+  createdAt     DateTime         @default(now()) @map("created_at")
+  updatedAt     DateTime         @updatedAt @map("updated_at")
+  fromAccount   AccountTree?     @relation("JournalsEasyFrom", fields: [fromAccountId], references: [id], onDelete: NoAction)
+  toAccount     AccountTree?     @relation("JournalsEasyTo", fields: [toAccountId], references: [id], onDelete: NoAction)
+  owner         User?            @relation(fields: [ownerId], references: [id], onDelete: NoAction)
+
+  @@index([fromAccountId])
+  @@index([toAccountId])
+  @@index([ownerId, date])
+  @@index([type])
+  @@index([year, month, day])
+  @@index([deletedAt])
+  @@map("journals_easies")
+}
+
+/// Cost center. Readable ID e.g. CC001; `code` is unique per lessor.
+model CostCenter {
+  id           String               @id @default(uuid()) @db.Uuid
+  uniqueId     String               @unique @default(dbgenerated("withu_readable_id('CC'::text, 'cost_centers_unique_id_seq'::regclass, 3)")) @map("unique_id")
+  name         String
+  code         String
+  userId       String               @map("user_id") @db.Uuid
+  deletedAt    DateTime?            @map("deleted_at")
+  createdAt    DateTime             @default(now()) @map("created_at")
+  updatedAt    DateTime             @updatedAt @map("updated_at")
+  user         User                 @relation(fields: [userId], references: [id], onDelete: NoAction)
+  journalLines AccountTreeJournal[]
+
+  @@unique([userId, code])
+  @@map("cost_centers")
+}
+
+/// Tax rate (`value` is a percent).
+model Tax {
+  id              String                     @id @default(uuid()) @db.Uuid
+  uniqueId        String?                    @unique @default(dbgenerated("withu_readable_id(''::text, 'taxes_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name            String
+  value           Decimal?                   @db.Decimal(15, 2)
+  createdAt       DateTime                   @default(now()) @map("created_at")
+  updatedAt       DateTime                   @updatedAt @map("updated_at")
+  productInvoices ProductInvoice[]
+  fixedAssets     FixedAsset[]
+  products        Product[]
+  eInvoiceLines   ElectronicInvoiceProduct[]
+
+  @@map("taxes")
+}
+
+model PaymentTerm {
+  id                 String              @id @default(uuid()) @db.Uuid
+  uniqueId           String?             @unique @default(dbgenerated("withu_readable_id(''::text, 'payment_terms_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name               String
+  numDays            Int                 @default(0) @map("num_days")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+  accountingInvoices AccountingInvoice[]
+
+  @@map("payment_terms")
+}
+
+/// Receipt (catch) or payment (exchange) voucher. Readable ID e.g. PYT000123.
+model FinancialBond {
+  id                  String             @id @default(uuid()) @db.Uuid
+  uniqueId            String?            @unique @default(dbgenerated("withu_readable_id('PYT'::text, 'financial_bonds_unique_id_seq'::regclass, 6)")) @map("unique_id")
+  accountTreeId       String?            @map("account_tree_id") @db.Uuid
+  /// Morph: BusinessTenant (receipt) or Supplier (payment) (see docs/db/mapping.md).
+  destinationId       String?            @map("destination_id") @db.Uuid
+  destinationType     String?            @map("destination_type")
+  destinationName     String?            @map("destination_name")
+  userId              String?            @map("user_id") @db.Uuid
+  bondType            BondType?          @map("bond_type")
+  description         String?
+  date                DateTime?          @db.Date
+  amount              Decimal?           @db.Decimal(20, 2)
+  amountWord          String?            @map("amount_word")
+  file                String?
+  /// Sales invoice paid by this receipt voucher.
+  electronicInvoiceId String?            @map("electronic_invoice_id") @db.Uuid
+  deletedAt           DateTime?          @map("deleted_at")
+  createdAt           DateTime           @default(now()) @map("created_at")
+  updatedAt           DateTime           @updatedAt @map("updated_at")
+  accountTree         AccountTree?       @relation(fields: [accountTreeId], references: [id], onDelete: NoAction)
+  user                User?              @relation(fields: [userId], references: [id], onDelete: NoAction)
+  electronicInvoice   ElectronicInvoice? @relation(fields: [electronicInvoiceId], references: [id], onDelete: NoAction)
+
+  @@index([accountTreeId])
+  @@index([destinationType, destinationId])
+  @@index([userId, bondType, date])
+  @@index([electronicInvoiceId])
+  @@map("financial_bonds")
+}
+
+/// Purchase invoice, or a returned (purchase return) invoice. Readable ID e.g. BIL000123.
+model AccountingInvoice {
+  id               String                   @id @default(uuid()) @db.Uuid
+  uniqueId         String?                  @unique @default(dbgenerated("withu_readable_id('BIL'::text, 'accounting_invoices_unique_id_seq'::regclass, 6)")) @map("unique_id")
+  invoiceNumber    String                   @map("invoice_number")
+  userId           String?                  @map("user_id") @db.Uuid
+  paymentTermId    String?                  @map("payment_term_id") @db.Uuid
+  supplierId       String?                  @map("supplier_id") @db.Uuid
+  supplierName     String?                  @map("supplier_name")
+  releaseDate      DateTime?                @map("release_date") @db.Date
+  dueDate          DateTime?                @map("due_date") @db.Date
+  supplyDate       DateTime?                @map("supply_date") @db.Date
+  note             String?
+  file             String?
+  totalDiscount    Decimal                  @default(0) @map("total_discount") @db.Decimal(20, 2)
+  /// Amount the tax applies to.
+  totalTaxable     Decimal                  @default(0) @map("total_taxable") @db.Decimal(20, 2)
+  totalVat         Decimal                  @default(0) @map("total_VAT") @db.Decimal(20, 2)
+  /// Total including VAT.
+  totalBalance     Decimal                  @default(0) @map("total_balance") @db.Decimal(20, 2)
+  remainingBalance Decimal                  @default(0) @map("remaining_balance") @db.Decimal(20, 2)
+  status           AccountingInvoiceStatus? @default(approved)
+  type             AccountingInvoiceType    @default(purchase)
+  /// Returned invoices: account that pays the refund.
+  accountPaidId    String?                  @map("account_paid_id") @db.Uuid
+  /// Returned invoices: the original purchase invoice.
+  parentInvoiceId  String?                  @map("parent_invoice_id") @db.Uuid
+  haveReturned     Boolean                  @default(false) @map("have_returned")
+  deletedAt        DateTime?                @map("deleted_at")
+  createdAt        DateTime                 @default(now()) @map("created_at")
+  updatedAt        DateTime                 @updatedAt @map("updated_at")
+  user             User?                    @relation(fields: [userId], references: [id], onDelete: NoAction)
+  paymentTerm      PaymentTerm?             @relation(fields: [paymentTermId], references: [id], onDelete: NoAction)
+  accountPaid      AccountTree?             @relation(fields: [accountPaidId], references: [id], onDelete: NoAction)
+  parentInvoice    AccountingInvoice?       @relation("ReturnedInvoices", fields: [parentInvoiceId], references: [id], onDelete: NoAction)
+  returnedInvoices AccountingInvoice[]      @relation("ReturnedInvoices")
+  products         ProductInvoice[]
+  billPayments     BillPayment[]
+  creditorNotices  CreditorNotice[]
+  supplier         Supplier?                @relation(fields: [supplierId], references: [id], onDelete: NoAction)
+
+  @@index([userId, type, status])
+  @@index([paymentTermId])
+  @@index([supplierId])
+  @@index([accountPaidId])
+  @@index([parentInvoiceId])
+  @@map("accounting_invoices")
+}
+
+/// Product line of a purchase invoice.
+model ProductInvoice {
+  id                  String             @id @default(uuid()) @db.Uuid
+  uniqueId            String?            @unique @default(dbgenerated("withu_readable_id(''::text, 'product_invoices_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  userId              String?            @map("user_id") @db.Uuid
+  productId           String?            @map("product_id") @db.Uuid
+  categoryName        String?            @map("category_name")
+  accountTreeId       String?            @map("account_tree_id") @db.Uuid
+  invoiceId           String?            @map("invoice_id") @db.Uuid
+  count               Int                @default(0)
+  priceUnit           Decimal            @default(0) @map("price_unit") @db.Decimal(20, 2)
+  priceAllUnits       Decimal            @default(0) @map("price_all_units") @db.Decimal(20, 2)
+  discountValue       Decimal            @default(0) @map("discount_value") @db.Decimal(20, 2)
+  amountDiscountValue Decimal            @default(0) @map("amount_discount_value") @db.Decimal(20, 2)
+  priceAfterDiscount  Decimal            @default(0) @db.Decimal(20, 2)
+  discountType        DiscountType       @default(percent) @map("discount_type")
+  taxId               String?            @map("tax_id") @db.Uuid
+  amountTax           Decimal            @default(0) @map("amount_tax") @db.Decimal(20, 2)
+  total               Decimal            @default(0) @db.Decimal(20, 2)
+  deletedAt           DateTime?          @map("deleted_at")
+  createdAt           DateTime           @default(now()) @map("created_at")
+  updatedAt           DateTime           @updatedAt @map("updated_at")
+  user                User?              @relation(fields: [userId], references: [id], onDelete: NoAction)
+  accountTree         AccountTree?       @relation(fields: [accountTreeId], references: [id], onDelete: NoAction)
+  invoice             AccountingInvoice? @relation(fields: [invoiceId], references: [id], onDelete: NoAction)
+  tax                 Tax?               @relation(fields: [taxId], references: [id], onDelete: NoAction)
+  product             Product?           @relation(fields: [productId], references: [id], onDelete: NoAction)
+
+  @@index([invoiceId])
+  @@index([productId])
+  @@index([userId])
+  @@index([accountTreeId])
+  @@index([taxId])
+  @@map("product_invoices")
+}
+
+/// Payment of a purchase invoice to a supplier.
+model BillPayment {
+  id                  String             @id @default(uuid()) @db.Uuid
+  uniqueId            String?            @unique @default(dbgenerated("withu_readable_id(''::text, 'bill_payments_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  userId              String?            @map("user_id") @db.Uuid
+  accountingInvoiceId String?            @map("accounting_invoice_id") @db.Uuid
+  supplierId          String?            @map("supplier_id") @db.Uuid
+  accountTreeId       String?            @map("account_tree_id") @db.Uuid
+  description         String?
+  date                DateTime?          @db.Date
+  amountPaid          Decimal            @default(0) @map("amount_paid") @db.Decimal(20, 2)
+  remainingBalance    Decimal            @default(0) @map("remaining_balance") @db.Decimal(20, 2)
+  amountWord          String?            @map("amount_word")
+  status              BillPaymentStatus  @default(partially_paid)
+  deletedAt           DateTime?          @map("deleted_at")
+  createdAt           DateTime           @default(now()) @map("created_at")
+  updatedAt           DateTime           @updatedAt @map("updated_at")
+  user                User?              @relation(fields: [userId], references: [id], onDelete: NoAction)
+  accountingInvoice   AccountingInvoice? @relation(fields: [accountingInvoiceId], references: [id], onDelete: NoAction)
+  accountTree         AccountTree?       @relation(fields: [accountTreeId], references: [id], onDelete: NoAction)
+  supplier            Supplier?          @relation(fields: [supplierId], references: [id], onDelete: NoAction)
+
+  @@index([accountingInvoiceId])
+  @@index([supplierId])
+  @@index([userId])
+  @@index([accountTreeId])
+  @@map("bill_payments")
+}
+
+/// Credit notice for a returned purchase invoice (from supplier to lessor).
+model CreditorNotice {
+  id              String             @id @default(uuid()) @db.Uuid
+  uniqueId        String?            @unique @default(dbgenerated("withu_readable_id(''::text, 'creditor_notices_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  /// Supplier id.
+  from            String             @db.Uuid
+  /// Lessor (User) id.
+  to              String             @db.Uuid
+  date            DateTime?          @db.Date
+  dueDate         DateTime?          @map("due_date") @db.Date
+  /// `unique_id` (not `id`) of the original purchase invoice, as in the old schema.
+  parentInvoiceId String?            @map("parent_invoice_id")
+  description     String?
+  clientName      String?            @map("client_name")
+  deletedAt       DateTime?          @map("deleted_at")
+  createdAt       DateTime           @default(now()) @map("created_at")
+  updatedAt       DateTime           @updatedAt @map("updated_at")
+  user            User               @relation(fields: [to], references: [id], onDelete: NoAction)
+  parentInvoice   AccountingInvoice? @relation(fields: [parentInvoiceId], references: [uniqueId], onDelete: NoAction)
+  supplier        Supplier           @relation(fields: [from], references: [id], onDelete: NoAction)
+
+  @@index([from])
+  @@index([to])
+  @@index([parentInvoiceId])
+  @@map("creditor_notices")
+}
+
+/// Custody (pledge) handed to an employee.
+model Pledge {
+  id           String       @id @default(uuid()) @db.Uuid
+  uniqueId     String?      @unique @default(dbgenerated("withu_readable_id(''::text, 'pledges_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  employeeName String?      @map("employee_name")
+  jobTitle     String?      @map("job_title")
+  date         DateTime?    @db.Date
+  receivePlace String?      @map("receive_place")
+  amount       Decimal?     @db.Decimal(12, 2)
+  cashPledge   Boolean      @default(false) @map("cash_pledge")
+  isHr         Boolean      @default(false) @map("is_hr")
+  userId       String?      @map("user_id") @db.Uuid
+  employeeId   String?      @map("employee_id") @db.Uuid
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+  user         User?        @relation(fields: [userId], references: [id], onDelete: NoAction)
+  items        DataPledge[]
+  employee     Employee?    @relation(fields: [employeeId], references: [id], onDelete: NoAction)
+
+  @@index([userId])
+  @@index([employeeId])
+  @@map("pledges")
+}
+
+/// Item of a non-cash pledge.
+model DataPledge {
+  id          String   @id @default(uuid()) @db.Uuid
+  uniqueId    String?  @unique @default(dbgenerated("withu_readable_id(''::text, 'data_pledges_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  description String?
+  address     String?
+  quantity    Int      @default(0)
+  notes       String?
+  pledgeId    String?  @map("pledge_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  pledge      Pledge?  @relation(fields: [pledgeId], references: [id], onDelete: NoAction)
+
+  @@index([pledgeId])
+  @@map("data_pledges")
+}
+
+/// Readable ID e.g. AC1.
+model FixedAssetsCategory {
+  id            String       @id @default(uuid()) @db.Uuid
+  uniqueId      String?      @unique @default(dbgenerated("withu_readable_id('AC'::text, 'fixed_assets_categories_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  arName        String?      @map("ar_name")
+  enName        String?      @map("en_name")
+  accountTreeId String?      @map("account_tree_id") @db.Uuid
+  userId        String?      @map("user_id") @db.Uuid
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+  accountTree   AccountTree? @relation(fields: [accountTreeId], references: [id], onDelete: NoAction)
+  user          User?        @relation(fields: [userId], references: [id], onDelete: NoAction)
+  fixedAssets   FixedAsset[]
+
+  @@index([userId])
+  @@index([accountTreeId])
+  @@map("fixed_assets_categories")
+}
+
+model FixedAsset {
+  id                    String               @id @default(uuid()) @db.Uuid
+  uniqueId              String?              @unique @default(dbgenerated("withu_readable_id(''::text, 'fixed_assets_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  arName                String?              @map("ar_name")
+  enName                String?              @map("en_name")
+  value                 Decimal              @default(0) @db.Decimal(10, 2)
+  image                 String?
+  description           String?
+  fixedAssetsCategoryId String?              @map("fixed_assets_category_id") @db.Uuid
+  /// Product unit (warehouse unit of measure).
+  unitId                String?              @map("unit_id") @db.Uuid
+  taxId                 String?              @map("tax_id") @db.Uuid
+  userId                String?              @map("user_id") @db.Uuid
+  createdAt             DateTime             @default(now()) @map("created_at")
+  updatedAt             DateTime             @updatedAt @map("updated_at")
+  category              FixedAssetsCategory? @relation(fields: [fixedAssetsCategoryId], references: [id], onDelete: NoAction)
+  tax                   Tax?                 @relation(fields: [taxId], references: [id], onDelete: NoAction)
+  user                  User?                @relation(fields: [userId], references: [id], onDelete: NoAction)
+  unit                  ProductUnit?         @relation(fields: [unitId], references: [id], onDelete: NoAction)
+
+  @@index([fixedAssetsCategoryId])
+  @@index([unitId])
+  @@index([taxId])
+  @@index([userId])
+  @@map("fixed_assets")
+}
+
+/// One row per lessor. `accountIds` maps role keys (debtors, ...) to account tree ids.
+model AccountingGeneralSetting {
+  id                        String   @id @default(uuid()) @db.Uuid
+  userId                    String   @unique @map("user_id") @db.Uuid
+  accountingManager         String?  @map("accounting_manager")
+  signature                 String?
+  documentHeaderFooterColor String?  @map("document_header_footer_color")
+  salesAndReturnPolicy      String?  @map("sales_and_return_policy")
+  accountIds                Json?    @map("account_ids")
+  createdAt                 DateTime @default(now()) @map("created_at")
+  updatedAt                 DateTime @updatedAt @map("updated_at")
+  user                      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("accounting_general_settings")
+}
+
+/// Account a lessor uses for each payment method.
+model PaymentAccountSetting {
+  id              String        @id @default(uuid()) @db.Uuid
+  userId          String        @map("user_id") @db.Uuid
+  paymentMethodId String        @map("payment_method_id") @db.Uuid
+  accountTreeId   String        @map("account_tree_id") @db.Uuid
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  paymentMethod   PaymentMethod @relation(fields: [paymentMethodId], references: [id], onDelete: Cascade)
+  accountTree     AccountTree   @relation(fields: [accountTreeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, paymentMethodId])
+  @@index([paymentMethodId])
+  @@index([accountTreeId])
+  @@map("payment_account_settings")
+}

@@ -1,0 +1,8 @@
+{
+  "customer_phone_exists": "phone exists in your customer before",
+  "cannot_add_payment": "you cannot add new payment",
+  "cant_add_payment_way": "you cant add new payment way",
+  "invalid_signature": "Invalid payment signature",
+  "unknown_payment": "Unknown payment",
+  "gateway_unavailable": "The payment service is not available now, please try again"
+}

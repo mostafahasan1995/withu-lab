@@ -1,0 +1,32 @@
+{
+  "name": "@withu/theme",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    "./tokens.css": "./tokens.css",
+    "./tailwind.css": "./tailwind.css",
+    "./config": "./src/theme.config.ts",
+    "./fonts": "./src/fonts.ts",
+    "./logo": "./src/logo.tsx"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "next": "^16.0.0",
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@withu/config": "workspace:*",
+    "eslint": "9.39.5",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "typescript": "5.9.3"
+  }
+}

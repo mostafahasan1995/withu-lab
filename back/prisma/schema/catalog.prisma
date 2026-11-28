@@ -1,0 +1,473 @@
+// Properties and units, their lookups, features, rules, services, media, prices,
+// long-stay discounts and blocked dates/hours.
+
+enum UnitStatus {
+  active
+  inactive
+  wait
+  refuse
+}
+
+enum UnitReservationStatus {
+  busy
+  reserved
+  available
+  maintenance
+}
+
+enum UnitAdminDecision {
+  accepted
+  refused
+}
+
+enum FeatureType {
+  feature
+  exceptional_feature
+  safety_element
+}
+
+enum WeekendDay {
+  thursday
+  friday
+  saturday
+}
+
+enum LongPriceType {
+  day
+  hour
+  both
+}
+
+model Property {
+  id                String            @id @default(uuid()) @db.Uuid
+  uniqueId          String?           @unique @default(dbgenerated("withu_readable_id(''::text, 'properties_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name              String?
+  description       String?
+  isComplete        Boolean           @default(false) @map("is_complete")
+  userId            String            @map("user_id") @db.Uuid
+  /// JSON file with the machine translations of this row.
+  translateFilePath String?           @map("translate_file_path")
+  deletedAt         DateTime?         @map("deleted_at")
+  createdAt         DateTime          @default(now()) @map("created_at")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  location          PropertyLocation?
+  units             Unit[]
+  // reservations
+  reservations      Reservation[]
+
+  @@index([userId])
+  @@map("properties")
+}
+
+model PropertyLocation {
+  id                String   @id @default(uuid()) @db.Uuid
+  uniqueId          String?  @unique @default(dbgenerated("withu_readable_id(''::text, 'property_locations_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  lng               String?
+  lat               String?
+  city              String?
+  street            String?
+  building          String?
+  neighborhood      String?
+  zipCode           String?  @map("zip_code")
+  propertyId        String   @unique @map("property_id") @db.Uuid
+  /// JSON file with the machine translations of this row.
+  translateFilePath String?  @map("translate_file_path")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+  property          Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([city])
+  @@map("property_locations")
+}
+
+model Unit {
+  id                  String                     @id @default(uuid()) @db.Uuid
+  uniqueId            String?                    @unique @default(dbgenerated("withu_readable_id(''::text, 'units_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  propertyId          String?                    @map("property_id") @db.Uuid
+  unitCategoryId      String?                    @map("unit_category_id") @db.Uuid
+  unitTypeId          String?                    @map("unit_type_id") @db.Uuid
+  typeHostingId       String?                    @map("type_hosting_id") @db.Uuid
+  entryMethodId       String?                    @map("entry_method_id") @db.Uuid
+  description         String?
+  title               String?
+  status              UnitStatus                 @default(wait)
+  lessTimeReservation Int                        @default(0) @map("less_time_reservation")
+  moreTimeReservation Int                        @default(0) @map("more_time_reservation")
+  numPersonGuest      Int                        @default(0) @map("num_person_guest")
+  reservationType     ReservationMode            @map("reservation_type")
+  mainImage           String?                    @map("main-image")
+  numUnit             String?                    @map("num_unit")
+  availabilityWindow  String                     @default("3") @map("availability_window")
+  deposit             Decimal                    @default(0) @db.Decimal(12, 2)
+  reservationStatus   UnitReservationStatus      @default(available) @map("reservation_status")
+  acceptByAdmin       UnitAdminDecision?         @map("accept_by_admin")
+  messageOfAdmin      String?                    @map("message_of_admin")
+  houseRules          String?                    @map("house_rules")
+  views               Int                        @default(0)
+  isComplete          Boolean                    @default(false) @map("is_complete")
+  numStep             Int                        @default(0) @map("num_step")
+  accessTime          DateTime?                  @map("access_time") @db.Time(0)
+  ratingDetails       Json?                      @map("rating_details")
+  leavingTime         DateTime?                  @map("leaving_time") @db.Time(0)
+  /// JSON file with the machine translations of this row.
+  translateFilePath   String?                    @map("translate_file_path")
+  deletedAt           DateTime?                  @map("deleted_at")
+  createdAt           DateTime                   @default(now()) @map("created_at")
+  updatedAt           DateTime                   @updatedAt @map("updated_at")
+  property            Property?                  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  category            UnitCategory?              @relation(fields: [unitCategoryId], references: [id], onDelete: Cascade)
+  unitType            UnitType?                  @relation(fields: [unitTypeId], references: [id], onDelete: Cascade)
+  typeHosting         TypeHosting?               @relation(fields: [typeHostingId], references: [id], onDelete: Cascade)
+  entryMethod         EntryMethod?               @relation(fields: [entryMethodId], references: [id], onDelete: NoAction)
+  price               Price?
+  priceLastWeek       PriceLastWeek[]
+  longTimePrices      LongPriceUnitPivot[]
+  features            AllFeatureUnitPivot[]
+  exceptions          ExceptionUnitPivot[]
+  mainInfos           UnitMainInfoPivot[]
+  mainDescriptions    UnitMainDescreptionPivot[]
+  services            UnitServicePivot[]
+  blockedDates        BlockedDate[]
+  // social
+  favorites           UnitFavorite[]
+  reviews             UnitReview[]
+  complaints          UnitComplaint[]
+  // pricing
+  offers              Offer[]
+  deals               Deal[]
+  // reservations
+  reservedUnits       ReservedUnit[]
+  // chat
+  unitsChats          UnitsChat[]
+
+  @@index([propertyId])
+  @@index([unitCategoryId])
+  @@index([unitTypeId])
+  @@index([typeHostingId])
+  @@index([entryMethodId])
+  @@index([status, isComplete])
+  @@map("units")
+}
+
+model UnitCategory {
+  id          String   @id @default(uuid()) @db.Uuid
+  uniqueId    String?  @unique @default(dbgenerated("withu_readable_id(''::text, 'unit_categories_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name        String
+  description String?
+  image       String?
+  sortNumber  Int      @default(999) @map("sort_number")
+  /// True when units of this category need an address.
+  address     Boolean  @default(false)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  units       Unit[]
+
+  @@map("unit_categories")
+}
+
+model UnitType {
+  id               String                      @id @default(uuid()) @db.Uuid
+  uniqueId         String?                     @unique @default(dbgenerated("withu_readable_id(''::text, 'unit_types_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name             String
+  description      String?
+  image            String?
+  sortNumber       Int                         @default(999) @map("sort_number")
+  createdAt        DateTime                    @default(now()) @map("created_at")
+  updatedAt        DateTime                    @updatedAt @map("updated_at")
+  units            Unit[]
+  allowedMainInfos UnitTypeUnitMainInfoPivot[]
+  unitMainInfos    UnitMainInfoPivot[]
+
+  @@map("unit_types")
+}
+
+/// Countable room/facility (bedrooms, bathrooms, ...).
+model UnitMainInfo {
+  id         String                      @id @default(uuid()) @db.Uuid
+  uniqueId   String?                     @unique @default(dbgenerated("withu_readable_id(''::text, 'unit_main_infos_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name       String
+  image      String?
+  createdAt  DateTime                    @default(now()) @map("created_at")
+  updatedAt  DateTime                    @updatedAt @map("updated_at")
+  unitTypes  UnitTypeUnitMainInfoPivot[]
+  unitCounts UnitMainInfoPivot[]
+
+  @@map("unit_main_infos")
+}
+
+/// Main infos allowed for a unit type.
+model UnitTypeUnitMainInfoPivot {
+  id             String       @id @default(uuid()) @db.Uuid
+  unitTypeId     String       @map("unit_type_id") @db.Uuid
+  unitMainInfoId String       @map("unit_main_info_id") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  unitType       UnitType     @relation(fields: [unitTypeId], references: [id], onDelete: Cascade)
+  unitMainInfo   UnitMainInfo @relation(fields: [unitMainInfoId], references: [id], onDelete: Cascade)
+
+  @@unique([unitTypeId, unitMainInfoId])
+  @@index([unitMainInfoId])
+  @@map("unit_type_unit_main_info_pivots")
+}
+
+/// Count of each main info in a unit.
+model UnitMainInfoPivot {
+  id             String       @id @default(uuid()) @db.Uuid
+  unitTypeId     String       @map("unit_type_id") @db.Uuid
+  unitId         String       @map("unit_id") @db.Uuid
+  unitMainInfoId String       @map("unit_main_info_id") @db.Uuid
+  count          Int          @default(0)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  unitType       UnitType     @relation(fields: [unitTypeId], references: [id], onDelete: Cascade)
+  unit           Unit         @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  unitMainInfo   UnitMainInfo @relation(fields: [unitMainInfoId], references: [id], onDelete: Cascade)
+
+  @@unique([unitId, unitMainInfoId])
+  @@index([unitTypeId])
+  @@index([unitMainInfoId])
+  @@map("unit_main_info_pivots")
+}
+
+/// Main description tag of a unit (sea view, ...).
+model UnitMainDescription {
+  id          String                     @id @default(uuid()) @db.Uuid
+  uniqueId    String?                    @unique @default(dbgenerated("withu_readable_id(''::text, 'unit_main_descriptions_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name        String
+  description String?
+  image       String?
+  createdAt   DateTime                   @default(now()) @map("created_at")
+  updatedAt   DateTime                   @updatedAt @map("updated_at")
+  units       UnitMainDescreptionPivot[]
+
+  @@map("unit_main_descriptions")
+}
+
+model UnitMainDescreptionPivot {
+  id                    String              @id @default(uuid()) @db.Uuid
+  unitMainDescriptionId String              @map("unit_main_description_id") @db.Uuid
+  unitId                String              @map("unit_id") @db.Uuid
+  createdAt             DateTime            @default(now()) @map("created_at")
+  updatedAt             DateTime            @updatedAt @map("updated_at")
+  unitMainDescription   UnitMainDescription @relation(fields: [unitMainDescriptionId], references: [id], onDelete: Cascade)
+  unit                  Unit                @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@unique([unitId, unitMainDescriptionId])
+  @@index([unitMainDescriptionId])
+  @@map("unit_main_descreption_pivots")
+}
+
+model TypeHosting {
+  id        String   @id @default(uuid()) @db.Uuid
+  uniqueId  String?  @unique @default(dbgenerated("withu_readable_id(''::text, 'type_hostings_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  units     Unit[]
+
+  @@map("type_hostings")
+}
+
+model ReservationType {
+  id          String   @id @default(uuid()) @db.Uuid
+  uniqueId    String?  @unique @default(dbgenerated("withu_readable_id(''::text, 'reservation_types_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name        String
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("reservation_types")
+}
+
+/// Check-in method (key box, reception, ...).
+model EntryMethod {
+  id        String   @id @default(uuid()) @db.Uuid
+  uniqueId  String?  @unique @default(dbgenerated("withu_readable_id(''::text, 'entry_methods_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  units     Unit[]
+
+  @@map("entry_methods")
+}
+
+model AllFeature {
+  id          String                @id @default(uuid()) @db.Uuid
+  uniqueId    String?               @unique @default(dbgenerated("withu_readable_id(''::text, 'all_features_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name        String
+  description String?
+  imageUrl    String?               @map("image_url")
+  type        FeatureType?
+  createdAt   DateTime              @default(now()) @map("created_at")
+  updatedAt   DateTime              @updatedAt @map("updated_at")
+  units       AllFeatureUnitPivot[]
+
+  @@map("all_features")
+}
+
+model AllFeatureUnitPivot {
+  id           String      @id @default(uuid()) @db.Uuid
+  allFeatureId String?     @map("all_feature_id") @db.Uuid
+  unitId       String?     @map("unit_id") @db.Uuid
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+  allFeature   AllFeature? @relation(fields: [allFeatureId], references: [id], onDelete: NoAction)
+  unit         Unit?       @relation(fields: [unitId], references: [id], onDelete: NoAction)
+
+  @@unique([unitId, allFeatureId])
+  @@index([allFeatureId])
+  @@map("all_feature_unit_pivots")
+}
+
+/// House rule exception (e.g. "no smoking"), attached to units.
+model Exception {
+  id          String               @id @default(uuid()) @db.Uuid
+  uniqueId    String?              @unique @default(dbgenerated("withu_readable_id(''::text, 'exceptions_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  title       String?
+  description String?
+  createdAt   DateTime             @default(now()) @map("created_at")
+  updatedAt   DateTime             @updatedAt @map("updated_at")
+  units       ExceptionUnitPivot[]
+
+  @@map("exceptions")
+}
+
+model ExceptionUnitPivot {
+  id          String    @id @default(uuid()) @db.Uuid
+  exceptionId String    @map("exception_id") @db.Uuid
+  unitId      String    @map("unit_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  exception   Exception @relation(fields: [exceptionId], references: [id], onDelete: Cascade)
+  unit        Unit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@unique([unitId, exceptionId])
+  @@index([exceptionId])
+  @@map("exception_unit_pivots")
+}
+
+/// Image or video of a unit or an experience.
+model Image {
+  id            String   @id @default(uuid()) @db.Uuid
+  uniqueId      String?  @unique @default(dbgenerated("withu_readable_id(''::text, 'images_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  url           String?
+  video         String?
+  /// Morph: Unit or ExcitingExperience (see docs/db/mapping.md).
+  imageableId   String   @map("imageable_id") @db.Uuid
+  imageableType String   @map("imageable_type")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([imageableType, imageableId])
+  @@map("images")
+}
+
+/// Base price of a unit (one row per unit).
+model Price {
+  id        String   @id @default(uuid()) @db.Uuid
+  uniqueId  String?  @unique @default(dbgenerated("withu_readable_id(''::text, 'prices_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  price     Decimal? @db.Decimal(12, 2)
+  type      RentType @default(day)
+  unitId    String   @unique @map("unit_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  unit      Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@map("prices")
+}
+
+/// Weekend price of a unit.
+model PriceLastWeek {
+  id        String     @id @default(uuid()) @db.Uuid
+  uniqueId  String?    @unique @default(dbgenerated("withu_readable_id(''::text, 'price_last_weeks_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  day       WeekendDay @default(thursday)
+  price     Decimal    @default(0) @db.Decimal(12, 2)
+  unitId    String     @map("unit_id") @db.Uuid
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+  unit      Unit       @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@unique([unitId, day])
+  @@map("price_last_weeks")
+}
+
+/// Long-stay / promotion discount definition (seeded; `key` is used by code).
+model LongPrice {
+  id          String               @id @default(uuid()) @db.Uuid
+  uniqueId    String?              @unique @default(dbgenerated("withu_readable_id(''::text, 'long_prices_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  key         String               @unique
+  name        String
+  description String
+  longPrice   Decimal              @default(0) @map("long_price") @db.Decimal(12, 2)
+  numDay      Int                  @default(0) @map("num_day")
+  type        LongPriceType        @default(day)
+  createdAt   DateTime             @default(now()) @map("created_at")
+  updatedAt   DateTime             @updatedAt @map("updated_at")
+  units       LongPriceUnitPivot[]
+
+  @@map("long_prices")
+}
+
+/// Discount percentage of a long-stay definition for one unit.
+model LongPriceUnitPivot {
+  id          String     @id @default(uuid()) @db.Uuid
+  longPriceId String?    @map("long_price_id") @db.Uuid
+  unitId      String?    @map("unit_id") @db.Uuid
+  price       Decimal    @default(0) @db.Decimal(12, 2)
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+  longPrice   LongPrice? @relation(fields: [longPriceId], references: [id], onDelete: Cascade)
+  unit        Unit?      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@unique([longPriceId, unitId])
+  @@index([unitId])
+  @@map("long_price_unit_pivots")
+}
+
+/// Additional service offered by a lessor (attached to units through UnitServicePivot).
+model Service {
+  id        String             @id @default(uuid()) @db.Uuid
+  uniqueId  String?            @unique @default(dbgenerated("withu_readable_id(''::text, 'services_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name      String?
+  ide       Int                @default(0)
+  price     Decimal            @default(0) @db.Decimal(12, 2)
+  required  Boolean            @default(false)
+  userId    String?            @map("user_id") @db.Uuid
+  createdAt DateTime           @default(now()) @map("created_at")
+  updatedAt DateTime           @updatedAt @map("updated_at")
+  user      User?              @relation(fields: [userId], references: [id], onDelete: NoAction)
+  units     UnitServicePivot[]
+
+  @@index([userId])
+  @@map("services")
+}
+
+model UnitServicePivot {
+  id        String   @id @default(uuid()) @db.Uuid
+  serviceId String?  @map("service_id") @db.Uuid
+  unitId    String?  @map("unit_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  service   Service? @relation(fields: [serviceId], references: [id], onDelete: NoAction)
+  unit      Unit?    @relation(fields: [unitId], references: [id], onDelete: NoAction)
+
+  @@unique([unitId, serviceId])
+  @@index([serviceId])
+  @@map("unit_service_pivots")
+}
+
+/// Day blocked by the lessor; `hours` holds the blocked hours when only part of the day is blocked.
+model BlockedDate {
+  id          String   @id @default(uuid()) @db.Uuid
+  uniqueId    String?  @unique @default(dbgenerated("withu_readable_id(''::text, 'blocked_dates_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  unitId      String?  @map("unit_id") @db.Uuid
+  blockedDate DateTime @map("blocked_date") @db.Date
+  hours       Json?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  unit        Unit?    @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@unique([unitId, blockedDate])
+  @@map("blocked_dates")
+}

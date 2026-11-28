@@ -1,0 +1,337 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { PageRequest, paginateOrAll } from '../../common/pagination/paginate';
+import { assertImageUpload } from '../../common/validation/uploaded-image';
+import { ValidationFailedException } from '../../common/validation/validation-failed.exception';
+import { Prisma } from '../../generated/prisma/client';
+import { apiRow, idOrNull } from '../../hr/hr-support';
+import {
+  FILE_STORAGE,
+  type StorageAdapter,
+  type UploadedFile,
+} from '../../infra/storage/storage.types';
+import { PrismaService } from '../../prisma/prisma.service';
+import { assertOwned } from '../warehouse-support';
+import {
+  CombinedItemDto,
+  ProductDto,
+  ProductUpdateDto,
+  UnitPriceDto,
+} from './product.dto';
+
+const IMAGE_FOLDER = 'images/ERP/Warehouse/Products';
+const IMAGE_MAX_KB = 255;
+
+const toBool = (value: unknown): boolean =>
+  [true, 'true', 1, '1'].includes(value as never);
+const decimal = (value?: number | string) =>
+  value === undefined ? undefined : String(value);
+
+/** Tables a product refers to, for the `exists` rules. */
+type Reference =
+  | 'accountTree'
+  | 'tax'
+  | 'productUnit'
+  | 'product'
+  | 'productBrand'
+  | 'productCategory'
+  | 'wareHouse';
+
+@Injectable()
+export class ProductsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(FILE_STORAGE) private readonly storage: StorageAdapter,
+  ) {}
+
+  /** `type` (any value) lists only products that can be sold now, with their unit prices. */
+  list(userId: string, page: PageRequest, type?: string) {
+    const where: Prisma.ProductWhereInput = {
+      userId,
+      deletedAt: null,
+      ...(type
+        ? { count: { gt: 0 }, forSale: true, productType: 'product' }
+        : {}),
+    };
+    return paginateOrAll(
+      async (skip, take) =>
+        this.withUnitPrices(
+          await this.prisma.product.findMany({
+            where,
+            include: type ? { unitPrices: true } : undefined,
+            orderBy: { createdAt: 'desc' },
+            skip,
+            take,
+          }),
+          Boolean(type),
+        ),
+      () => this.prisma.product.count({ where }),
+      page,
+    );
+  }
+
+  /** The product with its account and category; null when it is not found. */
+  async show(userId: string, id: string) {
+    const product = idOrNull(id)
+      ? await this.prisma.product.findFirst({
+          where: { id, userId, deletedAt: null },
+          include: { accountTree: true, productCategory: true },
+        })
+      : null;
+    if (!product) {
+      return null;
+    }
+    const { accountTree, productCategory, ...row } = product;
+    return {
+      ...apiRow(row),
+      account_tree: accountTree && apiRow(accountTree),
+      product_category: productCategory && apiRow(productCategory),
+    };
+  }
+
+  async create(userId: string, dto: ProductDto, image?: UploadedFile) {
+    await this.checkReferences([
+      ['account_tree_id', 'accountTree', dto.account_tree_id],
+      ['tax_id', 'tax', dto.tax_id],
+      ['purchase_unit_id', 'productUnit', dto.purchase_unit_id],
+      ['similar_product_id', 'product', dto.similar_product_id],
+      ['product_unit_id', 'productUnit', dto.product_unit_id],
+      ['product_brand_id', 'productBrand', dto.product_brand_id],
+      ['product_category_id', 'productCategory', dto.product_category_id],
+      ['ware_house_id', 'wareHouse', dto.ware_house_id],
+      ...(dto.units ?? []).flatMap(
+        (unit, index): [string, Reference, string][] => [
+          [`units.${index}.main_unit_id`, 'productUnit', unit.main_unit_id],
+          [
+            `units.${index}.product_unit_id`,
+            'productUnit',
+            unit.product_unit_id,
+          ],
+        ],
+      ),
+      ...(dto.product_combined ?? []).map(
+        (item, index): [string, Reference, string] => [
+          `product_combined.${index}.sub_product_id`,
+          'product',
+          item.sub_product_id,
+        ],
+      ),
+    ]);
+    const path = await this.saveImage(image);
+
+    return this.prisma.$transaction(async (tx) => {
+      const product = await tx.product.create({
+        data: {
+          userId,
+          accountTreeId: dto.account_tree_id,
+          name: dto.name,
+          details: dto.details,
+          code: dto.code,
+          purchasePrice: decimal(dto.purchase_price),
+          forSale:
+            dto.for_sale === undefined ? undefined : toBool(dto.for_sale),
+          sellingPrice: decimal(dto.selling_price),
+          purchaseUnitId: dto.purchase_unit_id,
+          productUnitId: dto.product_unit_id,
+          alertQuantity: dto.alert_quantity,
+          isGeneralDiscount:
+            dto.is_general_discount === undefined
+              ? undefined
+              : toBool(dto.is_general_discount),
+          generalDiscount: decimal(dto.general_discount),
+          image: path,
+          taxId: dto.tax_id,
+          isExternal:
+            dto.is_external === undefined ? undefined : toBool(dto.is_external),
+          taxType: dto.tax_type,
+          productType: dto.product_type,
+          productBrandId: dto.product_brand_id,
+          productCategoryId: dto.product_category_id,
+          wareHouseId: dto.ware_house_id,
+          isSimilar:
+            dto.is_similar === undefined ? undefined : toBool(dto.is_similar),
+          similarProductId: dto.similar_product_id,
+        },
+      });
+      const response: Record<string, unknown> = { product: apiRow(product) };
+      if (dto.units) {
+        response.units = await this.storeUnitPrices(tx, product.id, dto.units);
+      }
+      if (dto.product_type === 'combined' && dto.product_combined) {
+        response.product_combined = await this.storeCombined(
+          tx,
+          product.id,
+          dto.product_combined,
+        );
+      }
+      return response;
+    });
+  }
+
+  async update(
+    userId: string,
+    id: string,
+    dto: ProductUpdateDto,
+    image?: UploadedFile,
+  ) {
+    const current = assertOwned(
+      idOrNull(id)
+        ? await this.prisma.product.findUnique({ where: { id } })
+        : null,
+      userId,
+    );
+    await this.checkReferences([
+      ['purchase_unit_id', 'productUnit', dto.purchase_unit_id],
+      ['product_unit_id', 'productUnit', dto.product_unit_id],
+      ['product_brand_id', 'productBrand', dto.product_brand_id],
+      ['product_category_id', 'productCategory', dto.product_category_id],
+      ['ware_house_id', 'wareHouse', dto.ware_house_id],
+    ]);
+    const path = await this.saveImage(image);
+
+    const row = await this.prisma.product.update({
+      where: { id },
+      data: {
+        name: dto.name,
+        details: dto.details,
+        code: dto.code,
+        purchasePrice: decimal(dto.purchase_price),
+        forSale: dto.for_sale === undefined ? undefined : toBool(dto.for_sale),
+        purchaseUnitId: dto.purchase_unit_id,
+        productUnitId: dto.product_unit_id,
+        alertQuantity: dto.alert_quantity,
+        image: path,
+        taxType: dto.tax_type,
+        productBrandId: dto.product_brand_id,
+        productCategoryId: dto.product_category_id,
+        wareHouseId: dto.ware_house_id,
+        productType: dto.product_type,
+      },
+    });
+    if (path && current.image) {
+      await this.storage.delete(current.image);
+    }
+    return apiRow(row);
+  }
+
+  /** Soft delete (the old code never deleted anything: it looked in the brands table). */
+  async remove(userId: string, id: string) {
+    const product = idOrNull(id)
+      ? await this.prisma.product.findFirst({
+          where: { id, userId, deletedAt: null },
+        })
+      : null;
+    if (product) {
+      await this.prisma.product.update({
+        where: { id },
+        data: { deletedAt: new Date() },
+      });
+      if (product.image) {
+        await this.storage.delete(product.image);
+      }
+    }
+    return null;
+  }
+
+  private async saveImage(image?: UploadedFile): Promise<string | undefined> {
+    if (!image) {
+      return undefined;
+    }
+    assertImageUpload(image, 'image', IMAGE_MAX_KB);
+    return this.storage.save(image, IMAGE_FOLDER);
+  }
+
+  /** Laravel `exists:<table>,id` for every given id; reports all failures at once. */
+  private async checkReferences(
+    checks: [path: string, table: Reference, id: string | undefined][],
+  ) {
+    const failed: string[] = [];
+    for (const [path, table, id] of checks) {
+      if (id === undefined) {
+        continue;
+      }
+      const delegate = this.prisma[table] as unknown as {
+        count(args: { where: { id: string } }): Promise<number>;
+      };
+      if (!idOrNull(id) || (await delegate.count({ where: { id } })) === 0) {
+        failed.push(path);
+      }
+    }
+    if (failed.length > 0) {
+      throw new ValidationFailedException(
+        failed.map((path) => ({
+          path,
+          rule: 'exists',
+          args: {},
+          fallback: `The selected ${path} is invalid.`,
+        })),
+      );
+    }
+  }
+
+  private async storeUnitPrices(
+    tx: Prisma.TransactionClient,
+    productId: string,
+    units: UnitPriceDto[],
+  ) {
+    const rows = [];
+    for (const unit of units) {
+      rows.push(
+        apiRow(
+          await tx.productUnitPivot.create({
+            data: {
+              productId,
+              purchasePrice: decimal(unit.purchase_price),
+              purchasePriceTax: toBool(unit.purchase_price_tax),
+              sellingPrice: decimal(unit.selling_price),
+              sellingPriceTax: toBool(unit.selling_price_tax),
+              priceType: unit.price_type,
+              mainUnitId: unit.main_unit_id,
+              productUnitId: unit.product_unit_id,
+            },
+          }),
+        ),
+      );
+    }
+    return rows;
+  }
+
+  private async storeCombined(
+    tx: Prisma.TransactionClient,
+    productId: string,
+    items: CombinedItemDto[],
+  ) {
+    const rows = [];
+    for (const item of items) {
+      rows.push(
+        apiRow(
+          await tx.productsCombined.create({
+            data: {
+              mainProductId: productId,
+              subProductId: item.sub_product_id,
+              count: item.count,
+            },
+          }),
+        ),
+      );
+    }
+    return rows;
+  }
+
+  private withUnitPrices(
+    products: (Prisma.ProductGetPayload<object> & {
+      unitPrices?: object[];
+    })[],
+    withPrices: boolean,
+  ) {
+    return products.map(({ unitPrices, ...row }) => ({
+      ...apiRow(row),
+      ...(withPrices
+        ? {
+            product_units_pivot: (unitPrices ?? []).map((price) =>
+              apiRow(price),
+            ),
+          }
+        : {}),
+    }));
+  }
+}

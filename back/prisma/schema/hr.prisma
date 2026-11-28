@@ -1,0 +1,263 @@
+// ERP human resources: employees (who can also log in), HR settings, rewards, discounts,
+// social insurance, salary accounts, attendance, advances and end-of-service benefits.
+
+enum Gender {
+  male
+  female
+}
+
+enum EmployeeRewardType {
+  commission
+  awarding
+  others
+}
+
+enum EmployeeDiscountType {
+  violation_system
+  advance_payment
+  other_payments
+  others
+}
+
+enum EndOfServiceReason {
+  contract_ended
+  resignation
+  termination
+  retirement
+}
+
+model EmployeeType {
+  id        String     @id @default(uuid()) @db.Uuid
+  uniqueId  String?    @unique @default(dbgenerated("withu_readable_id(''::text, 'employee_types_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  name      String
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+  employees Employee[]
+
+  @@map("employee_types")
+}
+
+/// Employee of a lessor. `employeeName` + `password` are the employee login.
+model Employee {
+  id                      String                @id @default(uuid()) @db.Uuid
+  uniqueId                String?               @unique @default(dbgenerated("withu_readable_id(''::text, 'employees_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  /// Lessor (employer).
+  userId                  String                @map("user_id") @db.Uuid
+  employeeName            String?               @unique @map("employee_name")
+  password                String?
+  firstName               String?               @map("first_name")
+  lastName                String?               @map("last_name")
+  birthDate               DateTime?             @map("birth_date") @db.Date
+  gender                  Gender?
+  nationality             String?
+  residencePermitPhoto    String?               @map("residence_permit_photo")
+  employeeTypeId          String                @map("employee_type_id") @db.Uuid
+  jobTitle                String?               @map("job_title")
+  /// National ID number.
+  ide                     String?
+  mobileNumber            String?               @map("mobile_number")
+  bankName                String?               @map("bank_name")
+  accountNumber           String?               @map("account_number")
+  shiftStart              DateTime?             @map("shift_start") @db.Time(0)
+  shiftEnd                DateTime?             @map("shift_end") @db.Time(0)
+  overtimeStart           DateTime?             @map("overtime_start") @db.Time(0)
+  overtimeEnd             DateTime?             @map("overtime_end") @db.Time(0)
+  holidays                Json?
+  salary                  Decimal?              @db.Decimal(10, 2)
+  housingAllowance        Decimal?              @map("housing_allowance") @db.Decimal(10, 2)
+  transportationAllowance Decimal?              @map("transportation_allowance") @db.Decimal(10, 2)
+  ratio                   Decimal?              @db.Decimal(10, 2)
+  profitCommission        Decimal?              @map("profit_commission") @db.Decimal(10, 2)
+  socialWelfare           String?               @map("social_welfare")
+  calculationMethod       String?               @map("calculation_method")
+  managerId               String?               @map("manager_id") @db.Uuid
+  createdAt               DateTime              @default(now()) @map("created_at")
+  updatedAt               DateTime              @updatedAt @map("updated_at")
+  user                    User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  employeeType            EmployeeType          @relation(fields: [employeeTypeId], references: [id], onDelete: Cascade)
+  manager                 Employee?             @relation("EmployeeManager", fields: [managerId], references: [id], onDelete: SetNull)
+  subordinates            Employee[]            @relation("EmployeeManager")
+  permissions             EmployeePermission[]
+  attendances             EmployeeAttendance[]
+  rewards                 EmployeeReward[]
+  discounts               EmployeeDiscount[]
+  advances                Advance[]
+  endOfServiceBenefits    EndOfServiceBenefit[]
+  pledges                 Pledge[]
+
+  @@index([userId])
+  @@index([employeeTypeId])
+  @@index([managerId])
+  @@map("employees")
+}
+
+/// HR settings of a lessor; `data` holds the settings form.
+model SettingsHr {
+  id        String   @id @default(uuid()) @db.Uuid
+  uniqueId  String?  @unique @default(dbgenerated("withu_readable_id(''::text, 'settings_hr_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  userId    String   @map("user_id") @db.Uuid
+  image     String?
+  hrManager String?  @map("hr_manager")
+  data      Json
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("settings_hr")
+}
+
+/// Readable ID e.g. BNS1.
+model EmployeeReward {
+  id          String             @id @default(uuid()) @db.Uuid
+  uniqueId    String?            @unique @default(dbgenerated("withu_readable_id('BNS'::text, 'employee_rewards_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  date        DateTime?          @db.Date
+  type        EmployeeRewardType
+  userId      String             @map("user_id") @db.Uuid
+  employeeId  String             @map("employee_id") @db.Uuid
+  value       Decimal            @default(0) @db.Decimal(10, 2)
+  description String?
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   DateTime           @updatedAt @map("updated_at")
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  employee    Employee           @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([employeeId, date])
+  @@map("employee_rewards")
+}
+
+/// Readable ID e.g. INS1.
+model SocialInsurancePlan {
+  id                    String       @id @default(uuid()) @db.Uuid
+  uniqueId              String?      @unique @default(dbgenerated("withu_readable_id('INS'::text, 'social_insurance_plans_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  userId                String       @map("user_id") @db.Uuid
+  name                  String
+  employeeShare         Decimal      @default(0) @map("employee_share") @db.Decimal(10, 2)
+  companyShare          Decimal      @default(0) @map("company_share") @db.Decimal(10, 2)
+  accountTreeDeductions String?      @map("account_tree_deductions") @db.Uuid
+  accountTreeExpenses   String?      @map("account_tree_expenses") @db.Uuid
+  createdAt             DateTime     @default(now()) @map("created_at")
+  updatedAt             DateTime     @updatedAt @map("updated_at")
+  user                  User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deductionsAccount     AccountTree? @relation("SocialInsuranceDeductions", fields: [accountTreeDeductions], references: [id], onDelete: NoAction)
+  expensesAccount       AccountTree? @relation("SocialInsuranceExpenses", fields: [accountTreeExpenses], references: [id], onDelete: NoAction)
+
+  @@index([userId])
+  @@index([accountTreeDeductions])
+  @@index([accountTreeExpenses])
+  @@map("social_insurance_plans")
+}
+
+model EmployeeDiscount {
+  id          String               @id @default(uuid()) @db.Uuid
+  uniqueId    String?              @unique @default(dbgenerated("withu_readable_id(''::text, 'employee_discounts_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  date        DateTime?            @db.Date
+  type        EmployeeDiscountType
+  userId      String               @map("user_id") @db.Uuid
+  employeeId  String               @map("employee_id") @db.Uuid
+  value       Decimal              @default(0) @db.Decimal(10, 2)
+  description String?
+  createdAt   DateTime             @default(now()) @map("created_at")
+  updatedAt   DateTime             @updatedAt @map("updated_at")
+  user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  employee    Employee             @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([employeeId, date])
+  @@map("employee_discounts")
+}
+
+/// Accounts used to post salaries of a lessor.
+model SalarySetting {
+  id                         String       @id @default(uuid()) @db.Uuid
+  uniqueId                   String?      @unique @default(dbgenerated("withu_readable_id(''::text, 'salary_settings_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  userId                     String       @map("user_id") @db.Uuid
+  /// Creditors account for employee dues.
+  employeeDuesCreditors      String?      @map("employee_dues_creditors") @db.Uuid
+  /// Expense account for direct-cost salaries.
+  salariesDirectCostExpenses String?      @map("salaries_direct_cost_expenses") @db.Uuid
+  /// Expense account for general salaries.
+  generalSalariesExpenses    String?      @map("general_salaries_expenses") @db.Uuid
+  bonusExpenseAccount        String?      @map("bonus_expense_account") @db.Uuid
+  /// Revenue account for deductions.
+  revenueAccountDeductions   String?      @map("revenue_account_deductions") @db.Uuid
+  createdAt                  DateTime     @default(now()) @map("created_at")
+  updatedAt                  DateTime     @updatedAt @map("updated_at")
+  user                       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  employeeDuesAccount        AccountTree? @relation("SalaryEmployeeDues", fields: [employeeDuesCreditors], references: [id], onDelete: NoAction)
+  directCostAccount          AccountTree? @relation("SalaryDirectCost", fields: [salariesDirectCostExpenses], references: [id], onDelete: NoAction)
+  generalSalariesAccount     AccountTree? @relation("SalaryGeneral", fields: [generalSalariesExpenses], references: [id], onDelete: NoAction)
+  bonusAccount               AccountTree? @relation("SalaryBonus", fields: [bonusExpenseAccount], references: [id], onDelete: NoAction)
+  deductionsAccount          AccountTree? @relation("SalaryDeductions", fields: [revenueAccountDeductions], references: [id], onDelete: NoAction)
+
+  @@index([userId])
+  @@map("salary_settings")
+}
+
+model EmployeeAttendance {
+  id             String    @id @default(uuid()) @db.Uuid
+  uniqueId       String?   @unique @default(dbgenerated("withu_readable_id(''::text, 'employee_attendances_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  userId         String    @map("user_id") @db.Uuid
+  employeeId     String    @map("employee_id") @db.Uuid
+  date           DateTime? @db.Date
+  entryTime      DateTime? @map("entry_time") @db.Time(0)
+  longitudeEntry String?   @map("longitude_entry")
+  latitudeEntry  String?   @map("latitude_entry")
+  exitTime       DateTime? @map("exit_time") @db.Time(0)
+  longitudeExit  String?   @map("longitude_exit")
+  latitudeExit   String?   @map("latitude_exit")
+  /// Overtime duration shown in the UI.
+  duration       DateTime? @db.Time(0)
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  employee       Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+  @@index([employeeId, date])
+  @@map("employee_attendances")
+}
+
+/// Salary advance (loan) of an employee.
+model Advance {
+  id             String    @id @default(uuid()) @db.Uuid
+  uniqueId       String?   @unique @default(dbgenerated("withu_readable_id(''::text, 'advances_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  userId         String    @map("user_id") @db.Uuid
+  employeeId     String    @map("employee_id") @db.Uuid
+  employeeName   String?   @map("employee_name")
+  jobName        String?   @map("job_name")
+  phone          String?
+  advanceAmount  Decimal   @default(0) @map("advance_amount") @db.Decimal(10, 2)
+  discountAmount Decimal   @default(0) @map("discount_amount") @db.Decimal(10, 2)
+  date           DateTime? @db.Date
+  startDate      DateTime? @map("start_date") @db.Date
+  endDate        DateTime? @map("end_date") @db.Date
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  employee       Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([employeeId])
+  @@map("advances")
+}
+
+model EndOfServiceBenefit {
+  id         String             @id @default(uuid()) @db.Uuid
+  uniqueId   String?            @unique @default(dbgenerated("withu_readable_id(''::text, 'end_of_service_benefits_unique_id_seq'::regclass, 1)")) @map("unique_id")
+  userId     String             @map("user_id") @db.Uuid
+  reason     EndOfServiceReason
+  date       DateTime           @db.Date
+  note       String?
+  amount     Decimal            @default(0) @db.Decimal(10, 2)
+  employeeId String?            @map("employee_id") @db.Uuid
+  createdAt  DateTime           @default(now()) @map("created_at")
+  updatedAt  DateTime           @updatedAt @map("updated_at")
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  employee   Employee?          @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([employeeId])
+  @@map("end_of_service_benefits")
+}

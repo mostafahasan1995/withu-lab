@@ -1,0 +1,158 @@
+# Checks every merge request and branch on the shell runner of the server (Node 24 from /opt/alt).
+# The e2e job needs a Docker runner for its Postgres service, so it is manual.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    # Skip the branch pipeline when the same push already runs an MR pipeline.
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+stages:
+  - check
+  - test
+  - build
+  - deploy
+
+variables:
+  # Matches the postgres service of the e2e job; `prisma generate` also reads it.
+  DATABASE_URL: postgresql://withu:withu@postgres:5432/withu?schema=public
+
+default:
+  image: node:24.22.2-trixie-slim
+  tags:
+    - withunew-back-deploy
+  interruptible: true
+  cache:
+    key:
+      files: [package-lock.json]
+    paths: [.npm/]
+  before_script:
+    - export PATH="/opt/alt/alt-nodejs24/root/usr/bin:$PATH"
+    - node --version
+    - npm ci --cache .npm --prefer-offline --no-audit --no-fund
+
+typecheck:
+  stage: check
+  script:
+    - npm run typecheck
+
+lint:
+  stage: check
+  script:
+    - npm run lint
+    - npm run format:check
+
+unit:
+  stage: test
+  script:
+    - npm test -- --ci
+
+e2e:
+  stage: test
+  rules:
+    - when: manual
+      allow_failure: true
+  services:
+    - name: postgres:16-alpine
+      alias: postgres
+  variables:
+    POSTGRES_DB: withu
+    POSTGRES_USER: withu
+    POSTGRES_PASSWORD: withu
+  script:
+    - npm run test:e2e -- --ci
+
+build:
+  stage: build
+  script:
+    - npm run build
+  artifacts:
+    paths: [dist/]
+    expire_in: 1 week
+
+# Deploys the develop branch to the test server (api.withu.sa). Runs on the project runner on that server,
+# independently of the Docker-based checks above.
+deploy_test:
+  stage: deploy
+  inherit:
+    default: false
+  tags:
+    - withunew-back-deploy
+  needs: []
+  resource_group: withunew-back-test
+  interruptible: false
+  timeout: 20m
+  environment:
+    name: test
+    url: https://api.withu.sa
+  variables:
+    DEPLOY_USER: withu
+    DEPLOY_PATH: /home/withu/withunew-back
+    NODE_BIN: /opt/alt/alt-nodejs24/root/usr/bin
+    PM2_APP: withu-api
+    HEALTH_URL: http://127.0.0.1:4160/health
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop" && $CI_PIPELINE_SOURCE == "push"'
+  script:
+    - |
+      set -Eeuo pipefail
+
+      as_user() { sudo -u "$DEPLOY_USER" -H "$@"; }
+
+      as_user test -s "$DEPLOY_PATH/.env"
+      as_user test -x "$NODE_BIN/node"
+
+      as_user mkdir -p "/home/$DEPLOY_USER/.deploy"
+      STAGING_PATH="$(as_user mktemp -d "/home/$DEPLOY_USER/.deploy/withunew-back.XXXXXX")"
+
+      case "$STAGING_PATH" in
+        "/home/$DEPLOY_USER/.deploy/withunew-back."*) ;;
+        *) echo "Invalid staging path"; exit 1 ;;
+      esac
+
+      cleanup_staging() {
+        as_user rm -rf -- "$STAGING_PATH"
+      }
+      trap cleanup_staging EXIT
+
+      tar -C "$CI_PROJECT_DIR" \
+        --exclude=./.git \
+        --exclude=./node_modules \
+        --exclude=./.env \
+        --exclude=./.env.* \
+        --exclude=./dist \
+        --exclude=./storage \
+        -cf - . | as_user tar -xf - -C "$STAGING_PATH"
+
+      as_user rsync -rltDz --delete --no-owner --no-group --omit-dir-times \
+        --exclude=/.git/ --exclude=/.env --exclude=/.env.* \
+        --exclude=/node_modules/ --exclude=/dist/ --exclude=/dist.previous/ --exclude=/storage/ \
+        "$STAGING_PATH/" "$DEPLOY_PATH/"
+
+      as_user env PATH="$NODE_BIN:$PATH" DEPLOY_PATH="$DEPLOY_PATH" PM2_APP="$PM2_APP" HEALTH_URL="$HEALTH_URL" bash -c '
+        set -Eeuo pipefail
+        cd "$DEPLOY_PATH"
+
+        # Keep the running build so a failed release can be rolled back.
+        rm -rf dist.previous
+        [ ! -d dist ] || cp -a dist dist.previous
+        rollback() {
+          echo "Deploy failed: restoring the previous build" >&2
+          rm -rf dist
+          [ ! -d dist.previous ] || mv dist.previous dist
+          pm2 restart "$PM2_APP" --update-env > /dev/null || true
+        }
+        trap rollback ERR
+
+        npm ci --no-audit --no-fund
+        npm run build
+        npm run db:setup
+        pm2 restart "$PM2_APP" --update-env
+        curl --fail --silent --show-error --retry 12 --retry-delay 3 --retry-connrefused --max-time 20 "$HEALTH_URL" > /dev/null
+
+        trap - ERR
+        rm -rf dist.previous
+      '
+
+      echo "WithU backend deployed to the test server."

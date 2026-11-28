@@ -1,0 +1,45 @@
+// Generator, datasource and enums shared by several domains.
+// Each domain has its own file in this folder (see docs/db/mapping.md).
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../../src/generated/prisma"
+  moduleFormat        = "cjs"
+  // Extensionless relative imports, like the rest of src (Jest cannot map .js to .ts).
+  importFileExtension = ""
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ActiveStatus {
+  active
+  inactive
+}
+
+enum DiscountType {
+  fixed
+  percent
+}
+
+enum IdentityType {
+  identity
+  residence
+}
+
+enum CustomerType {
+  individual
+  company
+}
+
+enum RentType {
+  day
+  hour
+}
+
+// Booking mode of a unit or an experience.
+enum ReservationMode {
+  auto
+  request
+}
