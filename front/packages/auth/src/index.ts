@@ -23,6 +23,7 @@ export {
   type SessionData,
 } from "./session";
 export { safeRedirectPath } from "./redirect";
+export { visitorIp, visitorIpOf } from "./visitor";
 export {
   adminLogin,
   backendLogout,

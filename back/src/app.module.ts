@@ -6,11 +6,16 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { I18nModule } from 'nestjs-i18n';
 import { AccountingModule } from './accounting/accounting.module';
 import { AuthModule } from './auth/auth.module';
+import { TokenService } from './auth/token/token.service';
 import { CmsModule } from './cms/cms.module';
 import { ExperiencesModule } from './experiences/experiences.module';
 import { AllExceptionsFilter } from './common/http/all-exceptions.filter';
 import { i18nOptions } from './common/i18n/i18n.options';
 import { ResponseEnvelopeInterceptor } from './common/http/response-envelope.interceptor';
+import {
+  throttleTracker,
+  type TrackedRequest,
+} from './common/http/throttle-tracker';
 import { ValidationStyleInterceptor } from './common/validation/validation-style.interceptor';
 import { createValidationPipe } from './common/validation/create-validation-pipe';
 import { validateEnv } from './config/env.validation';
@@ -39,10 +44,19 @@ import { ReservationsModule } from './reservations/reservations.module';
       validate: validateEnv,
     }),
     I18nModule.forRoot(i18nOptions),
-    ThrottlerModule.forRoot({
-      throttlers: [{ ttl: 60_000, limit: 60 }],
-      // One budget per client for the whole API, like Laravel's "api" limiter.
-      generateKey: (_context, tracker, name) => `${name}-${tracker}`,
+    ThrottlerModule.forRootAsync({
+      imports: [AuthModule],
+      inject: [TokenService],
+      useFactory: (tokens: TokenService) => ({
+        throttlers: [{ ttl: 60_000, limit: 60 }],
+        // One budget per client for the whole API, like Laravel's "api" limiter.
+        generateKey: (_context, tracker, name) => `${name}-${tracker}`,
+        // The client is the account of a valid token, else the IP (see throttle-tracker.ts).
+        getTracker: (req) =>
+          throttleTracker(req as TrackedRequest, (token) =>
+            tokens.ownerOf(token),
+          ),
+      }),
     }),
     EventEmitterModule.forRoot(),
     PrismaModule,

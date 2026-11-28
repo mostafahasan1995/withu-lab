@@ -110,4 +110,45 @@ describe('TokenService', () => {
       UnauthorizedException,
     );
   });
+
+  describe('ownerOf (rate limit key)', () => {
+    it('names the actor and account of a valid token of any actor', async () => {
+      for (const actor of [
+        'business',
+        'ordinary',
+        'admin',
+        'employee',
+      ] as const) {
+        const { access_token } = await service.issue(actor, `${actor}-1`);
+        await expect(service.ownerOf(access_token)).resolves.toEqual({
+          actor,
+          id: `${actor}-1`,
+        });
+      }
+    });
+
+    it('gives null for garbage, a forged, an unknown-audience or an expired token', async () => {
+      const sign = (secret: string, audience: string, expiresIn = 60) =>
+        new JwtService().signAsync(
+          {},
+          { secret, subject: 'u1', audience, jwtid: 'j', expiresIn },
+        );
+
+      await expect(service.ownerOf('garbage')).resolves.toBeNull();
+      await expect(service.ownerOf('')).resolves.toBeNull();
+      await expect(
+        service.ownerOf(await sign('x'.repeat(32), 'business')),
+      ).resolves.toBeNull();
+      await expect(
+        service.ownerOf(
+          await sign(settings.JWT_SECRET_ADMIN as string, 'root'),
+        ),
+      ).resolves.toBeNull();
+      await expect(
+        service.ownerOf(
+          await sign(settings.JWT_SECRET_BUSINESS as string, 'business', -5),
+        ),
+      ).resolves.toBeNull();
+    });
+  });
 });

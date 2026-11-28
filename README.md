@@ -41,6 +41,9 @@ Postgres, Redis, the three images and Cloudflare quick tunnels, no host ports.
   (default when `NODE_ENV=test`).
 - Start: `npm run build && npm run start:prod` (`node dist/main`). Port `PORT` (3000). Prefix `api/v1`;
   `/health` has no prefix. Swagger at `/docs` (JSON `/docs-json`), off when `NODE_ENV=production`.
+- Rate limit: 60 requests per minute per account (a valid bearer token) or, without one, per client IP.
+  The web and admin servers send the visitor's IP as `X-Forwarded-For`; the API trusts that header only
+  from `TRUST_PROXY_HOPS` proxies (the web/admin server, or the reverse proxy, in front of it count as one).
 - OTP: `POST /api/v1/ordinaries/login` or `/api/v1/business/login` `{phone, type_message: "sms"}`, then
   `POST .../checkCode` `{phone, code}` returns `data.access_token`. `OTP_FIXED_CODE=0000` makes every code
   `0000`; startup refuses it when `NODE_ENV=production`. SMS and e-mail are only logged (no provider yet).

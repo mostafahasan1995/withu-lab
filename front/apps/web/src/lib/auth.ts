@@ -1,6 +1,6 @@
 import "server-only";
 import { createApiClient } from "@withu/api-client";
-import type { SessionConfig } from "@withu/auth";
+import { visitorIp, type SessionConfig } from "@withu/auth";
 import type { Locale } from "@withu/i18n";
 import { env } from "@/env";
 
@@ -10,7 +10,7 @@ export function sessionConfig(): SessionConfig & { app: "web" } {
   return { app: "web", secret: e.SESSION_SECRET, insecureDevCookie: e.NODE_ENV !== "production" };
 }
 
-/** Backend client for this request, server side only. */
+/** Backend client for this request, server side only. Sends the visitor's IP for the rate limit. */
 export function api(lang: Locale, accessToken?: string) {
-  return createApiClient({ apiUrl: env().API_URL, lang, accessToken });
+  return createApiClient({ apiUrl: env().API_URL, lang, accessToken, forwardedFor: visitorIp });
 }

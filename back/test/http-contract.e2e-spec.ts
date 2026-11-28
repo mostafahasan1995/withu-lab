@@ -1,7 +1,9 @@
 import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { IsInt, IsNotEmpty, IsString, Min } from 'class-validator';
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
+import { TokenService } from '../src/auth/token/token.service';
 import { ResponseMessage } from '../src/common/http/response-message.decorator';
 import { UseValidationStyle } from '../src/common/validation/validation-style.decorator';
 import { createTestApp } from './create-test-app';
@@ -178,5 +180,68 @@ describe('Rate limit (e2e)', () => {
       .set('lang', 'en')
       .expect(429)
       .expect({ success: false, message: 'Too Many Attempts.' });
+    // TRUST_PROXY_HOPS=0: a client's X-Forwarded-For is not its IP.
+    await request(server)
+      .get('/api/v1/probe')
+      .set('X-Forwarded-For', '198.51.100.7')
+      .expect(429);
+  });
+
+  it('gives every logged-in account its own budget, from the same IP', async () => {
+    const server = app.getHttpServer();
+    const tokens = app.get(TokenService);
+    const bearer = async () =>
+      `Bearer ${(await tokens.issue('ordinary', randomUUID())).access_token}`;
+    const first = await bearer();
+    const second = await bearer();
+
+    for (let i = 0; i < 60; i++) {
+      await request(server)
+        .get('/api/v1/probe')
+        .set('Authorization', first)
+        .expect(200);
+    }
+    await request(server)
+      .get('/api/v1/probe')
+      .set('Authorization', first)
+      .expect(429);
+    const other = await request(server)
+      .get('/api/v1/probe')
+      .set('Authorization', second)
+      .expect(200);
+    expect(other.headers['x-ratelimit-remaining']).toBe('59');
+    // A token that does not verify counts against the IP (spent by the test above).
+    await request(server)
+      .get('/api/v1/probe')
+      .set('Authorization', `${first}x`)
+      .expect(429);
+  });
+});
+
+describe('Rate limit behind a proxy (e2e)', () => {
+  let app: NestExpressApplication;
+
+  beforeAll(async () => {
+    app = await createTestApp([ProbeController]);
+    // TRUST_PROXY_HOPS=1, like the web and admin servers in front of the API.
+    app.set('trust proxy', 1);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('counts the IP the proxy forwarded, not one the client put in front of it', async () => {
+    const server = app.getHttpServer();
+    const from = (forwardedFor: string) =>
+      request(server).get('/api/v1/probe').set('X-Forwarded-For', forwardedFor);
+
+    for (let i = 0; i < 60; i++) {
+      await from('203.0.113.1').expect(200);
+    }
+    await from('203.0.113.1').expect(429);
+    await from('198.51.100.7, 203.0.113.1').expect(429);
+    const other = await from('203.0.113.2').expect(200);
+    expect(other.headers['x-ratelimit-remaining']).toBe('59');
   });
 });

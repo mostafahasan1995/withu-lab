@@ -81,6 +81,31 @@ export class TokenService {
     return claims;
   }
 
+  /**
+   * The account a token was issued for, from its signature, audience and expiry only (no
+   * database, so a revoked token still names its account). The rate limiter keys requests by
+   * it before the route's guard runs. `null` for anything that is not a valid token.
+   */
+  async ownerOf(token: string): Promise<{ actor: Actor; id: string } | null> {
+    try {
+      const audience = this.jwt.decode<{ aud?: unknown } | null>(token)?.aud;
+      const actor = (Object.keys(SECRET_KEYS) as Actor[]).find(
+        (key) => key === audience,
+      );
+      if (!actor) {
+        return null;
+      }
+      const claims = await this.jwt.verifyAsync<TokenClaims>(token, {
+        secret: this.secret(actor),
+        audience: actor,
+        algorithms: ['HS256'],
+      });
+      return claims.sub ? { actor, id: claims.sub } : null;
+    } catch {
+      return null;
+    }
+  }
+
   async revoke(claims: Pick<TokenClaims, 'jti' | 'exp'>): Promise<void> {
     const now = new Date();
     await this.prisma.$transaction([
