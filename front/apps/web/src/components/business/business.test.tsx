@@ -42,8 +42,8 @@ describe("business messages", () => {
 });
 
 describe("business nav", () => {
-  it("has the overview, bookings and properties, each with a page file", () => {
-    expect(businessNav.map((i) => i.key)).toEqual(["overview", "bookings", "properties"]);
+  it("has the overview, bookings, properties and terms, each with a page file", () => {
+    expect(businessNav.map((i) => i.key)).toEqual(["overview", "bookings", "properties", "terms"]);
     const app = new URL("../../app/[locale]/", import.meta.url).pathname;
     for (const path of Object.values(businessRoutes)) {
       // The overview sits in a route group: its loading.tsx covers only that page.

@@ -98,6 +98,42 @@ describe('Terms, contracts and customer list (e2e)', () => {
         'The conditions field is required.',
       );
     });
+
+    it('stores the editor HTML sanitized and refuses an empty editor or a negative value', async () => {
+      const saved = await request(w.server())
+        .post(api('business/terms'))
+        .set(lessor())
+        .send({
+          ...terms,
+          conditions:
+            '<p class="text-align-center" style="color:red"><strong>No</strong> smoking<img src=x onerror=alert(1)></p><script>alert(1)</script>',
+          cancellation_policy: '<ul><li><p>Free</p></li></ul>',
+        })
+        .expect(201);
+      expect(saved.body.data).toMatchObject({
+        conditions:
+          '<p class="text-align-center"><strong>No</strong> smoking</p>',
+        cancellation_policy: '<ul><li><p>Free</p></li></ul>',
+      });
+      const row = await w.prisma.termsConditionsUser.findUnique({
+        where: { userId: w.world.ownerId },
+      });
+      expect(row?.conditions).toBe(
+        '<p class="text-align-center"><strong>No</strong> smoking</p>',
+      );
+      const empty = await request(w.server())
+        .post(api('business/terms'))
+        .set(lessor())
+        .send({ ...terms, conditions: '<p></p>' })
+        .expect(400);
+      expect(empty.body.message).toBe('The conditions field is required.');
+      const negative = await request(w.server())
+        .post(api('business/terms'))
+        .set(lessor())
+        .send({ ...terms, number_cancellation_days_value: -1 })
+        .expect(400);
+      expect(negative.body.message).toContain('must be at least 0');
+    });
   });
 
   describe('contracts', () => {
