@@ -193,6 +193,15 @@ async function seedOwner() {
   );
 }
 
+/**
+ * The backend allows 60 requests a minute per account (ThrottlerModule); the browser and these
+ * checks share the owner's account and run much faster than a person, so a test that follows a
+ * busy one starts in a fresh minute.
+ */
+async function freshMinute(page: Page) {
+  await page.waitForTimeout(61_000);
+}
+
 async function waitQuote(page: Page) {
   await expect(page.locator('aside[data-summary-state="ok"]')).toBeVisible();
 }
@@ -373,6 +382,7 @@ test("adds a reception booking in 3 steps with a new customer and saves every fi
 });
 
 test("lists bookings as cards: search by number and guest, order, expand", async ({ page }) => {
+  await freshMinute(page);
   await login(page, "/ar/business/bookings");
   // A second booking (API, later dates) for the search, the order, cancel and delete.
   const customer = await one<{ user_ordinary_id: string }>(
@@ -459,6 +469,7 @@ test("opens the booking page from the row menu", async ({ page }) => {
 });
 
 test("cancels and deletes a booking from the row menu after confirming", async ({ page }) => {
+  await freshMinute(page);
   await login(page, "/ar/business/bookings");
   // Cancel: the dialog first (dismiss keeps it), then confirm.
   let menu = await openMenu(page, ids.second);
