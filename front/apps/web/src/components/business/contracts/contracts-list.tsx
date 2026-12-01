@@ -299,7 +299,7 @@ export function ContractsTable({
   return (
     <section
       aria-labelledby="contracts-card-title"
-      className="overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-sm"
+      className="rounded-xl border border-border bg-card text-card-foreground shadow-sm"
     >
       <header className="flex items-center justify-between gap-3 border-b border-border px-5 py-4 lg:px-6">
         <h2 id="contracts-card-title" className="text-base font-bold text-foreground">
@@ -338,7 +338,8 @@ export function ContractsTable({
       {list.rows.length === 0 ? (
         <ContractsEmpty filters={filters} />
       ) : (
-        <div className="overflow-x-auto">
+        // Scrolls sideways on phones; from lg up it fits, and the row menus may overflow it.
+        <div className="overflow-x-auto lg:overflow-visible">
           <table className="w-full min-w-[640px] border-collapse">
             <thead className="bg-muted">
               <tr>
