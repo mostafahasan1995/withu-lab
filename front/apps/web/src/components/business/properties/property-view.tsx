@@ -13,7 +13,7 @@ import { Link } from "@/i18n/navigation";
 import {
   editPropertyHref,
   editUnitHref,
-  newUnitHref,
+  addWizardHref,
   noPropertyFilters,
   propertiesHref,
   propertyHref,
@@ -168,7 +168,7 @@ export function PropertyView({ property: p }: { property: PropertyDetails }) {
             <PencilIcon className="size-4" />
             {t("editProperty")}
           </Link>
-          <Link href={newUnitHref(p.id)} className={primaryLink}>
+          <Link href={addWizardHref(p.id)} className={primaryLink}>
             <PlusIcon className="size-4" />
             {t("addUnit")}
           </Link>
@@ -214,7 +214,7 @@ export function PropertyView({ property: p }: { property: PropertyDetails }) {
             title={`${t("property.units")} (${p.units.length})`}
             subtitle={t("property.unitsHint")}
             action={
-              <Link href={newUnitHref(p.id)} className={cn(outlineLink, "h-9 px-3")}>
+              <Link href={addWizardHref(p.id)} className={cn(outlineLink, "h-9 px-3")}>
                 <PlusIcon className="size-4" />
                 <span className="hidden sm:inline">{t("addUnit")}</span>
                 <span className="sr-only sm:hidden">{t("addUnit")}</span>

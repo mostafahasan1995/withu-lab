@@ -36,7 +36,12 @@ export interface CustomerSearch {
   type?: string;
   tax_number?: string;
   type_account?: string;
+  /** Part of the name, company or phone (the lessor's own customers, `type=1`, only). */
+  q?: string;
 }
+
+/** Longest `q` looked at. */
+const QUERY_MAX = 100;
 
 /** The customer list of a lessor (`business_tenants`). */
 @Injectable()
@@ -95,8 +100,8 @@ export class CustomerService {
   }
 
   /**
-   * Looks a tenant up by phone, tax number or type among the lessor's customers (`type=1`)
-   * or among all active tenant accounts.
+   * Looks a tenant up by phone, tax number or type among the lessor's customers (`type=1`, also
+   * by part of the name or phone with `q`) or among all active tenant accounts.
    */
   search(lessorId: string, search: CustomerSearch, page: PageRequest) {
     const kind = search.type_account;
@@ -106,10 +111,15 @@ export class CustomerService {
       ...typeFilter,
     };
     if (search.type === '1') {
+      const text = (search.q ?? '').trim().slice(0, QUERY_MAX);
+      const like = { contains: text, mode: 'insensitive' as const };
       const where: Prisma.BusinessTenantWhereInput = {
         ...common,
         userId: lessorId,
         deletedAt: null,
+        ...(text && {
+          OR: [{ username: like }, { companyName: like }, { phone: like }],
+        }),
       };
       return paginateOrAll(
         async (skip, take) =>

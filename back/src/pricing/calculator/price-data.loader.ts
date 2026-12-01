@@ -13,6 +13,21 @@ export const NEW_PROPERTY_PROMOTION_KEY = 'NEW_PROPERTY_PROMOTION';
 /** The new-property promotion applies while the unit has had at most this many bookings. */
 const PROMOTION_MAX_BOOKINGS = 2;
 
+/**
+ * Night or hour price of a unit: hour bookings take the hour price of a unit that rents by the
+ * day and by the hour (`hour_price`); everything else takes `price`, as before.
+ */
+export function basePriceOf(
+  price: {
+    price: Decimal.Value | null;
+    hourPrice: Decimal.Value | null;
+  } | null,
+  rentType: RentKind,
+): Decimal.Value {
+  const hour = rentType === 'hour' ? price?.hourPrice : null;
+  return hour ?? price?.price ?? 0;
+}
+
 export interface LoadedPricing {
   units: UnitPricingInput[];
   /** Lessor of the first unit: owner of the coupon and of the insurance terms. */
@@ -158,7 +173,7 @@ export class PriceDataLoader {
         unitId: row.id,
         title: row.title,
         deposit: row.deposit,
-        basePrice: row.price?.price ?? 0,
+        basePrice: basePriceOf(row.price, rentType),
         weekendPrices: Object.fromEntries(
           row.priceLastWeek.map((p) => [p.day, p.price]),
         ),

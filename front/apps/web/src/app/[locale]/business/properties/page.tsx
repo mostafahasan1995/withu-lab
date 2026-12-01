@@ -13,7 +13,7 @@ import {
 } from "@/components/business/properties/properties-list";
 import { Link } from "@/i18n/navigation";
 import {
-  newPropertyHref,
+  addWizardHref,
   parsePropertyFilters,
   parseSaved,
   type PropertyFilters,
@@ -59,7 +59,7 @@ export default async function BusinessPropertiesPage({ params, searchParams }: P
           <h1 className="text-2xl font-extrabold text-foreground lg:text-3xl">{t("title")}</h1>
           <p className="mt-2 text-sm text-muted-foreground">{t("subtitle")}</p>
         </div>
-        <Link href={newPropertyHref} className={primaryLink}>
+        <Link href={addWizardHref()} className={primaryLink}>
           <PlusIcon className="size-4" />
           {t("add")}
         </Link>
