@@ -55,7 +55,9 @@ export function BookingForm({ data }: { data: BookingFormData }) {
   const router = useRouter();
   const [draft, setDraft] = useState<BookingDraft>(emptyDraft);
   const [step, setStep] = useState<BookingStep>("booking");
-  const [shown, setShown] = useState<DraftErrors>({});
+  // After a refused "continue" / "save", the step's problems show and follow the typing.
+  const [tried, setTried] = useState<BookingStep | null>(null);
+  const shown: DraftErrors = tried === step ? stepErrors(draft, step, data) : {};
   // The last quote answer, for the price fields it was asked with (`key`).
   const [answer, setAnswer] = useState<{ key: string; quote: QuoteState } | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -102,13 +104,13 @@ export function BookingForm({ data }: { data: BookingFormData }) {
   const index = BOOKING_STEPS.indexOf(step);
   const go = (next: BookingStep) => {
     setStep(next);
-    setShown({});
+    setTried(null);
     top.current?.scrollIntoView({ block: "start", behavior: "smooth" });
   };
   const next = () => {
     const errors = stepErrors(draft, step, data);
     if (Object.keys(errors).length) {
-      setShown(errors);
+      setTried(step);
       return;
     }
     const following = BOOKING_STEPS[index + 1];
@@ -122,7 +124,7 @@ export function BookingForm({ data }: { data: BookingFormData }) {
         const errors = stepErrors(draft, s, data);
         if (Object.keys(errors).length) {
           setStep(s);
-          setShown(errors);
+          setTried(s);
           return;
         }
       }

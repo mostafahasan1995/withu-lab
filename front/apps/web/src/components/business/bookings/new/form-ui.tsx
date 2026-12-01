@@ -138,20 +138,20 @@ export function SuffixInput({
   placeholder?: string;
   label?: string;
 }) {
+  // A row in the page direction: the value first, the unit after it (left in Arabic).
   return (
-    <div className="relative">
+    <div className="flex h-11 overflow-hidden rounded-lg border border-border bg-card has-aria-invalid:border-destructive has-focus-visible:ring-2 has-focus-visible:ring-ring">
       <input
         id={id}
         value={value}
         onChange={(e) => onChange(e.currentTarget.value)}
         inputMode="decimal"
-        dir="ltr"
         placeholder={placeholder ?? "0"}
         aria-label={label}
         {...(invalid ? { "aria-invalid": true as const, "aria-describedby": `${id}-error` } : {})}
-        className={cn(inputClass, "ps-14 text-end")}
+        className="min-w-0 flex-1 bg-transparent px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none"
       />
-      <span className="pointer-events-none absolute inset-y-0 start-0 flex w-12 items-center justify-center border-e border-border text-xs font-bold text-foreground">
+      <span className="flex w-14 shrink-0 items-center justify-center border-s border-border text-xs font-bold text-foreground">
         {suffix}
       </span>
     </div>

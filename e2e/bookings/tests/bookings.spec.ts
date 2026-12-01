@@ -297,8 +297,8 @@ test("adds a reception booking in 3 steps with a new customer and saves every fi
   await waitQuote(page);
   await expect(page.locator('[data-summary="tax"]')).toContainText("15%");
   await expect(page.locator('[data-summary="insurance"]')).toContainText("100");
-  const finalText = (await page.locator('[data-summary="final"] dd').innerText()).replace(/[^\d.]/g, "");
-  const final = Number(finalText);
+  const finalText = await page.locator('[data-summary="final"] dd').innerText();
+  const final = Number(/\d[\d,]*(\.\d+)?/.exec(finalText)?.[0]?.replace(/,/g, "") ?? NaN);
   expect(final).toBeGreaterThan(0);
   await snap(page, "add-step2-contract-pricing");
   await page.locator("[data-next]").click();
