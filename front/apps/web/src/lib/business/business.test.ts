@@ -45,7 +45,14 @@ describe("URL search params -> filters", () => {
   it("reads status, dates and page", () => {
     expect(
       parseFilters({ status: "accept", from: "2026-12-01", to: "2026-12-31", page: "3" }),
-    ).toEqual({ status: "accept", from: "2026-12-01", to: "2026-12-31", page: 3 });
+    ).toEqual({
+      search: null,
+      sort: "latest",
+      status: "accept",
+      from: "2026-12-01",
+      to: "2026-12-31",
+      page: 3,
+    });
   });
 
   it("drops invalid values instead of failing and swaps a reversed range", () => {
@@ -160,6 +167,7 @@ describe("backend reservation -> view models", () => {
       amount: 1450.5,
       status: "accept",
       source: "reception",
+      createdAt: null,
     });
   });
 

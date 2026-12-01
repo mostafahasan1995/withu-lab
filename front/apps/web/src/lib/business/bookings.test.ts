@@ -1,0 +1,306 @@
+import { describe, expect, it } from "vitest";
+import { reservationRow } from "@/test/business-bookings";
+import {
+  addBody,
+  draftProblem,
+  emptyDraft,
+  firstInvalidStep,
+  guestLimit,
+  paidOf,
+  parseDraft,
+  paymentOptionsOf,
+  periodCount,
+  propertiesOf,
+  quoteBody,
+  quoteOf,
+  stepErrors,
+  unitOptionsOf,
+  customerOptionsOf,
+  contractOptionsOf,
+  type BookingDraft,
+  type UnitOption,
+} from "./booking-form";
+import { plainText, rentLinesOf, toBookingFull } from "./map";
+import { backendQuery, bookingsHref, noFilters, parseFilters } from "./query";
+
+const U1 = "0b6c1c9e-0000-4000-8000-0000000000a1";
+const U2 = "0b6c1c9e-0000-4000-8000-0000000000a2";
+const C1 = "0b6c1c9e-0000-4000-8000-0000000000c1";
+const M1 = "0b6c1c9e-0000-4000-8000-0000000000d1";
+
+const units: UnitOption[] = unitOptionsOf(
+  [
+    {
+      id: U1,
+      title: "شقة سكنية",
+      property_id: "p1",
+      property: { id: "p1", name: "عقار سكني" },
+      rent_type: "day",
+      price: "300",
+      num_person_guest: 2,
+      services: [
+        { id: "s1", name: "تقديم وجبات", price: "300", required: true },
+        { id: "s2", name: "تنظيف", price: "50", required: false },
+      ],
+    },
+    {
+      id: U2,
+      title: "شقة مميزة",
+      property_id: "p1",
+      property: { name: "عقار سكني" },
+      rent_type: "hour",
+      price: "90",
+    },
+    { title: "no id" },
+  ],
+  "ar",
+);
+
+const ready: BookingDraft = {
+  ...emptyDraft(),
+  propertyId: "p1",
+  unitIds: [U1],
+  from: "2026-12-10",
+  to: "2026-12-13",
+  customer: { id: C1, name: "سالم", phone: null },
+  escorts: 2,
+};
+
+describe("bookings list query", () => {
+  it("reads search and sort from the URL and sends them to the backend", () => {
+    const f = parseFilters({ q: "  #BN0001 ", sort: "oldest", page: "2" });
+    expect(f).toMatchObject({ search: "#BN0001", sort: "oldest", page: 2 });
+    expect(backendQuery(f)).toBe("page=2&per_page=10&search=%23BN0001&sort=oldest");
+    expect(bookingsHref(f, { booking: "x" })).toBe(
+      "/business/bookings?q=%23BN0001&sort=oldest&page=2&booking=x",
+    );
+    expect(parseFilters({ sort: "weird" }).sort).toBe("latest");
+    expect(parseFilters({ q: "x".repeat(300) }).search).toHaveLength(100);
+    expect(backendQuery(noFilters)).toBe("page=1&per_page=10");
+  });
+});
+
+describe("booking details mapping", () => {
+  const full = toBookingFull(reservationRow, "ar")!;
+
+  it("maps the parties, unit, location, payments and terms", () => {
+    expect(full).toMatchObject({
+      code: "BN000010",
+      rentType: "day",
+      unitNumber: "9",
+      guestInfo: { name: "سالم السالم", identity: "1234567890", nationality: "سعودي" },
+      lessor: { name: "وائل الديري", commercialRegister: "11111111", taxNumber: "741" },
+      location: { building: "الطابق 3", zipCode: "12251", lat: 24.7136, lng: 46.6753 },
+      features: ["مصعد خاص"],
+      payments: [
+        { name: "Cash", amount: 150 },
+        { name: "Bank", amount: 50 },
+      ],
+      taxRate: 15,
+      terms: {
+        conditions: "الحفاظ على أثاث العقار.",
+        cancellationPolicy: "سياسة الإلغاء للعقارات المؤجرة",
+      },
+      contract: "عقد إيجار للاختبار",
+    });
+    expect(full.price).toMatchObject({
+      final: 655.5,
+      received: 200,
+      remaining: 455.5,
+      discount: 30,
+    });
+    expect(full.createdAt).toBe("2026-11-23T09:30:00.000000Z");
+  });
+
+  it("orders the rent lines (weekdays before other days) and adds the services", () => {
+    expect(rentLinesOf(reservationRow.price_calculation_details, "ar")).toEqual([
+      { kind: "thursday", title: "شقة غير مفروشة", count: 1, price: 250, total: 250 },
+      { kind: "other_days", title: "شقة غير مفروشة", count: 2, price: 200, total: 400 },
+      { kind: "service", title: "تقديم وجبات", count: 1, price: 50, total: 50 },
+    ]);
+    expect(
+      rentLinesOf(
+        { details_unit_prices: [{ title: "Hall", num_hours: 3, hours: { afterPrice: 40.5 } }] },
+        "en",
+      ),
+    ).toEqual([{ kind: "hours", title: "Hall", count: 3, price: 40.5, total: 121.5 }]);
+    expect(rentLinesOf(null, "en")).toEqual([]);
+  });
+
+  it("shows contract HTML as plain text", () => {
+    expect(plainText("<p>البند 1</p><p>A &amp; B<br>C</p><script>x</script>")).toBe(
+      "البند 1\nA & B\nC\nx",
+    );
+  });
+
+  it("falls back to the tenant account when the owner saved no customer row", () => {
+    const bare = toBookingFull({ ...reservationRow, customer: null, payment_lines: "junk" }, "ar")!;
+    expect(bare.guestInfo).toMatchObject({ phone: "966550610408", identity: null });
+    expect(bare.payments).toEqual([]);
+  });
+});
+
+describe("add booking form", () => {
+  it("reads the units, properties, payments, contracts and customers of the backend", () => {
+    expect(units.map((u) => [u.id, u.rentType, u.price, u.guests])).toEqual([
+      [U1, "day", 300, 2],
+      [U2, "hour", 90, 0],
+    ]);
+    expect(units[0]?.services[0]).toEqual({
+      id: "s1",
+      name: "تقديم وجبات",
+      price: 300,
+      required: true,
+    });
+    expect(propertiesOf(units)).toEqual([{ id: "p1", name: "عقار سكني" }]);
+    expect(
+      paymentOptionsOf({
+        paymentMethods: [{ id: M1, name: "Cash" }, { name: "x" }],
+        banks: [{ id: "b1", account_name: "بنك الراجحي" }],
+      }),
+    ).toEqual({ methods: [{ id: M1, name: "Cash" }], banks: [{ id: "b1", name: "بنك الراجحي" }] });
+    expect(contractOptionsOf({ data: [{ id: "k1", name: "test", content: "نص" }] })).toEqual([
+      { id: "k1", name: "test", content: "نص" },
+    ]);
+    expect(
+      customerOptionsOf([{ id: "t1", user_ordinary_id: C1, username: "سالم", phone: "0555" }]),
+    ).toEqual([{ id: C1, name: "سالم", phone: "0555" }]);
+    // `CustomerList/add` answers one row.
+    expect(customerOptionsOf({ user_ordinary_id: C1, username: "سالم" })).toHaveLength(1);
+  });
+
+  it("counts nights and hours and the guests of the picked units", () => {
+    expect(periodCount(ready)).toBe(3);
+    expect(
+      periodCount({ rentType: "hour", from: "2026-12-10T10:00", to: "2026-12-10T14:00" }),
+    ).toBe(4);
+    expect(periodCount({ rentType: "day", from: "2026-12-10", to: "2026-12-10" })).toBe(0);
+    expect(guestLimit(units, [U1, U2])).toBe(2);
+  });
+
+  it("checks each step", () => {
+    const data = { units, methods: [{ id: M1, name: "Cash" }] };
+    expect(stepErrors(emptyDraft(), "booking", data)).toEqual({
+      propertyId: "required",
+      unitIds: "required",
+      from: "required",
+      to: "required",
+      customer: "required",
+    });
+    expect(stepErrors({ ...ready, unitIds: [U2] }, "booking", data).unitIds).toBe("invalid");
+    expect(stepErrors({ ...ready, to: "2026-12-01" }, "booking", data).to).toBe("order");
+    expect(stepErrors(ready, "booking", data)).toEqual({});
+    expect(
+      stepErrors(
+        { ...ready, discountOn: true, discountType: "percent", discountValue: "120" },
+        "pricing",
+        data,
+      ),
+    ).toEqual({ discountValue: "max" });
+    expect(stepErrors({ ...ready, couponOn: true }, "pricing", data)).toEqual({
+      coupon: "required",
+    });
+    expect(
+      stepErrors(
+        { ...ready, payments: [{ methodId: "nope", amount: "1x", bankId: "" }] },
+        "payment",
+        data,
+      ),
+    ).toEqual({ "payments.0.methodId": "invalid", "payments.0.amount": "invalid" });
+    expect(firstInvalidStep(ready, data)).toBeNull();
+    expect(draftProblem(ready)).toBeNull();
+    expect(draftProblem({ ...ready, unitIds: ["x"] })).toBe("booking");
+    expect(draftProblem({ ...ready, insuranceOn: true, insurance: "-5" })).toBe("pricing");
+  });
+
+  it("builds the quote and booking bodies of the backend", () => {
+    const draft: BookingDraft = {
+      ...ready,
+      services: ["s2"],
+      discountOn: true,
+      discountType: "fixed",
+      discountValue: "30",
+      insuranceOn: true,
+      insurance: "100",
+      tax: true,
+      couponOn: true,
+      coupon: " EX55 ",
+      contract: "نص العقد",
+      payments: [
+        { methodId: M1, amount: "150.5", bankId: "" },
+        { methodId: "m2", amount: "", bankId: "b1" },
+      ],
+    };
+    expect(quoteBody(draft)).toEqual({
+      reservation_source: "reception",
+      status: "day",
+      unit_ids: [U1],
+      additional_services: ["s2"],
+      from: "2026-12-10",
+      to: "2026-12-13",
+      code_coupon: "EX55",
+      rent_discount_type: "fixed",
+      rent_discount_value: 30,
+      tax_rate: true,
+      insurance: 100,
+      escorts: 2,
+      escorts_child: 0,
+    });
+    expect(
+      quoteBody({ ...ready, rentType: "hour", from: "2026-12-10T10:00", to: "2026-12-10T12:00" }),
+    ).toMatchObject({
+      status: "hour",
+      from: "2026-12-10 10:00:00",
+      to: "2026-12-10 12:00:00",
+      code_coupon: null,
+      rent_discount_type: null,
+    });
+    expect(quoteBody(ready)).not.toHaveProperty("insurance");
+    expect(addBody(draft, "price-1")).toEqual({
+      reservationPrice_id: "price-1",
+      user_ordinary_id: C1,
+      escorts: 2,
+      escorts_child: 0,
+      contract: "نص العقد",
+      payment_method: [
+        { id: M1, amount: 150.5 },
+        { id: "m2", amount: 0, bank_id: "b1" },
+      ],
+    });
+    expect(addBody(ready, "p").payment_method).toEqual([]);
+    expect(paidOf(draft)).toBe(150.5);
+  });
+
+  it("reads the quote and parses a draft safely", () => {
+    const quote = quoteOf(
+      {
+        final_unit_price: 900,
+        state_tax: 15,
+        state_tax_amount: 130.5,
+        insurance: 0,
+        final_price: 1000.5,
+        details_unit_prices: [
+          {
+            title: "A",
+            discount_amount: 30,
+            days: { other_days: { afterPrice: 300, count: 3, total_price_after: 900 } },
+          },
+        ],
+      },
+      "ar",
+    );
+    expect(quote).toMatchObject({
+      total: 900,
+      discount: 30,
+      tax: 130.5,
+      taxRate: 15,
+      final: 1000.5,
+    });
+    expect(quote?.lines).toHaveLength(1);
+    expect(quoteOf("nope", "ar")).toBeNull();
+    expect(parseDraft(JSON.stringify(ready))).toEqual(ready);
+    expect(parseDraft("{bad")).toBeNull();
+    expect(parseDraft(JSON.stringify({ ...ready, rentType: "week" }))).toBeNull();
+    expect(parseDraft(null)).toBeNull();
+  });
+});

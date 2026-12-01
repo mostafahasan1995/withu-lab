@@ -223,6 +223,51 @@ describe('Lessor reception booking, invoices and cancellation (e2e)', () => {
       .get(api(`reservation/${reservationId}`))
       .set({ ...intruder.headers, lang: 'en' })
       .expect(404);
+
+    // How it was paid and the guest as saved in the lessor's customer list.
+    expect(show.body.data.payment_lines).toEqual([
+      { name: 'Cash', amount: '50', bank_id: null },
+      { name: 'DeferredPayment', amount: '0', bank_id: null },
+    ]);
+    expect(show.body.data.customer).toMatchObject({
+      user_ordinary_id: customerId,
+      username: 'Walk-in',
+      identity_residence: '1234567890',
+    });
+    expect(show.body.data.invoice).toBeUndefined();
+    expect(show.body.data.payments).toBeUndefined();
+  });
+
+  it('searches the list by booking number and guest name', async () => {
+    const { uniqueId } = await w.prisma.reservation.findUniqueOrThrow({
+      where: { id: reservationId },
+    });
+    const totalFor = async (search: string, headers = lessor()) =>
+      (
+        await request(w.server())
+          .get(api(`reservation?search=${encodeURIComponent(search)}`))
+          .set(headers)
+          .expect(200)
+      ).body.data.total;
+    expect(await totalFor(`#${uniqueId}`)).toBe(1);
+    expect(await totalFor((uniqueId ?? '').toLowerCase().slice(2))).toBe(1);
+    expect(await totalFor('walk-IN')).toBe(1);
+    expect(await totalFor('nobody here')).toBe(0);
+    // The name the lessor saved for the guest also matches.
+    const saved = { userId: w.world.ownerId, userOrdinaryId: customerId };
+    await w.prisma.businessTenant.updateMany({
+      where: saved,
+      data: { username: 'Desk Name Zed' },
+    });
+    expect(await totalFor('name zed')).toBe(1);
+    await w.prisma.businessTenant.updateMany({
+      where: saved,
+      data: { username: 'Walk-in' },
+    });
+    expect(await totalFor('', { ...intruder.headers, lang: 'en' })).toBe(0);
+    expect(
+      await totalFor(`#${uniqueId}`, { ...intruder.headers, lang: 'en' }),
+    ).toBe(0);
     const admin = await request(w.server())
       .get(`/api/v1/admin/reservation/${reservationId}`)
       .set(w.admin.headers)
@@ -238,6 +283,16 @@ describe('Lessor reception booking, invoices and cancellation (e2e)', () => {
     expect(units.body.data.map((unit: Json) => unit.id)).toContain(
       w.world.dayUnitId,
     );
+    const dayUnit = (units.body.data as Json[]).find(
+      (unit) => unit.id === w.world.dayUnitId,
+    );
+    expect(dayUnit).toMatchObject({
+      rent_type: 'day',
+      property: { id: w.world.propertyId },
+    });
+    expect(typeof dayUnit?.price).toBe('string');
+    expect(typeof dayUnit?.num_person_guest).toBe('number');
+    expect(Array.isArray(dayUnit?.services)).toBe(true);
     const free = await request(w.server())
       .post(api('reservation/checkUnitsAvailabilityByTimeFrame'))
       .set(lessor())
@@ -358,6 +413,15 @@ describe('Lessor reception booking, invoices and cancellation (e2e)', () => {
       payment_method: [{ id: w.methods.Cash, amount: 10 }],
     }).expect(201);
     expect((rebook.body.data as Json).status).toBe('accept');
+    const firstOf = async (query: string) =>
+      (
+        await request(w.server())
+          .get(api(`reservation?per_page=5${query}`))
+          .set(lessor())
+          .expect(200)
+      ).body.data.data[0].id;
+    expect(await firstOf('')).toBe((rebook.body.data as Json).id);
+    expect(await firstOf('&sort=oldest')).toBe(reservationId);
   });
 
   it('deletes only the lessor’s own reservation', async () => {

@@ -234,6 +234,25 @@ describe('Terms, contracts and customer list (e2e)', () => {
         .set(lessor())
         .expect(200);
       expect(own.body.data).toHaveLength(1);
+      // `q`: part of the name or phone of the lessor's own customers.
+      const found = async (q: string, headers = lessor()) =>
+        (
+          await request(w.server())
+            .get(
+              api(
+                `business/CustomerList/search?type=1&q=${encodeURIComponent(q)}`,
+              ),
+            )
+            .set(headers)
+            .expect(200)
+        ).body.data as Json[];
+      expect((await found('111 22')).length).toBe(0);
+      expect((await found('5111')).map((row) => row.user_ordinary_id)).toEqual([
+        ordinaryId,
+      ]);
+      expect((await found(' aL ')).length).toBe(1);
+      expect((await found('nobody')).length).toBe(0);
+      expect((await found('5111', otherHeaders())).length).toBe(0);
       const global = await request(w.server())
         .get(api('business/CustomerList/search?phone=0555111222'))
         .set(lessor())

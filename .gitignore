@@ -8,3 +8,9 @@ dist/
 .next/
 .turbo/
 coverage/
+
+# bookings e2e (Playwright)
+e2e/bookings/node_modules/
+e2e/bookings/shots/
+e2e/bookings/test-results/
+e2e/bookings/playwright-report/

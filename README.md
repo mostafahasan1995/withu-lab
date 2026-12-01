@@ -13,8 +13,8 @@ and code changes can be built and tested on GitHub Actions without waiting on th
 
 | Folder   | GitLab project (gitlab.diriw.com)    | Id | Branch    | Commit                                     |
 | -------- | ------------------------------------ | -- | --------- | ------------------------------------------ |
-| `back/`  | `withu-new/withunew-back` (NestJS)   | 70 | `develop` | `cd08d51e8477fc156470c56d2ba6a28b1d05dd0d` |
-| `front/` | `withu-new/withunew-front` (Next.js) | 71 | `dev`     | `7406b9a1163a466a7098bf8fe8de5f6dae8b69cf` |
+| `back/`  | `withu-new/withunew-back` (NestJS)   | 70 | `feature/business-bookings` | `956e177536f865ece3a9b9a5598f24b859e5b115` |
+| `front/` | `withu-new/withunew-front` (Next.js) | 71 | `feature/web-business-bookings` | `0a815fb01adba2bcc3d1b9e5bcd89f3689e92c0f` |
 
 The backend default branch (`main`) holds only a README; `develop` is the active branch.
 
@@ -25,6 +25,7 @@ The backend default branch (`main`) holds only a README; `develop` is the active
 | `back.yml`  | `back/**`          | typecheck, lint, format check, unit tests, build (as `back/.gitlab-ci.yml`); smoke job: Postgres + Redis, `db:setup`, seed, boot the API, OTP login with code `0000`; e2e job: `npm run test:e2e` on Postgres |
 | `front.yml` | `front/**`         | for `web` and `admin`: format, lint, typecheck, unit, build (as `front/ci/web.yml` and `front/ci/admin.yml`) |
 | `e2e.yml`   | both               | backend + both Next.js apps (standalone) pointed at it; API smoke + page checks |
+| `business-bookings-e2e.yml` | `back/**`, `front/**`, `e2e/bookings/**` | backend (seeded) and the web app; Playwright (`e2e/bookings/`, Arabic) logs in as a business user (OTP `0000`), seeds a property with units, services, a bank and a contract template, adds a reception booking in 3 steps with a new customer, searches / orders / expands the cards, opens the booking page, cancels and deletes from the row menu, and checks the database and the business API; artifacts `bookings-screenshots`, `bookings-playwright-report` (report, videos, traces) |
 | `images.yml` | `back/**`, `front/**`, `deploy/preview/**` (main) | builds the preview images and pushes them to GHCR: `ghcr.io/mostafahasan1995/withu-lab-{back,web,admin}:preview` and `:<sha>` |
 
 The first three also run on pull requests; all run by hand (`workflow_dispatch`).
