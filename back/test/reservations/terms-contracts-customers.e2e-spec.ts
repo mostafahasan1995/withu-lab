@@ -21,8 +21,11 @@ describe('Terms, contracts and customer list (e2e)', () => {
   }, 60_000);
 
   afterAll(async () => {
-    await w.prisma.contract.deleteMany({});
-    await w.prisma.businessTenant.deleteMany({});
+    // Only this suite's lessors: other suites running at the same time keep their customers
+    // (their reception invoices point at them).
+    const lessors = { userId: { in: [w.world.ownerId, other.id] } };
+    await w.prisma.contract.deleteMany({ where: lessors });
+    await w.prisma.businessTenant.deleteMany({ where: lessors });
     await w.prisma.userOrdinary.deleteMany({ where: { phone: '0555111222' } });
     await other.remove();
     await w.remove();

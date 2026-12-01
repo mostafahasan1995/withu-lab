@@ -127,7 +127,10 @@ function EditDialog({
               value={values.from}
               disabled={!datesAllowed}
               dir="ltr"
-              onChange={(e) => setValues((v) => ({ ...v, from: e.currentTarget.value }))}
+              onChange={(e) => {
+                const next = e.currentTarget.value;
+                setValues((v) => ({ ...v, from: next }));
+              }}
               {...(problem === "from" ? { "aria-invalid": true as const } : {})}
               className={inputClass}
             />
@@ -139,7 +142,10 @@ function EditDialog({
               value={values.to}
               disabled={!datesAllowed}
               dir="ltr"
-              onChange={(e) => setValues((v) => ({ ...v, to: e.currentTarget.value }))}
+              onChange={(e) => {
+                const next = e.currentTarget.value;
+                setValues((v) => ({ ...v, to: next }));
+              }}
               {...(problem === "to" || problem === "order"
                 ? { "aria-invalid": true as const }
                 : {})}
@@ -164,7 +170,10 @@ function EditDialog({
             value={values.note}
             maxLength={5000}
             rows={4}
-            onChange={(e) => setValues((v) => ({ ...v, note: e.currentTarget.value }))}
+            onChange={(e) => {
+              const next = e.currentTarget.value;
+              setValues((v) => ({ ...v, note: next }));
+            }}
             className="w-full rounded-lg border border-border bg-card px-4 py-3 text-sm leading-7 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </Field>
