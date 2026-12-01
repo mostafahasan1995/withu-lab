@@ -8,7 +8,8 @@ import { Client } from "pg";
  * 1. empty page, the sidebar entry, a save with missing texts and a bad number (errors, no row);
  * 2. both switches on with their values, every tool of both rich text editors, save; the row in
  *    the database, the business API and the public API hold the same sanitized HTML;
- * 3. the page shows the saved terms again; HTML sent straight to the API is sanitized there;
+ * 3. the page shows the saved terms again; HTML sent straight to the API is sanitized there,
+ *    and a text over 2500 visible characters is refused there (markup does not count);
  * 4. the days rule works on the real cancel route: a tenant cannot ask to cancel an accepted
  *    booking 2 days before its start while "3 days" is on; after switching it off (and the
  *    insurance off) in the page, the same request goes through;
@@ -355,7 +356,7 @@ test("saves both switches and every editor tool, sanitized and the same everywhe
   await snap(page, "terms-saved");
 });
 
-test("the server sanitizes HTML sent straight to the API", async ({ page }) => {
+test("the server sanitizes HTML sent straight to the API and limits its length", async ({ page }) => {
   watchCsp(page);
   const row = (await api("GET", "business/terms")).body?.data as Record<string, unknown>;
   const current = Object.fromEntries(
@@ -378,6 +379,20 @@ test("the server sanitizes HTML sent straight to the API", async ({ page }) => {
   await page.goto("/ar/business/terms");
   await expect(editorOf(page, "conditions")).toHaveText("مرحبارابط");
   await expect(editorOf(page, "conditions").locator("img, script, a")).toHaveCount(0);
+  // The backend limits each text to 2500 visible characters too (markup does not count).
+  const full = await api("POST", "business/terms", {
+    ...current,
+    conditions: `<p><strong>${"ا".repeat(2500)}</strong></p>`,
+  });
+  expect(full.status).toBe(201);
+  const tooLong = await api("POST", "business/terms", {
+    ...current,
+    conditions: `<p>${"ا".repeat(2501)}</p>`,
+  });
+  expect(tooLong.status).toBe(400);
+  expect(tooLong.body?.message).toBe(
+    "The conditions may not be longer than 2500 characters (formatting does not count).",
+  );
   // Back to the terms of the previous test.
   expect((await api("POST", "business/terms", current)).status).toBe(201);
 });

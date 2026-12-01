@@ -13,7 +13,7 @@ and code changes can be built and tested on GitHub Actions without waiting on th
 
 | Folder   | GitLab project (gitlab.diriw.com)    | Id | Branch    | Commit                                     |
 | -------- | ------------------------------------ | -- | --------- | ------------------------------------------ |
-| `back/`  | `withu-new/withunew-back` (NestJS)   | 70 | `feature/business-terms` | `afa99f024558d441f71c31c152a6b21558369275` |
+| `back/`  | `withu-new/withunew-back` (NestJS)   | 70 | `feature/business-terms` | `3329d5ce46bfa422a3bae29bff3057917197f5a2` |
 | `front/` | `withu-new/withunew-front` (Next.js) | 71 | `feature/web-business-terms` | `e0890664d6332be8d53bcea982d6fa98f5a69554` |
 
 The backend default branch (`main`) holds only a README; `develop` is the active branch.
@@ -25,7 +25,7 @@ The backend default branch (`main`) holds only a README; `develop` is the active
 | `back.yml`  | `back/**`          | typecheck, lint, format check, unit tests, build (as `back/.gitlab-ci.yml`); smoke job: Postgres + Redis, `db:setup`, seed, boot the API, OTP login with code `0000`; e2e job: `npm run test:e2e` on Postgres |
 | `front.yml` | `front/**`         | for `web` and `admin`: format, lint, typecheck, unit, build (as `front/ci/web.yml` and `front/ci/admin.yml`) |
 | `e2e.yml`   | both               | backend + both Next.js apps (standalone) pointed at it; API smoke + page checks |
-| `business-terms-e2e.yml` | `back/**`, `front/**`, `e2e/business-terms/**` | backend (seeded) and the web app; Playwright (`e2e/business-terms/`) logs in as a business user (OTP `0000`), uses both switches and every editor tool of the "property terms" page, saves, and checks the row in the database, the business and public API, the server-side HTML sanitizing, the days rule on the tenant cancel route, English, a phone screen and no CSP violation; artifacts `business-terms-screenshots`, `business-terms-playwright-report` (report, videos, traces) |
+| `business-terms-e2e.yml` | `back/**`, `front/**`, `e2e/business-terms/**` | backend (seeded) and the web app; Playwright (`e2e/business-terms/`) logs in as a business user (OTP `0000`), uses both switches and every editor tool of the "property terms" page, saves, and checks the row in the database, the business and public API, the server-side HTML sanitizing and 2500-character limit, the days rule on the tenant cancel route, English, a phone screen and no CSP violation; artifacts `business-terms-screenshots`, `business-terms-playwright-report` (report, videos, traces) |
 | `images.yml` | `back/**`, `front/**`, `deploy/preview/**` (main) | builds the preview images and pushes them to GHCR: `ghcr.io/mostafahasan1995/withu-lab-{back,web,admin}:preview` and `:<sha>` |
 
 The first three also run on pull requests; all run by hand (`workflow_dispatch`).

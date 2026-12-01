@@ -15,6 +15,7 @@
   "max_numeric": "يجب أن تكون قيمة {attribute} مساوية أو أصغر لـ {max}.",
   "min_string": "يجب أن يكون طول النص {attribute} على الأقل {min} حروفٍ/حرفًا",
   "max_string": "يجب أن لا يتجاوز طول النّص {attribute} {max} حروفٍ/حرفًا",
+  "terms_text_max": "يجب ألا يتجاوز نص {attribute} {max} حرف (لا يُحتسب التنسيق).",
   "min_array": "يجب أن يحتوي {attribute} على الأقل على {min} عُنصرًا/عناصر",
   "max_array": "يجب أن لا يحتوي {attribute} على أكثر من {max} عناصر/عنصر.",
   "between_numeric": "يجب أن تكون قيمة {attribute} بين {min} و {max}.",
@@ -71,7 +72,9 @@
     "date": "التاريخ",
     "time": "الوقت",
     "available": "مُتاح",
-    "size": "الحجم"
+    "size": "الحجم",
+    "conditions": "الشروط",
+    "cancellation_policy": "سياسة الإلغاء"
   },
   "customer_not_belongs_to_business": "لا يمكنك اجراء هذه العملية على عميل غير موجود ضمن عملائك",
   "not_owned": "هذا العنصر لا يخص المستخدم الحالي",

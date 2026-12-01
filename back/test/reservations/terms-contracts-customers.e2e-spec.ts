@@ -134,6 +134,42 @@ describe('Terms, contracts and customer list (e2e)', () => {
         .expect(400);
       expect(negative.body.message).toContain('must be at least 0');
     });
+
+    it('limits each text to 2500 visible characters; formatting does not count', async () => {
+      const bold = `<p><strong>${'a'.repeat(2500)}</strong></p>`;
+      await request(w.server())
+        .post(api('business/terms'))
+        .set(lessor())
+        .send({
+          ...terms,
+          conditions: bold,
+          cancellation_policy: 'x'.repeat(2500),
+        })
+        .expect(201);
+      const before = await w.prisma.termsConditionsUser.findUnique({
+        where: { userId: w.world.ownerId },
+      });
+      const tooLong = await request(w.server())
+        .post(api('business/terms'))
+        .set(lessor())
+        .send({ ...terms, conditions: `<p>${'a'.repeat(2501)}</p>` })
+        .expect(400);
+      expect(tooLong.body.message).toBe(
+        'The conditions may not be longer than 2500 characters (formatting does not count).',
+      );
+      const arabic = await request(w.server())
+        .post(api('business/terms'))
+        .set({ ...lessor(), lang: 'ar' })
+        .send({ ...terms, cancellation_policy: 'x'.repeat(2501) })
+        .expect(400);
+      expect(arabic.body.message).toBe(
+        'يجب ألا يتجاوز نص سياسة الإلغاء 2500 حرف (لا يُحتسب التنسيق).',
+      );
+      const after = await w.prisma.termsConditionsUser.findUnique({
+        where: { userId: w.world.ownerId },
+      });
+      expect(after?.conditions).toBe(before?.conditions);
+    });
   });
 
   describe('contracts', () => {

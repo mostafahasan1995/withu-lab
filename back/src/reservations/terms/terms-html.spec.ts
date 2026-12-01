@@ -1,4 +1,9 @@
-import { cleanTermsText, hasVisibleText } from './terms-html';
+import {
+  cleanTermsText,
+  hasVisibleText,
+  TERMS_TEXT_MAX,
+  visibleText,
+} from './terms-html';
 
 describe('cleanTermsText', () => {
   it('keeps the editor markup and the alignment classes', () => {
@@ -36,5 +41,27 @@ describe('hasVisibleText', () => {
   it('is true for any visible character', () => {
     expect(hasVisibleText('<p><strong>x</strong></p>')).toBe(true);
     expect(hasVisibleText('plain')).toBe(true);
+  });
+});
+
+describe('visibleText', () => {
+  it('counts like the web editor: no markup, <br> as one character, entities as one', () => {
+    expect(visibleText('<p>a &amp; b</p><p>c<br>d</p>')).toBe('a & bc d');
+    expect(visibleText('<p>&#1576;&#x628;&nbsp;</p>')).toBe('بب\u00a0');
+    expect(
+      visibleText('<h2 class="text-align-center"><strong>x</strong></h2>'),
+    ).toBe('x');
+  });
+
+  it('counts plain text as it is', () => {
+    expect(visibleText('a < b & c')).toBe('a < b & c');
+  });
+
+  it('lets 2500 formatted characters through and finds the 2501st', () => {
+    const full = `<p><strong>${'a'.repeat(TERMS_TEXT_MAX)}</strong></p>`;
+    expect(visibleText(full)).toHaveLength(TERMS_TEXT_MAX);
+    expect(visibleText(`<p>${'a'.repeat(TERMS_TEXT_MAX)}<br></p>`).length).toBe(
+      TERMS_TEXT_MAX + 1,
+    );
   });
 });

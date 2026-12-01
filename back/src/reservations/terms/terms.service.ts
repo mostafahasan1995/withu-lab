@@ -7,7 +7,12 @@ import { ValidationFailedException } from '../../common/validation/validation-fa
 import type { TermsConditionsUser } from '../../generated/prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { TermsDto } from './terms.dto';
-import { cleanTermsText, hasVisibleText } from './terms-html';
+import {
+  cleanTermsText,
+  hasVisibleText,
+  TERMS_TEXT_MAX,
+  visibleText,
+} from './terms-html';
 
 /** Old model: the flags and the insurance value are integer casts. */
 export const presentTerms = (row: TermsConditionsUser) => ({
@@ -57,7 +62,8 @@ export class TermsService {
 
   /**
    * A value is required when its on/off switch differs from the saved terms, and each text
-   * must still show something once sanitized (an empty editor sends `<p></p>`).
+   * must still show something once sanitized (an empty editor sends `<p></p>`) and show at
+   * most TERMS_TEXT_MAX characters (markup does not count, see `visibleText`).
    */
   private requireValues(
     current: TermsConditionsUser | null,
@@ -81,6 +87,21 @@ export class TermsService {
             .issues
         : [],
     );
+    for (const [path, text] of [
+      ['conditions', texts.conditions],
+      ['cancellation_policy', texts.cancellationPolicy],
+    ] as const) {
+      if (visibleText(text).length > TERMS_TEXT_MAX) {
+        issues.push(
+          ...ruleKeyFailure(
+            path,
+            'terms_text_max',
+            `The ${path.replace('_', ' ')} may not be longer than ${TERMS_TEXT_MAX} characters (formatting does not count).`,
+            { max: TERMS_TEXT_MAX },
+          ).issues,
+        );
+      }
+    }
     if (issues.length) {
       throw new ValidationFailedException(issues);
     }
