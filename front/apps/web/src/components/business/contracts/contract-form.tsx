@@ -2,9 +2,10 @@
 
 import { cn } from "@withu/ui";
 import { useLocale, useTranslations } from "next-intl";
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { Panel } from "@/components/business/panel";
 import { contractEditorHtml } from "@/lib/business/contract-html";
+import { isContractFieldValid, showContractFailure } from "@/lib/business/contracts";
 import { saveContractAction } from "@/lib/business/contracts-actions";
 import type { FieldError, FormState } from "@/lib/business/properties-form";
 import { ResetIcon, SaveIcon } from "./contract-icons";
@@ -24,14 +25,17 @@ function ErrorText({ id, error }: { id: string; error: FieldError | undefined })
   );
 }
 
-/** What went wrong with the last save; takes the focus so it is read and seen. */
-function Failure({ state }: { state: FormState }) {
+/**
+ * What went wrong with the last save; takes the focus so it is read and seen. Hidden once the
+ * fields it was about are all valid again (`visible`).
+ */
+function Failure({ state, visible }: { state: FormState; visible: boolean }) {
   const t = useTranslations("web.business.contracts.form.failure");
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (state.error) ref.current?.focus();
   }, [state.error, state.seq]);
-  if (!state.error) return null;
+  if (!state.error || !visible) return null;
   const key = state.error === "photos" ? "backend" : state.error;
   return (
     <div
@@ -59,7 +63,22 @@ export function ContractForm({ contractId, initial }: Props) {
   const locale = useLocale();
   const [state, action, pending] = useActionState<FormState, FormData>(saveContractAction, {});
   const values = state.values ?? initial;
-  const errors = state.fieldErrors ?? {};
+  // Fields fixed since the last answer: their errors are no longer shown (until the next save).
+  const seq = state.seq ?? 0;
+  const [fixed, setFixed] = useState<{ seq: number; fields: string[] }>({ seq, fields: [] });
+  const fixedFields = fixed.seq === seq ? fixed.fields : [];
+  const errors = Object.fromEntries(
+    Object.entries(state.fieldErrors ?? {}).filter(([field]) => !fixedFields.includes(field)),
+  );
+  const check = (field: string, value: string) => {
+    if (!state.fieldErrors?.[field] || fixedFields.includes(field)) return;
+    if (isContractFieldValid(field, value)) setFixed({ seq, fields: [...fixedFields, field] });
+  };
+  const failureVisible = showContractFailure(
+    state.error,
+    Object.keys(errors).length,
+    state.message,
+  );
   const value = (name: string) => {
     const v = values[name];
     return typeof v === "string" ? v : "";
@@ -79,6 +98,7 @@ export function ContractForm({ contractId, initial }: Props) {
           autoComplete="off"
           required
           defaultValue={value(name)}
+          onChange={(event) => check(name, event.target.value)}
           placeholder={t(`placeholders.${name}`)}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `contract-${name}-error` : undefined}
@@ -94,7 +114,7 @@ export function ContractForm({ contractId, initial }: Props) {
     <form key={state.seq ?? 0} action={action} noValidate className="flex flex-col gap-6">
       <input type="hidden" name="locale" value={locale} />
       {contractId ? <input type="hidden" name="contractId" value={contractId} /> : null}
-      <Failure state={state} />
+      <Failure state={state} visible={failureVisible} />
 
       <Panel className="flex flex-col gap-5">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -112,6 +132,7 @@ export function ContractForm({ contractId, initial }: Props) {
             placeholder={t("placeholders.content")}
             invalid={Boolean(errors.content)}
             describedBy={errors.content ? "contract-content-error" : undefined}
+            onChange={(html) => check("content", html)}
           />
           <ErrorText id="contract-content-error" error={errors.content} />
         </div>

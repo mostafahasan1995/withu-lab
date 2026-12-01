@@ -6,12 +6,14 @@ import {
   contractsHref,
   editContractHref,
   filtersOfHref,
+  isContractFieldValid,
   listContracts,
   newContractHref,
   noContractFilters,
   parseContractFilters,
   parseContractNotice,
   parseDeleteParam,
+  showContractFailure,
   toContractRow,
   toggledColumns,
   type ContractRow,
@@ -168,5 +170,27 @@ describe("listing contracts", () => {
     expect(
       listContracts(same, { ...noContractFilters, sort: "oldest" }).rows.map((r) => r.number),
     ).toEqual(["1", "2"]);
+  });
+});
+
+describe("form errors clear once fixed", () => {
+  it("knows when a marked field became valid", () => {
+    expect(isContractFieldValid("name", "  ")).toBe(false);
+    expect(isContractFieldValid("name", " عقد ")).toBe(true);
+    expect(isContractFieldValid("description", "x".repeat(255))).toBe(true);
+    expect(isContractFieldValid("description", "x".repeat(256))).toBe(false);
+    expect(isContractFieldValid("content", "<p><br></p>")).toBe(false);
+    expect(isContractFieldValid("content", "<p>بند</p>")).toBe(true);
+  });
+
+  it("hides the banner of a field check when no marked field is left", () => {
+    expect(showContractFailure(undefined, 0)).toBe(false);
+    expect(showContractFailure("invalid", 2)).toBe(true);
+    expect(showContractFailure("invalid", 0)).toBe(false);
+    expect(showContractFailure("backend", 0)).toBe(false);
+    // Other texts of the backend, a session or a network error stay until the next save.
+    expect(showContractFailure("backend", 0, "Oops")).toBe(true);
+    expect(showContractFailure("session", 0)).toBe(true);
+    expect(showContractFailure("unavailable", 0)).toBe(true);
   });
 });

@@ -181,10 +181,20 @@ test("adds a contract with every editor tool and saves it", async ({ page }) => 
   await expect(page.getByLabel("الاسم", { exact: true })).toHaveValue("");
   await expect(editor(page)).toHaveText("");
   await expect(page.locator("[data-contract-words]")).toHaveText("0 كلمة");
+  // Still empty after the reset: the three errors stay.
+  await expect(page.locator("[data-field-error]")).toHaveCount(3);
+
+  // Each error goes as soon as its field is valid; the banner when none is left.
+  const banner = page.locator('[data-form-error="invalid"]');
+  await page.getByLabel("الاسم", { exact: true }).fill(NAME);
+  await expect(page.locator("[data-field-error]")).toHaveCount(2);
+  await expect(page.locator("#contract-name-error")).toHaveCount(0);
+  await expect(banner).toBeVisible();
+  await page.getByLabel("الوصف", { exact: true }).fill(DESCRIPTION);
+  await expect(page.locator("[data-field-error]")).toHaveCount(1);
+  await expect(page.locator("#contract-content-error")).toBeVisible();
 
   // The text, one paragraph per tool.
-  await page.getByLabel("الاسم", { exact: true }).fill(NAME);
-  await page.getByLabel("الوصف", { exact: true }).fill(DESCRIPTION);
   const lines = [
     "عنوان العقد",
     "نص عريض",
@@ -208,6 +218,12 @@ test("adds a contract with every editor tool and saves it", async ({ page }) => 
     if (i > 0) await page.keyboard.press("Enter");
     await page.keyboard.type(line);
   }
+  await expect(page.locator("[data-field-error]")).toHaveCount(0);
+  await expect(banner).toHaveCount(0);
+  await expect(page.getByLabel("الاسم", { exact: true })).not.toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
   const words = lines.join(" ").split(" ").length;
   await expect(page.locator("[data-contract-words]")).toContainText(String(words));
 
@@ -318,12 +334,24 @@ test("adds a contract with every editor tool and saves it", async ({ page }) => 
 test("lists, filters, toggles, edits and deletes the owner's contracts", async ({ page }) => {
   await login(page, "/ar/business/contracts");
 
-  // 11 more contracts of this owner (6 inactive), one day apart, older than the first one.
+  // 11 more contracts of this owner (6 inactive), created one minute apart after the first one,
+  // so the numbers and the creation times go up together (#1 oldest, #12 newest).
+  const firstAt = String(
+    (await one("SELECT created_at::text AS at FROM contracts WHERE id = $1", [contractId])).at,
+  );
   for (let i = 1; i <= 11; i += 1) {
     await db.query(
       `INSERT INTO contracts (id, name, description, active, content, user_id, created_at, updated_at)
-       VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, now() - ($6 || ' days')::interval, now())`,
-      [`عقد رقم ${i}`, "شقة سكنية", i % 2 === 0, `<p>بنود العقد ${i}</p>`, ownerId, String(12 - i)],
+       VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6::timestamp + ($7 || ' minutes')::interval, now())`,
+      [
+        `عقد رقم ${i}`,
+        "شقة سكنية",
+        i % 2 === 0,
+        `<p>بنود العقد ${i}</p>`,
+        ownerId,
+        firstAt,
+        String(i),
+      ],
     );
   }
   // Another owner's contract (through the API with that owner's token).
@@ -346,18 +374,27 @@ test("lists, filters, toggles, edits and deletes the owner's contracts", async (
     (await one("SELECT count(*) AS n FROM contracts WHERE user_id = $1 AND active", [ownerId])).n,
   );
 
-  // Pages: 10 + 2, newest first, the other owner's contract nowhere.
+  const numbers = (
+    await rows("SELECT unique_id FROM contracts WHERE user_id = $1 ORDER BY created_at DESC", [
+      ownerId,
+    ])
+  ).map((r) => String(r.unique_id));
+
+  // Pages: 10 + 2, newest first (#12 .. #3, then #2, #1), the other owner's contract nowhere.
   await page.goto("/ar/business/contracts");
   await expect(tableRows(page)).toHaveCount(10);
+  const shownNumbers = await tableRows(page).locator("td:first-child").allInnerTexts();
+  expect(shownNumbers.map((n) => n.trim())).toEqual(numbers.slice(0, 10).map((n) => `#${n}`));
   await expect(page.locator("[data-contracts-total]")).toHaveText("12 عقداً");
   await expect(page.locator("[data-contracts-shown]")).toHaveText("عرض 10 من أصل 12 عقداً");
-  await expect(tableRows(page).first()).toContainText(NAME);
+  await expect(tableRows(page).first()).toContainText("عقد رقم 11");
   await expect(page.getByText(OTHER_NAME)).toHaveCount(0);
   await snap(page, "list-page-1");
   await page.getByRole("link", { name: "الصفحة 2" }).click();
   await page.waitForURL("**/ar/business/contracts?page=2");
   await expect(tableRows(page)).toHaveCount(2);
-  await expect(tableRows(page).last()).toContainText("عقد رقم 1");
+  await expect(tableRows(page).last()).toContainText(NAME);
+  await expect(tableRows(page).last()).toContainText(`#${contractNumber}`);
   await snap(page, "list-page-2");
   await page.getByRole("link", { name: "الصفحة السابقة" }).click();
   await expect(tableRows(page)).toHaveCount(10);
@@ -384,11 +421,11 @@ test("lists, filters, toggles, edits and deletes the owner's contracts", async (
   await page.getByPlaceholder("البحث برقم العقود").fill(`#${contractNumber}`);
   await page.getByPlaceholder("البحث برقم العقود").press("Enter");
   await page.waitForURL("**/ar/business/contracts?search=*");
-  const numbers = (await rows("SELECT unique_id FROM contracts WHERE user_id = $1", [ownerId])).map(
-    (r) => String(r.unique_id),
-  );
+  const allNumbers = (
+    await rows("SELECT unique_id FROM contracts WHERE user_id = $1", [ownerId])
+  ).map((r) => String(r.unique_id));
   await expect(tableRows(page)).toHaveCount(
-    numbers.filter((n) => n.includes(contractNumber)).length,
+    allNumbers.filter((n) => n.includes(contractNumber)).length,
   );
   await expect(tableRows(page).filter({ hasText: NAME })).toHaveCount(1);
   await snap(page, "search-number");
@@ -403,11 +440,11 @@ test("lists, filters, toggles, edits and deletes the owner's contracts", async (
   await snap(page, "sort-menu");
   await page.locator('[data-sort="oldest"]').click();
   await page.waitForURL("**/ar/business/contracts?sort=oldest");
-  await expect(tableRows(page).first()).toContainText("عقد رقم 1");
+  await expect(tableRows(page).first()).toContainText(NAME);
   await expect(page.locator('[data-dropdown="sort"] summary')).toContainText("الأقدم أولاً");
   await page.locator('[data-dropdown="sort"] summary').click();
   await page.locator('[data-sort="newest"]').click();
-  await expect(tableRows(page).first()).toContainText(NAME);
+  await expect(tableRows(page).first()).toContainText("عقد رقم 11");
 
   // Columns: hide the description, then show it again.
   await page.locator('[data-dropdown="columns"] summary').click();
@@ -421,7 +458,9 @@ test("lists, filters, toggles, edits and deletes the owner's contracts", async (
   await page.locator('[data-column="description"]').click();
   await expect(page.getByRole("columnheader", { name: "الوصف" })).toBeVisible();
 
-  // The status switch: off, then on again (saved in the database each time).
+  // The status switch: off, then on again (saved in the database each time). The first
+  // contract is the oldest: on top with "oldest first".
+  await page.goto("/ar/business/contracts?sort=oldest");
   const first = tableRows(page).filter({ hasText: NAME });
   await first.getByRole("switch").click();
   await expect(first.getByRole("switch")).toHaveAttribute("aria-checked", "false");
@@ -454,6 +493,16 @@ test("lists, filters, toggles, edits and deletes the owner's contracts", async (
   await page.getByRole("button", { name: "التراجع عن التغييرات" }).click();
   await expect(page.getByLabel("الاسم", { exact: true })).toHaveValue(NAME);
 
+  // Saving without a description marks it; typing one clears the error and the banner.
+  await page.getByLabel("الوصف", { exact: true }).fill("");
+  await page.getByRole("button", { name: "حفظ" }).click();
+  await expect(page.locator("#contract-description-error")).toHaveText("هذا الحقل مطلوب.");
+  await expect(page.locator('[data-form-error="invalid"]')).toBeVisible();
+  await snap(page, "edit-required");
+  await page.getByLabel("الوصف", { exact: true }).fill("وصف معدل");
+  await expect(page.locator("[data-field-error]")).toHaveCount(0);
+  await expect(page.locator('[data-form-error="invalid"]')).toHaveCount(0);
+
   const edited = `${NAME} (معدل)`;
   await page.getByLabel("الاسم", { exact: true }).fill(edited);
   await page.getByLabel("الوصف", { exact: true }).fill("وصف معدل");
@@ -472,7 +521,9 @@ test("lists, filters, toggles, edits and deletes the owner's contracts", async (
   expect(after).toMatchObject({ name: edited, description: "وصف معدل", active: true });
   expect(String(after.content)).toMatch(/<p>بند إضافي<\/p>/);
   expect(String(after.content)).toMatch(/<strong>نص عريض<\/strong>/);
-  await expect(tableRows(page).filter({ hasText: edited })).toHaveCount(1);
+  await page.goto("/ar/business/contracts?sort=oldest");
+  await expect(tableRows(page).first()).toContainText(edited);
+  await page.goto("/ar/business/contracts");
 
   // Delete: cancel keeps it, confirm removes it.
   const victim = tableRows(page).filter({ hasText: "عقد رقم 11" });

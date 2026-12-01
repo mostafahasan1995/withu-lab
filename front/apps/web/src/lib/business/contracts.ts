@@ -1,3 +1,4 @@
+import { isBlankContract } from "./contract-html";
 import { isRow, str } from "./map";
 import type { SearchParams } from "./query";
 import { businessRoutes } from "./routes";
@@ -223,4 +224,28 @@ export function contractFormValues(contract: ContractRow | null): Record<string,
     description: contract?.description ?? "",
     content: contract?.content ?? "",
   };
+}
+
+/** Most characters of the name and the description (the backend's `max:255`). */
+export const CONTRACT_TEXT_MAX = 255;
+
+/** True when a form value would pass the save checks (an error on it is no longer shown). */
+export function isContractFieldValid(field: string, value: string): boolean {
+  if (field === "content") return !isBlankContract(value);
+  const text = value.trim();
+  return text.length > 0 && text.length <= CONTRACT_TEXT_MAX;
+}
+
+/**
+ * Whether the form's error banner stays: a field-check failure ("invalid", or the backend's
+ * field errors without other text) goes once every marked field is valid again.
+ */
+export function showContractFailure(
+  error: string | undefined,
+  remainingFieldErrors: number,
+  message?: string,
+): boolean {
+  if (!error) return false;
+  if (error === "invalid" || (error === "backend" && !message)) return remainingFieldErrors > 0;
+  return true;
 }

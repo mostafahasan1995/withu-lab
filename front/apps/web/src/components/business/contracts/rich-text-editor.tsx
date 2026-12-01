@@ -64,6 +64,8 @@ type Props = {
   placeholder: string;
   invalid?: boolean;
   describedBy?: string;
+  /** Called with the clean HTML after every change. */
+  onChange?: (html: string) => void;
 };
 
 function ToolButton({
@@ -114,6 +116,7 @@ export function RichTextEditor({
   placeholder,
   invalid,
   describedBy,
+  onChange,
 }: Props) {
   const t = useTranslations("web.business.contracts.editor");
   const editorRef = useRef<HTMLDivElement>(null);
@@ -124,9 +127,17 @@ export function RichTextEditor({
   const [active, setActive] = useState<Partial<Record<StateCommand, boolean>>>({});
   const [block, setBlock] = useState<BlockFormat>("p");
 
+  const changed = useRef(onChange);
+  useEffect(() => {
+    changed.current = onChange;
+  }, [onChange]);
+
   const sync = useCallback(() => {
     const editor = editorRef.current;
-    if (editor) setHtml(cleanContractHtml(editor.innerHTML));
+    if (!editor) return;
+    const next = cleanContractHtml(editor.innerHTML);
+    setHtml(next);
+    changed.current?.(next);
   }, []);
 
   /** Text typed straight into the editor (after "select all, delete") goes into a paragraph. */
@@ -172,6 +183,7 @@ export function RichTextEditor({
     const onReset = () => {
       if (editorRef.current) editorRef.current.innerHTML = initial;
       setHtml(initial);
+      changed.current?.(initial);
     };
     form?.addEventListener("reset", onReset);
     return () => {
