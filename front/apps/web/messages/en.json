@@ -357,6 +357,7 @@
         "editProperty": "Edit property",
         "newUnit": "Add unit",
         "editUnit": "Edit unit",
+        "addWizard": "Add a property or unit",
         "terms": "Property terms"
       },
       "workspace": {
@@ -435,25 +436,306 @@
       "bookings": {
         "title": "Bookings",
         "subtitle": "Follow the bookings of your units, their status and details.",
-        "filters": {
-          "label": "Filter bookings",
-          "status": "Status",
-          "all": "All",
-          "from": "Check-in from",
-          "to": "Check-out by",
-          "apply": "Apply",
-          "clear": "Clear filters"
+        "add": "Add booking",
+        "status": {
+          "accept": "Accepted",
+          "pending": "Pending",
+          "payment_pending": "Awaiting payment",
+          "cancel": "Cancelled"
         },
-        "columns": {
-          "booking": "Guest / booking",
-          "unit": "Unit",
+        "card": {
+          "guest": "Guest:",
+          "expand": "Show details of booking {code}",
+          "collapse": "Hide details of booking {code}"
+        },
+        "menu": {
+          "label": "Options of booking {code}",
+          "details": "Details",
+          "cancel": "Cancel",
+          "delete": "Delete"
+        },
+        "confirm": {
+          "close": "Close",
+          "dismiss": "Cancel",
+          "confirm": "Confirm",
+          "working": "Working…",
+          "cancel": {
+            "title": "Cancel this booking?",
+            "body": "A cancelled booking cannot be restored!"
+          },
+          "delete": {
+            "title": "Delete this booking?",
+            "body": "A deleted booking cannot be restored!"
+          }
+        },
+        "errors": {
+          "session": "Your session ended. Sign in again.",
+          "not_found": "This booking was not found.",
+          "rate_limited": "Too many requests. Wait a moment and try again.",
+          "unavailable": "Could not reach the server. Try again.",
+          "backend": "The request could not be done. Check the data and try again."
+        },
+        "toolbar": {
+          "label": "Search bookings",
+          "search": "Search by booking number or guest name",
+          "sort": "Order",
+          "apply": "Search",
+          "sorts": {
+            "latest": "Newest first",
+            "oldest": "Oldest first"
+          },
+          "fromDay": "Check-in from {day}",
+          "toDay": "Check-out until {day}",
+          "clear": "Remove filter"
+        },
+        "rentTypes": {
+          "day": "Daily",
+          "hour": "Hourly"
+        },
+        "methods": {
+          "Cash": "Cash",
+          "Bank": "Bank transfer",
+          "Network": "Card",
+          "DeferredPayment": "Deferred",
+          "CreditCard": "Credit card",
+          "Stc": "STC Pay"
+        },
+        "expanded": {
+          "finalPrice": "Total price",
+          "guest": "Guest information",
+          "rentType": "Booking type",
+          "guestName": "Guest name",
+          "identity": "ID / residence",
+          "nationality": "Nationality",
+          "address": "Address",
+          "phone": "Mobile",
+          "missing": "Not available",
+          "unit": "Unit information",
+          "property": "Property",
+          "unitTitle": "Unit",
+          "duration": "Length of stay",
           "checkIn": "Check-in",
           "checkOut": "Check-out",
-          "amount": "Amount",
-          "status": "Status",
-          "details": "Details"
+          "payment": "Payment information",
+          "method": "Payment method",
+          "source": "Booking source",
+          "total": "Subtotal",
+          "tax": "Tax amount",
+          "received": "Amount received",
+          "remaining": "Remaining",
+          "location": "Property location",
+          "building": "Building number",
+          "zipCode": "Postal code",
+          "map": "{place} on the map",
+          "notFound": "This booking was not found.",
+          "error": "Could not load the booking details."
         },
-        "view": "View details of booking {code}",
+        "rentKinds": {
+          "deal": "Special deal",
+          "saturday": "Saturday",
+          "sunday": "Sunday",
+          "monday": "Monday",
+          "tuesday": "Tuesday",
+          "wednesday": "Wednesday",
+          "thursday": "Thursday",
+          "friday": "Friday",
+          "other_days": "Other days",
+          "hours": "Hours",
+          "service": "Service"
+        },
+        "page": {
+          "title": "Booking details",
+          "metaTitle": "Booking {code}",
+          "print": "Print",
+          "error": "Could not load the booking.",
+          "number": "Booking number",
+          "qr": "QR code of booking {code}",
+          "lessor": "Lessor",
+          "guest": "Guest information",
+          "commercialRegister": "Commercial register",
+          "taxNumber": "Tax number",
+          "identity": "ID / residence",
+          "nationality": "Nationality",
+          "phone": "Mobile",
+          "address": "Address",
+          "unit": "Unit information",
+          "property": "Property",
+          "unitTitle": "Unit",
+          "unitNumber": "Unit number",
+          "source": "Booking source",
+          "rentType": "Booking type",
+          "from": "Check-in",
+          "to": "Check-out",
+          "features": "Unit features",
+          "none": "None",
+          "rent": "Rent details",
+          "noRent": "No rent details.",
+          "description": "Description",
+          "rentValue": "Rent",
+          "lineTotal": "Total",
+          "summary": "Financial summary",
+          "final": "Total",
+          "discount": "Discount",
+          "tax": "Tax",
+          "taxRate": "Tax {rate}%",
+          "insurance": "Insurance",
+          "received": "Amount received",
+          "remaining": "Remaining",
+          "terms": "Terms and cancellation policy",
+          "cancelPolicy": "Cancellation policy",
+          "conditions": "Terms",
+          "contract": "Contract"
+        },
+        "form": {
+          "title": "Add booking",
+          "backToList": "Back to bookings",
+          "loadError": "Could not load the booking data. Try again.",
+          "stepsLabel": "Steps of the new booking",
+          "steps": {
+            "booking": {
+              "title": "Booking & customer",
+              "text": "Units and period"
+            },
+            "pricing": {
+              "title": "Contract & pricing",
+              "text": "Services and discounts"
+            },
+            "payment": {
+              "title": "Payment",
+              "text": "Review and save"
+            }
+          },
+          "newBooking": "New booking",
+          "back": "Back",
+          "next": "Continue",
+          "save": "Save",
+          "saving": "Saving…",
+          "less": "Fewer {label}",
+          "more": "More {label}",
+          "sections": {
+            "booking": "Booking information",
+            "property": "Property information",
+            "period": "Booking period",
+            "customer": "Customer information",
+            "contract": "Contract information",
+            "prices": "Prices",
+            "extra": "Extra information",
+            "payment": "Payment information"
+          },
+          "rentType": "Booking type",
+          "source": "Booking source",
+          "sources": {
+            "reception": "Reception"
+          },
+          "property": "Property",
+          "pickProperty": "Choose the property",
+          "noUnits": "No unit can be booked. Add an active unit first.",
+          "units": "Choose the units",
+          "picked": "{count, plural, =0 {No unit chosen} one {# unit chosen} other {# units chosen}}",
+          "unitsHint": "You can pick units with the same booking type",
+          "from": "Check-in",
+          "to": "Check-out",
+          "days": "Nights",
+          "hours": "Hours",
+          "escorts": "Companions",
+          "escortsChild": "Children",
+          "guestLimit": "The chosen units take at most {count} guests",
+          "contractTemplate": "Contract template",
+          "pickContract": "Choose a contract template",
+          "noContracts": "No contract templates",
+          "contractText": "Contract text",
+          "chars": "{count} characters",
+          "words": "{count} words",
+          "unitPrice": "Price of the unit ({unit})",
+          "requiredServices": "Included with the booking",
+          "services": "Extra services",
+          "noServices": "These units have no extra services.",
+          "discountQ": "Is there a discount?",
+          "discountType": "Discount type",
+          "discountTypes": {
+            "percent": "Percent",
+            "fixed": "Fixed amount"
+          },
+          "discountValue": "Discount value",
+          "insuranceQ": "Is there a deposit?",
+          "insurance": "Deposit amount",
+          "taxQ": "Does it include VAT?",
+          "couponQ": "Is there a coupon?",
+          "coupon": "Coupon",
+          "couponPlaceholder": "e.g. EX5555DF",
+          "apply": "Apply",
+          "couponApplied": "Coupon {code} applied",
+          "noMethods": "Payments can be recorded once a bank account and a card (network) account are linked to the chart of accounts.",
+          "pickMethod": "Choose the payment method",
+          "bank": "Bank",
+          "pickBank": "Choose the bank",
+          "method": "Payment method",
+          "amount": "Amount",
+          "removePayment": "Remove the {method} payment",
+          "errors": {
+            "required": "This field is required.",
+            "invalid": "This value is not valid.",
+            "order": "The end must be after the start.",
+            "max": "This value is too big.",
+            "total": "The payments are more than the final price.",
+            "customer": "Choose a customer or add a new one.",
+            "units_required": "Choose at least one unit.",
+            "units_invalid": "The chosen units have another booking type."
+          },
+          "customer": {
+            "search": "Search the customer by name or number",
+            "add": "Add customer",
+            "change": "Change the customer",
+            "none": "No matching customer.",
+            "failed": "Could not search the customers.",
+            "addTitle": "New customer",
+            "fillAll": "Fill in every field.",
+            "fields": {
+              "username": "Name",
+              "phone": "Mobile",
+              "identityType": "ID type",
+              "identity": "ID / residence number",
+              "nationality": "Nationality",
+              "type": "Customer type",
+              "city": "City",
+              "country": "Country"
+            },
+            "identityTypes": {
+              "identity": "National ID",
+              "residence": "Residence"
+            },
+            "types": {
+              "individual": "Individual",
+              "company": "Company"
+            },
+            "cancel": "Cancel",
+            "save": "Save customer",
+            "saving": "Saving…"
+          },
+          "summary": {
+            "title": "Booking summary",
+            "noProperty": "No property chosen",
+            "checkIn": "Check-in",
+            "checkOut": "Check-out",
+            "guest": "Guest information",
+            "name": "Name",
+            "escorts": "Companions",
+            "booking": "Booking information",
+            "loading": "Pricing…",
+            "idle": "Complete the booking and customer step to see the price.",
+            "discount": "Rent discount",
+            "tax": "Tax amount",
+            "taxRate": "Tax amount {rate}%",
+            "insurance": "Deposit",
+            "total": "Total",
+            "final": "Final price",
+            "paid": "Amount paid",
+            "remaining": "Remaining"
+          }
+        },
+        "filters": {
+          "clear": "Clear filters"
+        },
         "results": "{from}–{to} of {total}",
         "empty": {
           "title": "No bookings yet.",
@@ -483,39 +765,7 @@
         },
         "drawer": {
           "title": "Booking details",
-          "close": "Close details",
-          "loading": "Loading details…",
-          "notFound": "This booking was not found.",
-          "error": "The booking details could not be loaded.",
-          "retry": "Try again",
-          "sections": {
-            "stay": "Stay",
-            "guest": "Guest",
-            "unit": "Unit",
-            "payment": "Payment"
-          },
-          "fields": {
-            "checkIn": "Check-in",
-            "checkOut": "Check-out",
-            "duration": "Length",
-            "adults": "Companions",
-            "children": "Children",
-            "source": "Booking source",
-            "name": "Name",
-            "phone": "Phone",
-            "email": "Email",
-            "units": "Units",
-            "property": "Property",
-            "city": "City",
-            "total": "Rent",
-            "discount": "Discount",
-            "tax": "Tax",
-            "insurance": "Insurance",
-            "final": "Total",
-            "received": "Paid",
-            "remaining": "Remaining",
-            "createdAt": "Created on"
-          }
+          "close": "Close details"
         }
       },
       "properties": {
@@ -636,7 +886,7 @@
             "guests": "Guests",
             "price": "Price",
             "rent": "Rent type",
-            "deposit": "Deposit",
+            "deposit": "Deposit percent",
             "checkIn": "Check-in time",
             "checkOut": "Check-out time"
           },
@@ -715,7 +965,7 @@
               "guests": "Guests",
               "price": "Price (SAR)",
               "rent": "Rent type",
-              "deposit": "Deposit (SAR)",
+              "deposit": "Deposit (% of the booking)",
               "checkIn": "Check-in time",
               "checkOut": "Check-out time",
               "houseRules": "House rules",
@@ -766,6 +1016,254 @@
             "session": "Your session ended. Please sign in again.",
             "photos": "The unit's data was saved, but not its photos."
           }
+        }
+      },
+      "wizard": {
+        "saveExit": "Save and exit",
+        "progress": "Property",
+        "progressLabel": "Step {step} of {total}",
+        "prev": "Back",
+        "next": "Next",
+        "confirm": "Confirm",
+        "sending": "Sending…",
+        "intro": {
+          "eyebrow": "Host with WithU",
+          "title": "Every place has a story worth",
+          "titleAccent": "telling.",
+          "text": "In this part we ask what kind of property you have and whether guests book the whole place or just a room. Then you tell us where it is and how many guests it can host.",
+          "start": "Start now"
+        },
+        "steps": {
+          "start": {
+            "eyebrow": "Property",
+            "title": "How do you want to add your property?",
+            "property": {
+              "title": "Add a new property",
+              "text": "A property in a new location"
+            },
+            "unit": {
+              "title": "Add a unit to a property",
+              "text": "A unit inside an existing property"
+            },
+            "propertyLabel": "Property",
+            "propertyPlaceholder": "Choose the property this unit belongs to",
+            "noProperties": "You have no complete properties yet; choose “Add a new property” first."
+          },
+          "classification": {
+            "title": "What describes your place?",
+            "text": "Your place is one of a kind, with countless stories inside its walls. We want to know more about it so we can help you show its best features to guests.",
+            "label": "Unit classification",
+            "furnished": "Furnished home",
+            "unfurnished": "Unfurnished home",
+            "unitNumber": "Unit number",
+            "unitNumberPlaceholder": "Add the unit number"
+          },
+          "stayType": {
+            "title": "What type of place is it?",
+            "text": "A few details help us give your guests a unique, memorable stay. Here is how you can help.",
+            "empty": "No stay types are set up yet."
+          },
+          "guests": {
+            "title": "Let's start with the basics",
+            "text": "Your preferences and what makes your place unique matter to us.",
+            "label": "Number of guests",
+            "counter": "Guests",
+            "decrease": "Fewer guests",
+            "increase": "More guests"
+          },
+          "amenities": {
+            "title": "Tell guests what your place offers",
+            "text": "Your home reflects you. Sharing the details lets us tailor our services and recommendations.",
+            "offer": "Tell guests what you offer",
+            "safety": "Do you have any of these safety items?",
+            "empty": "Nothing is set up here yet."
+          },
+          "photos": {
+            "title": "Show the essence: the details that make your place",
+            "text": "Your place is more than walls and rooms: it is a canvas of memories waiting to be painted. The details help build an attractive listing.",
+            "min": "A main photo and at least five photos.",
+            "cover": "Add a main photo",
+            "coverHint": "Drag the photo here or choose it from your device",
+            "gallery": "Add photos of your place",
+            "galleryHint": "Drag the photos here or choose them from your device",
+            "count": "{count} / {min} photos (up to {max})",
+            "rules": "JPG, PNG or WebP, up to 5 MB each and up to {max} gallery photos.",
+            "remove": "Remove photo {number}",
+            "removeCover": "Remove the main photo",
+            "video": "Add a video of your place",
+            "videoHint": "Optional",
+            "removeVideo": "Remove video",
+            "notSaved": "Photos and the video are not kept by “Save and exit”; add them before confirming."
+          },
+          "title": {
+            "title": "Now let's choose a title",
+            "text": "Short titles work best. Don't worry, you can always change it.",
+            "label": "Title",
+            "placeholder": "Enter a title that describes your place",
+            "description": "Description",
+            "descriptionPlaceholder": "Write the page content here...",
+            "plainText": "Plain text, no formatting."
+          },
+          "location": {
+            "title": "Where is your place?",
+            "text": "Knowing the location helps us suggest activities, recommendations and facilities that fit the area.",
+            "search": "Search for a city or place",
+            "searchButton": "Search",
+            "notFound": "We could not find that place. Type a city name or coordinates like 24.7136, 46.6753.",
+            "map": "Location picker map",
+            "pin": "Location of the place",
+            "zoomIn": "Zoom in",
+            "zoomOut": "Zoom out",
+            "hint": "Click the map or drag the pin to set the location.",
+            "picked": "Coordinates:",
+            "clear": "Remove the pin",
+            "loading": "Loading the map…"
+          },
+          "address": {
+            "title": "Confirm your address",
+            "text": "Your address is shared with guests only after they book.",
+            "street": "Street address",
+            "streetPlaceholder": "Enter the street address",
+            "building": "Building",
+            "buildingPlaceholder": "Apartment, floor, building (if any)",
+            "city": "City",
+            "cityPlaceholder": "City / town / village",
+            "neighborhood": "District",
+            "neighborhoodPlaceholder": "Enter the district",
+            "zipCode": "Postal code",
+            "zipCodePlaceholder": "If any"
+          },
+          "vibe": {
+            "title": "What describes your place?",
+            "text": "Choose what your place has",
+            "main": "Main highlights",
+            "exceptions": "Choose the exceptions you want to put on your property",
+            "empty": "Nothing is set up here yet."
+          },
+          "booking": {
+            "title": "How do you prefer to manage bookings?",
+            "text": "Choose what suits you and the guests you want",
+            "auto": {
+              "title": "Instant booking",
+              "text": "Guests can book right away"
+            },
+            "request": {
+              "title": "Approve or decline requests",
+              "text": "Guests send a booking request first"
+            }
+          },
+          "prices": {
+            "title": "What prices do you want for your place?",
+            "text": "The right price helps your place reach more guests and earn more.",
+            "anytime": "You can change the price at any time.",
+            "daily": "Daily price",
+            "hourly": "Hourly price",
+            "commission": "WithU commission: 1%",
+            "limit": "Do you want to limit the booking length?",
+            "min": "Minimum booking",
+            "max": "Maximum booking",
+            "days": "days",
+            "hours": "hours"
+          },
+          "weekend": {
+            "title": "More booking settings",
+            "text": "Tell us how you want to price your booking days",
+            "weekend": "Weekend price",
+            "same": "Same price for all",
+            "perDay": "Price per day",
+            "sameLabel": "Thursday, Friday, Saturday",
+            "days": {
+              "thursday": "Thursday",
+              "friday": "Friday",
+              "saturday": "Saturday"
+            },
+            "deposit": "Deposit",
+            "depositLabel": "Deposit percent"
+          },
+          "services": {
+            "title": "Tell us about the special services of your place",
+            "text": "Tell guests which services you offer and their prices",
+            "special": "Special features",
+            "emptySpecial": "No special features are set up yet.",
+            "extra": "Extra services",
+            "add": "Add a service",
+            "saved": "Saved services",
+            "name": "Service name",
+            "price": "Price",
+            "addButton": "Add",
+            "cancel": "Cancel",
+            "remove": "Remove the service {name}"
+          },
+          "discounts": {
+            "title": "Which offers do you want on your property?",
+            "text": "Make your place stand out to get bookings and reviews faster",
+            "off": "Off",
+            "percent": "Discount percent: {name}",
+            "empty": "No offers are set up yet."
+          },
+          "entry": {
+            "title": "How guests get in",
+            "text": "Choose how guests can enter your place",
+            "label": "Entry method",
+            "empty": "No entry methods are set up yet."
+          },
+          "host": {
+            "eyebrow": "Just one step left!",
+            "title": "A few details for a better experience",
+            "text": "Enter the details below to improve managing your places and booking them",
+            "question": "How do you host on WithU?",
+            "empty": "No hosting types are set up yet.",
+            "checkIn": "Check-in time",
+            "checkOut": "Check-out time",
+            "rules": "House rules",
+            "rulesPlaceholder": "Write the house rules here..."
+          },
+          "preview": {
+            "title": "What's next?",
+            "text": "This is what guests see. Make sure it looks good.",
+            "untitled": "Untitled place",
+            "publish": {
+              "title": "Confirm a few details and publish",
+              "text": "We will tell you if you need to verify your identity or register with the local government."
+            },
+            "calendar": {
+              "title": "Set up your calendar",
+              "text": "Set house rules, choose a cancellation policy, decide how guests can book, and more."
+            },
+            "settings": {
+              "title": "Adjust your settings",
+              "text": "Set house rules, choose a cancellation policy, decide how guests can book, and more."
+            }
+          }
+        },
+        "errors": {
+          "required": "This field is required.",
+          "too_long": "The text is too long.",
+          "integer": "Enter a whole number.",
+          "number": "Enter a valid number.",
+          "min": "The value is too small.",
+          "max": "The value is too large.",
+          "time": "Enter the time as hour:minute.",
+          "invalid": "Invalid value.",
+          "photos_min": "Add at least five gallery photos.",
+          "order": "The maximum must not be less than the minimum.",
+          "photo_type": "Choose JPG, PNG or WebP photos.",
+          "photo_size": "A photo is larger than 5 MB.",
+          "photo_count": "Too many gallery photos.",
+          "photo_total": "The photos together are larger than 20 MB.",
+          "video_type": "Choose an MP4, WebM or MOV video.",
+          "video_size": "The video is larger than 25 MB."
+        },
+        "failure": {
+          "invalid": "Check this step and try again.",
+          "backend": "The server did not accept the data.",
+          "not_found": "The property was not found.",
+          "unavailable": "Could not reach the server. Try again.",
+          "rate_limited": "Too many requests. Wait a moment and try again.",
+          "session": "Your session ended. Sign in again.",
+          "photos": "The unit was saved, but its photos were not.",
+          "video": "The unit was saved, but the video could not be uploaded.",
+          "continue": "Continue to my properties"
         }
       },
       "terms": {

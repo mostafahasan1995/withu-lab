@@ -141,7 +141,9 @@ export function toStay(row: Row, locale: Locale): StaySummary | null {
     currency: "SAR",
     pricePerNight: perNight,
     totalPrice: num(discount.total) ?? perNight,
-    furnishing: null,
+    // `units.furnished`: true / false, null when the owner did not say (older units).
+    furnishing:
+      row.furnished === true ? "furnished" : row.furnished === false ? "unfurnished" : null,
   };
 }
 

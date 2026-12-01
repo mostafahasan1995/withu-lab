@@ -20,6 +20,8 @@ import {
   toUnitLookups,
 } from "./properties-map";
 import { isUuid } from "./query";
+import type { WizardCity, WizardLookups } from "./wizard";
+import { toWizardLookups, wizardCitiesOf } from "./wizard-lookups";
 
 /**
  * "My properties & units": read with the signed-in owner's token. Real routes only
@@ -89,6 +91,22 @@ export const getUnitLookups = cache(async (locale: Locale): Promise<UnitLookups 
   const result = await getData(client, "/api/v1/business/allFeatures", "");
   return result.ok ? toUnitLookups(result.data) : null;
 });
+
+/** Choices of the add wizard (same route, every list); null when they cannot be read. */
+export const getWizardLookups = cache(async (locale: Locale): Promise<WizardLookups | null> => {
+  const client = await businessClient(locale);
+  if (!client) return null;
+  const result = await getData(client, "/api/v1/business/allFeatures", "");
+  return result.ok ? toWizardLookups(result.data) : null;
+});
+
+/** Cities with their centre, for the map search of the wizard; empty when there are none. */
+export async function getWizardCities(locale: Locale): Promise<WizardCity[]> {
+  const client = await businessClient(locale);
+  if (!client) return [];
+  const result = await getData(client, "/api/v1/business/translatedConfig", "");
+  return result.ok ? wizardCitiesOf(result.data) : [];
+}
 
 /** City names to suggest in the property form; empty when there are none. */
 export async function getCityNames(locale: Locale): Promise<string[]> {

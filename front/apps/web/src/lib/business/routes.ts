@@ -10,3 +10,9 @@ export const businessRoutes = {
 } as const;
 
 export type BusinessPageKey = keyof typeof businessRoutes;
+
+/** The page of one booking (design 04). */
+export const bookingHref = (id: string) => `${businessRoutes.bookings}/${encodeURIComponent(id)}`;
+
+/** The "add booking" form (designs 05-07). */
+export const newBookingHref = `${businessRoutes.bookings}/new`;

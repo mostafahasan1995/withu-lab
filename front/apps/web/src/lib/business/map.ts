@@ -2,6 +2,10 @@ import type { Locale } from "@withu/i18n";
 import {
   isBookingStatus,
   type BookingDetails,
+  type BookingFull,
+  type Party,
+  type PaymentLine,
+  type RentLine,
   type BookingRow,
   type BookingSource,
   type Duration,
@@ -96,6 +100,7 @@ export function toBookingRow(row: Row, locale: Locale, names?: CustomerNames): B
     amount: num(row.final_price),
     status,
     source: sourceOf(row.reservation_source),
+    createdAt: str(row.created_at),
   };
 }
 
@@ -126,7 +131,6 @@ export function toBookingDetails(
       received: num(row.received_amount),
       remaining: num(row.remaining_amount),
     },
-    createdAt: str(row.created_at),
   };
 }
 
@@ -153,4 +157,181 @@ export function totalOf(page: unknown): number | null {
 export function profileName(data: unknown): string | null {
   const user = obj(obj(data).user);
   return str(user.company_name) ?? str(user.username);
+}
+
+const rows = (v: unknown): Row[] => (Array.isArray(v) ? v.filter(isRow) : []);
+const join = (parts: (string | null)[]) => parts.filter(Boolean).join("، ") || null;
+
+/** `deal`, weekday and `other_days` groups of a day quote, in this order. */
+const GROUP_ORDER = [
+  "deal",
+  "saturday",
+  "sunday",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "other_days",
+];
+
+/**
+ * Rent lines of a quote (`price_calculation_details` of a reservation, or the answer of
+ * `CalculateTheReservationPrice`): per unit, its night groups (or its hours), then its services.
+ */
+export function rentLinesOf(details: unknown, locale: Locale): RentLine[] {
+  const units = rows(obj(details).details_unit_prices);
+  return units.flatMap((unit) => {
+    const title = localized(unit, "title", locale);
+    const days = obj(unit.days);
+    const nights = Object.keys(days)
+      .sort((a, b) => GROUP_ORDER.indexOf(a) - GROUP_ORDER.indexOf(b))
+      .flatMap((kind): RentLine[] => {
+        const group = obj(days[kind]);
+        const count = num(group.count) ?? 0;
+        return count > 0
+          ? [
+              {
+                kind,
+                title,
+                count,
+                price: num(group.afterPrice),
+                total: num(group.total_price_after),
+              },
+            ]
+          : [];
+      });
+    const hours = num(unit.num_hours) ?? 0;
+    const hourPrice = num(obj(unit.hours).afterPrice);
+    const hourLines: RentLine[] =
+      hours > 0
+        ? [
+            {
+              kind: "hours",
+              title,
+              count: hours,
+              price: hourPrice,
+              total: hourPrice === null ? null : Math.round(hourPrice * hours * 100) / 100,
+            },
+          ]
+        : [];
+    const services = rows(unit.services).map((service): RentLine => ({
+      kind: "service",
+      title: str(service.name),
+      count: 1,
+      price: num(service.price),
+      total: num(service.price),
+    }));
+    return [...nights, ...hourLines, ...services];
+  });
+}
+
+/** `payment_lines` of a reservation (backend: the invoice's desk payments, else paid online payments). */
+function paymentsOf(value: unknown): PaymentLine[] {
+  return rows(value).flatMap((line) => {
+    const name = str(line.name);
+    return name ? [{ name, amount: num(line.amount) }] : [];
+  });
+}
+
+function partyOf(person: Row): Party {
+  return {
+    name: nameOf(person),
+    phone: str(person.phone),
+    address:
+      str(person.full_address) ??
+      join([
+        str(person.national_address_street),
+        str(person.national_address_neighborhood),
+        str(person.city),
+        str(person.national_address_country) ?? str(person.country),
+      ]),
+    identity: str(person.identity_residence),
+    nationality: str(person.nationality),
+    commercialRegister: str(person.commercial_registration_no) ?? str(person.commercial_register),
+    taxNumber: str(person.tax_number),
+  };
+}
+
+const coordinate = (v: unknown) => {
+  const n = num(v);
+  return n !== null && n !== 0 ? n : null;
+};
+
+/** `GET /business/reservation/:id` -> the booking page / the expanded card. */
+export function toBookingFull(row: Row, locale: Locale, names?: CustomerNames): BookingFull | null {
+  const base = toBookingDetails(row, locale, names);
+  if (!base) return null;
+  const property = obj(row.property);
+  const location = obj(property.location);
+  const unit = unitsOf(row)[0] ?? {};
+  // The lessor's own record of the guest (customer list) first: reception guests are typed there.
+  const customer = obj(row.customer);
+  const account = partyOf(obj(row.user_ordinary));
+  const saved = partyOf(customer);
+  const guestInfo: Party = {
+    name: base.guest,
+    phone: saved.phone ?? account.phone,
+    address: saved.address ?? account.address,
+    identity: saved.identity ?? account.identity,
+    nationality: saved.nationality ?? account.nationality,
+    commercialRegister: saved.commercialRegister ?? account.commercialRegister,
+    taxNumber: saved.taxNumber ?? account.taxNumber,
+  };
+  const lessor = partyOf(obj(property.user));
+  const terms = obj(obj(property.user).terms_conditions_user);
+  const street = localized(location, "street", locale);
+  const neighborhood = localized(location, "neighborhood", locale);
+  const rentType = row.rent_type === "day" || row.rent_type === "hour" ? row.rent_type : null;
+  const taxRate = num(row.state_tax);
+  return {
+    ...base,
+    rentType,
+    guestInfo,
+    lessor,
+    unitNumber: str(unit.num_unit) ?? (num(unit.num_unit) === null ? null : String(unit.num_unit)),
+    address: join([base.city, neighborhood, street]),
+    location: {
+      street: join([neighborhood, street]),
+      building: str(location.building),
+      zipCode: str(location.zip_code),
+      lat: coordinate(location.lat),
+      lng: coordinate(location.lng),
+    },
+    features: rows(unit.features).flatMap((f) => {
+      const name = localized(f, "name", locale);
+      return name ? [name] : [];
+    }),
+    rentLines: rentLinesOf(row.price_calculation_details, locale),
+    payments: paymentsOf(row.payment_lines),
+    taxRate: taxRate && taxRate > 0 ? taxRate : null,
+    terms: {
+      conditions: str(terms.conditions),
+      cancellationPolicy: str(terms.cancellation_policy),
+    },
+    contract: str(plainText(str(row.contract) ?? "")),
+  };
+}
+
+const ENTITIES: Record<string, string> = {
+  nbsp: " ",
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  "#39": "'",
+};
+
+/**
+ * Text of a contract that may be HTML (the contract editor stores rich text): line breaks kept,
+ * tags dropped, the common entities decoded. Shown as plain text, never as HTML.
+ */
+export function plainText(value: string): string {
+  return value
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|li|h[1-6])>/gi, "\n")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&(nbsp|amp|lt|gt|quot|#39);/g, (_, name: string) => ENTITIES[name] ?? "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
