@@ -4,13 +4,16 @@ import { cn } from "@withu/ui";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { Link, useRouter } from "@/i18n/navigation";
+import type { RefundInput } from "@/lib/business/booking-edit";
 import {
   cancelBookingAction,
   deleteBookingAction,
   type ActionResult,
 } from "@/lib/business/bookings-actions";
+import type { BookingStatus } from "@/lib/business/types";
 import { bookingHref } from "@/lib/business/routes";
 import { DotsIcon, LinesIcon, TrashIcon, XIcon } from "./booking-icons";
+import { RefundFields } from "./refund-fields";
 
 type Kind = "cancel" | "delete";
 
@@ -21,7 +24,21 @@ const itemClass =
  * The ⋮ menu of a booking card: details, cancel, delete (design 00). Cancel and delete ask first
  * (designs 02, 03), then call the server action and refresh the list.
  */
-export function RowMenu({ id, code, canCancel }: { id: string; code: string; canCancel: boolean }) {
+export function RowMenu({
+  id,
+  code,
+  status,
+  received = 0,
+}: {
+  id: string;
+  code: string;
+  status: BookingStatus;
+  /** What was received: the cancel dialog offers to pay (some of) it back. */
+  received?: number;
+}) {
+  const canCancel = status !== "cancel";
+  // Only a cancelled booking can be deleted (the backend refuses the others).
+  const canDelete = status === "cancel";
   const t = useTranslations("web.business.bookings.menu");
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState<Kind | null>(null);
@@ -85,18 +102,27 @@ export function RowMenu({ id, code, canCancel }: { id: string; code: string; can
               {t("cancel")}
             </button>
           ) : null}
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => ask("delete")}
-            className={cn(itemClass, "text-destructive")}
-          >
-            <TrashIcon className="size-4" />
-            {t("delete")}
-          </button>
+          {canDelete ? (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => ask("delete")}
+              className={cn(itemClass, "text-destructive")}
+            >
+              <TrashIcon className="size-4" />
+              {t("delete")}
+            </button>
+          ) : null}
         </div>
       ) : null}
-      {confirm ? <ConfirmDialog kind={confirm} id={id} onClose={() => setConfirm(null)} /> : null}
+      {confirm ? (
+        <ConfirmDialog
+          kind={confirm}
+          id={id}
+          received={received}
+          onClose={() => setConfirm(null)}
+        />
+      ) : null}
     </div>
   );
 }
@@ -105,11 +131,13 @@ export function RowMenu({ id, code, canCancel }: { id: string; code: string; can
 export function ConfirmDialog({
   kind,
   id,
+  received = 0,
   onClose,
   onDone,
 }: {
   kind: Kind;
   id: string;
+  received?: number;
   onClose: () => void;
   /** After a success (default: refresh the page). */
   onDone?: () => void;
@@ -122,6 +150,12 @@ export function ConfirmDialog({
   const [pending, start] = useTransition();
   const [result, setResult] = useState<ActionResult | null>(null);
   const titleId = useId();
+  const refunding = kind === "cancel" && received > 0;
+  const [refund, setRefund] = useState<RefundInput>({
+    methodId: "",
+    bankId: "",
+    amount: String(received),
+  });
 
   useEffect(() => {
     const el = dialog.current;
@@ -130,8 +164,10 @@ export function ConfirmDialog({
 
   const run = () =>
     start(async () => {
-      const action = kind === "cancel" ? cancelBookingAction : deleteBookingAction;
-      const answer = await action(locale, id);
+      const answer =
+        kind === "cancel"
+          ? await cancelBookingAction(locale, id, refunding ? refund : null, received)
+          : await deleteBookingAction(locale, id);
       setResult(answer);
       if (answer.ok) {
         dialog.current?.close();
@@ -149,7 +185,7 @@ export function ConfirmDialog({
       aria-labelledby={titleId}
       data-confirm={kind}
       onClose={onClose}
-      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-xl backdrop:bg-scrim/40"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-xl backdrop:bg-scrim/40"
     >
       <button
         type="button"
@@ -167,13 +203,18 @@ export function ConfirmDialog({
           {t(`${kind}.title`)}
         </h2>
         <p className="text-sm text-muted-foreground">{t(`${kind}.body`)}</p>
+        {refunding ? (
+          <RefundFields received={received} value={refund} onChange={setRefund} />
+        ) : null}
         {failure ? (
           <p
             role="alert"
             className="text-sm font-medium text-destructive"
             data-error={failure.error}
           >
-            {failure.message ?? errors(failure.error)}
+            {failure.fields?.includes("refund")
+              ? t("refund.invalid", { max: received })
+              : (failure.message ?? errors(failure.error))}
           </p>
         ) : null}
       </div>

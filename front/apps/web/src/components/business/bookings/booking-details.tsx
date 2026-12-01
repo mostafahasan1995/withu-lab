@@ -383,6 +383,14 @@ export function BookingDetailsPage({ booking: b }: { booking: BookingFull }) {
             text={b.contract}
           />
         ) : null}
+        {b.notes.length ? (
+          <TextBox
+            id="notes"
+            icon={<FileIcon className="size-4" />}
+            title={t("notes")}
+            text={b.notes.join("\n")}
+          />
+        ) : null}
       </section>
     </article>
   );

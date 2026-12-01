@@ -216,6 +216,7 @@ export class ReservationQueries {
           include: { unit: { include: { ...MAIN_INFOS, ...FEATURES } } },
         },
         invoice: { select: { paymentMethods: true } },
+        notes: { orderBy: { createdAt: 'asc' } },
         payments: {
           where: { status: 'paid' },
           select: { provider: true, amount: true },
@@ -244,10 +245,11 @@ export class ReservationQueries {
           })
         : null;
     // The invoice and the payments only give `payment_lines`, not keys of their own.
-    const { invoice, payments, ...reservation } = row;
+    const { invoice, payments, notes, ...reservation } = row;
     return {
       ...presentReservation(reservation),
       payment_lines: paymentLinesOf(invoice?.paymentMethods, payments),
+      notes: notes.map((note) => ({ id: note.id, note: note.note })),
       // The guest as the lessor saved them in the customer list (reception guests).
       ...(scope.kind === 'business' && {
         customer: customer && toApiRow(customer, ['updatedAt']),

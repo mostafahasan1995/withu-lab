@@ -101,6 +101,7 @@ export function toBookingRow(row: Row, locale: Locale, names?: CustomerNames): B
     status,
     source: sourceOf(row.reservation_source),
     createdAt: str(row.created_at),
+    received: num(row.received_amount),
   };
 }
 
@@ -305,11 +306,16 @@ export function toBookingFull(row: Row, locale: Locale, names?: CustomerNames): 
     rentLines: rentLinesOf(row.price_calculation_details, locale),
     payments: paymentsOf(row.payment_lines),
     taxRate: taxRate && taxRate > 0 ? taxRate : null,
+    // The terms are sanitized HTML (rich text editor): shown as plain text.
     terms: {
-      conditions: str(terms.conditions),
-      cancellationPolicy: str(terms.cancellation_policy),
+      conditions: str(plainText(str(terms.conditions) ?? "")),
+      cancellationPolicy: str(plainText(str(terms.cancellation_policy) ?? "")),
     },
     contract: str(plainText(str(row.contract) ?? "")),
+    notes: rows(row.notes).flatMap((n) => {
+      const note = str(n.note);
+      return note ? [note] : [];
+    }),
   };
 }
 

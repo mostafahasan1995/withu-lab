@@ -102,7 +102,12 @@ export function BookingsCards({ list, filters, expanded, details }: Props) {
                       <p className="me-2 text-lg font-extrabold text-foreground" data-amount="true">
                         {money(b.amount, currency)}
                       </p>
-                      <RowMenu id={b.id} code={b.code} canCancel={b.status !== "cancel"} />
+                      <RowMenu
+                        id={b.id}
+                        code={b.code}
+                        status={b.status}
+                        received={b.received ?? 0}
+                      />
                       <Link
                         href={bookingsHref(filters, { booking: open ? null : b.id })}
                         scroll={false}

@@ -9,17 +9,26 @@ import {
   parseDraft,
   quoteBody,
   quoteOf,
+  type BookingFormData,
   type BookingStep,
   type CustomerOption,
   type Quote,
 } from "./booking-form";
-import { failureOf, findCustomers, RESERVATIONS, send, type Failure } from "./bookings-backend";
+import { refundLines, type EditInput, type RefundInput } from "./booking-edit";
+import {
+  failureOf,
+  findCustomers,
+  getPaymentOptions,
+  RESERVATIONS,
+  send,
+  type Failure,
+} from "./bookings-backend";
 import { businessClient } from "./data";
 import { isRow, str } from "./map";
 import { isUuid } from "./query";
 
 /**
- * Server actions of the bookings page (cancel, delete) and of the "add booking" form (quote,
+ * Server actions of the bookings page (cancel with refund, delete, edit) and of the "add booking" form (quote,
  * customers, save). Each one calls the backend with the signed-in owner's token; the backend
  * only lets the owner touch their own bookings, units and customers. Routes: ./bookings-backend.ts.
  */
@@ -31,20 +40,55 @@ export type ActionResult = { ok: true } | ({ ok: false } & Failure);
 const sessionLost: ActionResult = { ok: false, error: "session" };
 
 /**
- * Cancels a booking now (`cancellation/:id/false`). A reception booking that was paid needs the
- * refunds; the dialog has none, so nothing is recorded as paid back (`payment_methods: []`).
+ * Cancels a booking now (`cancellation/:id/false`) with what is paid back: one refund line (method,
+ * amount, bank) or none. The backend refuses more than the received amount and records the
+ * refund as the credit note of the booking's invoice.
  */
-export async function cancelBookingAction(locale: string, id: string): Promise<ActionResult> {
+export async function cancelBookingAction(
+  locale: string,
+  id: string,
+  refund: RefundInput | null = null,
+  received = 0,
+): Promise<ActionResult> {
   if (!isUuid(id)) return { ok: false, error: "not_found" };
+  const lines = refundLines(refund, Number.isFinite(received) ? received : 0);
+  if (!lines) return { ok: false, error: "backend", fields: ["refund"] };
   const client = await businessClient(localeOf(locale));
   if (!client) return sessionLost;
   const sent = await send(client, "POST", `${RESERVATIONS}/cancellation/${id}/false`, {
-    payment_methods: [],
+    payment_methods: lines,
   });
   return sent.ok ? { ok: true } : { ok: false, ...failureOf(sent.status, sent.body) };
 }
 
-/** Deletes a booking (the backend keeps the row with `deleted_at`; it leaves every list). */
+export type RefundOptions = Pick<BookingFormData, "methods" | "methodsProblem" | "banks">;
+
+/** Payment methods and banks for the refund of the cancel dialog (read when it opens). */
+export async function refundOptionsAction(locale: string): Promise<RefundOptions> {
+  const client = await businessClient(localeOf(locale));
+  if (!client) return { methods: null, methodsProblem: null, banks: [] };
+  return getPaymentOptions(client);
+}
+
+/** New dates and/or the note of a booking (`PUT update/:id`); only the changed fields are sent. */
+export async function updateBookingAction(
+  locale: string,
+  id: string,
+  input: EditInput,
+): Promise<ActionResult> {
+  if (!isUuid(id)) return { ok: false, error: "not_found" };
+  const body: Record<string, unknown> = {};
+  if (typeof input.from === "string") body.from = input.from.slice(0, 19);
+  if (typeof input.to === "string") body.to = input.to.slice(0, 19);
+  if (typeof input.note === "string") body.note = input.note.slice(0, 5000);
+  if (!Object.keys(body).length) return { ok: true };
+  const client = await businessClient(localeOf(locale));
+  if (!client) return sessionLost;
+  const sent = await send(client, "PUT", `${RESERVATIONS}/update/${id}`, body);
+  return sent.ok ? { ok: true } : { ok: false, ...failureOf(sent.status, sent.body) };
+}
+
+/** Deletes a cancelled booking (the backend refuses other statuses; it keeps the row with `deleted_at`). */
 export async function deleteBookingAction(locale: string, id: string): Promise<ActionResult> {
   if (!isUuid(id)) return { ok: false, error: "not_found" };
   const client = await businessClient(localeOf(locale));

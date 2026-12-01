@@ -4,12 +4,17 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { BookingDetailsPage } from "@/components/business/bookings/booking-details";
 import { PageHeading } from "@/components/business/bookings/page-heading";
+import { EditBooking } from "@/components/business/bookings/edit-booking";
 import { PrintButton } from "@/components/business/bookings/print-button";
 import { Link } from "@/i18n/navigation";
+import { editValuesOf, isEditable } from "@/lib/business/booking-edit";
 import { getBookingFull } from "@/lib/business/data";
 import { businessRoutes } from "@/lib/business/routes";
 
 type Props = { params: Promise<{ locale: string; bookingId: string }> };
+
+/** Not cancelled and its check-out still ahead (the backend checks it again). */
+const editable = (booking: Parameters<typeof isEditable>[0]) => isEditable(booking, Date.now());
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, bookingId } = await params;
@@ -36,7 +41,21 @@ export default async function BookingPage({ params }: Props) {
       <PageHeading
         title={t("title")}
         trail={[{ label: t("title"), href: businessRoutes.bookings }, { label: t("page.title") }]}
-        actions={result.state === "ok" ? <PrintButton label={t("page.print")} /> : null}
+        actions={
+          result.state === "ok" ? (
+            <>
+              {editable(result.booking) ? (
+                <EditBooking
+                  id={result.booking.id}
+                  start={editValuesOf(result.booking)}
+                  hourly={result.booking.rentType === "hour"}
+                  datesAllowed={result.booking.source === "reception"}
+                />
+              ) : null}
+              <PrintButton label={t("page.print")} />
+            </>
+          ) : null
+        }
       />
       {result.state === "ok" ? (
         <BookingDetailsPage booking={result.booking} />

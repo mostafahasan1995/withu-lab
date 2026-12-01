@@ -13,8 +13,8 @@ and code changes can be built and tested on GitHub Actions without waiting on th
 
 | Folder   | GitLab project (gitlab.diriw.com)    | Id | Branch    | Commit                                     |
 | -------- | ------------------------------------ | -- | --------- | ------------------------------------------ |
-| `back/`  | `withu-new/withunew-back` (NestJS)   | 70 | `feature/business-bookings` | `956e177536f865ece3a9b9a5598f24b859e5b115` |
-| `front/` | `withu-new/withunew-front` (Next.js) | 71 | `feature/web-business-bookings` | `4c5ef8786ec7569a52f1323f918eb97ba7ebef61` |
+| `back/`  | `withu-new/withunew-back` (NestJS)   | 70 | `feature/business-bookings` (MR !5, edit/refund/delete) | `b231de8cbdae5c811acf15e19a5e8fc7e0574856` |
+| `front/` | `withu-new/withunew-front` (Next.js) | 71 | `feature/web-business-bookings-edit` | `7ef1d753a2bc9f76d576869ea935ae2ad8b19c03` |
 
 The backend default branch (`main`) holds only a README; `develop` is the active branch.
 
@@ -25,7 +25,7 @@ The backend default branch (`main`) holds only a README; `develop` is the active
 | `back.yml`  | `back/**`          | typecheck, lint, format check, unit tests, build (as `back/.gitlab-ci.yml`); smoke job: Postgres + Redis, `db:setup`, seed, boot the API, OTP login with code `0000`; e2e job: `npm run test:e2e` on Postgres |
 | `front.yml` | `front/**`         | for `web` and `admin`: format, lint, typecheck, unit, build (as `front/ci/web.yml` and `front/ci/admin.yml`) |
 | `e2e.yml`   | both               | backend + both Next.js apps (standalone) pointed at it; API smoke + page checks |
-| `business-bookings-e2e.yml` | `back/**`, `front/**`, `e2e/bookings/**` | backend (seeded) and the web app; Playwright (`e2e/bookings/`, Arabic) logs in as a business user (OTP `0000`), seeds a property with units, services, a bank and a contract template, adds a reception booking in 3 steps with a new customer, searches / orders / expands the cards, opens the booking page, cancels and deletes from the row menu, and checks the database and the business API; artifacts `bookings-screenshots`, `bookings-playwright-report` (report, videos, traces) |
+| `business-bookings-e2e.yml` | `back/**`, `front/**`, `e2e/bookings/**` | backend (seeded) and the web app; Playwright (`e2e/bookings/`, Arabic) logs in as a business user (OTP `0000`), seeds a property with units, services, a bank and a contract template, adds a reception booking in 3 steps with a new customer, searches / orders / expands the cards, opens the booking page and edits its dates and note (invoice and journal entry checked), cancels with a refund (credit note checked) and deletes only a cancelled booking, and checks the database and the business API; artifacts `bookings-screenshots`, `bookings-playwright-report` (report, videos, traces) |
 | `images.yml` | `back/**`, `front/**`, `deploy/preview/**` (main) | builds the preview images and pushes them to GHCR: `ghcr.io/mostafahasan1995/withu-lab-{back,web,admin}:preview` and `:<sha>` |
 
 The first three also run on pull requests; all run by hand (`workflow_dispatch`).

@@ -21,8 +21,9 @@ import { isRow, str } from "./map";
  * - POST   /business/CustomerList/add                               a new customer
  * - POST   /business/reservation/CalculateTheReservationPrice       quote (one-use snapshot id)
  * - POST   /business/reservation/add                                the booking
- * - POST   /business/reservation/cancellation/:id/false             cancel now
- * - DELETE /business/reservation/:id                                delete (soft: deleted_at)
+ * - POST   /business/reservation/cancellation/:id/false             cancel now (+ refund lines)
+ * - PUT    /business/reservation/update/:id                         new dates and/or note
+ * - DELETE /business/reservation/:id                                delete a cancelled booking
  */
 
 export const RESERVATIONS = "/api/v1/business/reservation";
@@ -33,7 +34,7 @@ export type Sent = { ok: true; data: unknown } | { ok: false; status: number; bo
 /** POST a JSON body or DELETE; the envelope's `data`, or the status and error body (0: no answer). */
 export async function send(
   client: Client,
-  method: "POST" | "DELETE",
+  method: "POST" | "PUT" | "DELETE",
   path: string,
   body?: Record<string, unknown>,
 ): Promise<Sent> {
@@ -46,10 +47,19 @@ export async function send(
             body: (body ?? {}) as never,
             signal,
           })
-        : await client.DELETE(path as "/api/v1/business/reservation/{id}", {
-            params: { path: { id: "" } } as never,
-            signal,
-          });
+        : method === "PUT"
+          ? await client.PUT(
+              path as "/api/v1/business/CustomerList/updateCustomerInfo/{user_ordinary_id}",
+              {
+                params: { path: { user_ordinary_id: "" } } as never,
+                body: (body ?? {}) as never,
+                signal,
+              },
+            )
+          : await client.DELETE(path as "/api/v1/business/reservation/{id}", {
+              params: { path: { id: "" } } as never,
+              signal,
+            });
     const ok: unknown = data;
     if (response.ok) return { ok: true, data: isRow(ok) ? ok.data : null };
     return { ok: false, status: response.status, body: error };
@@ -111,7 +121,7 @@ export async function getBookingFormData(locale: Locale): Promise<BookingFormDat
 }
 
 /** Payment methods and banks; the backend refuses (400) until banks are linked to accounts. */
-async function getPaymentOptions(
+export async function getPaymentOptions(
   client: Client,
 ): Promise<Pick<BookingFormData, "methods" | "methodsProblem" | "banks">> {
   try {

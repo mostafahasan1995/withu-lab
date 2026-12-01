@@ -53,6 +53,8 @@ export type BookingRow = {
   source: BookingSource | null;
   /** When the booking was made (ISO timestamp). */
   createdAt: string | null;
+  /** Amount received so far in SAR (what a cancel can pay back). */
+  received?: number | null;
 };
 
 /** Everything the details drawer shows. */
@@ -148,6 +150,8 @@ export type BookingFull = BookingDetails & {
   taxRate: number | null;
   terms: { conditions: string | null; cancellationPolicy: string | null };
   contract: string | null;
+  /** Notes of the owner (the edit dialog changes the first one). */
+  notes: string[];
 };
 
 export type BookingFullResult =

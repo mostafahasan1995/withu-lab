@@ -168,6 +168,7 @@ describe("backend reservation -> view models", () => {
       status: "accept",
       source: "reception",
       createdAt: null,
+      received: null,
     });
   });
 

@@ -188,7 +188,7 @@ async function seedOwner() {
   );
   await db.query(
     `INSERT INTO terms_conditions_users (id, conditions, cancellation_policy, user_id, updated_at)
-     VALUES (gen_random_uuid(), 'الحفاظ على أثاث العقار.', 'سياسة الإلغاء للعقارات المؤجرة', $1, now())`,
+     VALUES (gen_random_uuid(), '<p>الحفاظ على أثاث العقار.</p>', '<p><strong>سياسة الإلغاء</strong> للعقارات المؤجرة</p>', $1, now())`,
     [ownerId],
   );
 }
@@ -448,9 +448,12 @@ test("lists bookings as cards: search by number and guest, order, expand", async
   await expect(page.locator(`[data-expanded-body="${ids.second}"]`)).toHaveCount(0);
 });
 
-test("opens the booking page from the row menu", async ({ page }) => {
+test("opens the booking page from the row menu and edits its dates and note", async ({ page }) => {
+  await freshMinute(page);
   await login(page, "/ar/business/bookings");
   const menu = await openMenu(page, ids.first);
+  // Not cancelled: no delete item.
+  await expect(menu.getByRole("menuitem", { name: "حذف" })).toHaveCount(0);
   await snap(page, "bookings-row-menu", false);
   await menu.getByRole("menuitem", { name: "تفاصيل" }).click();
   await page.waitForURL(`**/ar/business/bookings/${ids.first}`);
@@ -459,6 +462,8 @@ test("opens the booking page from the row menu", async ({ page }) => {
   for (const text of [`#${codes.first}`, "وائل الديري", "11111111", "741", GUEST, "سعودي", PROPERTY, UNIT_DAY, "تقديم وجبات", "تنظيف", "سياسة الإلغاء للعقارات المؤجرة", "الحفاظ على أثاث العقار.", "عقد جديد مخصص للاختبار"]) {
     await expect(article).toContainText(text);
   }
+  // The terms are HTML: shown as text, never as tags.
+  await expect(article).not.toContainText("<p>");
   await expect(article.locator('[data-field="check-in"]')).toHaveText(plusDays(10));
   await expect(article.locator('[data-field="check-out"]')).toHaveText(plusDays(13));
   // Nights grouped by weekend day / other days, then the two services.
@@ -466,50 +471,143 @@ test("opens the booking page from the row menu", async ({ page }) => {
   await expect(article.locator('svg[role="img"][aria-label*="QR"]')).toBeVisible();
   await expect(page.getByRole("button", { name: "طباعة" })).toBeVisible();
   await snap(page, "booking-page");
+
+  // Edit: one more night and a note.
+  const before = await one(
+    "SELECT final_price, received_amount, invoice_id FROM reservations WHERE id = $1",
+    [ids.first],
+  );
+  await page.locator('[data-edit-booking="true"]').click();
+  const dialog = page.locator('dialog[data-dialog="edit-booking"]');
+  await expect(dialog).toBeVisible();
+  await expect(page.locator("#edit-from")).toHaveValue(plusDays(10));
+  await expect(page.locator("#edit-to")).toHaveValue(plusDays(13));
+  await expect(dialog.locator('[data-dates-note="reprice"]')).toBeVisible();
+  await page.locator("#edit-to").fill(plusDays(14));
+  await page.locator("#edit-note").fill("وصول متأخر بعد العاشرة");
+  await snap(page, "edit-booking-dialog", false);
+  await page.locator('[data-save-edit="true"]').click();
+  await expect(dialog).toBeHidden();
+  await expect(article.locator('[data-field="check-out"]')).toHaveText(plusDays(14));
+  await expect(article).toContainText("وصول متأخر بعد العاشرة");
+  await snap(page, "booking-page-edited");
+
+  // Database: 4 nights, a higher price, the same received amount, the invoice and its one entry follow.
+  const after = await one("SELECT * FROM reservations WHERE id = $1", [ids.first]);
+  expect(after.num_days).toBe(4);
+  expect(num(after.final_price)).toBeGreaterThan(num(before.final_price) ?? 0);
+  expect(num(after.received_amount)).toBe(150);
+  expect(num(after.remaining_amount)).toBeCloseTo((num(after.final_price) ?? 0) - 150, 2);
+  expect(after.invoice_id).toBe(before.invoice_id);
+  const reserved = await one<{ n: string; last: Date }>(
+    "SELECT count(*) AS n, max(\"to\") AS last FROM reserved_units WHERE reservation_id = $1",
+    [ids.first],
+  );
+  expect(num(reserved.n)).toBe(1);
+  const invoice = await one(
+    "SELECT * FROM electronic_invoices WHERE id = $1",
+    [after.invoice_id],
+  );
+  expect(num(invoice.partial_payment)).toBe(150);
+  expect(num(invoice.total_including_vat)).toBeCloseTo(
+    (num(after.total_price) ?? 0) - (num(after.lessor_commission_amount) ?? 0) + (num(after.state_tax_amount_from_lessor) ?? 0),
+    2,
+  );
+  expect(num(invoice.remaining_balance)).toBeCloseTo((num(invoice.total_including_vat) ?? 0) - 150, 2);
+  const entries = (
+    await db.query(
+      "SELECT id, amount FROM journals WHERE source_type LIKE '%ElectronicInvoices' AND source_id = $1 AND deleted_at IS NULL",
+      [after.invoice_id],
+    )
+  ).rows;
+  expect(entries).toHaveLength(1);
+  expect(num(entries[0].amount)).toBeCloseTo(num(invoice.total_including_vat) ?? 0, 2);
+  const sides = await one<{ d: string; c: string }>(
+    "SELECT sum(debit) AS d, sum(credit) AS c FROM account_tree_journals WHERE journal_id = $1",
+    [entries[0].id],
+  );
+  expect(num(sides.d)).toBeCloseTo(num(sides.c) ?? 0, 2);
+  expect(num(sides.d)).toBeCloseTo(num(invoice.total_including_vat) ?? 0, 2);
+  expect((await db.query("SELECT note FROM reservation_notes WHERE reservation_id = $1", [ids.first])).rows.map((r) => r.note)).toEqual([
+    "وصول متأخر بعد العاشرة",
+  ]);
 });
 
-test("cancels and deletes a booking from the row menu after confirming", async ({ page }) => {
+test("cancels with a refund, and deletes only a cancelled booking", async ({ page }) => {
   await freshMinute(page);
   await login(page, "/ar/business/bookings");
-  // Cancel: the dialog first (dismiss keeps it), then confirm.
+  // A booking that is not cancelled cannot be deleted (no menu item, and the API refuses).
   let menu = await openMenu(page, ids.second);
+  await expect(menu.getByRole("menuitem", { name: "حذف" })).toHaveCount(0);
+  const refused = await api("DELETE", `business/reservation/${ids.second}`);
+  expect(refused.status).toBe(400);
+  expect(String(refused.body?.message)).toContain("Only a cancelled reservation can be deleted");
+  await page.keyboard.press("Escape");
+
+  // Cancel the paid booking: the dialog asks what is paid back (all of it by default).
+  menu = await openMenu(page, ids.first);
   await menu.getByRole("menuitem", { name: "الغاء" }).click();
   let dialog = await confirmIn(page, "cancel");
   await expect(dialog).toContainText("هل انت متأكد من الإلغاء ؟");
-  await snap(page, "confirm-cancel", false);
+  await expect(dialog.locator('[data-refund="true"]')).toBeVisible();
+  await expect(page.locator("#refund-amount")).toHaveValue("150");
   await dialog.getByRole("button", { name: "إلغاء", exact: true }).click();
   await expect(dialog).toBeHidden();
-  expect((await one("SELECT status FROM reservations WHERE id = $1", [ids.second])).status).toBe("accept");
+  expect((await one("SELECT status FROM reservations WHERE id = $1", [ids.first])).status).toBe("accept");
 
-  menu = await openMenu(page, ids.second);
+  menu = await openMenu(page, ids.first);
   await menu.getByRole("menuitem", { name: "الغاء" }).click();
   dialog = await confirmIn(page, "cancel");
+  // More than received is refused in the dialog.
+  await page.locator("#refund-amount").fill("999");
+  await expect(page.locator("#refund-method option").first()).toBeAttached();
+  await page.locator("#refund-method").selectOption({ label: "نقدي" });
+  await dialog.locator('[data-confirm-button="cancel"]').click();
+  await expect(dialog.getByRole("alert")).toContainText("150");
+  await page.locator("#refund-amount").fill("100");
+  await snap(page, "confirm-cancel-refund", false);
   await dialog.locator('[data-confirm-button="cancel"]').click();
   await expect(dialog).toBeHidden();
-  await expect(card(page, ids.second).locator('[data-status="cancel"]')).toContainText("ملغي");
+  await expect(card(page, ids.first).locator('[data-status="cancel"]')).toContainText("ملغي");
   await snap(page, "bookings-cancelled");
-  expect((await one("SELECT status FROM reservations WHERE id = $1", [ids.second])).status).toBe("cancel");
-  expect(num((await one("SELECT count(*) AS n FROM reserved_units WHERE reservation_id = $1", [ids.second])).n)).toBe(0);
-  // A cancelled booking has no cancel item any more.
-  menu = await openMenu(page, ids.second);
-  await expect(menu.getByRole("menuitem", { name: "الغاء" })).toHaveCount(0);
 
-  // Delete.
+  // Database: cancelled, units freed, a credit note of 100 paid back in cash, posted once.
+  const cancelled = await one("SELECT status, invoice_id FROM reservations WHERE id = $1", [ids.first]);
+  expect(cancelled.status).toBe("cancel");
+  expect(num((await one("SELECT count(*) AS n FROM reserved_units WHERE reservation_id = $1", [ids.first])).n)).toBe(0);
+  const cash = await one<{ id: string }>("SELECT id FROM payment_methods WHERE name = 'Cash'");
+  const note = await one<{ id: string; total_including_vat: string; payment_methods: { id: string; amount: number }[] }>(
+    "SELECT id, total_including_vat, payment_methods FROM creditor_e_invoices WHERE electronic_invoice_id = $1",
+    [cancelled.invoice_id],
+  );
+  expect(num(note.total_including_vat)).toBe(100);
+  expect(note.payment_methods.map((l) => [l.id, Number(l.amount)])).toEqual([[cash.id, 100]]);
+  expect((await one("SELECT have_returned FROM electronic_invoices WHERE id = $1", [cancelled.invoice_id])).have_returned).toBe(true);
+  const posted = (
+    await db.query(
+      "SELECT amount FROM journals WHERE source_type LIKE '%CreditorEInvoice' AND source_id = $1 AND deleted_at IS NULL",
+      [note.id],
+    )
+  ).rows;
+  expect(posted.map((r) => num(r.amount))).toEqual([100]);
+  // A cancelled booking has no cancel item any more, and can now be deleted.
+  menu = await openMenu(page, ids.first);
+  await expect(menu.getByRole("menuitem", { name: "الغاء" })).toHaveCount(0);
   await menu.getByRole("menuitem", { name: "حذف" }).click();
   dialog = await confirmIn(page, "delete");
   await expect(dialog).toContainText("هل أنت متأكد من الحذف؟");
   await snap(page, "confirm-delete", false);
   await dialog.locator('[data-confirm-button="delete"]').click();
   await expect(dialog).toBeHidden();
-  await expect(card(page, ids.second)).toHaveCount(0);
+  await expect(card(page, ids.first)).toHaveCount(0);
   await expect(cards(page)).toHaveCount(1);
-  expect((await one("SELECT deleted_at FROM reservations WHERE id = $1", [ids.second])).deleted_at).not.toBeNull();
-  expect((await api("GET", `business/reservation/${ids.second}`)).status).toBe(404);
+  expect((await one("SELECT deleted_at FROM reservations WHERE id = $1", [ids.first])).deleted_at).not.toBeNull();
+  expect((await api("GET", `business/reservation/${ids.first}`)).status).toBe(404);
   await snap(page, "bookings-after-delete");
 
   // The same list in English.
   await page.goto("/en/business/bookings");
   await expect(page.getByRole("heading", { level: 1, name: "Bookings" })).toBeVisible();
-  await expect(card(page, ids.first).locator('[data-status="accept"]')).toContainText("Accepted");
+  await expect(card(page, ids.second).locator('[data-status="accept"]')).toContainText("Accepted");
   await snap(page, "bookings-list-en");
 });

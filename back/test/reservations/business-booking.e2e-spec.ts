@@ -323,6 +323,177 @@ describe('Lessor reception booking, invoices and cancellation (e2e)', () => {
     expect(calendar.body.message).toBe('Data displayed successfully');
   });
 
+  it('edits the note and the dates of a reception booking: new price, same payments, invoice and entry updated', async () => {
+    const path = api(`reservation/update/${reservationId}`);
+    const update = (body: object, headers = lessor()) =>
+      request(w.server()).put(path).set(headers).send(body);
+    const before = await w.prisma.reservation.findUniqueOrThrow({
+      where: { id: reservationId },
+    });
+
+    // Another lessor gets the unknown-id answer and changes nothing.
+    await update({ note: 'x' }, { ...intruder.headers, lang: 'en' }).expect(
+      404,
+    );
+
+    // The note: the first note is replaced.
+    const noted = await update({ note: '  Late arrival  ' }).expect(200);
+    expect(noted.body.message).toBe('Update data successfully');
+    expect(noted.body.data.notes.map((n: Json) => n.note)).toEqual([
+      'Late arrival',
+    ]);
+
+    // Dates on a blocked day are refused like a new booking, nothing moves.
+    const blocked = await w.prisma.blockedDate.create({
+      data: {
+        unitId: w.world.dayUnitId,
+        blockedDate: new Date(`${dayFromNow(61)}T00:00:00Z`),
+      },
+    });
+    const taken = await update({
+      from: dayFromNow(60),
+      to: dayFromNow(63),
+    }).expect(400);
+    expect(taken.body.message).toBe(
+      'The selected unit(s) are no longer available for reservation.',
+    );
+    await w.prisma.blockedDate.delete({ where: { id: blocked.id } });
+    expect(
+      (
+        await w.prisma.reservation.findUniqueOrThrow({
+          where: { id: reservationId },
+        })
+      ).finalPrice.toFixed(2),
+    ).toBe(before.finalPrice.toFixed(2));
+    expect(
+      await w.prisma.reservedUnit.count({ where: { reservationId } }),
+    ).toBe(1);
+
+    // Three nights instead of one: priced again with the same discount and VAT.
+    const moved = await update({
+      from: dayFromNow(40),
+      to: dayFromNow(43),
+    }).expect(200);
+    const after = await w.prisma.reservation.findUniqueOrThrow({
+      where: { id: reservationId },
+      include: { reservedUnits: true },
+    });
+    expect(after.numDays).toBe(3);
+    expect(moved.body.data.from.slice(0, 10)).toBe(dayFromNow(40));
+    expect(after.finalPrice.gt(before.finalPrice)).toBe(true);
+    expect(after.rentDiscountType).toBe('fixed');
+    expect(after.rentDiscount.toFixed(2)).toBe('30.00');
+    expect(after.stateTax).toBe(before.stateTax);
+    expect(after.receivedAmount.toFixed(2)).toBe('50.00');
+    expect(after.remainingAmount.toFixed(2)).toBe(
+      after.finalPrice.minus(50).toFixed(2),
+    );
+    expect(after.reservedUnits).toHaveLength(1);
+    expect(after.reservedUnits[0].from?.toISOString().slice(0, 10) ?? '').toBe(
+      new Date(Date.parse(`${dayFromNow(40)}T00:00:00Z`) - 3 * 3_600_000)
+        .toISOString()
+        .slice(0, 10),
+    );
+    // The same invoice with the new totals; its one journal entry follows (not a second one).
+    expect(after.invoiceId).toBe(before.invoiceId);
+    const invoice = await w.prisma.electronicInvoice.findUniqueOrThrow({
+      where: { id: after.invoiceId ?? '' },
+    });
+    expect(invoice.partialPayment.toFixed(2)).toBe('50.00');
+    expect(invoice.totalIncludingVat.toFixed(2)).toBe(
+      after.totalPrice
+        .minus(after.lessorCommissionAmount)
+        .plus(after.stateTaxAmountFromLessor)
+        .toFixed(2),
+    );
+    expect(invoice.remainingBalance.toFixed(2)).toBe(
+      invoice.totalIncludingVat.minus(50).toFixed(2),
+    );
+    expect(invoice.status).toBe('partiallyPaid');
+    const entries = await w.prisma.journal.findMany({
+      where: {
+        sourceType: JOURNAL_SOURCE.EINVOICE,
+        sourceId: invoice.id,
+        deletedAt: null,
+      },
+      include: { lines: true },
+    });
+    expect(entries).toHaveLength(1);
+    expect(entries[0].amount.toFixed(2)).toBe(
+      invoice.totalIncludingVat.toFixed(2),
+    );
+    const side = (key: 'debit' | 'credit') =>
+      entries[0].lines
+        .reduce((total, line) => total + Number(line[key]), 0)
+        .toFixed(2);
+    expect(side('debit')).toBe(side('credit'));
+    expect(side('debit')).toBe(invoice.totalIncludingVat.toFixed(2));
+    // The receipt vouchers of the desk payments are untouched.
+    expect(
+      await w.prisma.financialBond.count({
+        where: { userId: w.world.ownerId, bondType: 'catch' },
+      }),
+    ).toBe(2);
+
+    // A price below what was received is refused.
+    await w.prisma.reservation.update({
+      where: { id: reservationId },
+      data: { receivedAmount: '99999' },
+    });
+    const below = await update({
+      from: dayFromNow(40),
+      to: dayFromNow(41),
+    }).expect(400);
+    expect(below.body.message).toBe(
+      'The new price is less than the amount already received. Cancel the booking with a refund instead.',
+    );
+    await w.prisma.reservation.update({
+      where: { id: reservationId },
+      data: { receivedAmount: '50' },
+    });
+
+    // A WithU booking keeps its dates (paid online at its price); its note can change.
+    await w.prisma.reservation.update({
+      where: { id: reservationId },
+      data: { reservationSource: 'with_u' },
+    });
+    const online = await update({ from: dayFromNow(44) }).expect(400);
+    expect(online.body.message).toBe(
+      'The dates of a WithU booking cannot be changed: it was paid online at its price.',
+    );
+    await update({ note: 'Online guest' }).expect(200);
+    await w.prisma.reservation.update({
+      where: { id: reservationId },
+      data: { reservationSource: 'reception' },
+    });
+
+    // A booking that has ended cannot be edited.
+    const realTo = after.to;
+    await w.prisma.reservation.update({
+      where: { id: reservationId },
+      data: { to: new Date(Date.now() - 3_600_000) },
+    });
+    const ended = await update({ note: 'late' }).expect(400);
+    expect(ended.body.message).toBe(
+      'The reservation has ended and cannot be edited.',
+    );
+    await w.prisma.reservation.update({
+      where: { id: reservationId },
+      data: { to: realTo },
+    });
+
+    // Bad dates are refused by the quote rules.
+    await update({ from: dayFromNow(45), to: dayFromNow(44) }).expect(400);
+    await update({ from: '2030-02-30', to: dayFromNow(44) }).expect(400);
+    expect(
+      (
+        await w.prisma.reservation.findUniqueOrThrow({
+          where: { id: reservationId },
+        })
+      ).numDays,
+    ).toBe(3);
+  });
+
   it('cancels a reception booking, returns the invoice with a credit note and frees the unit', async () => {
     const reservation = await w.prisma.reservation.findUniqueOrThrow({
       where: { id: reservationId },
@@ -424,7 +595,32 @@ describe('Lessor reception booking, invoices and cancellation (e2e)', () => {
     expect(await firstOf('&sort=oldest')).toBe(reservationId);
   });
 
-  it('deletes only the lessor’s own reservation', async () => {
+  it('deletes only the lessor’s own cancelled reservation', async () => {
+    // Not cancelled: refused with a clear message, kept.
+    const accepted = await w.prisma.reservation.findFirstOrThrow({
+      where: { userId: w.world.ownerId, status: 'accept', deletedAt: null },
+    });
+    const refused = await request(w.server())
+      .delete(api(`reservation/${accepted.id}`))
+      .set(lessor())
+      .expect(400);
+    expect(refused.body.message).toBe(
+      'Only a cancelled reservation can be deleted. Cancel it first.',
+    );
+    expect(
+      (
+        await w.prisma.reservation.findUniqueOrThrow({
+          where: { id: accepted.id },
+        })
+      ).deletedAt,
+    ).toBeNull();
+    // A cancelled booking cannot be edited either.
+    const edit = await request(w.server())
+      .put(api(`reservation/update/${reservationId}`))
+      .set(lessor())
+      .send({ note: 'x' })
+      .expect(400);
+    expect(edit.body.message).toBe('A cancelled reservation cannot be edited.');
     await request(w.server())
       .delete(api(`reservation/${reservationId}`))
       .set({ ...intruder.headers, lang: 'en' })

@@ -13,6 +13,8 @@ import { BookingsEmpty, BookingsError } from "./bookings-table";
 import { BookingsToolbar } from "./bookings-toolbar";
 import { BookingForm } from "./new/booking-form";
 import { BookingSummary } from "./new/booking-summary";
+import { EditBooking } from "./edit-booking";
+import { RefundFields } from "./refund-fields";
 import { RowMenu } from "./row-menu";
 
 vi.mock("@/i18n/navigation", () => import("@/test/navigation-mock"));
@@ -26,6 +28,8 @@ vi.mock("./location-block", () => ({
 }));
 vi.mock("@/lib/business/bookings-actions", () => ({
   cancelBookingAction: vi.fn(),
+  refundOptionsAction: vi.fn(async () => ({ methods: null, methodsProblem: null, banks: [] })),
+  updateBookingAction: vi.fn(),
   deleteBookingAction: vi.fn(),
   quoteBookingAction: vi.fn(),
   createBookingAction: vi.fn(),
@@ -102,7 +106,7 @@ describe("bookings cards", () => {
   });
 
   it("has the menu closed until it is opened", () => {
-    const html = render(<RowMenu id={BOOKING_ID} code="BN000010" canCancel />);
+    const html = render(<RowMenu id={BOOKING_ID} code="BN000010" status="accept" received={200} />);
     expect(html).toContain('aria-label="خيارات الحجز BN000010"');
     expect(html).not.toContain('role="menu"');
   });
@@ -187,6 +191,39 @@ describe("booking page", () => {
     expect(html).toContain('aria-label="رمز QR للحجز BN000010"');
     expect(html).toMatch(/<path d="M\d/);
     expect(html).not.toContain("style=");
+  });
+});
+
+describe("edit and refund", () => {
+  it("shows the edit button of the booking page and the notes", () => {
+    const html = render(
+      <EditBooking
+        id={BOOKING_ID}
+        start={{ from: "2026-11-26", to: "2026-11-29", note: "" }}
+        hourly={false}
+        datesAllowed
+      />,
+    );
+    expect(html).toContain('data-edit-booking="true"');
+    expect(html).toContain("تعديل");
+    expect(html).not.toContain("<dialog");
+    const page = render(<BookingDetailsPage booking={{ ...full, notes: ["وصول متأخر"] }} />);
+    expect(page).toContain("ملاحظات");
+    expect(page).toContain("وصول متأخر");
+  });
+
+  it("asks how much of the received amount is paid back", () => {
+    const html = render(
+      <RefundFields
+        received={200}
+        value={{ methodId: "", bankId: "", amount: "200" }}
+        onChange={() => undefined}
+      />,
+    );
+    expect(html).toContain("المبلغ المقبوض 200 ر.س");
+    expect(html).toContain('id="refund-amount"');
+    expect(html).toContain('value="200"');
+    expect(html).toContain('id="refund-method"');
   });
 });
 

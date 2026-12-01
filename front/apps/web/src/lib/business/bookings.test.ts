@@ -20,6 +20,14 @@ import {
   type BookingDraft,
   type UnitOption,
 } from "./booking-form";
+import {
+  backendOf,
+  editBody,
+  editValuesOf,
+  inputOf,
+  isEditable,
+  refundLines,
+} from "./booking-edit";
 import { plainText, rentLinesOf, toBookingFull } from "./map";
 import { backendQuery, bookingsHref, noFilters, parseFilters } from "./query";
 
@@ -131,6 +139,29 @@ describe("booking details mapping", () => {
     expect(plainText("<p>البند 1</p><p>A &amp; B<br>C</p><script>x</script>")).toBe(
       "البند 1\nA & B\nC\nx",
     );
+  });
+
+  it("shows the HTML terms as plain text", () => {
+    const html = toBookingFull(
+      {
+        ...reservationRow,
+        property: {
+          ...reservationRow.property,
+          user: {
+            ...reservationRow.property.user,
+            terms_conditions_user: {
+              conditions: "<ul><li>البند الأول</li><li>البند الثاني</li></ul>",
+              cancellation_policy: "<p><strong>سياسة</strong> الإلغاء</p>",
+            },
+          },
+        },
+      },
+      "ar",
+    )!;
+    expect(html.terms).toEqual({
+      conditions: "البند الأول\nالبند الثاني",
+      cancellationPolicy: "سياسة الإلغاء",
+    });
   });
 
   it("falls back to the tenant account when the owner saved no customer row", () => {
@@ -302,5 +333,57 @@ describe("add booking form", () => {
     expect(parseDraft("{bad")).toBeNull();
     expect(parseDraft(JSON.stringify({ ...ready, rentType: "week" }))).toBeNull();
     expect(parseDraft(null)).toBeNull();
+  });
+});
+
+describe("edit and refund helpers", () => {
+  const start = { from: "2026-12-10", to: "2026-12-13", note: "قديمة" };
+
+  it("opens with the booking's dates and first note", () => {
+    const full = toBookingFull(
+      { ...reservationRow, notes: [{ note: "أولى" }, { note: "ثانية" }] },
+      "ar",
+    )!;
+    expect(full.notes).toEqual(["أولى", "ثانية"]);
+    expect(editValuesOf(full)).toEqual({ from: "2026-11-26", to: "2026-11-29", note: "أولى" });
+    expect(inputOf("2026-12-10 14:00:00", true)).toBe("2026-12-10T14:00");
+    expect(backendOf("2026-12-10T14:00", true)).toBe("2026-12-10 14:00:00");
+    expect(backendOf("2026-12-10", true)).toBeNull();
+  });
+
+  it("sends only what changed, never dates the owner may not change", () => {
+    expect(editBody(start, { ...start, note: " جديدة " }, false, true)).toEqual({
+      body: { note: "جديدة" },
+    });
+    expect(
+      editBody(start, { ...start, from: "2026-12-11", to: "2026-12-15" }, false, true),
+    ).toEqual({
+      body: { from: "2026-12-11", to: "2026-12-15" },
+    });
+    expect(editBody(start, { ...start, to: "2026-12-09" }, false, true)).toEqual({
+      problem: "order",
+    });
+    expect(editBody(start, { ...start, from: "x" }, false, true)).toEqual({ problem: "from" });
+    expect(editBody(start, { ...start, from: "2026-12-11" }, false, false)).toEqual({ body: {} });
+  });
+
+  it("allows editing until the check-out (Riyadh time), never a cancelled booking", () => {
+    const at = Date.parse("2026-11-28T21:00:00Z"); // 2026-11-29 00:00 in Riyadh
+    expect(isEditable({ status: "accept", checkOut: "2026-11-29 00:00:00" }, at - 1)).toBe(true);
+    expect(isEditable({ status: "accept", checkOut: "2026-11-29 00:00:00" }, at)).toBe(false);
+    expect(isEditable({ status: "cancel", checkOut: "2030-01-01 00:00:00" }, at)).toBe(false);
+  });
+
+  it("builds the refund line, none for 0, refuses more than received", () => {
+    const refund = { methodId: "m1", bankId: "", amount: "150.5" };
+    expect(refundLines(refund, 200)).toEqual([{ id: "m1", amount: 150.5 }]);
+    expect(refundLines({ ...refund, bankId: "b1" }, 200)).toEqual([
+      { id: "m1", amount: 150.5, bank_id: "b1" },
+    ]);
+    expect(refundLines({ ...refund, amount: "0" }, 200)).toEqual([]);
+    expect(refundLines(null, 200)).toEqual([]);
+    expect(refundLines({ ...refund, amount: "201" }, 200)).toBeNull();
+    expect(refundLines({ ...refund, amount: "-1" }, 200)).toBeNull();
+    expect(refundLines({ ...refund, methodId: "" }, 200)).toBeNull();
   });
 });
