@@ -356,7 +356,10 @@
         "newProperty": "Add property",
         "editProperty": "Edit property",
         "newUnit": "Add unit",
-        "editUnit": "Edit unit"
+        "editUnit": "Edit unit",
+        "contracts": "Contracts",
+        "newContract": "Add contract",
+        "editContract": "Edit contract"
       },
       "workspace": {
         "title": "Owner workspace",
@@ -367,6 +370,7 @@
         "overview": "Overview",
         "bookings": "Bookings",
         "properties": "Properties & units",
+        "contracts": "Contracts",
         "site": "Back to the site"
       },
       "topbar": {
@@ -764,6 +768,153 @@
             "session": "Your session ended. Please sign in again.",
             "photos": "The unit's data was saved, but not its photos."
           }
+        }
+      },
+      "contracts": {
+        "title": "Contracts",
+        "back": "Back to contracts",
+        "breadcrumb": "Breadcrumb",
+        "add": "Add contract",
+        "count": "{count, plural, one {# contract} other {# contracts}}",
+        "shown": "Showing {count} of {total, plural, one {# contract} other {# contracts}}",
+        "statusSwitch": "Activate contract {name}",
+        "filters": {
+          "label": "Filter contracts",
+          "status": "Contract status",
+          "all": "All",
+          "search": "Search by contract number",
+          "searchPlaceholder": "Search by contract number",
+          "clear": "Clear search"
+        },
+        "status": {
+          "active": "Active",
+          "inactive": "Inactive"
+        },
+        "sort": {
+          "label": "Sort contracts",
+          "newest": "Newest first",
+          "oldest": "Oldest first"
+        },
+        "columns": {
+          "label": "Columns",
+          "number": "ID",
+          "name": "Name",
+          "description": "Description",
+          "status": "Status",
+          "actions": "Actions",
+          "shown": "(shown)",
+          "hidden": "(hidden)"
+        },
+        "actions": {
+          "label": "Actions for contract {name}",
+          "edit": "Edit",
+          "delete": "Delete"
+        },
+        "pagination": {
+          "label": "Contract pages",
+          "previous": "Previous page",
+          "next": "Next page",
+          "page": "Page {page}"
+        },
+        "empty": {
+          "title": "No contracts yet.",
+          "body": "Add your first contract with its name, description and text.",
+          "filteredTitle": "No matching contracts.",
+          "filteredBody": "Change the contract number or status, or clear the search."
+        },
+        "error": {
+          "title": "Contracts could not be loaded.",
+          "body": "The server could not be reached. Please try again.",
+          "retry": "Try again"
+        },
+        "notice": {
+          "created": "Contract added.",
+          "updated": "Contract changes saved.",
+          "deleted": "Contract deleted.",
+          "update_failed": "The contract status could not be changed. Please try again.",
+          "delete_failed": "The contract could not be deleted. Please try again."
+        },
+        "delete": {
+          "title": "Are you sure you want to delete this contract?",
+          "body": "You cannot restore this contract after deleting it!",
+          "confirm": "Confirm",
+          "cancel": "Cancel",
+          "close": "Close"
+        },
+        "problem": {
+          "not_found": {
+            "title": "Contract not found.",
+            "body": "It may have been deleted, or it is not one of your contracts.",
+            "action": "Back to contracts"
+          },
+          "error": {
+            "title": "The contract could not be loaded.",
+            "body": "The server could not be reached. Please try again.",
+            "action": "Try again"
+          }
+        },
+        "form": {
+          "newTitle": "Add contract",
+          "editTitle": "Edit contract",
+          "save": "Save",
+          "saving": "Saving…",
+          "reset": "Reset",
+          "revert": "Undo changes",
+          "fields": {
+            "name": "Name",
+            "description": "Description",
+            "content": "Contract text"
+          },
+          "placeholders": {
+            "name": "Contract name",
+            "description": "Contract description",
+            "content": "Write the contract text here..."
+          },
+          "errors": {
+            "required": "This field is required.",
+            "too_long": "The text is longer than 255 characters."
+          },
+          "failure": {
+            "invalid": "Check the marked fields and try again.",
+            "backend": "The server did not accept the data.",
+            "not_found": "The contract was not found.",
+            "unavailable": "The server could not be reached. Please try again.",
+            "rate_limited": "Too many requests. Wait a moment and try again.",
+            "session": "Your session has ended. Please sign in again."
+          }
+        },
+        "editor": {
+          "toolbar": "Contract text formatting",
+          "block": "Paragraph style",
+          "blocks": {
+            "p": "Normal",
+            "h1": "Heading 1",
+            "h2": "Heading 2",
+            "h3": "Heading 3"
+          },
+          "undo": "Undo",
+          "redo": "Redo",
+          "bold": "Bold",
+          "italic": "Italic",
+          "underline": "Underline",
+          "strike": "Strikethrough",
+          "code": "Code",
+          "quote": "Quote",
+          "bulletList": "Bulleted list",
+          "numberList": "Numbered list",
+          "outdent": "Decrease indent",
+          "indent": "Increase indent",
+          "alignRight": "Align right",
+          "alignCenter": "Center",
+          "alignLeft": "Align left",
+          "alignJustify": "Justify",
+          "superscript": "Superscript",
+          "subscript": "Subscript",
+          "textColor": "Text colour",
+          "highlight": "Highlight",
+          "clear": "Clear formatting",
+          "words": "{count, plural, one {# word} other {# words}}",
+          "chars": "{count, plural, one {# character} other {# characters}}"
         }
       }
     }

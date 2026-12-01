@@ -1,3 +1,4 @@
+import { ContractIcon } from "@/components/business/contracts/contract-icons";
 import {
   BuildingIcon,
   CalendarIcon,
@@ -15,6 +16,7 @@ export const businessNav: readonly BusinessNavItem[] = [
   { key: "overview", href: businessRoutes.overview, icon: GridIcon },
   { key: "bookings", href: businessRoutes.bookings, icon: CalendarIcon },
   { key: "properties", href: businessRoutes.properties, icon: BuildingIcon },
+  { key: "contracts", href: businessRoutes.contracts, icon: ContractIcon },
 ];
 
 /** True when `href` is the current page or a parent section of it (the overview only matches itself). */

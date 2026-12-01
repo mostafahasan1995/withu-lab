@@ -42,8 +42,13 @@ describe("business messages", () => {
 });
 
 describe("business nav", () => {
-  it("has the overview, bookings and properties, each with a page file", () => {
-    expect(businessNav.map((i) => i.key)).toEqual(["overview", "bookings", "properties"]);
+  it("has the overview, bookings, properties and contracts, each with a page file", () => {
+    expect(businessNav.map((i) => i.key)).toEqual([
+      "overview",
+      "bookings",
+      "properties",
+      "contracts",
+    ]);
     const app = new URL("../../app/[locale]/", import.meta.url).pathname;
     for (const path of Object.values(businessRoutes)) {
       // The overview sits in a route group: its loading.tsx covers only that page.
@@ -58,6 +63,7 @@ describe("business nav", () => {
     expect(isActive("/business/bookings", "/business/bookings")).toBe(true);
     expect(currentPage("/business/bookings")?.key).toBe("bookings");
     expect(currentPage("/business/properties/abc/units/new")?.key).toBe("properties");
+    expect(currentPage("/business/contracts/abc/edit")?.key).toBe("contracts");
     expect(currentPage("/stays")).toBeUndefined();
   });
 });

@@ -8,3 +8,9 @@ dist/
 .next/
 .turbo/
 coverage/
+
+# business contracts e2e (Playwright)
+e2e/business-contracts/node_modules/
+e2e/business-contracts/shots/
+e2e/business-contracts/test-results/
+e2e/business-contracts/playwright-report/
