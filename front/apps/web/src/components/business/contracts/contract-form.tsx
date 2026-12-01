@@ -111,7 +111,14 @@ export function ContractForm({ contractId, initial }: Props) {
 
   return (
     // A new key after each answer draws the fields again with the values the server returned.
-    <form key={state.seq ?? 0} action={action} noValidate className="flex flex-col gap-6">
+    <form
+      key={state.seq ?? 0}
+      action={action}
+      noValidate
+      // Reset puts the values of the last answer back, so its errors come back too.
+      onReset={() => setFixed({ seq, fields: [] })}
+      className="flex flex-col gap-6"
+    >
       <input type="hidden" name="locale" value={locale} />
       {contractId ? <input type="hidden" name="contractId" value={contractId} /> : null}
       <Failure state={state} visible={failureVisible} />
