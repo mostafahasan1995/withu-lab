@@ -13,6 +13,7 @@ import {
 } from "@/components/business/icons";
 import { Link, usePathname } from "@/i18n/navigation";
 import { logoutAction } from "@/lib/auth-actions";
+import { addWizardPath } from "@/lib/business/properties";
 import { currentPage } from "./nav";
 import { BusinessSidebar, type BusinessWorkspace } from "./sidebar";
 
@@ -82,6 +83,9 @@ export function BusinessShell({ children, workspace, signedInAs }: Props) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  // The add wizard is a full page with its own top bar (design: no sidebar).
+  if (pathname === addWizardPath) return <>{children}</>;
 
   return (
     <div className="flex min-h-dvh flex-1">

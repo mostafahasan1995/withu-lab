@@ -15,6 +15,7 @@ import { problem } from '../common/failures';
 import { presentPrice, presentPriceLastWeek } from '../common/row-presenters';
 import { UnitPresenter } from '../common/unit.presenter';
 import { flag, trimDecimal } from '../common/values';
+import { hourPriceValue } from '../units/unit-parts.service';
 import { UpdateUnitPriceDto } from './price.dto';
 
 const UNIT_WITH_PRICES = {
@@ -94,6 +95,7 @@ export class PriceService {
       title: unit.title,
       type: unit.price.type,
       unit_price: trimDecimal(unit.price.price),
+      hour_price: trimDecimal(unit.price.hourPrice),
       deposit: trimDecimal(unit.deposit),
       long_time_prices: unit.longTimePrices.flatMap((link) =>
         link.longPrice
@@ -180,6 +182,12 @@ export class PriceService {
         await db.price.update({
           where: { id: current.id },
           data: { price: new Decimal(dto.price) },
+        });
+      }
+      if (dto.hour_price !== undefined) {
+        await db.price.update({
+          where: { id: current.id },
+          data: { hourPrice: hourPriceValue(dto.hour_price) },
         });
       }
       await db.unit.update({

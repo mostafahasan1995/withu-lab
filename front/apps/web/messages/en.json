@@ -356,7 +356,8 @@
         "newProperty": "Add property",
         "editProperty": "Edit property",
         "newUnit": "Add unit",
-        "editUnit": "Edit unit"
+        "editUnit": "Edit unit",
+        "addWizard": "Add a property or unit"
       },
       "workspace": {
         "title": "Owner workspace",
@@ -634,7 +635,7 @@
             "guests": "Guests",
             "price": "Price",
             "rent": "Rent type",
-            "deposit": "Deposit",
+            "deposit": "Deposit percent",
             "checkIn": "Check-in time",
             "checkOut": "Check-out time"
           },
@@ -713,7 +714,7 @@
               "guests": "Guests",
               "price": "Price (SAR)",
               "rent": "Rent type",
-              "deposit": "Deposit (SAR)",
+              "deposit": "Deposit (% of the booking)",
               "checkIn": "Check-in time",
               "checkOut": "Check-out time",
               "houseRules": "House rules",
@@ -764,6 +765,254 @@
             "session": "Your session ended. Please sign in again.",
             "photos": "The unit's data was saved, but not its photos."
           }
+        }
+      },
+      "wizard": {
+        "saveExit": "Save and exit",
+        "progress": "Property",
+        "progressLabel": "Step {step} of {total}",
+        "prev": "Back",
+        "next": "Next",
+        "confirm": "Confirm",
+        "sending": "Sending…",
+        "intro": {
+          "eyebrow": "Host with WithU",
+          "title": "Every place has a story worth",
+          "titleAccent": "telling.",
+          "text": "In this part we ask what kind of property you have and whether guests book the whole place or just a room. Then you tell us where it is and how many guests it can host.",
+          "start": "Start now"
+        },
+        "steps": {
+          "start": {
+            "eyebrow": "Property",
+            "title": "How do you want to add your property?",
+            "property": {
+              "title": "Add a new property",
+              "text": "A property in a new location"
+            },
+            "unit": {
+              "title": "Add a unit to a property",
+              "text": "A unit inside an existing property"
+            },
+            "propertyLabel": "Property",
+            "propertyPlaceholder": "Choose the property this unit belongs to",
+            "noProperties": "You have no complete properties yet; choose “Add a new property” first."
+          },
+          "classification": {
+            "title": "What describes your place?",
+            "text": "Your place is one of a kind, with countless stories inside its walls. We want to know more about it so we can help you show its best features to guests.",
+            "label": "Unit classification",
+            "furnished": "Furnished home",
+            "unfurnished": "Unfurnished home",
+            "unitNumber": "Unit number",
+            "unitNumberPlaceholder": "Add the unit number"
+          },
+          "stayType": {
+            "title": "What type of place is it?",
+            "text": "A few details help us give your guests a unique, memorable stay. Here is how you can help.",
+            "empty": "No stay types are set up yet."
+          },
+          "guests": {
+            "title": "Let's start with the basics",
+            "text": "Your preferences and what makes your place unique matter to us.",
+            "label": "Number of guests",
+            "counter": "Guests",
+            "decrease": "Fewer guests",
+            "increase": "More guests"
+          },
+          "amenities": {
+            "title": "Tell guests what your place offers",
+            "text": "Your home reflects you. Sharing the details lets us tailor our services and recommendations.",
+            "offer": "Tell guests what you offer",
+            "safety": "Do you have any of these safety items?",
+            "empty": "Nothing is set up here yet."
+          },
+          "photos": {
+            "title": "Show the essence: the details that make your place",
+            "text": "Your place is more than walls and rooms: it is a canvas of memories waiting to be painted. The details help build an attractive listing.",
+            "min": "A main photo and at least five photos.",
+            "cover": "Add a main photo",
+            "coverHint": "Drag the photo here or choose it from your device",
+            "gallery": "Add photos of your place",
+            "galleryHint": "Drag the photos here or choose them from your device",
+            "count": "{count} / {min} photos (up to {max})",
+            "rules": "JPG, PNG or WebP, up to 5 MB each and up to {max} gallery photos.",
+            "remove": "Remove photo {number}",
+            "removeCover": "Remove the main photo",
+            "video": "Add a video of your place",
+            "videoHint": "Optional",
+            "removeVideo": "Remove video",
+            "notSaved": "Photos and the video are not kept by “Save and exit”; add them before confirming."
+          },
+          "title": {
+            "title": "Now let's choose a title",
+            "text": "Short titles work best. Don't worry, you can always change it.",
+            "label": "Title",
+            "placeholder": "Enter a title that describes your place",
+            "description": "Description",
+            "descriptionPlaceholder": "Write the page content here...",
+            "plainText": "Plain text, no formatting."
+          },
+          "location": {
+            "title": "Where is your place?",
+            "text": "Knowing the location helps us suggest activities, recommendations and facilities that fit the area.",
+            "search": "Search for a city or place",
+            "searchButton": "Search",
+            "notFound": "We could not find that place. Type a city name or coordinates like 24.7136, 46.6753.",
+            "map": "Location picker map",
+            "pin": "Location of the place",
+            "zoomIn": "Zoom in",
+            "zoomOut": "Zoom out",
+            "hint": "Click the map or drag the pin to set the location.",
+            "picked": "Coordinates:",
+            "clear": "Remove the pin",
+            "loading": "Loading the map…"
+          },
+          "address": {
+            "title": "Confirm your address",
+            "text": "Your address is shared with guests only after they book.",
+            "street": "Street address",
+            "streetPlaceholder": "Enter the street address",
+            "building": "Building",
+            "buildingPlaceholder": "Apartment, floor, building (if any)",
+            "city": "City",
+            "cityPlaceholder": "City / town / village",
+            "neighborhood": "District",
+            "neighborhoodPlaceholder": "Enter the district",
+            "zipCode": "Postal code",
+            "zipCodePlaceholder": "If any"
+          },
+          "vibe": {
+            "title": "What describes your place?",
+            "text": "Choose what your place has",
+            "main": "Main highlights",
+            "exceptions": "Choose the exceptions you want to put on your property",
+            "empty": "Nothing is set up here yet."
+          },
+          "booking": {
+            "title": "How do you prefer to manage bookings?",
+            "text": "Choose what suits you and the guests you want",
+            "auto": {
+              "title": "Instant booking",
+              "text": "Guests can book right away"
+            },
+            "request": {
+              "title": "Approve or decline requests",
+              "text": "Guests send a booking request first"
+            }
+          },
+          "prices": {
+            "title": "What prices do you want for your place?",
+            "text": "The right price helps your place reach more guests and earn more.",
+            "anytime": "You can change the price at any time.",
+            "daily": "Daily price",
+            "hourly": "Hourly price",
+            "commission": "WithU commission: 1%",
+            "limit": "Do you want to limit the booking length?",
+            "min": "Minimum booking",
+            "max": "Maximum booking",
+            "days": "days",
+            "hours": "hours"
+          },
+          "weekend": {
+            "title": "More booking settings",
+            "text": "Tell us how you want to price your booking days",
+            "weekend": "Weekend price",
+            "same": "Same price for all",
+            "perDay": "Price per day",
+            "sameLabel": "Thursday, Friday, Saturday",
+            "days": {
+              "thursday": "Thursday",
+              "friday": "Friday",
+              "saturday": "Saturday"
+            },
+            "deposit": "Deposit",
+            "depositLabel": "Deposit percent"
+          },
+          "services": {
+            "title": "Tell us about the special services of your place",
+            "text": "Tell guests which services you offer and their prices",
+            "special": "Special features",
+            "emptySpecial": "No special features are set up yet.",
+            "extra": "Extra services",
+            "add": "Add a service",
+            "saved": "Saved services",
+            "name": "Service name",
+            "price": "Price",
+            "addButton": "Add",
+            "cancel": "Cancel",
+            "remove": "Remove the service {name}"
+          },
+          "discounts": {
+            "title": "Which offers do you want on your property?",
+            "text": "Make your place stand out to get bookings and reviews faster",
+            "off": "Off",
+            "percent": "Discount percent: {name}",
+            "empty": "No offers are set up yet."
+          },
+          "entry": {
+            "title": "How guests get in",
+            "text": "Choose how guests can enter your place",
+            "label": "Entry method",
+            "empty": "No entry methods are set up yet."
+          },
+          "host": {
+            "eyebrow": "Just one step left!",
+            "title": "A few details for a better experience",
+            "text": "Enter the details below to improve managing your places and booking them",
+            "question": "How do you host on WithU?",
+            "empty": "No hosting types are set up yet.",
+            "checkIn": "Check-in time",
+            "checkOut": "Check-out time",
+            "rules": "House rules",
+            "rulesPlaceholder": "Write the house rules here..."
+          },
+          "preview": {
+            "title": "What's next?",
+            "text": "This is what guests see. Make sure it looks good.",
+            "untitled": "Untitled place",
+            "publish": {
+              "title": "Confirm a few details and publish",
+              "text": "We will tell you if you need to verify your identity or register with the local government."
+            },
+            "calendar": {
+              "title": "Set up your calendar",
+              "text": "Set house rules, choose a cancellation policy, decide how guests can book, and more."
+            },
+            "settings": {
+              "title": "Adjust your settings",
+              "text": "Set house rules, choose a cancellation policy, decide how guests can book, and more."
+            }
+          }
+        },
+        "errors": {
+          "required": "This field is required.",
+          "too_long": "The text is too long.",
+          "integer": "Enter a whole number.",
+          "number": "Enter a valid number.",
+          "min": "The value is too small.",
+          "max": "The value is too large.",
+          "time": "Enter the time as hour:minute.",
+          "invalid": "Invalid value.",
+          "photos_min": "Add at least five gallery photos.",
+          "order": "The maximum must not be less than the minimum.",
+          "photo_type": "Choose JPG, PNG or WebP photos.",
+          "photo_size": "A photo is larger than 5 MB.",
+          "photo_count": "Too many gallery photos.",
+          "photo_total": "The photos together are larger than 20 MB.",
+          "video_type": "Choose an MP4, WebM or MOV video.",
+          "video_size": "The video is larger than 25 MB."
+        },
+        "failure": {
+          "invalid": "Check this step and try again.",
+          "backend": "The server did not accept the data.",
+          "not_found": "The property was not found.",
+          "unavailable": "Could not reach the server. Try again.",
+          "rate_limited": "Too many requests. Wait a moment and try again.",
+          "session": "Your session ended. Sign in again.",
+          "photos": "The unit was saved, but its photos were not.",
+          "video": "The unit was saved, but the video could not be uploaded.",
+          "continue": "Continue to my properties"
         }
       }
     }

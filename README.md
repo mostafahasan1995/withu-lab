@@ -13,8 +13,8 @@ and code changes can be built and tested on GitHub Actions without waiting on th
 
 | Folder   | GitLab project (gitlab.diriw.com)    | Id | Branch    | Commit                                     |
 | -------- | ------------------------------------ | -- | --------- | ------------------------------------------ |
-| `back/`  | `withu-new/withunew-back` (NestJS)   | 70 | `develop` | `cd08d51e8477fc156470c56d2ba6a28b1d05dd0d` |
-| `front/` | `withu-new/withunew-front` (Next.js) | 71 | `dev`     | `7406b9a1163a466a7098bf8fe8de5f6dae8b69cf` |
+| `back/`  | `withu-new/withunew-back` (NestJS)   | 70 | `feature/unit-wizard-fields` (MR !4) | `bd75619bfcfec4698fd8af8355ffc7192f983a32` |
+| `front/` | `withu-new/withunew-front` (Next.js) | 71 | `feature/web-business-add-wizard` (MR !15) | `bdf3faa8f9e294a8f11541bfc0471f66cbce3989` |
 
 The backend default branch (`main`) holds only a README; `develop` is the active branch.
 
@@ -25,6 +25,7 @@ The backend default branch (`main`) holds only a README; `develop` is the active
 | `back.yml`  | `back/**`          | typecheck, lint, format check, unit tests, build (as `back/.gitlab-ci.yml`); smoke job: Postgres + Redis, `db:setup`, seed, boot the API, OTP login with code `0000`; e2e job: `npm run test:e2e` on Postgres |
 | `front.yml` | `front/**`         | for `web` and `admin`: format, lint, typecheck, unit, build (as `front/ci/web.yml` and `front/ci/admin.yml`) |
 | `e2e.yml`   | both               | backend + both Next.js apps (standalone) pointed at it; API smoke + page checks |
+| `wizard-e2e.yml` | `back/**`, `front/**`, `e2e/wizard/**` | backend (seeded + `e2e/wizard/seed.sql` lookups) and the web app; Playwright (`e2e/wizard/`) logs in as a business user (OTP `0000`), fills all 18 steps of the add-property wizard, then adds a unit to that property, and checks every saved field in the database and the business API; artifacts `wizard-screenshots`, `wizard-playwright-report` (report, videos, traces) |
 | `images.yml` | `back/**`, `front/**`, `deploy/preview/**` (main) | builds the preview images and pushes them to GHCR: `ghcr.io/mostafahasan1995/withu-lab-{back,web,admin}:preview` and `:<sha>` |
 
 The first three also run on pull requests; all run by hand (`workflow_dispatch`).

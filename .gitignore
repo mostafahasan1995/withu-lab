@@ -8,3 +8,9 @@ dist/
 .next/
 .turbo/
 coverage/
+
+# wizard e2e (Playwright)
+e2e/wizard/node_modules/
+e2e/wizard/shots/
+e2e/wizard/test-results/
+e2e/wizard/playwright-report/
