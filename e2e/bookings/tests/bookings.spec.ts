@@ -523,7 +523,7 @@ test("opens the booking page from the row menu and edits its dates and note", as
   expect(entries).toHaveLength(1);
   expect(num(entries[0].amount)).toBeCloseTo(num(invoice.total_including_VAT) ?? 0, 2);
   const sides = await one<{ d: string; c: string }>(
-    "SELECT sum(debit) AS d, sum(credit) AS c FROM account_tree_journals WHERE journal_id = $1",
+    "SELECT sum(debit) AS d, sum(credit) AS c FROM account_tree_journal WHERE journal_id = $1",
     [entries[0].id],
   );
   expect(num(sides.d)).toBeCloseTo(num(sides.c) ?? 0, 2);
