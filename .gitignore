@@ -14,3 +14,4 @@ e2e/business-terms/node_modules/
 e2e/business-terms/shots/
 e2e/business-terms/test-results/
 e2e/business-terms/playwright-report/
+e2e/business-terms/.auth/

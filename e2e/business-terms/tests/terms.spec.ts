@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { Client } from "pg";
@@ -20,6 +20,8 @@ const DATABASE_URL =
   process.env.DATABASE_URL ?? "postgresql://withu:withu@localhost:5432/withu?schema=public";
 const OTP = process.env.OTP_FIXED_CODE ?? "0000";
 const SHOTS = path.resolve(__dirname, "..", "shots");
+/** The signed-in business session, shared by every test (each test gets a new browser context). */
+const STATE = path.resolve(__dirname, "..", ".auth", "business.json");
 
 const PHONE = `05${String(Date.now()).slice(-8)}`;
 const TENANT_PHONE = `05${String(Date.now() + 4321).slice(-8)}`;
@@ -96,7 +98,10 @@ function watchCsp(page: Page) {
   });
 }
 
-async function login(page: Page, nextPath: string) {
+async function login(browser: Browser, nextPath: string) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  watchCsp(page);
   await page.goto(`/ar/login?next=${encodeURIComponent(nextPath)}`);
   await page.getByLabel("حساب أعمال").check();
   await page.locator("#phone").fill(PHONE);
@@ -105,6 +110,8 @@ async function login(page: Page, nextPath: string) {
   await page.locator("#code").fill(OTP);
   await page.getByRole("button", { name: "تحقق ودخول" }).click();
   await page.waitForURL((url) => url.pathname === nextPath);
+  await context.storageState({ path: STATE });
+  await context.close();
   const owner = await apiLogin("business", PHONE);
   token = owner.access;
   ownerId = owner.sub;
@@ -129,11 +136,14 @@ async function marked(page: Page, bar: Locator, toolName: string, text: string) 
 }
 
 test.describe.configure({ mode: "serial" });
+test.use({ storageState: STATE });
 
-test.beforeAll(async () => {
+test.beforeAll(async ({ browser }) => {
   mkdirSync(SHOTS, { recursive: true });
+  mkdirSync(path.dirname(STATE), { recursive: true });
   db = new Client({ connectionString: DATABASE_URL.replace(/\?schema=public$/, "") });
   await db.connect();
+  await login(browser, "/ar/business/terms");
 });
 
 test.afterAll(async () => {
@@ -142,7 +152,7 @@ test.afterAll(async () => {
 
 test("starts empty and refuses missing texts and a bad number", async ({ page }) => {
   watchCsp(page);
-  await login(page, "/ar/business/terms");
+  await page.goto("/ar/business/terms");
 
   await expect(page.getByRole("heading", { level: 1, name: "شروط العقارات" })).toBeVisible();
   const entry = page.getByRole("link", { name: "شروط العقارات" }).first();
