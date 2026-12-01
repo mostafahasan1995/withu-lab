@@ -509,11 +509,11 @@ test("opens the booking page from the row menu and edits its dates and note", as
     [after.invoice_id],
   );
   expect(num(invoice.partial_payment)).toBe(150);
-  expect(num(invoice.total_including_vat)).toBeCloseTo(
+  expect(num(invoice.total_including_VAT)).toBeCloseTo(
     (num(after.total_price) ?? 0) - (num(after.lessor_commission_amount) ?? 0) + (num(after.state_tax_amount_from_lessor) ?? 0),
     2,
   );
-  expect(num(invoice.remaining_balance)).toBeCloseTo((num(invoice.total_including_vat) ?? 0) - 150, 2);
+  expect(num(invoice.remaining_balance)).toBeCloseTo((num(invoice.total_including_VAT) ?? 0) - 150, 2);
   const entries = (
     await db.query(
       "SELECT id, amount FROM journals WHERE source_type LIKE '%ElectronicInvoices' AND source_id = $1 AND deleted_at IS NULL",
@@ -521,13 +521,13 @@ test("opens the booking page from the row menu and edits its dates and note", as
     )
   ).rows;
   expect(entries).toHaveLength(1);
-  expect(num(entries[0].amount)).toBeCloseTo(num(invoice.total_including_vat) ?? 0, 2);
+  expect(num(entries[0].amount)).toBeCloseTo(num(invoice.total_including_VAT) ?? 0, 2);
   const sides = await one<{ d: string; c: string }>(
     "SELECT sum(debit) AS d, sum(credit) AS c FROM account_tree_journals WHERE journal_id = $1",
     [entries[0].id],
   );
   expect(num(sides.d)).toBeCloseTo(num(sides.c) ?? 0, 2);
-  expect(num(sides.d)).toBeCloseTo(num(invoice.total_including_vat) ?? 0, 2);
+  expect(num(sides.d)).toBeCloseTo(num(invoice.total_including_VAT) ?? 0, 2);
   expect((await db.query("SELECT note FROM reservation_notes WHERE reservation_id = $1", [ids.first])).rows.map((r) => r.note)).toEqual([
     "وصول متأخر بعد العاشرة",
   ]);
@@ -576,11 +576,11 @@ test("cancels with a refund, and deletes only a cancelled booking", async ({ pag
   expect(cancelled.status).toBe("cancel");
   expect(num((await one("SELECT count(*) AS n FROM reserved_units WHERE reservation_id = $1", [ids.first])).n)).toBe(0);
   const cash = await one<{ id: string }>("SELECT id FROM payment_methods WHERE name = 'Cash'");
-  const note = await one<{ id: string; total_including_vat: string; payment_methods: { id: string; amount: number }[] }>(
-    "SELECT id, total_including_vat, payment_methods FROM creditor_e_invoices WHERE electronic_invoice_id = $1",
+  const note = await one<{ id: string; total_including_VAT: string; payment_methods: { id: string; amount: number }[] }>(
+    `SELECT id, "total_including_VAT", payment_methods FROM creditor_e_invoices WHERE electronic_invoice_id = $1`,
     [cancelled.invoice_id],
   );
-  expect(num(note.total_including_vat)).toBe(100);
+  expect(num(note.total_including_VAT)).toBe(100);
   expect(note.payment_methods.map((l) => [l.id, Number(l.amount)])).toEqual([[cash.id, 100]]);
   expect((await one("SELECT have_returned FROM electronic_invoices WHERE id = $1", [cancelled.invoice_id])).have_returned).toBe(true);
   const posted = (
