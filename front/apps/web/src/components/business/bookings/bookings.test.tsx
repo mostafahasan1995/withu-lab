@@ -188,6 +188,9 @@ describe("booking page", () => {
       expect(html).toContain(text);
     }
     expect(countOf(html, "<tr")).toBe(4); // header + 3 lines
+    // Terms and contract as formatted HTML.
+    expect(html).toContain('data-rich-html="cancel-policy"');
+    expect(html).toContain("<p>سياسة الإلغاء للعقارات المؤجرة</p>");
     expect(html).toContain('aria-label="رمز QR للحجز BN000010"');
     expect(html).toMatch(/<path d="M\d/);
     expect(html).not.toContain("style=");

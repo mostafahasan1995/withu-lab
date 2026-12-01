@@ -167,16 +167,29 @@ function RentTable({ lines }: { lines: RentLine[] }) {
   );
 }
 
+/** Content styles of the rich texts (as in the terms and contract editors; tokens only). */
+const richClass = cn(
+  "px-4 py-4 text-sm leading-7 break-words text-foreground",
+  "[&_h1]:my-2 [&_h1]:text-xl [&_h1]:font-bold [&_h2]:my-2 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:my-2 [&_h3]:text-base [&_h3]:font-bold [&_h4]:font-bold [&_p]:my-1",
+  "[&_ul]:my-1 [&_ul]:list-disc [&_ul]:ps-6 [&_ol]:my-1 [&_ol]:list-decimal [&_ol]:ps-6",
+  "[&_blockquote]:my-2 [&_blockquote]:border-s-4 [&_blockquote]:border-border-strong [&_blockquote]:ps-3 [&_blockquote]:text-muted-foreground",
+  "[&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-3 [&_pre]:text-xs [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:text-xs",
+  "[&_mark]:rounded-sm [&_mark]:bg-highlight/40 [&_mark]:text-foreground",
+);
+
+/** A titled box: rich HTML (already cleaned, see src/lib/business/rich-html.ts) or plain text. */
 function TextBox({
   id,
   icon,
   title,
   text,
+  html,
 }: {
   id: string;
   icon: ReactNode;
   title: string;
-  text: string | null;
+  text?: string | null;
+  html?: string | null;
 }) {
   const t = useTranslations("web.business.bookings.page");
   return (
@@ -188,9 +201,18 @@ function TextBox({
         <Tile>{icon}</Tile>
         {title}
       </h3>
-      <p className="px-4 py-4 text-sm leading-7 whitespace-pre-line text-foreground">
-        {text ?? t("none")}
-      </p>
+      {html ? (
+        <div
+          className={richClass}
+          data-rich-html={id}
+          // Clean HTML only: rebuilt from the contracts allow list, no style or event attributes.
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
+      ) : (
+        <p className="px-4 py-4 text-sm leading-7 whitespace-pre-line text-foreground">
+          {text ?? t("none")}
+        </p>
+      )}
     </section>
   );
 }
@@ -367,20 +389,20 @@ export function BookingDetailsPage({ booking: b }: { booking: BookingFull }) {
           id="cancel-policy"
           icon={<ShieldIcon className="size-4" />}
           title={t("cancelPolicy")}
-          text={b.terms.cancellationPolicy}
+          html={b.terms.cancellationPolicy}
         />
         <TextBox
           id="conditions"
           icon={<FileIcon className="size-4" />}
           title={t("conditions")}
-          text={b.terms.conditions}
+          html={b.terms.conditions}
         />
         {b.contract ? (
           <TextBox
             id="contract"
             icon={<FileIcon className="size-4" />}
             title={t("contract")}
-            text={b.contract}
+            html={b.contract}
           />
         ) : null}
         {b.notes.length ? (

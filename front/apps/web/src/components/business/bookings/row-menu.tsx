@@ -4,7 +4,7 @@ import { cn } from "@withu/ui";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { Link, useRouter } from "@/i18n/navigation";
-import type { RefundInput } from "@/lib/business/booking-edit";
+import { refundProblem, type RefundInput } from "@/lib/business/booking-edit";
 import {
   cancelBookingAction,
   deleteBookingAction,
@@ -162,8 +162,19 @@ export function ConfirmDialog({
     if (el && !el.open) el.showModal();
   }, []);
 
+  // The refund check follows the typing: its error shows after a refused confirm and goes as
+  // soon as the amount is valid; a backend error goes when the refund changes.
+  const [tried, setTried] = useState(false);
+  const [failedFor, setFailedFor] = useState<string | null>(null);
+  const refundInvalid = refunding && tried && refundProblem(refund, received);
+
   const run = () =>
     start(async () => {
+      if (refunding && refundProblem(refund, received)) {
+        setTried(true);
+        return;
+      }
+      setFailedFor(JSON.stringify(refund));
       const answer =
         kind === "cancel"
           ? await cancelBookingAction(locale, id, refunding ? refund : null, received)
@@ -176,7 +187,8 @@ export function ConfirmDialog({
       }
     });
 
-  const failure = result && !result.ok ? result : null;
+  const failure =
+    result && !result.ok && (!refunding || failedFor === JSON.stringify(refund)) ? result : null;
   const Icon = kind === "cancel" ? XIcon : TrashIcon;
 
   return (
@@ -206,7 +218,11 @@ export function ConfirmDialog({
         {refunding ? (
           <RefundFields received={received} value={refund} onChange={setRefund} />
         ) : null}
-        {failure ? (
+        {refundInvalid ? (
+          <p role="alert" className="text-sm font-medium text-destructive" data-error="refund">
+            {t("refund.invalid", { max: received })}
+          </p>
+        ) : failure ? (
           <p
             role="alert"
             className="text-sm font-medium text-destructive"

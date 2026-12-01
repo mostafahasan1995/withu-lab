@@ -462,8 +462,10 @@ test("opens the booking page from the row menu and edits its dates and note", as
   for (const text of [`#${codes.first}`, "وائل الديري", "11111111", "741", GUEST, "سعودي", PROPERTY, UNIT_DAY, "تقديم وجبات", "تنظيف", "سياسة الإلغاء للعقارات المؤجرة", "الحفاظ على أثاث العقار.", "عقد جديد مخصص للاختبار"]) {
     await expect(article).toContainText(text);
   }
-  // The terms are HTML: shown as text, never as tags.
+  // The terms are HTML: shown formatted (bold kept), never as tags.
   await expect(article).not.toContainText("<p>");
+  await expect(article.locator('[data-rich-html="cancel-policy"] strong')).toHaveText("سياسة الإلغاء");
+  await expect(article.locator('[data-rich-html="conditions"] p')).toHaveText("الحفاظ على أثاث العقار.");
   await expect(article.locator('[data-field="check-in"]')).toHaveText(plusDays(10));
   await expect(article.locator('[data-field="check-out"]')).toHaveText(plusDays(13));
   // Nights grouped by weekend day / other days, then the two services.
@@ -483,7 +485,12 @@ test("opens the booking page from the row menu and edits its dates and note", as
   await expect(page.locator("#edit-from")).toHaveValue(plusDays(10));
   await expect(page.locator("#edit-to")).toHaveValue(plusDays(13));
   await expect(dialog.locator('[data-dates-note="reprice"]')).toBeVisible();
+  // A check-out before the check-in is refused in the dialog; the error goes once it is valid.
+  await page.locator("#edit-to").fill(plusDays(9));
+  await page.locator('[data-save-edit="true"]').click();
+  await expect(dialog.locator('[data-field-error="order"]')).toBeVisible();
   await page.locator("#edit-to").fill(plusDays(14));
+  await expect(dialog.locator("[data-field-error]")).toHaveCount(0);
   await page.locator("#edit-note").fill("وصول متأخر بعد العاشرة");
   await snap(page, "edit-booking-dialog", false);
   await page.locator('[data-save-edit="true"]').click();
@@ -565,6 +572,8 @@ test("cancels with a refund, and deletes only a cancelled booking", async ({ pag
   await dialog.locator('[data-confirm-button="cancel"]').click();
   await expect(dialog.getByRole("alert")).toContainText("150");
   await page.locator("#refund-amount").fill("100");
+  // A valid amount clears the error at once.
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
   await snap(page, "confirm-cancel-refund", false);
   await dialog.locator('[data-confirm-button="cancel"]').click();
   await expect(dialog).toBeHidden();

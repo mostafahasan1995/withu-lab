@@ -1,4 +1,5 @@
 import type { Locale } from "@withu/i18n";
+import { displayHtml } from "./rich-html";
 import {
   isBookingStatus,
   type BookingDetails,
@@ -284,6 +285,7 @@ export function toBookingFull(row: Row, locale: Locale, names?: CustomerNames): 
   const street = localized(location, "street", locale);
   const neighborhood = localized(location, "neighborhood", locale);
   const rentType = row.rent_type === "day" || row.rent_type === "hour" ? row.rent_type : null;
+  const dir = locale === "ar" ? "rtl" : "ltr";
   const taxRate = num(row.state_tax);
   return {
     ...base,
@@ -306,12 +308,12 @@ export function toBookingFull(row: Row, locale: Locale, names?: CustomerNames): 
     rentLines: rentLinesOf(row.price_calculation_details, locale),
     payments: paymentsOf(row.payment_lines),
     taxRate: taxRate && taxRate > 0 ? taxRate : null,
-    // The terms are sanitized HTML (rich text editor): shown as plain text.
+    // HTML of the terms editor, cleaned again for the page (./rich-html.ts).
     terms: {
-      conditions: str(plainText(str(terms.conditions) ?? "")),
-      cancellationPolicy: str(plainText(str(terms.cancellation_policy) ?? "")),
+      conditions: displayHtml(str(terms.conditions), dir),
+      cancellationPolicy: displayHtml(str(terms.cancellation_policy), dir),
     },
-    contract: str(plainText(str(row.contract) ?? "")),
+    contract: displayHtml(str(row.contract), dir),
     notes: rows(row.notes).flatMap((n) => {
       const note = str(n.note);
       return note ? [note] : [];

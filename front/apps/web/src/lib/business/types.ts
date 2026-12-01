@@ -148,7 +148,9 @@ export type BookingFull = BookingDetails & {
   payments: PaymentLine[];
   /** Percent of the VAT, when the booking has VAT. */
   taxRate: number | null;
+  /** Clean HTML (./rich-html.ts), shown formatted. */
   terms: { conditions: string | null; cancellationPolicy: string | null };
+  /** Clean HTML of the booking's contract (./rich-html.ts). */
   contract: string | null;
   /** Notes of the owner (the edit dialog changes the first one). */
   notes: string[];

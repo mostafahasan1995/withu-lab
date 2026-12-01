@@ -98,3 +98,7 @@ export function isEditable(
   const end = Date.parse(`${booking.checkOut.slice(0, 19).replace(" ", "T")}+03:00`);
   return Number.isFinite(end) && end > now;
 }
+
+/** True when the refund cannot be sent as typed (the dialog shows its error while it is so). */
+export const refundProblem = (refund: RefundInput, received: number): boolean =>
+  refundLines(refund, received) === null;

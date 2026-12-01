@@ -71,8 +71,13 @@ function EditDialog({
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [values, setValues] = useState<EditValues>(start);
-  const [problem, setProblem] = useState<EditProblem>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  // Errors follow the typing: a date problem shows after a refused save and goes as soon as the
+  // dates are valid; a backend error goes when the dates or the note change.
+  const [tried, setTried] = useState(false);
+  const [failure, setFailure] = useState<{ for: string; message: string } | null>(null);
+  const built = editBody(start, values, hourly, datesAllowed);
+  const problem: EditProblem = tried && "problem" in built ? built.problem : null;
+  const message = failure && failure.for === JSON.stringify(values) ? failure.message : null;
   const [pending, startSaving] = useTransition();
   const type = hourly ? "datetime-local" : "date";
 
@@ -83,18 +88,17 @@ function EditDialog({
 
   const save = () =>
     startSaving(async () => {
-      setMessage(null);
-      const built = editBody(start, values, hourly, datesAllowed);
+      setFailure(null);
       if ("problem" in built) {
-        setProblem(built.problem);
+        setTried(true);
         return;
       }
-      setProblem(null);
+      const sent = JSON.stringify(values);
       const answer = await updateBookingAction(locale, id, built.body);
       if (answer.ok) {
         dialog.current?.close();
         router.refresh();
-      } else setMessage(answer.message ?? errors(answer.error));
+      } else setFailure({ for: sent, message: answer.message ?? errors(answer.error) });
     });
 
   return (

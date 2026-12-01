@@ -27,8 +27,10 @@ import {
   inputOf,
   isEditable,
   refundLines,
+  refundProblem,
 } from "./booking-edit";
 import { plainText, rentLinesOf, toBookingFull } from "./map";
+import { displayHtml } from "./rich-html";
 import { backendQuery, bookingsHref, noFilters, parseFilters } from "./query";
 
 const U1 = "0b6c1c9e-0000-4000-8000-0000000000a1";
@@ -106,10 +108,10 @@ describe("booking details mapping", () => {
       ],
       taxRate: 15,
       terms: {
-        conditions: "الحفاظ على أثاث العقار.",
-        cancellationPolicy: "سياسة الإلغاء للعقارات المؤجرة",
+        conditions: "<p>الحفاظ على أثاث العقار.</p>",
+        cancellationPolicy: "<p>سياسة الإلغاء للعقارات المؤجرة</p>",
       },
-      contract: "عقد إيجار للاختبار",
+      contract: "<p>عقد إيجار للاختبار</p>",
     });
     expect(full.price).toMatchObject({
       final: 655.5,
@@ -141,17 +143,20 @@ describe("booking details mapping", () => {
     );
   });
 
-  it("shows the HTML terms as plain text", () => {
+  it("shows the HTML terms and contract formatted, cleaned with the contracts allow list", () => {
     const html = toBookingFull(
       {
         ...reservationRow,
+        contract:
+          '<h2 class="x">العقد</h2><p onclick="x()" style="color:red">نص <b>مهم</b></p><script>alert(1)</script>',
         property: {
           ...reservationRow.property,
           user: {
             ...reservationRow.property.user,
             terms_conditions_user: {
               conditions: "<ul><li>البند الأول</li><li>البند الثاني</li></ul>",
-              cancellation_policy: "<p><strong>سياسة</strong> الإلغاء</p>",
+              cancellation_policy:
+                '<p class="text-align-center"><strong>سياسة</strong> الإلغاء</p><p class="text-align-end">نهاية</p><img src=x onerror=alert(1)>',
             },
           },
         },
@@ -159,9 +164,15 @@ describe("booking details mapping", () => {
       "ar",
     )!;
     expect(html.terms).toEqual({
-      conditions: "البند الأول\nالبند الثاني",
-      cancellationPolicy: "سياسة الإلغاء",
+      conditions: "<ul><li>البند الأول</li><li>البند الثاني</li></ul>",
+      cancellationPolicy:
+        '<p align="center"><strong>سياسة</strong> الإلغاء</p><p align="left">نهاية</p>',
     });
+    expect(html.contract).toBe("<h2>العقد</h2><p>نص <strong>مهم</strong></p>");
+    // End is the right side in English; empty texts are none.
+    expect(displayHtml('<p class="text-align-end">x</p>', "ltr")).toBe('<p align="right">x</p>');
+    expect(displayHtml("  ", "rtl")).toBeNull();
+    expect(displayHtml("سطر 1\nسطر 2", "rtl")).toBe("<p>سطر 1<br>سطر 2</p>");
   });
 
   it("falls back to the tenant account when the owner saved no customer row", () => {
@@ -385,5 +396,9 @@ describe("edit and refund helpers", () => {
     expect(refundLines({ ...refund, amount: "201" }, 200)).toBeNull();
     expect(refundLines({ ...refund, amount: "-1" }, 200)).toBeNull();
     expect(refundLines({ ...refund, methodId: "" }, 200)).toBeNull();
+    // The dialog's error follows the typing: 999 is a problem, 100 right after is not.
+    expect(refundProblem({ ...refund, amount: "999" }, 150)).toBe(true);
+    expect(refundProblem({ ...refund, amount: "100" }, 150)).toBe(false);
+    expect(refundProblem({ ...refund, amount: "" }, 150)).toBe(true);
   });
 });
