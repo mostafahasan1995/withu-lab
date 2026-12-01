@@ -99,7 +99,8 @@ function watchCsp(page: Page) {
 }
 
 async function login(browser: Browser, nextPath: string) {
-  const context = await browser.newContext();
+  // A fresh context (the shared session file does not exist yet).
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const page = await context.newPage();
   watchCsp(page);
   await page.goto(`/ar/login?next=${encodeURIComponent(nextPath)}`);
