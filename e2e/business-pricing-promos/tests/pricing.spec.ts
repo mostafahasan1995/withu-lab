@@ -27,6 +27,10 @@ const SHOTS = path.resolve(__dirname, "..", "shots");
 const STAMP = String(Date.now()).slice(-6);
 const PHONE = `05${STAMP}31`;
 const OTHER_PHONE = `05${STAMP}42`;
+// One account per scenario: the API allows 60 calls a minute per account.
+const OFFERS_PHONE = `05${STAMP}53`;
+const DEALS_PHONE = `05${STAMP}64`;
+const EN_PHONE = `05${STAMP}75`;
 const PROPERTY = `شقة سكنية كسوة ديلوكس ${STAMP}`;
 const UNIT_A = `شقة مميزة ${STAMP}`;
 const UNIT_B = `جناح ديلوكس ${STAMP}`;
@@ -134,15 +138,18 @@ async function search(page: Page, kind: string, text: string) {
   await page.waitForURL((url) => url.searchParams.get("search") === text.trim());
 }
 
-async function login(page: Page, nextPath: string) {
+/** Lets the account's rate limit window (60 calls a minute) start again. */
+const cooldown = (page: Page) => page.waitForTimeout(61_000);
+
+async function login(page: Page, nextPath: string, phone = PHONE) {
   await page.goto(`/ar/login?next=${encodeURIComponent(nextPath)}`);
   await page.getByLabel("حساب أعمال").check();
-  await page.locator("#phone").fill(PHONE);
+  await page.locator("#phone").fill(phone);
   await page.getByRole("button", { name: "أرسل الرمز" }).click();
   await page.locator("#code").fill(OTP);
   await page.getByRole("button", { name: "تحقق ودخول" }).click();
   await page.waitForURL((url) => url.pathname === nextPath);
-  token = await businessToken(PHONE);
+  token = await businessToken(phone);
   ownerId = subOf(token);
 }
 
@@ -413,7 +420,7 @@ test("coupons: sidebar group, add with checks, list tools, edit, delete and bulk
 });
 
 test("offers: add with the unit and period rules, search, switch, edit, tabs and delete", async ({ page }) => {
-  await login(page, "/ar/business/pricing/offers");
+  await login(page, "/ar/business/pricing/offers", OFFERS_PHONE);
   await seedUnits();
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "العروض" })).toBeVisible();
@@ -493,6 +500,7 @@ test("offers: add with the unit and period rules, search, switch, edit, tabs and
   await snap(page, "offers-search");
   await page.goto("/ar/business/pricing/offers");
 
+  await cooldown(page);
   // Switch offer 1 off, add an overlapping one on the free period, then switching offer 1 on is
   // refused with a notice (and stays off in the database).
   await flip(row(page, offer1Id));
@@ -528,6 +536,8 @@ test("offers: add with the unit and period rules, search, switch, edit, tabs and
   await expect(page.locator("thead")).not.toContainText("اسم العقار");
   await toggleColumn(page, "property");
 
+  await cooldown(page);
+  await page.goto("/ar/business/pricing/offers");
   // Edit offer 3 (design 03): another unit, new dates and value.
   await openMenu(page, offer3Id, "edit");
   await expect(dialog.getByRole("heading", { name: "تعديل عرض" })).toBeVisible();
@@ -568,7 +578,9 @@ test("offers: add with the unit and period rules, search, switch, edit, tabs and
 });
 
 test("deals: add a deal price, timer, tabs, search, approval, edit and delete", async ({ page }) => {
-  await login(page, "/ar/business/pricing/deals");
+  await login(page, "/ar/business/pricing/deals", DEALS_PHONE);
+  await seedUnits();
+  await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "الصفقات" })).toBeVisible();
   // The owner's day units; the hourly unit cannot get a deal.
   await expect(tableRows(page)).toHaveCount(2);
@@ -678,7 +690,20 @@ test("deals: add a deal price, timer, tabs, search, approval, edit and delete", 
 
 test("phone width and English", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await login(page, "/en/business/pricing/coupons");
+  await login(page, "/en/business/pricing/coupons", EN_PHONE);
+  await seedUnits();
+  expect(
+    (await api("POST", "business/PriceInterfaceSection/addCoupon", {
+      name: "Weekend", code: `EN${STAMP}`, num_usage: 3, type_coupon: "percent", value_coupon: 10, from: day(0), to: day(3),
+    })).status,
+  ).toBe(201);
+  expect(
+    (await api("POST", "business/PriceInterfaceSection/addOffer", {
+      name: "Weekend offer", num_usage: 2, unit_id: ids.unitA, type_offer: "fixed", value_offer: 30, from: day(1), to: day(2),
+    })).status,
+  ).toBe(201);
+  expect((await api("POST", "business/deal/add", { unit_id: ids.unitB, price: 350 })).status).toBe(201);
+  await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Discount codes" })).toBeVisible();
   await expect(page.locator("thead")).toContainText("Coupon code");
   await snap(page, "en-phone-coupons");
