@@ -117,6 +117,12 @@ async function sortBy(page: Page, sort: "newest" | "oldest") {
   await page.waitForURL((url) => (sort === "oldest" ? url.search.includes("sort=oldest") : !url.search.includes("sort=")));
 }
 
+/** Clicks a row's switch and waits until the save came back (the switch is busy meanwhile). */
+async function flip(scope: Locator) {
+  await scope.getByRole("switch").click();
+  await expect(scope.getByRole("switch")).not.toHaveAttribute("aria-busy", "true");
+}
+
 async function toggleColumn(page: Page, column: string) {
   await page.locator('[data-dropdown="columns"] > summary').click();
   await page.locator(`[data-dropdown="columns"] [data-column="${column}"]`).click();
@@ -338,9 +344,9 @@ test("coupons: sidebar group, add with checks, list tools, edit, delete and bulk
 
   // Status switch -> inactive in the database; the tabs follow.
   await sortBy(page, "oldest");
-  await row(page, firstId).getByRole("switch").click();
+  await flip(row(page, firstId));
   await expect(row(page, firstId).getByRole("switch")).toHaveAttribute("aria-checked", "false");
-  expect((await one(`SELECT status FROM coupons WHERE id = $1`, [firstId])).status).toBe("inactive");
+  await expect.poll(async () => (await one(`SELECT status FROM coupons WHERE id = $1`, [firstId])).status).toBe("inactive");
   await page.locator('[data-status-tab="inactive"]').click();
   await expect(tableRows(page)).toHaveCount(1);
   await expect(row(page, firstId)).toBeVisible();
@@ -489,18 +495,18 @@ test("offers: add with the unit and period rules, search, switch, edit, tabs and
 
   // Switch offer 1 off, add an overlapping one on the free period, then switching offer 1 on is
   // refused with a notice (and stays off in the database).
-  await row(page, offer1Id).getByRole("switch").click();
+  await flip(row(page, offer1Id));
   await expect(row(page, offer1Id).getByRole("switch")).toHaveAttribute("aria-checked", "false");
-  expect((await one(`SELECT status FROM offers WHERE id = $1`, [offer1Id])).status).toBe("inactive");
+  await expect.poll(async () => (await one(`SELECT status FROM offers WHERE id = $1`, [offer1Id])).status).toBe("inactive");
   const overlap = await api("POST", "business/PriceInterfaceSection/addOffer", {
     name: "عرض بديل", num_usage: 1, unit_id: ids.unitA, type_offer: "fixed", value_offer: 20, from: day(2), to: day(3),
   });
   expect(overlap.status).toBe(201);
   const overlapId = String((overlap.body?.data as Json).id);
   await page.reload();
-  await row(page, offer1Id).getByRole("switch").click();
+  await flip(row(page, offer1Id));
   await expect(page.locator('[data-notice="conflict"]')).toBeVisible();
-  expect((await one(`SELECT status FROM offers WHERE id = $1`, [offer1Id])).status).toBe("inactive");
+  await expect.poll(async () => (await one(`SELECT status FROM offers WHERE id = $1`, [offer1Id])).status).toBe("inactive");
   await snap(page, "offers-switch-conflict");
 
   // Tabs.
@@ -617,9 +623,11 @@ test("deals: add a deal price, timer, tabs, search, approval, edit and delete", 
   await page.locator('[data-status-tab="all"]').click();
 
   // Search by the deal number.
+  // (numbers match as text, so another unit whose number contains it may show too)
   await search(page, "deals", `#${String(deal.unique_id)}`);
   await expect(rowA).toBeVisible();
-  await expect(row(page, ids.unitB)).toHaveCount(0);
+  await search(page, "deals", `لا-يوجد-${STAMP}`);
+  await expect(tableRows(page)).toHaveCount(0);
   await snap(page, "deals-search");
   await page.goto("/ar/business/pricing/deals");
 
@@ -629,15 +637,15 @@ test("deals: add a deal price, timer, tabs, search, approval, edit and delete", 
   await sortBy(page, "newest");
 
   // Approval off -> inactive in the database.
-  await rowA.getByRole("switch").click();
+  await flip(rowA);
   await expect(rowA.getByRole("switch")).toHaveAttribute("aria-checked", "false");
-  expect((await one(`SELECT status FROM deals WHERE id = $1`, [dealId])).status).toBe("inactive");
+  await expect.poll(async () => (await one(`SELECT status FROM deals WHERE id = $1`, [dealId])).status).toBe("inactive");
   await page.locator('[data-status-tab="active"]').click();
   await expect(page.getByText("لا توجد صفقات مطابقة.")).toBeVisible();
   await page.locator('[data-status-tab="all"]').click();
-  await rowA.getByRole("switch").click();
+  await flip(rowA);
   await expect(rowA.getByRole("switch")).toHaveAttribute("aria-checked", "true");
-  expect((await one(`SELECT status FROM deals WHERE id = $1`, [dealId])).status).toBe("active");
+  await expect.poll(async () => (await one(`SELECT status FROM deals WHERE id = $1`, [dealId])).status).toBe("active");
 
   // Edit the price from the row menu.
   await openMenu(page, ids.unitA, "edit");
