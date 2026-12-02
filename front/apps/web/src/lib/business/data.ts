@@ -3,7 +3,6 @@ import { readSession } from "@withu/auth";
 import type { Locale } from "@withu/i18n";
 import { cache } from "react";
 import { api, sessionConfig } from "@/lib/auth";
-import { mockBusinessBookings } from "@/mocks/business";
 import { riyadhDayOf } from "./format";
 import {
   bookingRowsOf,
@@ -11,21 +10,22 @@ import {
   isRow,
   num,
   profileName,
-  toBookingDetails,
+  toBookingFull,
   totalOf,
   type CustomerNames,
 } from "./map";
 import { confirmedRevenue, mockOverview, RECENT_COUNT } from "./overview";
-import { backendQuery, isUuid, matchesFilters, pageOf, PER_PAGE } from "./query";
-import type { BookingFilters, BookingResult, BookingsResult, OverviewData } from "./types";
+import { backendQuery, isUuid, PER_PAGE } from "./query";
+import type { BookingFilters, BookingFullResult, BookingsResult, OverviewData } from "./types";
 
 /**
  * Data of the business (property owner) area, read with the signed-in owner's token. View only.
  *
  * Real routes (withunew-back, `business/*` need a business token; each one only returns the
  * owner's own data):
- * - GET /business/reservation?page=&per_page=&status=&from_date=&to_date=   Laravel-style page
- *   (business-reservations.controller.ts `list`; from_date: check-in >=, to_date: check-out <=)
+ * - GET /business/reservation?page=&per_page=&search=&sort=&status=&from_date=&to_date=
+ *   Laravel-style page (business-reservations.controller.ts `list`; search: booking number or
+ *   guest name; sort=oldest; from_date: check-in >=, to_date: check-out <=)
  * - GET /business/reservation/:id                                         one reservation, 404
  * - GET /business/unit?per_page=1      `total`: the owner's active units on complete properties
  * - GET /business/profile               `user.company_name` / `username` for the workspace card
@@ -33,9 +33,9 @@ import type { BookingFilters, BookingResult, BookingsResult, OverviewData } from
  *   (reception guests often have no account name; the reservation only carries the account)
  * Revenue is the sum of `final_price` of the confirmed reservations (the backend has no
  * statistics route; account statements only cover paid WithU bookings).
- * While the owner has no reservation at all, every number and list comes from
- * src/mocks/business.ts and the page shows a "sample data" badge. A failing backend shows the
- * error state, never mock data.
+ * While the owner has no reservation at all, the overview's numbers come from
+ * src/mocks/business.ts and it shows a "sample data" badge (the bookings page shows its empty
+ * state). A failing backend shows the error state, never mock data.
  */
 
 const TIMEOUT_MS = 6000;
@@ -147,14 +147,13 @@ const int = (v: unknown, fallback: number) => {
   return n !== null && n > 0 ? n : fallback;
 };
 
+/**
+ * The owner's bookings page (`?q=&sort=&status=&from=&to=&page=`). Real data only: an owner
+ * without bookings sees the empty state with the "add booking" button.
+ */
 export async function getBookings(locale: Locale, f: BookingFilters): Promise<BookingsResult> {
-  const total = await reservationTotal(locale);
-  if (total === 0) {
-    const rows = mockBusinessBookings(locale).filter((row) => matchesFilters(row, f));
-    return { state: "ok", source: "mock", ...pageOf(rows, f.page) };
-  }
   const client = await businessClient(locale);
-  if (!client || total === null) return { state: "error" };
+  if (!client) return { state: "error" };
   const [result, names] = await Promise.all([
     getData(client, RESERVATIONS, backendQuery(f)),
     customerNames(locale),
@@ -172,23 +171,21 @@ export async function getBookings(locale: Locale, f: BookingFilters): Promise<Bo
   };
 }
 
-export async function getBooking(locale: Locale, id: string): Promise<BookingResult> {
-  const total = await reservationTotal(locale);
-  if (total === 0) {
-    const booking = mockBusinessBookings(locale).find((b) => b.id === id);
-    return booking ? { state: "ok", source: "mock", booking } : { state: "not_found" };
-  }
-  if (!isUuid(id)) return { state: "not_found" };
-  const client = await businessClient(locale);
-  if (!client || total === null) return { state: "error" };
-  const [result, names] = await Promise.all([
-    getData(client, `${RESERVATIONS}/${id}`, ""),
-    customerNames(locale),
-  ]);
-  if (!result.ok) return { state: result.status === 404 ? "not_found" : "error" };
-  const booking = isRow(result.data) ? toBookingDetails(result.data, locale, names) : null;
-  return booking ? { state: "ok", source: "api", booking } : { state: "not_found" };
-}
+/** One booking with everything the expanded card and the booking page show. Cached per request. */
+export const getBookingFull = cache(
+  async (locale: Locale, id: string): Promise<BookingFullResult> => {
+    if (!isUuid(id)) return { state: "not_found" };
+    const client = await businessClient(locale);
+    if (!client) return { state: "error" };
+    const [result, names] = await Promise.all([
+      getData(client, `${RESERVATIONS}/${id}`, ""),
+      customerNames(locale),
+    ]);
+    if (!result.ok) return { state: result.status === 404 ? "not_found" : "error" };
+    const booking = isRow(result.data) ? toBookingFull(result.data, locale, names) : null;
+    return booking ? { state: "ok", booking } : { state: "not_found" };
+  },
+);
 
 /** Company or user name of the owner for the workspace card (`GET /business/profile` -> `user`). */
 export const getWorkspaceName = cache(async (locale: Locale): Promise<string | null> => {
