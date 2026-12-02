@@ -14,6 +14,7 @@ import {
 import { Sometimes } from '../../common/validation/sometimes.decorator';
 import { Trimmed } from '../../common/validation/trimmed.decorator';
 import { ToNumber } from '../common/dto-helpers';
+import { IfFilled } from '../units/unit.dto';
 
 /** Laravel `regex:/^\d+(\.\d{1,2})?$/` on the number's text (money with at most two decimals). */
 function IsMoneyText(options?: ValidationOptions) {
@@ -46,6 +47,9 @@ export class UpdateUnitPriceDto {
   @Trimmed() @IsNotEmpty() @IsIn(['day', 'hour']) type: string;
 
   @IsMoneyText() @IsNumber() @ToNumber() @Sometimes() price?: number;
+
+  /** Hour price of a unit that also rents by the day; null or "" clears it. */
+  @IsMoneyText() @IsNumber() @ToNumber() @IfFilled() hour_price?: number | null;
 
   @Sometimes()
   @IsArray()
