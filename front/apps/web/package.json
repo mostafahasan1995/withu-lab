@@ -12,6 +12,14 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@tiptap/core": "3.35.1",
+    "@tiptap/extension-highlight": "3.35.1",
+    "@tiptap/extension-subscript": "3.35.1",
+    "@tiptap/extension-superscript": "3.35.1",
+    "@tiptap/extensions": "3.35.1",
+    "@tiptap/pm": "3.35.1",
+    "@tiptap/react": "3.35.1",
+    "@tiptap/starter-kit": "3.35.1",
     "@withu/api-client": "workspace:*",
     "@withu/auth": "workspace:*",
     "@withu/i18n": "workspace:*",
@@ -22,6 +30,7 @@
     "next-intl": "4.15.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "uqr": "0.1.2",
     "zod": "4.6.7"
   },
   "devDependencies": {

@@ -32,6 +32,14 @@ export interface NewServiceInput {
   required?: unknown;
 }
 
+/** `hour_price` of a request: undefined when not sent, null when sent empty (it clears the column). */
+export function hourPriceValue(value: unknown): Decimal | null | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  return value === null || value === '' ? null : new Decimal(toText(value));
+}
+
 /** Link rows of a belongs-to-many save, as the old pivot models serialised. */
 const link = (row: object) => toApiRow(row);
 
@@ -202,9 +210,19 @@ export class UnitParts {
     await db.unitMainInfoPivot.deleteMany({ where: { unitId } });
   }
 
-  /** One base price per unit. */
-  async upsertPrice(db: Db, unitId: string, price: unknown, type: string) {
-    const data = { price: new Decimal(String(price)), type: type as RentType };
+  /** One base price per unit; `hourPrice` undefined keeps the saved hour price, null clears it. */
+  async upsertPrice(
+    db: Db,
+    unitId: string,
+    price: unknown,
+    type: string,
+    hourPrice?: unknown,
+  ) {
+    const data = {
+      price: new Decimal(String(price)),
+      type: type as RentType,
+      hourPrice: hourPriceValue(hourPrice),
+    };
     const row = await db.price.upsert({
       where: { unitId },
       create: { ...data, unitId },

@@ -8,3 +8,9 @@ dist/
 .next/
 .turbo/
 coverage/
+
+# business pricing (coupons, offers, deals) e2e (Playwright)
+e2e/business-pricing-promos/node_modules/
+e2e/business-pricing-promos/shots/
+e2e/business-pricing-promos/test-results/
+e2e/business-pricing-promos/playwright-report/

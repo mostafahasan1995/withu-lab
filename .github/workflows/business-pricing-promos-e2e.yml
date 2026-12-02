@@ -1,0 +1,130 @@
+# Browser end-to-end test of the business pricing pages (discount codes, offers, deals): list
+# tools, add / edit / delete dialogs, bulk delete, switches; the real backend (Postgres + Redis,
+# seeded, fake env, OTP 0000) and the web app, driven by Playwright in Arabic. Screenshots,
+# videos, traces and the HTML report are uploaded as artifacts.
+name: business-pricing-promos-e2e
+
+on:
+  push:
+    paths:
+      - "back/**"
+      - "front/**"
+      - "e2e/business-pricing-promos/**"
+      - ".github/workflows/business-pricing-promos-e2e.yml"
+  pull_request:
+    paths:
+      - "back/**"
+      - "front/**"
+      - "e2e/business-pricing-promos/**"
+      - ".github/workflows/business-pricing-promos-e2e.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: business-pricing-promos-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+  NEXT_TELEMETRY_DISABLED: "1"
+  TURBO_TELEMETRY_DISABLED: "1"
+  API_PORT: "4000"
+  DATABASE_URL: postgresql://withu:withu@localhost:5432/withu?schema=public
+
+jobs:
+  pricing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: withu
+          POSTGRES_USER: withu
+          POSTGRES_PASSWORD: withu
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U withu -d withu" --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7.4.11-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: back/.nvmrc
+          cache: npm
+          cache-dependency-path: back/package-lock.json
+
+      - name: backend - install, db:setup, seed
+        working-directory: back
+        run: |
+          cp .env.ci.example .env
+          sed -i -e "s/^PORT=.*/PORT=$API_PORT/" -e "s#^STORAGE_PUBLIC_URL=.*#STORAGE_PUBLIC_URL=http://localhost:$API_PORT/uploads#" .env
+          npm ci --no-audit --no-fund
+          npm run db:setup
+          npm run seed
+      - name: backend - start
+        working-directory: back
+        run: |
+          nohup node --env-file=.env dist/main > /tmp/api.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -fsS "http://localhost:$API_PORT/health" && { echo; echo "API up after ${i}s"; exit 0; }
+            sleep 1
+          done
+          cat /tmp/api.log; exit 1
+
+      - name: front - install and build web
+        working-directory: front
+        run: |
+          corepack enable pnpm
+          pnpm install --frozen-lockfile
+          pnpm exec turbo run build --filter="@withu/web..."
+      - name: front - start web (:3000)
+        working-directory: front
+        run: |
+          dir=apps/web/.next/standalone
+          cp -r apps/web/.next/static $dir/apps/web/.next/static
+          [ ! -d apps/web/public ] || cp -r apps/web/public $dir/apps/web/public
+          (cd $dir && NODE_ENV=production PORT=3000 HOSTNAME=127.0.0.1 \
+            API_URL=http://localhost:$API_PORT APP_URL=http://localhost:3000 \
+            STORAGE_URL=http://localhost:$API_PORT/uploads \
+            SESSION_SECRET=ci-fake-web-session-secret-not-real-0123456789 \
+            nohup node apps/web/server.js > /tmp/web.log 2>&1 &)
+          for i in $(seq 1 60); do curl -fsS http://localhost:3000/healthz > /dev/null && exit 0; sleep 1; done
+          cat /tmp/web.log; exit 1
+
+      - name: playwright - install
+        working-directory: e2e/business-pricing-promos
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: playwright - coupons, offers and deals scenarios
+        working-directory: e2e/business-pricing-promos
+        env:
+          WEB_URL: http://localhost:3000
+          API_URL: http://localhost:4000
+          OTP_FIXED_CODE: "0000"
+        run: npx playwright test
+
+      - name: upload - screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: business-pricing-promos-screenshots
+          path: e2e/business-pricing-promos/shots/
+          if-no-files-found: warn
+      - name: upload - playwright report, videos and traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: business-pricing-promos-playwright-report
+          path: |
+            e2e/business-pricing-promos/playwright-report/
+            e2e/business-pricing-promos/test-results/
+          if-no-files-found: warn
+      - name: logs
+        if: always()
+        run: |
+          for f in api web; do echo "===== $f"; tail -n 120 /tmp/$f.log || true; done

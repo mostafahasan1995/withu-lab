@@ -5,6 +5,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  MaxLength,
   ValidateNested,
 } from 'class-validator';
 import { LaravelBoolean } from '../../catalog/common/dto-helpers';
@@ -46,4 +47,16 @@ export class HandleCancellationDto {
 
   @IsNotEmpty() @IsString() @IsIn(['accepted', 'rejected']) status:
     'accepted' | 'rejected';
+}
+
+/**
+ * The lessor edits a booking: new dates (`Y-m-d` for days, `Y-m-d H:i:s` for hours, like the
+ * quote; `to` is the check-out) and/or its note (empty text removes it). Absent fields stay.
+ */
+export class UpdateReservationDto {
+  @IsOptional() @IsString() @MaxLength(19) from?: string;
+
+  @IsOptional() @IsString() @MaxLength(19) to?: string;
+
+  @IsOptional() @IsString() @MaxLength(5000) note?: string | null;
 }

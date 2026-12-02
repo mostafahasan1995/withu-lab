@@ -62,6 +62,7 @@ export class CustomerController {
         type: filterText(query.type),
         tax_number: filterText(query.tax_number),
         type_account: filterText(query.type_account),
+        q: filterText(query.q),
       },
       page,
     );
