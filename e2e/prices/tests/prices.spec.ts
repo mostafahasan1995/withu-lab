@@ -154,6 +154,8 @@ async function freshMinute(page: Page) {
   await page.waitForTimeout(61_000);
 }
 
+/** The expand button of a property card (the menu button has aria-expanded too). */
+const EXPAND = "button[aria-expanded]:not([aria-haspopup])";
 const cards = (page: Page) => page.locator("li[data-price-property]");
 const card = (page: Page, id: string) => page.locator(`li[data-price-property="${id}"]`);
 const unitCard = (page: Page, id: string) => page.locator(`li[data-price-unit="${id}"]`);
@@ -235,8 +237,8 @@ test("lists the properties with their unit prices: order, search, expand, menu",
   await snap(page, "prices-list");
 
   // Expand: one card per unit with the day price, the 7-day promotion and the deposit.
-  await card(page, ids.featured).locator("button[aria-expanded]").click();
-  await expect(card(page, ids.featured).locator('button[aria-expanded="true"]')).toBeVisible();
+  await card(page, ids.featured).locator(EXPAND).click();
+  await expect(card(page, ids.featured).locator(`${EXPAND}[aria-expanded="true"]`)).toBeVisible();
   await expect(unitCard(page, ids.deluxe)).toBeVisible();
   await expect(unitCard(page, ids.second)).toBeVisible();
   await expect(unitCard(page, ids.deluxe)).toContainText(DELUXE);
@@ -244,12 +246,12 @@ test("lists the properties with their unit prices: order, search, expand, menu",
   await expect(unitCard(page, ids.deluxe).locator('[data-price-line="week"]')).toHaveText("-");
   await expect(unitCard(page, ids.deluxe).locator('[data-price-line="deposit"]')).toHaveText("10%");
   await snap(page, "prices-expanded");
-  await card(page, ids.villa).locator("button[aria-expanded]").click();
+  await card(page, ids.villa).locator(EXPAND).click();
   await expect(unitCard(page, ids.villaUnit).locator('[data-price-line="week"]')).toHaveText("12%");
-  await card(page, ids.rest).locator("button[aria-expanded]").click();
+  await card(page, ids.rest).locator(EXPAND).click();
   await expect(unitCard(page, ids.hourUnit).locator('[data-price-line="hour"]')).toHaveText("150 SAR");
   await expect(unitCard(page, ids.hourUnit).locator('[data-price-line="day"]')).toHaveCount(0);
-  await card(page, ids.villa).locator("button[aria-expanded]").click();
+  await card(page, ids.villa).locator(EXPAND).click();
   await expect(unitCard(page, ids.villaUnit)).toBeHidden();
 
   // The menu: the property page and its edit form.
@@ -295,11 +297,11 @@ test("lists the properties with their unit prices: order, search, expand, menu",
 test("edits every price of a unit and saves them", async ({ page }) => {
   await freshMinute(page);
   await login(page, LIST);
-  await card(page, ids.featured).locator("button[aria-expanded]").click();
+  await card(page, ids.featured).locator(EXPAND).click();
   await unitCard(page, ids.deluxe).locator("[data-edit-prices]").click();
   await page.waitForURL(`**/ar/business/pricing/prices/${ids.deluxe}/edit`);
   await expect(page.getByRole("heading", { level: 1, name: "تعديل الأسعار" })).toBeVisible();
-  await expect(page.locator("nav ol")).toContainText("قائمة الأسعار");
+  await expect(page.locator('nav[aria-label="تعديل الأسعار"] ol')).toContainText("قائمة الأسعار");
   await expect(page.locator("[data-unit-title]")).toContainText(DELUXE);
   // The saved values: day price on, hour off, no promotion, deposit 10 %.
   await expect(page.locator("#price-daily")).toHaveValue("300");
@@ -446,7 +448,7 @@ test("checks the values, undoes changes, and turns everything optional off", asy
   // The list shows the new prices.
   await page.locator(`nav a[href="${LIST}"]`).first().click();
   await page.waitForURL(`**${LIST}`);
-  await card(page, ids.featured).locator("button[aria-expanded]").click();
+  await card(page, ids.featured).locator(EXPAND).click();
   await expect(unitCard(page, ids.deluxe).locator('[data-price-line="day"]')).toHaveText("280 SAR");
   await expect(unitCard(page, ids.deluxe).locator('[data-price-line="week"]')).toHaveText("8%");
   await expect(unitCard(page, ids.deluxe).locator('[data-price-line="deposit"]')).toHaveText("0%");
