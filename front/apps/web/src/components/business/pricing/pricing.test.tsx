@@ -219,6 +219,9 @@ describe("offers list", () => {
       expect(html).toContain(text);
     }
     expect(html).toContain(`href="/business/pricing/offers?edit=${OFFER_ID}"`);
+    // Long names wrap so the table stays inside its card.
+    expect(html).toMatch(/data-cell="property" class="[^"]*whitespace-normal/);
+    expect(html).toMatch(/data-cell="usage" class="[^"]*whitespace-nowrap/);
   });
 
   it("opens the offer dialog with the units and the one-offer-per-period note", () => {

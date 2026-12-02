@@ -24,7 +24,13 @@ import { PromoSwitch } from "./promo-switch";
 import { SelectAll } from "./select-all";
 
 /** One column of a list: its key (for "Columns"), header and cell. */
-type Column<Row> = { key: PromoColumn; cell: (row: Row) => ReactNode; strong?: boolean };
+type Column<Row> = {
+  key: PromoColumn;
+  cell: (row: Row) => ReactNode;
+  strong?: boolean;
+  /** Free text (names): wraps, so the table keeps inside its card. */
+  wrap?: boolean;
+};
 
 /**
  * A list table: optional select column, the shown columns, and the row menu. Columns hidden
@@ -96,6 +102,7 @@ function PromoTable<Row>({
                   className={cn(
                     bodyCell,
                     column.strong && "font-medium text-foreground",
+                    column.wrap && "min-w-28 max-w-56 whitespace-normal break-words",
                     i === 0 && !select && "ps-5 lg:ps-6",
                   )}
                 >
@@ -123,7 +130,7 @@ export function CouponsTable({
   const back = promoHref("coupons", filters);
   const columns: Column<CouponRow>[] = [
     { key: "number", cell: (r) => <NumberCell number={r.number} /> },
-    { key: "name", cell: (r) => r.name, strong: true },
+    { key: "name", cell: (r) => r.name, strong: true, wrap: true },
     { key: "code", cell: (r) => <span dir="ltr">{r.code}</span> },
     { key: "usage", cell: (r) => r.usage },
     { key: "remaining", cell: (r) => r.remaining },
@@ -176,9 +183,9 @@ export function OffersTable({
   const back = promoHref("offers", filters);
   const columns: Column<OfferRow>[] = [
     { key: "number", cell: (r) => <NumberCell number={r.number} /> },
-    { key: "name", cell: (r) => r.name, strong: true },
-    { key: "property", cell: (r) => r.propertyName ?? "-" },
-    { key: "unit", cell: (r) => r.unitName ?? "-" },
+    { key: "name", cell: (r) => r.name, strong: true, wrap: true },
+    { key: "property", cell: (r) => r.propertyName ?? "-", wrap: true },
+    { key: "unit", cell: (r) => r.unitName ?? "-", wrap: true },
     { key: "usage", cell: (r) => r.usage },
     { key: "value", cell: (r) => <ValueText value={r.value} type={r.type} /> },
     { key: "from", cell: (r) => <DayText day={r.from} /> },
@@ -237,7 +244,7 @@ export function DealsTable({
     promoHref("deals", filters, { dialog: { type: "deal", unitId: r.unitId } });
   const columns: Column<DealRow>[] = [
     { key: "number", cell: (r) => <NumberCell number={r.deal?.number ?? null} /> },
-    { key: "unit", cell: (r) => r.unitName || "-", strong: true },
+    { key: "unit", cell: (r) => r.unitName || "-", strong: true, wrap: true },
     { key: "price", cell: (r) => <ValueText value={r.price} type="fixed" /> },
     { key: "dealPrice", cell: (r) => <ValueText value={r.deal?.price ?? null} type="fixed" /> },
     { key: "timer", cell: (r) => <DealTimer expireAt={r.deal?.expireAt ?? null} now={now} /> },
