@@ -336,7 +336,8 @@ export function PromoForm({
           >
             {pending
               ? t("common.dialog.saving")
-              : editing
+              : // The deal dialog says "حفظ" for a new deal too (design 01).
+                editing || kind === "deals"
                 ? t("common.dialog.save")
                 : t("common.dialog.add")}
           </button>

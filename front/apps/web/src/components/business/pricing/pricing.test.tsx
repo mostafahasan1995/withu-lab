@@ -287,6 +287,7 @@ describe("deals list", () => {
     expect(create).toContain(`name="unitId" value="${UNIT_ID}"`.replace(UNIT_ID, UNIT_2_ID));
     expect(create).toContain('name="unitPrice" value="100"');
     expect(create).not.toContain('name="id"');
+    expect(create).toMatch(/data-save-promo="true"[^>]*>حفظ</);
     const edit = render(<DealDialog filters={noPromoFilters} row={deals.rows[0]!} />);
     expect(edit).toContain("تعديل صفقة");
     expect(edit).toContain(`name="id" value="${DEAL_ID}"`);
