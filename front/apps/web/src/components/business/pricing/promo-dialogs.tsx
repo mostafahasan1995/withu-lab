@@ -3,10 +3,13 @@ import type { ReactNode } from "react";
 import type { PromoValues } from "@/lib/business/promo-forms";
 import type { CouponRow, DealRow, OfferRow, UnitOption } from "@/lib/business/promo-rows";
 import { promoHref, type PromoFilters, type PromoKind } from "@/lib/business/promos";
-import { firstFieldId, PromoDialogHeader, PromoForm } from "./promo-form";
+import { PromoDialogHeader, PromoForm } from "./promo-form";
 import { PromoOverlay } from "./promo-list";
 
 /** The add / edit dialogs over a list (`?add=1`, `?edit=<id>`, deals: `?deal=<unit id>`). */
+
+/** The field that gets the focus when the dialog opens (ids of ./promo-form.tsx). */
+const firstFieldId = (kind: PromoKind) => (kind === "deals" ? "promo-price" : "promo-name");
 
 function Shell({
   kind,

@@ -22,9 +22,6 @@ const inputClass =
   "h-11 w-full min-w-0 rounded-lg border border-border bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive read-only:bg-muted read-only:text-muted-foreground";
 const labelClass = "text-sm font-bold text-foreground";
 
-/** The field that gets the focus when the dialog opens. */
-export const firstFieldId = (kind: PromoKind) => (kind === "deals" ? "promo-price" : "promo-name");
-
 type Props = {
   kind: PromoKind;
   /** The coupon / offer being edited, or the running deal; none to add. */
