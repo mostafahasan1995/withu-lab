@@ -130,7 +130,7 @@ export function BusinessShell({ children, workspace, signedInAs }: Props) {
       ) : null}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-[72px] items-center gap-3 border-b border-border bg-card px-4 lg:px-6 print:hidden">
+        <header className="sticky top-0 z-30 flex h-[4.5rem] items-center gap-3 border-b border-border bg-card px-4 lg:px-6 print:hidden">
           <nav aria-label={t("breadcrumb")} className="min-w-0 flex-1">
             <ol className="flex items-center gap-2 text-sm">
               <li className="truncate font-bold text-foreground" aria-current="page">

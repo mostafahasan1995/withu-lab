@@ -73,7 +73,7 @@ export function OccupancyCard({ occupancy }: { occupancy: Occupancy }) {
               {occupancy.rate}
               <span className="text-sm">%</span>
             </span>
-            <span className="text-[10px] text-muted-foreground">{t("rate")}</span>
+            <span className="text-[0.625rem] text-muted-foreground">{t("rate")}</span>
           </div>
         </div>
         <div className="min-w-0">

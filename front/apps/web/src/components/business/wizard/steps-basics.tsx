@@ -51,7 +51,7 @@ const T = "web.business.wizard.steps";
 export function StartStep({ draft, set, lookups }: StepProps) {
   const t = useTranslations(`${T}.start`);
   return (
-    <div className="mx-auto flex w-full max-w-[660px] flex-col gap-6 px-4 py-10">
+    <div className="mx-auto flex w-full max-w-[41.25rem] flex-col gap-6 px-4 py-10">
       <div className="flex flex-col gap-3">
         <Eyebrow>{t("eyebrow")}</Eyebrow>
         <h1 id="step-title" className="text-2xl font-bold text-foreground sm:text-3xl">

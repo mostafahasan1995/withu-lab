@@ -23,7 +23,7 @@ export default async function NewContractPage({ params }: Props) {
   const t = await getTranslations("web.business.contracts.form");
 
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-6">
+    <div className="mx-auto flex max-w-[77.5rem] flex-col gap-6">
       <ContractPageHeader title={t("newTitle")} current={t("newTitle")} />
       <ContractForm initial={contractFormValues(null)} />
     </div>

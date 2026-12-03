@@ -88,7 +88,7 @@ export default function LocationPicker({ value, focus, onPick, labels }: Props) 
       el.setAttribute("aria-label", labels.pin);
       // A static drawing (no data in it), coloured by the theme through currentColor.
       el.innerHTML =
-        '<svg viewBox="0 0 24 32" width="36" height="48" aria-hidden="true"><path fill="currentColor" d="M12 0C5.4 0 0 5.2 0 11.7 0 20.5 12 32 12 32s12-11.5 12-20.3C24 5.2 18.6 0 12 0Z"/><circle cx="12" cy="11.5" r="4.5" class="fill-primary-foreground"/></svg>';
+        '<svg viewBox="0 0 24 32" class="h-12 w-9" aria-hidden="true"><path fill="currentColor" d="M12 0C5.4 0 0 5.2 0 11.7 0 20.5 12 32 12 32s12-11.5 12-20.3C24 5.2 18.6 0 12 0Z"/><circle cx="12" cy="11.5" r="4.5" class="fill-primary-foreground"/></svg>';
       const marker = new maplibregl.Marker({ element: el, anchor: "bottom", draggable: true });
       marker.on("dragend", () => {
         const p = marker.getLngLat();

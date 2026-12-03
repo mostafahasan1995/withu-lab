@@ -242,7 +242,7 @@ export function PropertyWizard({ lookups, cities, accountId, propertyId }: Props
               onContinue={(href) => router.push(href)}
             />
           ) : null}
-          <div className="mx-auto flex max-w-[600px] items-center justify-between gap-4 px-4 py-3">
+          <div className="mx-auto flex max-w-[37.5rem] items-center justify-between gap-4 px-4 py-3">
             <button
               type="button"
               onClick={() => go(prevStep(step, draft))}
@@ -394,7 +394,7 @@ function Progress({ step }: { step: number }) {
   const t = useTranslations("web.business.wizard");
   return (
     <div
-      className="mx-auto flex h-1 max-w-[1300px] bg-muted"
+      className="mx-auto flex h-1 max-w-[81.25rem] bg-muted"
       role="progressbar"
       aria-valuemin={1}
       aria-valuemax={LAST_STEP}
@@ -421,7 +421,7 @@ function FailureLine({
   return (
     <div
       role="alert"
-      className="mx-auto flex max-w-[900px] flex-wrap items-center justify-center gap-3 px-4 pt-3 text-center text-sm font-medium text-destructive"
+      className="mx-auto flex max-w-[56.25rem] flex-wrap items-center justify-center gap-3 px-4 pt-3 text-center text-sm font-medium text-destructive"
     >
       <span>{t(failure.error)}</span>
       {failure.message ? <span className="text-foreground">{failure.message}</span> : null}
@@ -442,7 +442,7 @@ function FailureLine({
 function Intro({ onStart }: { onStart: () => void }) {
   const t = useTranslations("web.business.wizard.intro");
   return (
-    <div className="mx-auto grid w-full max-w-[1300px] items-center gap-10 px-4 py-10 sm:px-8 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
+    <div className="mx-auto grid w-full max-w-[81.25rem] items-center gap-10 px-4 py-10 sm:px-8 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
       <div className="flex flex-col gap-5">
         <p className="flex items-center gap-2 text-xs font-bold text-primary">
           <span aria-hidden="true" className="h-px w-6 bg-highlight" />
@@ -467,7 +467,7 @@ function Intro({ onStart }: { onStart: () => void }) {
             alt=""
             fill
             priority
-            sizes="(min-width: 1024px) 393px, 55vw"
+            sizes="(min-width: 1440px) 27.29vw, (min-width: 1024px) 393px, 55vw"
             className="absolute inset-0 size-full object-cover"
           />
         </div>
@@ -476,7 +476,7 @@ function Intro({ onStart }: { onStart: () => void }) {
             src="/mock/category-villa.webp"
             alt=""
             fill
-            sizes="(min-width: 1024px) 290px, 40vw"
+            sizes="(min-width: 1440px) 20.14vw, (min-width: 1024px) 290px, 40vw"
             className="absolute inset-0 size-full object-cover"
           />
         </div>

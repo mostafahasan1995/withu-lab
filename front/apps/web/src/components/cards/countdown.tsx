@@ -56,7 +56,7 @@ export function Countdown({ startsAt }: { startsAt: string }) {
             <span suppressHydrationWarning className="text-[0.9375rem] font-bold text-highlight">
               {pad(part.value)}
             </span>
-            <span className="mt-1 text-[8px]">{part.label}</span>
+            <span className="mt-1 text-[0.5rem]">{part.label}</span>
           </span>
         </span>
       ))}

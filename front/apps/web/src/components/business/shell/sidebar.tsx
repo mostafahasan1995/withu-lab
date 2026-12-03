@@ -38,7 +38,7 @@ export function BusinessSidebar({ workspace, onNavigate, footer }: Props) {
         className="flex justify-center"
         aria-label={tc("appName")}
       >
-        <Logo title={tc("appName")} className="h-[30px]" />
+        <Logo title={tc("appName")} className="h-[1.875rem]" />
       </Link>
 
       <div
@@ -75,7 +75,7 @@ export function BusinessSidebar({ workspace, onNavigate, footer }: Props) {
                 {active ? (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-y-1.5 -start-1 w-[3px] rounded-full bg-primary"
+                    className="absolute inset-y-1.5 -start-1 w-[0.1875rem] rounded-full bg-primary"
                   />
                 ) : null}
                 <Link

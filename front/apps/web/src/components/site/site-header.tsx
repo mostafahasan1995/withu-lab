@@ -69,7 +69,7 @@ export function SiteHeader({ signedIn, overlay: overlayProp }: Props) {
       hrefLang={other}
       aria-label={t("switchLanguage")}
       title={t("switchLanguage")}
-      className="flex size-[42px] shrink-0 items-center justify-center rounded-full bg-card text-primary shadow-sm transition-colors hover:bg-accent"
+      className="flex size-[2.625rem] shrink-0 items-center justify-center rounded-full bg-card text-primary shadow-sm transition-colors hover:bg-accent"
     >
       <GlobeIcon className="size-6" strokeWidth={1.75} />
     </Link>
@@ -87,7 +87,7 @@ export function SiteHeader({ signedIn, overlay: overlayProp }: Props) {
       <div
         className={cn(
           siteContainer,
-          "flex h-[72px] items-center gap-6 lg:grid lg:h-[85px] lg:grid-cols-[1fr_auto_1fr]",
+          "flex h-[4.5rem] items-center gap-6 lg:grid lg:h-[5.3125rem] lg:grid-cols-[1fr_auto_1fr]",
         )}
       >
         <Link href={routes.home} className="shrink-0 justify-self-start" onClick={close}>
@@ -121,7 +121,7 @@ export function SiteHeader({ signedIn, overlay: overlayProp }: Props) {
           <button
             type="button"
             className={cn(
-              "flex size-[42px] items-center justify-center rounded-full lg:hidden",
+              "flex size-[2.625rem] items-center justify-center rounded-full lg:hidden",
               overlay ? "text-overlay-foreground" : "text-foreground hover:bg-accent",
             )}
             aria-expanded={open}

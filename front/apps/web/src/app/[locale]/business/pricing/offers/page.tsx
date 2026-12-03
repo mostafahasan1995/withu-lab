@@ -52,7 +52,7 @@ export default async function BusinessOffersPage({ params, searchParams }: Props
       : null;
 
   return (
-    <div className="group/promos mx-auto flex max-w-[1240px] flex-col gap-6">
+    <div className="group/promos mx-auto flex max-w-[77.5rem] flex-col gap-6">
       <PromoPageHeader kind="offers" />
       {notice ? <PromoNoticeBanner kind="offers" notice={notice} /> : null}
       <PromoToolbar kind="offers" filters={filters} addLabel={t("add")} bulk />

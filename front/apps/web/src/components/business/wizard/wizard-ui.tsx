@@ -38,7 +38,7 @@ export function StepLayout({
   return (
     <div
       className={cn(
-        "mx-auto grid w-full max-w-[1200px] items-center gap-8 px-4 py-8 sm:px-8 lg:gap-16 lg:py-12",
+        "mx-auto grid w-full max-w-[75rem] items-center gap-8 px-4 py-8 sm:px-8 lg:gap-16 lg:py-12",
         aside ? "lg:grid-cols-[1fr_auto_1fr]" : "lg:grid-cols-2",
       )}
     >

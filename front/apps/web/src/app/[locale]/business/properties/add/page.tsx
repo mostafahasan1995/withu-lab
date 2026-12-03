@@ -39,7 +39,7 @@ export default async function AddWizardPage({ params, searchParams }: Props) {
 
   if (!lookups) {
     return (
-      <div className="mx-auto w-full max-w-[720px] px-4 py-16">
+      <div className="mx-auto w-full max-w-[45rem] px-4 py-16">
         <LookupsError retryHref={addWizardPath} />
       </div>
     );

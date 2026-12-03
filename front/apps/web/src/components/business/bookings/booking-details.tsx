@@ -129,7 +129,7 @@ function RentTable({ lines }: { lines: RentLine[] }) {
   const cell = "px-4 py-3 text-sm text-foreground";
   return (
     <div className="overflow-x-auto rounded-xl border border-border">
-      <table className="w-full min-w-[420px] border-collapse" data-rent-table="true">
+      <table className="w-full min-w-[26.25rem] border-collapse" data-rent-table="true">
         <thead className="bg-muted/60">
           <tr>
             <th scope="col" className={head}>

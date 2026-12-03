@@ -673,7 +673,7 @@ export function PreviewStep({
       }
     >
       {/* The real stay card; inert, since the stay has no public page yet. */}
-      <div inert className="w-full max-w-[300px] justify-self-center">
+      <div inert className="w-full max-w-[18.75rem] justify-self-center">
         <ListingCard
           stay={{
             id: "preview",

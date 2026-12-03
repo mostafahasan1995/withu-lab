@@ -30,7 +30,7 @@ export default async function BusinessTermsPage({ params, searchParams }: Props)
   const result = await getTerms(locale);
 
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-6">
+    <div className="mx-auto flex max-w-[77.5rem] flex-col gap-6">
       <header className="min-w-0">
         <h1 className="text-2xl font-extrabold text-foreground lg:text-3xl">{t("title")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{t("subtitle")}</p>

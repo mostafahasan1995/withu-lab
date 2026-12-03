@@ -44,7 +44,7 @@ export default async function BusinessPricesPage({ params, searchParams }: Props
   const t = await getTranslations("web.business.prices");
 
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-6">
+    <div className="mx-auto flex max-w-[77.5rem] flex-col gap-6">
       <PageHeading title={t("title")} trail={[{ label: t("title") }]} />
       <PricesToolbar filters={filters} />
       <Suspense key={pricesHref(filters)} fallback={<BookingsSkeleton />}>

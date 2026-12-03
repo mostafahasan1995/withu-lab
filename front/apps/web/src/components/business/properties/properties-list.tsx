@@ -230,7 +230,7 @@ export function PropertyCard({
           </ul>
 
           <div className="hidden overflow-x-auto md:block">
-            <table className="w-full min-w-[680px] border-collapse">
+            <table className="w-full min-w-[42.5rem] border-collapse">
               <thead className="border-y border-border">
                 <tr>
                   <th scope="col" className={cn(head, "ps-5 lg:ps-6")}>
@@ -272,7 +272,7 @@ export function PropertyCard({
                             {u.title}
                           </Link>
                           {u.code ? (
-                            <span className="text-[11px]" dir="ltr">
+                            <span className="text-[0.6875rem]" dir="ltr">
                               #{u.code}
                             </span>
                           ) : null}
@@ -282,7 +282,7 @@ export function PropertyCard({
                     <td className={cell}>
                       <span className="flex flex-col">
                         <span className="text-foreground">{u.category ?? "-"}</span>
-                        {u.unitType ? <span className="text-[11px]">{u.unitType}</span> : null}
+                        {u.unitType ? <span className="text-[0.6875rem]">{u.unitType}</span> : null}
                       </span>
                     </td>
                     <td className={cell}>

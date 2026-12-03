@@ -340,7 +340,7 @@ export function ContractsTable({
       ) : (
         // Scrolls sideways on phones; from lg up it fits, and the row menus may overflow it.
         <div className="overflow-x-auto lg:overflow-visible">
-          <table className="w-full min-w-[640px] border-collapse">
+          <table className="w-full min-w-[40rem] border-collapse">
             <thead className="bg-muted">
               <tr>
                 {show("number") ? (

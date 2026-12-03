@@ -98,7 +98,7 @@ function ToolButton({
         pressed && "bg-accent text-primary",
       )}
     >
-      <Icon className={cn("size-[18px]", flipInRtl && "rtl:-scale-x-100")} />
+      <Icon className={cn("size-[1.125rem]", flipInRtl && "rtl:-scale-x-100")} />
     </button>
   );
 }
@@ -486,7 +486,7 @@ export function RichTextEditor({
               }
             }}
           >
-            <TextColorIcon className="size-[18px]" />
+            <TextColorIcon className="size-[1.125rem]" />
             <span
               className="absolute inset-x-2 bottom-1 h-0.5 rounded-full bg-current"
               aria-hidden="true"

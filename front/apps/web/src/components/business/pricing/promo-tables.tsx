@@ -158,7 +158,7 @@ export function CouponsTable({
       columns={columns}
       rowKey={(r) => r.id}
       select={(r) => ({ id: r.id, label: t("select", { name: r.name }) })}
-      minWidth="min-w-[1000px]"
+      minWidth="min-w-[62.5rem]"
       menu={(r) => (
         <RowMenu
           testId={`actions-${r.id}`}
@@ -211,7 +211,7 @@ export function OffersTable({
       columns={columns}
       rowKey={(r) => r.id}
       select={(r) => ({ id: r.id, label: t("select", { name: r.name }) })}
-      minWidth="min-w-[1000px]"
+      minWidth="min-w-[62.5rem]"
       menu={(r) => (
         <RowMenu
           testId={`actions-${r.id}`}
@@ -281,7 +281,7 @@ export function DealsTable({
       filters={filters}
       columns={columns}
       rowKey={(r) => r.unitId}
-      minWidth="min-w-[900px]"
+      minWidth="min-w-[56.25rem]"
       menu={(r) => (
         <RowMenu
           testId={`actions-${r.unitId}`}

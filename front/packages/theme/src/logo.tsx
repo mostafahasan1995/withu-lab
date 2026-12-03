@@ -37,7 +37,7 @@ export function Logo({ title = "With U", className, ...props }: LogoProps) {
       viewBox={VIEW_BOX}
       role="img"
       aria-label={title}
-      className={`h-[33px] w-auto shrink-0 ${className ?? ""}`}
+      className={`h-[2.0625rem] w-auto shrink-0 ${className ?? ""}`}
       {...props}
     >
       <title>{title}</title>

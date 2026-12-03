@@ -63,7 +63,7 @@ function Photos({ unit: u }: { unit: UnitDetails }) {
         src={first}
         width={432}
         height={240}
-        sizes="(min-width: 640px) 432px, 100vw"
+        sizes="(min-width: 1440px) 30vw, (min-width: 640px) 432px, 100vw"
         alt={u.title}
         className="aspect-[9/5] h-auto w-full"
       />

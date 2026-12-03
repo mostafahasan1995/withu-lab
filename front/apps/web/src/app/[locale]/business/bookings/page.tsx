@@ -72,7 +72,7 @@ export default async function BusinessBookingsPage({ params, searchParams }: Pro
   const t = await getTranslations("web.business.bookings");
 
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-6">
+    <div className="mx-auto flex max-w-[77.5rem] flex-col gap-6">
       <PageHeading title={t("title")} trail={[{ label: t("title") }]} />
       <BookingsToolbar filters={filters} />
       {/* A new search shows the skeleton; expanding a card keeps the list on screen. */}

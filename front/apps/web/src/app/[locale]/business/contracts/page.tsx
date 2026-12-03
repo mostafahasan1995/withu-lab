@@ -51,7 +51,7 @@ export default async function BusinessContractsPage({ params, searchParams }: Pr
   const t = await getTranslations("web.business.contracts");
 
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-6">
+    <div className="mx-auto flex max-w-[77.5rem] flex-col gap-6">
       <ContractPageHeader title={t("title")} />
       {notice ? <ContractNoticeBanner notice={notice} /> : null}
       <ContractsToolbar filters={filters} />
