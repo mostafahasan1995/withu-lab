@@ -17,6 +17,7 @@ import type {
   UpdateCouponDto,
 } from './coupon.dto';
 import {
+  createdOrder,
   dateFilter,
   intFilter,
   searchIds,
@@ -142,12 +143,13 @@ export class CouponService {
     user: User,
   ) {
     const where = await this.filters(query, user.id);
+    const order = createdOrder(query);
     return paginateOrAll(
       async (skip, take) =>
         (
           await this.prisma.coupon.findMany({
             where,
-            orderBy: { createdAt: 'desc' },
+            orderBy: [{ createdAt: order }, { id: order }],
             skip,
             take,
           })

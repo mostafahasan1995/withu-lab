@@ -26,6 +26,9 @@ describe('HR settings, advances, attendance, end of service and payroll (e2e)', 
           userId: world.userId,
           employeeTypeId: world.employeeTypeId,
           employeeName: `wh-${randomUUID().slice(0, 8)}`,
+          firstName: 'Huda',
+          lastName: 'Saleh',
+          jobTitle: 'Supervisor',
           salary: '4800',
           transportationAllowance: '300',
           housingAllowance: '500',
@@ -193,6 +196,140 @@ describe('HR settings, advances, attendance, end of service and payroll (e2e)', 
     });
   });
 
+  describe('advances: edit and delete (business HR pages)', () => {
+    const advance = () => ({
+      employee_name: 'Omar',
+      employee_id: employeeId,
+      job_name: 'Driver',
+      phone: '0512345679',
+      advance_amount: 900,
+      discount_amount: 150,
+      // Another month than the payroll test below, which counts March 2025.
+      date: '2025-06-01',
+      start_date: '2025-07-01',
+      end_date: '2025-12-01',
+    });
+
+    it('edits every field of an advance and finds it by its readable id', async () => {
+      const created = await request(server())
+        .post(`${base}/advance`)
+        .set(world.headers)
+        .send(advance())
+        .expect(201);
+      const id = created.body.data.id as string;
+
+      const updated = await request(server())
+        .put(`${base}/advance/${id}`)
+        .set(world.headers)
+        .send({
+          ...advance(),
+          employee_name: 'Omar Ali',
+          job_name: 'Senior driver',
+          phone: '512345670',
+          advance_amount: 1200.5,
+          discount_amount: 200,
+          date: '2025-06-02',
+          start_date: '2025-08-01',
+          end_date: '2026-01-01',
+        })
+        .expect(200);
+      expect(updated.body).toMatchObject({
+        message: 'The operation was successful.',
+        data: {
+          id,
+          employee_name: 'Omar Ali',
+          job_name: 'Senior driver',
+          phone: '966512345670',
+          advance_amount: '1200.50',
+          discount_amount: '200.00',
+          date: '2025-06-02',
+          start_date: '2025-08-01',
+          end_date: '2026-01-01',
+        },
+      });
+      const row = await world.prisma.advance.findUniqueOrThrow({
+        where: { id },
+      });
+      expect(row.advanceAmount.toFixed(2)).toBe('1200.50');
+
+      const list = await request(server())
+        .get(`${base}/advance`)
+        .query({ search: created.body.data.unique_id })
+        .set(world.headers)
+        .expect(200);
+      expect(list.body.data.data.map((r: { id: string }) => r.id)).toContain(
+        id,
+      );
+
+      const deleted = await request(server())
+        .delete(`${base}/advance/${id}`)
+        .set(world.headers)
+        .expect(200);
+      expect(deleted.body).toMatchObject({
+        message: 'The operation was successful.',
+        data: true,
+      });
+      expect(await world.prisma.advance.findUnique({ where: { id } })).toBe(
+        null,
+      );
+    });
+
+    it('applies the create rules on edit and keeps other owners out', async () => {
+      const created = await request(server())
+        .post(`${base}/advance`)
+        .set(world.headers)
+        .send(advance())
+        .expect(201);
+      const id = created.body.data.id as string;
+
+      const dates = await request(server())
+        .put(`${base}/advance/${id}`)
+        .set(world.headers)
+        .send({ ...advance(), end_date: '2025-06-30' })
+        .expect(400);
+      expect(dates.body.message).toBe(
+        'The end date must be a date after or equal to start_date.',
+      );
+      const missingField = await request(server())
+        .put(`${base}/advance/${id}`)
+        .set(world.headers)
+        .send({ advance_amount: 5 })
+        .expect(400);
+      expect(missingField.body.message).toContain(
+        'The employee name field is required.',
+      );
+
+      // Another owner cannot edit or delete it, nor move it to their employee.
+      const foreign = await request(server())
+        .put(`${base}/advance/${id}`)
+        .set(world.otherHeaders)
+        .send(advance())
+        .expect(400);
+      expect(foreign.body.message).toBe(
+        'The selected record does not belong to the authenticated user.',
+      );
+      await request(server())
+        .delete(`${base}/advance/${id}`)
+        .set(world.otherHeaders)
+        .expect(200);
+      expect(await world.prisma.advance.findUnique({ where: { id } })).not.toBe(
+        null,
+      );
+
+      const unknown = await request(server())
+        .put(`${base}/advance/${randomUUID()}`)
+        .set(world.headers)
+        .send(advance())
+        .expect(400);
+      expect(unknown.body.message).toBe('The selected id is invalid.');
+
+      await request(server())
+        .delete(`${base}/advance/${id}`)
+        .set(world.headers)
+        .expect(200);
+    });
+  });
+
   describe('attendance', () => {
     const day = (date: string, entry: string, exit: string) => ({
       employee_id: undefined as string | undefined,
@@ -234,6 +371,30 @@ describe('HR settings, advances, attendance, end of service and payroll (e2e)', 
         duration: '08:30:00',
         employee: { id: employeeId },
       });
+    });
+
+    it('finds the days by the employee name too (dashboard search)', async () => {
+      for (const search of ['huda', 'SALEH', 'wh-']) {
+        const list = await request(server())
+          .get(`${base}/employeeAttendance?search=${search}`)
+          .set(world.headers)
+          .expect(200);
+        expect(list.body.data.total).toBe(3);
+        expect(list.body.data.data[0].employee).toMatchObject({
+          first_name: 'Huda',
+          job_title: 'Supervisor',
+        });
+      }
+      const none = await request(server())
+        .get(`${base}/employeeAttendance?search=nobody`)
+        .set(world.headers)
+        .expect(200);
+      expect(none.body.data.total).toBe(0);
+      const foreign = await request(server())
+        .get(`${base}/employeeAttendance?search=huda`)
+        .set(world.otherHeaders)
+        .expect(200);
+      expect(foreign.body.data.total).toBe(0);
     });
 
     it('requires the exit after the entry and a real time format', async () => {
@@ -288,8 +449,35 @@ describe('HR settings, advances, attendance, end of service and payroll (e2e)', 
         .expect(200);
       expect(Object.keys(list.body.data.data[0].employee).sort()).toEqual([
         'employee_name',
+        'first_name',
         'id',
+        'last_name',
       ]);
+      expect(list.body.data.data[0].employee).toMatchObject({
+        id: employeeId,
+        first_name: 'Huda',
+        last_name: 'Saleh',
+      });
+    });
+
+    it('finds the benefits by the employee name or the reason (dashboard search)', async () => {
+      for (const search of ['huda', 'resign']) {
+        const list = await request(server())
+          .get(`${base}/endOfService?search=${search}`)
+          .set(world.headers)
+          .expect(200);
+        expect(list.body.data.total).toBe(1);
+      }
+      const none = await request(server())
+        .get(`${base}/endOfService?search=retire`)
+        .set(world.headers)
+        .expect(200);
+      expect(none.body.data.total).toBe(0);
+      const foreign = await request(server())
+        .get(`${base}/endOfService?search=huda`)
+        .set(world.otherHeaders)
+        .expect(200);
+      expect(foreign.body.data.total).toBe(0);
     });
 
     it('rejects an unknown reason and a missing note', async () => {
@@ -357,6 +545,9 @@ describe('HR settings, advances, attendance, end of service and payroll (e2e)', 
           employee: {
             id: employeeId,
             name: expect.any(String),
+            first_name: 'Huda',
+            last_name: 'Saleh',
+            job_title: 'Supervisor',
             salary: '4800.00',
             transportation_allowance: '300.00',
             housing_allowance: '500.00',

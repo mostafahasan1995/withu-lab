@@ -8,3 +8,9 @@ dist/
 .next/
 .turbo/
 coverage/
+
+# business HR employees and settings e2e (Playwright)
+e2e/business-hr-employees/node_modules/
+e2e/business-hr-employees/shots/
+e2e/business-hr-employees/test-results/
+e2e/business-hr-employees/playwright-report/

@@ -5,7 +5,8 @@ import { cn } from "@withu/ui";
 import { useTranslations } from "next-intl";
 import { ChevronEndIcon, HomeIcon } from "@/components/business/icons";
 import { Link, usePathname } from "@/i18n/navigation";
-import { businessNav, businessRoutes, isActive } from "./nav";
+import { ChevronDownIcon } from "@/components/business/contracts/contract-icons";
+import { businessNav, businessRoutes, isActive, isNavGroup, type BusinessNavGroup } from "./nav";
 
 /** The owner's workspace, shown as a card at the top of the sidebar. */
 export type BusinessWorkspace = {
@@ -37,7 +38,7 @@ export function BusinessSidebar({ workspace, onNavigate, footer }: Props) {
         className="flex justify-center"
         aria-label={tc("appName")}
       >
-        <Logo title={tc("appName")} className="h-[30px]" />
+        <Logo title={tc("appName")} className="h-[1.875rem]" />
       </Link>
 
       <div
@@ -57,6 +58,16 @@ export function BusinessSidebar({ workspace, onNavigate, footer }: Props) {
       <nav aria-label={t("label")} className="flex flex-col">
         <ul className="flex flex-col gap-1">
           {businessNav.map((entry) => {
+            if (isNavGroup(entry)) {
+              return (
+                <NavGroup
+                  key={entry.key}
+                  group={entry}
+                  pathname={pathname}
+                  onNavigate={onNavigate}
+                />
+              );
+            }
             const active = isActive(pathname, entry.href);
             const Icon = entry.icon;
             return (
@@ -64,7 +75,7 @@ export function BusinessSidebar({ workspace, onNavigate, footer }: Props) {
                 {active ? (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-y-1.5 -start-1 w-[3px] rounded-full bg-primary"
+                    className="absolute inset-y-1.5 -start-1 w-[0.1875rem] rounded-full bg-primary"
                   />
                 ) : null}
                 <Link
@@ -99,5 +110,63 @@ export function BusinessSidebar({ workspace, onNavigate, footer }: Props) {
         </Link>
       </div>
     </div>
+  );
+}
+
+/**
+ * A group of pages ("Pricing"): a <details> that works without JavaScript, open while one of
+ * its pages is shown. Its pages are listed under it without icons, like the design.
+ */
+function NavGroup({
+  group,
+  pathname,
+  onNavigate,
+}: {
+  group: BusinessNavGroup;
+  pathname: string;
+  onNavigate?: () => void;
+}) {
+  const t = useTranslations("web.business.nav");
+  const open = group.children.some((child) => isActive(pathname, child.href));
+  const Icon = group.icon;
+  return (
+    <li>
+      <details open={open} className="group/nav" data-nav-group={group.key}>
+        <summary
+          className={cn(
+            "flex h-11 cursor-pointer list-none items-center gap-3 rounded-lg px-3 text-sm transition-colors duration-(--duration-fast) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden",
+            open
+              ? "bg-accent font-bold text-primary"
+              : "font-medium text-foreground hover:bg-muted",
+          )}
+        >
+          <Icon className="size-5 shrink-0" />
+          <span className="flex-1 truncate">{t(group.key)}</span>
+          <ChevronDownIcon className="size-4 shrink-0 transition-transform group-open/nav:rotate-180" />
+        </summary>
+        <ul className="mt-1 flex flex-col gap-1">
+          {group.children.map((child) => {
+            const active = isActive(pathname, child.href);
+            return (
+              <li key={child.key}>
+                <Link
+                  href={child.href}
+                  onClick={onNavigate}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex h-10 items-center rounded-lg ps-11 pe-3 text-sm transition-colors duration-(--duration-fast)",
+                    active
+                      ? "font-bold text-primary"
+                      : "font-medium text-foreground hover:bg-muted",
+                  )}
+                >
+                  <span className="truncate">{t(child.key)}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </details>
+    </li>
   );
 }

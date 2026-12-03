@@ -8,14 +8,23 @@ import { employeeJson } from '../employees/employee-json';
 import { HrLookups } from '../hr-lookups';
 import {
   apiRow,
+  idOrNull,
   likeDate,
+  likeEnum,
   likeText,
+  missing,
+  notOwned,
   searchOr,
   toDateOnly,
   toTimeOnly,
 } from '../hr-support';
 import { attendanceDuration } from './attendance.rules';
-import { AdvanceDto, AttendanceDto, EndOfServiceDto } from './records.dto';
+import {
+  AdvanceDto,
+  AttendanceDto,
+  END_OF_SERVICE_REASONS,
+  EndOfServiceDto,
+} from './records.dto';
 
 const ADVANCE = { dates: ['date', 'startDate', 'endDate'] };
 const ATTENDANCE = {
@@ -23,7 +32,26 @@ const ATTENDANCE = {
   times: ['entryTime', 'exitTime', 'duration'],
 };
 
-/** Advances, attendances and end-of-service benefits: add and list only, like the old routes. */
+/** Also matches the employee's login name or first / last name (the dashboard's search box). */
+const employeeNamed = (search?: string) =>
+  search === undefined
+    ? null
+    : {
+        employee: {
+          is: {
+            OR: [
+              likeText('employeeName', search),
+              likeText('firstName', search),
+              likeText('lastName', search),
+            ],
+          },
+        },
+      };
+
+/**
+ * Advances, attendances and end-of-service benefits: add and list, like the old routes. Advances
+ * can also be edited and deleted by their owner (the business HR pages).
+ */
 @Injectable()
 export class RecordsService {
   constructor(
@@ -38,6 +66,7 @@ export class RecordsService {
         likeText('phone', search),
         likeText('jobName', search),
         likeText('employeeName', search),
+        likeText('uniqueId', search),
       ]),
     };
     return paginate(
@@ -56,6 +85,39 @@ export class RecordsService {
   }
 
   async createAdvance(userId: string, dto: AdvanceDto) {
+    const data = await this.advanceData(userId, dto);
+    const row = await this.prisma.advance.create({
+      data: { userId, ...data },
+    });
+    return apiRow(row, ADVANCE);
+  }
+
+  /** Replaces every field of one of the user's advances (same rules as `createAdvance`). */
+  async updateAdvance(userId: string, id: string, dto: AdvanceDto) {
+    const found = idOrNull(id)
+      ? await this.prisma.advance.findUnique({ where: { id } })
+      : null;
+    if (!found) {
+      throw missing('id');
+    }
+    if (found.userId !== userId) {
+      throw notOwned('id');
+    }
+    const data = await this.advanceData(userId, dto);
+    const row = await this.prisma.advance.update({ where: { id }, data });
+    return apiRow(row, ADVANCE);
+  }
+
+  /** Deletes one of the user's advances; another user's id or an unknown id changes nothing. */
+  async removeAdvance(userId: string, id: string) {
+    if (idOrNull(id)) {
+      await this.prisma.advance.deleteMany({ where: { id, userId } });
+    }
+    return true;
+  }
+
+  /** The columns of an advance; the employee must be one of the user's. */
+  private async advanceData(userId: string, dto: AdvanceDto) {
     await this.lookups.employee(userId, dto.employee_id);
     const phone = normalizePhone(dto.phone);
     if (!phone) {
@@ -69,27 +131,23 @@ export class RecordsService {
         },
       ]);
     }
-    const row = await this.prisma.advance.create({
-      data: {
-        userId,
-        employeeId: dto.employee_id,
-        employeeName: dto.employee_name,
-        jobName: dto.job_name,
-        phone,
-        advanceAmount: String(dto.advance_amount),
-        discountAmount: String(dto.discount_amount),
-        date: toDateOnly(dto.date),
-        startDate: toDateOnly(dto.start_date),
-        endDate: toDateOnly(dto.end_date),
-      },
-    });
-    return apiRow(row, ADVANCE);
+    return {
+      employeeId: dto.employee_id,
+      employeeName: dto.employee_name,
+      jobName: dto.job_name,
+      phone,
+      advanceAmount: String(dto.advance_amount),
+      discountAmount: String(dto.discount_amount),
+      date: toDateOnly(dto.date),
+      startDate: toDateOnly(dto.start_date),
+      endDate: toDateOnly(dto.end_date),
+    };
   }
 
   listAttendances(userId: string, page: PageRequest, search?: string) {
     const where: Prisma.EmployeeAttendanceWhereInput = {
       userId,
-      ...searchOr(search, [likeDate('date', search)]),
+      ...searchOr(search, [likeDate('date', search), employeeNamed(search)]),
     };
     return paginate(
       async (skip, take) =>
@@ -141,14 +199,27 @@ export class RecordsService {
   listEndOfService(userId: string, page: PageRequest, search?: string) {
     const where: Prisma.EndOfServiceBenefitWhereInput = {
       userId,
-      ...searchOr(search, [likeDate('date', search)]),
+      ...searchOr(search, [
+        likeDate('date', search),
+        likeEnum('reason', END_OF_SERVICE_REASONS, search),
+        employeeNamed(search),
+      ]),
     };
     return paginate(
       async (skip, take) =>
         (
           await this.prisma.endOfServiceBenefit.findMany({
             where,
-            include: { employee: { select: { id: true, employeeName: true } } },
+            include: {
+              employee: {
+                select: {
+                  id: true,
+                  employeeName: true,
+                  firstName: true,
+                  lastName: true,
+                },
+              },
+            },
             orderBy: { createdAt: 'desc' },
             skip,
             take,

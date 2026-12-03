@@ -53,7 +53,7 @@ describe('Route inventory of warehouse-hr (e2e)', () => {
     );
 
     const documented = documentedRoutes();
-    expect(documented).toHaveLength(74);
+    expect(documented).toHaveLength(76);
     const missing = documented.filter(
       (route) => !registered.has(route) && !NOT_PORTED.includes(route),
     );
