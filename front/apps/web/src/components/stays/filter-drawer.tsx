@@ -32,7 +32,7 @@ const chip =
 const chipOn = "border-primary/50 bg-accent-strong/70 text-primary";
 const chipOff = "border-border bg-card text-muted-foreground hover:border-border-strong";
 const stepButton =
-  "flex size-[30px] items-center justify-center rounded-lg border border-border bg-card text-primary transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:text-muted-foreground disabled:opacity-50";
+  "flex size-[1.875rem] items-center justify-center rounded-lg border border-border bg-card text-primary transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:text-muted-foreground disabled:opacity-50";
 
 /**
  * "Filter results" side panel: property type, price range, room counters, amenity groups,
@@ -86,7 +86,7 @@ export function FilterDrawer({ filters, options, onClose, onApply }: Props) {
         aria-modal="true"
         aria-labelledby={`${id}-title`}
         tabIndex={-1}
-        className="absolute inset-y-0 end-0 flex w-full max-w-[484px] flex-col bg-card text-card-foreground shadow-xl focus:outline-none"
+        className="absolute inset-y-0 end-0 flex w-full max-w-[30.25rem] flex-col bg-card text-card-foreground shadow-xl focus:outline-none"
       >
         <header className="flex items-start justify-between gap-4 border-b border-border px-6 pt-7 pb-6">
           <div>
@@ -100,7 +100,7 @@ export function FilterDrawer({ filters, options, onClose, onApply }: Props) {
             onClick={onClose}
             aria-label={t("close")}
             title={t("close")}
-            className="flex size-[34px] shrink-0 items-center justify-center rounded-lg bg-muted text-foreground transition-colors hover:bg-accent"
+            className="flex size-[2.125rem] shrink-0 items-center justify-center rounded-lg bg-muted text-foreground transition-colors hover:bg-accent"
           >
             <CloseIcon className="size-4" />
           </button>
@@ -120,7 +120,7 @@ export function FilterDrawer({ filters, options, onClose, onApply }: Props) {
                       onClick={() => set({ type: o.id || null })}
                       className={cn(
                         chip,
-                        "min-w-20 flex-1 basis-[calc(20%-8px)] whitespace-nowrap",
+                        "min-w-20 flex-1 basis-[calc(20%-0.5rem)] whitespace-nowrap",
                         on ? chipOn : chipOff,
                       )}
                     >
@@ -239,14 +239,14 @@ export function FilterDrawer({ filters, options, onClose, onApply }: Props) {
                         })
                       }
                       className={cn(
-                        "relative h-7 w-[52px] shrink-0 rounded-full border-2 transition-colors duration-(--duration-fast) disabled:cursor-not-allowed",
+                        "relative h-7 w-[3.25rem] shrink-0 rounded-full border-2 transition-colors duration-(--duration-fast) disabled:cursor-not-allowed",
                         on ? "border-success bg-success" : "border-input bg-muted",
                       )}
                     >
                       <span
                         className={cn(
                           "absolute top-0.5 size-5 rounded-full bg-card shadow-sm transition-[inset-inline-start] duration-(--duration-fast)",
-                          on ? "start-[26px]" : "start-0.5",
+                          on ? "start-[1.625rem]" : "start-0.5",
                         )}
                       />
                     </button>
@@ -279,7 +279,7 @@ export function FilterDrawer({ filters, options, onClose, onApply }: Props) {
         <footer className="flex gap-3 border-t border-border px-6 py-4">
           <Button
             type="button"
-            className="h-[52px] flex-1 gap-2.5 rounded-xl text-base font-bold"
+            className="h-[3.25rem] flex-1 gap-2.5 rounded-xl text-base font-bold"
             onClick={() => onApply({ ...draft, page: 1 })}
           >
             <SearchIcon className="size-5!" strokeWidth={2} />
@@ -288,7 +288,7 @@ export function FilterDrawer({ filters, options, onClose, onApply }: Props) {
           <button
             type="button"
             onClick={() => setDraft(clearPanel(draft))}
-            className="h-[52px] rounded-xl bg-accent px-4 text-sm font-bold text-primary transition-colors hover:bg-accent-strong"
+            className="h-[3.25rem] rounded-xl bg-accent px-4 text-sm font-bold text-primary transition-colors hover:bg-accent-strong"
           >
             {t("clear")}
           </button>
@@ -422,7 +422,7 @@ function PriceRange({
             <label htmlFor={`${id}-${key}`} className="mb-1.5 block text-xs">
               {t(key)}
             </label>
-            <div className="flex h-[42px] items-center gap-1 rounded-xl border border-border bg-card px-4 text-sm font-bold focus-within:border-ring">
+            <div className="flex h-[2.625rem] items-center gap-1 rounded-xl border border-border bg-card px-4 text-sm font-bold focus-within:border-ring">
               <span>SAR</span>
               <input
                 id={`${id}-${key}`}

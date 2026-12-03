@@ -227,6 +227,71 @@ describe('HR rewards, discounts and social insurance (e2e)', () => {
         .set(world.headers)
         .expect(200);
       expect(list.body.data.total).toBe(1);
+      // New: the accounts' code and names for the dashboard list.
+      const account = await world.prisma.accountTree.findUniqueOrThrow({
+        where: { id: world.accountId },
+      });
+      expect(list.body.data.data[0]).toMatchObject({
+        account_tree_deductions: world.accountId,
+        deductions_account: {
+          id: world.accountId,
+          code: account.code,
+          name_ar: account.nameAr,
+          name_en: account.nameEn,
+        },
+        expenses_account: { id: world.accountId },
+      });
+
+      const foreign = await request(server())
+        .get(`${base}/socialInsurance`)
+        .set(world.otherHeaders)
+        .expect(200);
+      expect(foreign.body.data.total).toBe(0);
+    });
+
+    it("refuses another business user's account but takes a shared one", async () => {
+      const plan = {
+        name: 'Other GOSI',
+        employee_share: 1,
+        company_share: 1,
+        account_tree_deductions: world.accountId,
+        account_tree_expenses: world.accountId,
+      };
+      const res = await request(server())
+        .post(`${base}/socialInsurance`)
+        .set(world.otherHeaders)
+        .send(plan)
+        .expect(400);
+      expect(res.body.message).toBe(
+        'The selected record does not belong to the authenticated user.',
+      );
+
+      const shared = await world.prisma.accountTree.create({
+        data: {
+          position: 1,
+          nameEn: 'Shared',
+          nameAr: 'مشترك',
+          code: `S${randomUUID().slice(0, 6)}`,
+          canReceiveAndPay: false,
+          accountNature: 'debit',
+        },
+      });
+      try {
+        const ok = await request(server())
+          .post(`${base}/socialInsurance`)
+          .set(world.otherHeaders)
+          .send({
+            ...plan,
+            account_tree_deductions: shared.id,
+            account_tree_expenses: shared.id,
+          })
+          .expect(201);
+        await world.prisma.socialInsurancePlan.delete({
+          where: { id: ok.body.data.id },
+        });
+      } finally {
+        await world.prisma.accountTree.delete({ where: { id: shared.id } });
+      }
     });
 
     it('updates some fields, rejects an unknown account and deletes', async () => {

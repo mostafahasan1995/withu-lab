@@ -40,6 +40,17 @@ describe('unit data of a request body', () => {
     expect(data).not.toHaveProperty('ratingDetails');
   });
 
+  it('reads furnished from JSON and form values', () => {
+    for (const value of [true, 1, '1', 'true']) {
+      expect(toUnitData({ furnished: value })).toEqual({ furnished: true });
+    }
+    for (const value of [false, 0, '0', 'false']) {
+      expect(toUnitData({ furnished: value })).toEqual({ furnished: false });
+    }
+    expect(toUnitData({ furnished: 'yes' })).toEqual({});
+    expect(toUnitData({ furnished: null })).toEqual({});
+  });
+
   it('skips values that are missing or not usable', () => {
     expect(
       toUnitData({

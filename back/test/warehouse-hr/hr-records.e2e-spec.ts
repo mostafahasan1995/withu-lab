@@ -26,6 +26,9 @@ describe('HR settings, advances, attendance, end of service and payroll (e2e)', 
           userId: world.userId,
           employeeTypeId: world.employeeTypeId,
           employeeName: `wh-${randomUUID().slice(0, 8)}`,
+          firstName: 'Huda',
+          lastName: 'Saleh',
+          jobTitle: 'Supervisor',
           salary: '4800',
           transportationAllowance: '300',
           housingAllowance: '500',
@@ -236,6 +239,30 @@ describe('HR settings, advances, attendance, end of service and payroll (e2e)', 
       });
     });
 
+    it('finds the days by the employee name too (dashboard search)', async () => {
+      for (const search of ['huda', 'SALEH', 'wh-']) {
+        const list = await request(server())
+          .get(`${base}/employeeAttendance?search=${search}`)
+          .set(world.headers)
+          .expect(200);
+        expect(list.body.data.total).toBe(3);
+        expect(list.body.data.data[0].employee).toMatchObject({
+          first_name: 'Huda',
+          job_title: 'Supervisor',
+        });
+      }
+      const none = await request(server())
+        .get(`${base}/employeeAttendance?search=nobody`)
+        .set(world.headers)
+        .expect(200);
+      expect(none.body.data.total).toBe(0);
+      const foreign = await request(server())
+        .get(`${base}/employeeAttendance?search=huda`)
+        .set(world.otherHeaders)
+        .expect(200);
+      expect(foreign.body.data.total).toBe(0);
+    });
+
     it('requires the exit after the entry and a real time format', async () => {
       const res = await request(server())
         .post(`${base}/employeeAttendance`)
@@ -288,8 +315,35 @@ describe('HR settings, advances, attendance, end of service and payroll (e2e)', 
         .expect(200);
       expect(Object.keys(list.body.data.data[0].employee).sort()).toEqual([
         'employee_name',
+        'first_name',
         'id',
+        'last_name',
       ]);
+      expect(list.body.data.data[0].employee).toMatchObject({
+        id: employeeId,
+        first_name: 'Huda',
+        last_name: 'Saleh',
+      });
+    });
+
+    it('finds the benefits by the employee name or the reason (dashboard search)', async () => {
+      for (const search of ['huda', 'resign']) {
+        const list = await request(server())
+          .get(`${base}/endOfService?search=${search}`)
+          .set(world.headers)
+          .expect(200);
+        expect(list.body.data.total).toBe(1);
+      }
+      const none = await request(server())
+        .get(`${base}/endOfService?search=retire`)
+        .set(world.headers)
+        .expect(200);
+      expect(none.body.data.total).toBe(0);
+      const foreign = await request(server())
+        .get(`${base}/endOfService?search=huda`)
+        .set(world.otherHeaders)
+        .expect(200);
+      expect(foreign.body.data.total).toBe(0);
     });
 
     it('rejects an unknown reason and a missing note', async () => {
@@ -357,6 +411,9 @@ describe('HR settings, advances, attendance, end of service and payroll (e2e)', 
           employee: {
             id: employeeId,
             name: expect.any(String),
+            first_name: 'Huda',
+            last_name: 'Saleh',
+            job_title: 'Supervisor',
             salary: '4800.00',
             transportation_allowance: '300.00',
             housing_allowance: '500.00',

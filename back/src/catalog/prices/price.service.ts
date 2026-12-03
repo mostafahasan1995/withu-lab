@@ -15,6 +15,7 @@ import { problem } from '../common/failures';
 import { presentPrice, presentPriceLastWeek } from '../common/row-presenters';
 import { UnitPresenter } from '../common/unit.presenter';
 import { flag, trimDecimal } from '../common/values';
+import { hourPriceValue } from '../units/unit-parts.service';
 import { UpdateUnitPriceDto } from './price.dto';
 
 const UNIT_WITH_PRICES = {
@@ -39,6 +40,8 @@ function priceListUnit(unit: UnitWithPrices, withTimes: boolean) {
     'main-image': unit.mainImage,
     deposit: trimDecimal(unit.deposit),
     is_complete: flag(unit.isComplete),
+    /** Guests see the unit only while it is `active`. */
+    status: unit.status,
     ...(withTimes && {
       less_time_reservation: unit.lessTimeReservation,
       more_time_reservation: unit.moreTimeReservation,
@@ -53,6 +56,7 @@ function priceListUnit(unit: UnitWithPrices, withTimes: boolean) {
               id: link.longPrice.id,
               name: link.longPrice.name,
               description: link.longPrice.description,
+              num_day: link.longPrice.numDay,
               price: Number(link.price),
             },
           ]
@@ -94,6 +98,7 @@ export class PriceService {
       title: unit.title,
       type: unit.price.type,
       unit_price: trimDecimal(unit.price.price),
+      hour_price: trimDecimal(unit.price.hourPrice),
       deposit: trimDecimal(unit.deposit),
       long_time_prices: unit.longTimePrices.flatMap((link) =>
         link.longPrice
@@ -102,6 +107,7 @@ export class PriceService {
                 id: link.longPrice.id,
                 name: link.longPrice.name,
                 type: link.longPrice.type,
+                num_day: link.longPrice.numDay,
                 price: Number(link.price),
               },
             ]
@@ -115,7 +121,10 @@ export class PriceService {
 
   /** Saves the day/hour price, long-stay discounts, weekend prices, deposit and booking limits in one step. */
   async update(unitId: string, dto: UpdateUnitPriceDto) {
-    if (dto.more_time_reservation <= dto.less_time_reservation) {
+    // 0 and 0: no booking limits (search treats a 0 maximum as "no limit").
+    const unlimited =
+      dto.less_time_reservation === 0 && dto.more_time_reservation === 0;
+    if (!unlimited && dto.more_time_reservation <= dto.less_time_reservation) {
       throw ruleKeyFailure(
         'more_time_reservation',
         'gt_numeric',
@@ -182,6 +191,12 @@ export class PriceService {
           data: { price: new Decimal(dto.price) },
         });
       }
+      if (dto.hour_price !== undefined) {
+        await db.price.update({
+          where: { id: current.id },
+          data: { hourPrice: hourPriceValue(dto.hour_price) },
+        });
+      }
       await db.unit.update({
         where: { id: unitId },
         data: {
@@ -196,12 +211,22 @@ export class PriceService {
     return dto;
   }
 
-  /** `displayAllUnitsWithPrice`: the owner's complete properties with their complete units and prices. */
-  ownerList(page: PageRequest, ownerId: string) {
+  /**
+   * `displayAllUnitsWithPrice`: the owner's complete properties with their complete units and prices,
+   * newest first (or `oldest`), optionally only those whose name contains `search`.
+   */
+  ownerList(
+    page: PageRequest,
+    ownerId: string,
+    filters: { search?: string; oldest?: boolean } = {},
+  ) {
     const where: Prisma.PropertyWhereInput = {
       userId: ownerId,
       isComplete: true,
       deletedAt: null,
+      ...(filters.search && {
+        name: { contains: filters.search, mode: 'insensitive' },
+      }),
     };
     // `paginate("0")` fell back to the model default of 15.
     return paginate(
@@ -212,6 +237,7 @@ export class PriceService {
           true,
           skip,
           take,
+          filters.oldest ? 'asc' : 'desc',
         ),
       () => this.prisma.property.count({ where }),
       { ...page, perPage: page.perPage || 15 },
@@ -244,6 +270,7 @@ export class PriceService {
     withTimes: boolean,
     skip: number,
     take?: number,
+    order: Prisma.SortOrder = 'desc',
   ) {
     const rows = await this.prisma.property.findMany({
       where,
@@ -254,7 +281,7 @@ export class PriceService {
           orderBy: { createdAt: 'asc' },
         },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: order }, { id: order }],
       skip,
       take,
     });

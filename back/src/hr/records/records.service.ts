@@ -9,19 +9,41 @@ import { HrLookups } from '../hr-lookups';
 import {
   apiRow,
   likeDate,
+  likeEnum,
   likeText,
   searchOr,
   toDateOnly,
   toTimeOnly,
 } from '../hr-support';
 import { attendanceDuration } from './attendance.rules';
-import { AdvanceDto, AttendanceDto, EndOfServiceDto } from './records.dto';
+import {
+  AdvanceDto,
+  AttendanceDto,
+  END_OF_SERVICE_REASONS,
+  EndOfServiceDto,
+} from './records.dto';
 
 const ADVANCE = { dates: ['date', 'startDate', 'endDate'] };
 const ATTENDANCE = {
   dates: ['date'],
   times: ['entryTime', 'exitTime', 'duration'],
 };
+
+/** Also matches the employee's login name or first / last name (the dashboard's search box). */
+const employeeNamed = (search?: string) =>
+  search === undefined
+    ? null
+    : {
+        employee: {
+          is: {
+            OR: [
+              likeText('employeeName', search),
+              likeText('firstName', search),
+              likeText('lastName', search),
+            ],
+          },
+        },
+      };
 
 /** Advances, attendances and end-of-service benefits: add and list only, like the old routes. */
 @Injectable()
@@ -89,7 +111,7 @@ export class RecordsService {
   listAttendances(userId: string, page: PageRequest, search?: string) {
     const where: Prisma.EmployeeAttendanceWhereInput = {
       userId,
-      ...searchOr(search, [likeDate('date', search)]),
+      ...searchOr(search, [likeDate('date', search), employeeNamed(search)]),
     };
     return paginate(
       async (skip, take) =>
@@ -141,14 +163,27 @@ export class RecordsService {
   listEndOfService(userId: string, page: PageRequest, search?: string) {
     const where: Prisma.EndOfServiceBenefitWhereInput = {
       userId,
-      ...searchOr(search, [likeDate('date', search)]),
+      ...searchOr(search, [
+        likeDate('date', search),
+        likeEnum('reason', END_OF_SERVICE_REASONS, search),
+        employeeNamed(search),
+      ]),
     };
     return paginate(
       async (skip, take) =>
         (
           await this.prisma.endOfServiceBenefit.findMany({
             where,
-            include: { employee: { select: { id: true, employeeName: true } } },
+            include: {
+              employee: {
+                select: {
+                  id: true,
+                  employeeName: true,
+                  firstName: true,
+                  lastName: true,
+                },
+              },
+            },
             orderBy: { createdAt: 'desc' },
             skip,
             take,

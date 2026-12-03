@@ -3,7 +3,7 @@ import { SkeletonRows } from "@/components/business/bookings/bookings-table";
 /** First visit of the bookings page, while the server reads the list. No messages here. */
 export default function Loading() {
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-6">
+    <div className="mx-auto flex max-w-[77.5rem] flex-col gap-6">
       <div aria-hidden="true" className="flex flex-col gap-3">
         <span className="h-8 w-48 animate-pulse rounded-md bg-muted" />
         <span className="h-4 w-72 max-w-full animate-pulse rounded-md bg-muted" />
