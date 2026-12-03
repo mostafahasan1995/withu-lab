@@ -169,6 +169,67 @@ describe('Offers (e2e)', () => {
     expect(none.body.data.total).toBe(0);
   });
 
+  it('searches by the offer number and sorts with sort=oldest', async () => {
+    const row = await ctx.prisma.offer.findUniqueOrThrow({
+      where: { id: offerId },
+    });
+    const byNumber = await request(server())
+      .get(
+        api(
+          `${base}/indexOfferWithFiltersAndSearch?search=${row.uniqueId ?? ''}`,
+        ),
+      )
+      .set(world.OWNER)
+      .expect(200);
+    expect(byNumber.body.data.data.map((o: Body) => o.id)).toContain(offerId);
+    const other = await add(
+      offer({ name: 'Other', from: dayFromNow(40), to: dayFromNow(42) }),
+    ).expect(201);
+    const list = (sort: string) =>
+      request(server())
+        .get(api(`${base}/indexOfferWithFiltersAndSearch${sort}`))
+        .set(world.OWNER)
+        .expect(200);
+    const newest = await list('');
+    expect(newest.body.data.data.map((o: Body) => o.id)).toEqual([
+      other.body.data.id,
+      offerId,
+    ]);
+    const oldest = await list('?sort=oldest');
+    expect(oldest.body.data.data.map((o: Body) => o.id)).toEqual([
+      offerId,
+      other.body.data.id,
+    ]);
+    await ctx.prisma.offer.delete({ where: { id: other.body.data.id } });
+  });
+
+  it('checks the period again when an offer is switched back on', async () => {
+    const update = (id: string, body: object) =>
+      request(server())
+        .post(api(`${base}/updateOffer/${id}`))
+        .set(world.OWNER)
+        .send(body);
+    // Switched off, its period is free for another active offer of the unit.
+    await update(offerId, { status: 'inactive' }).expect(200);
+    const other = await add(
+      offer({ name: 'Other', from: dayFromNow(2), to: dayFromNow(4) }),
+    ).expect(201);
+    const otherId = other.body.data.id as string;
+    const on = await update(offerId, { status: 'active' }).expect(422);
+    expect(on.body.errors.from[0]).toContain('Offer dates conflict');
+    expect(
+      (await ctx.prisma.offer.findUniqueOrThrow({ where: { id: offerId } }))
+        .status,
+    ).toBe('inactive');
+    await update(otherId, { from: dayFromNow(50), to: dayFromNow(52) }).expect(
+      200,
+    );
+    await update(offerId, { status: 'active' }).expect(200);
+    const back = await update(otherId, { from: dayFromNow(3) }).expect(422);
+    expect(back.body.errors.from[0]).toContain('Offer dates conflict');
+    await ctx.prisma.offer.delete({ where: { id: otherId } });
+  });
+
   it('updates an offer, and answers 404 for another lessor', async () => {
     const res = await request(server())
       .post(api(`${base}/updateOffer/${offerId}`))

@@ -8,3 +8,9 @@ dist/
 .next/
 .turbo/
 coverage/
+
+# business customers and reviews e2e (Playwright)
+e2e/business-customers-reviews/node_modules/
+e2e/business-customers-reviews/shots/
+e2e/business-customers-reviews/test-results/
+e2e/business-customers-reviews/playwright-report/

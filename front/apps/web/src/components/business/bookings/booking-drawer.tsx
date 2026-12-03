@@ -1,19 +1,15 @@
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { CloseIcon } from "@/components/business/icons";
-import { StatusPill } from "@/components/business/panel";
 import { Link } from "@/i18n/navigation";
-import { formatDay, money, riyadhDayOf, timeOf } from "@/lib/business/format";
-import type { BookingDetails, BookingResult } from "@/lib/business/types";
-import { DurationText } from "./bookings-table";
 import { DrawerKeys } from "./drawer-keys";
 
 export const DRAWER_CLOSE_ID = "booking-drawer-close";
 
 /**
  * Side panel over the page (at the end side: left in Arabic, right in English). Rendered on the
- * server when the URL has `?booking=` (or `?unit=` on a property page); the backdrop and the
- * close button are links without it. Title and close label default to the booking drawer's.
+ * server when the URL has `?unit=` on a property page; the backdrop and the close button are
+ * links without it. Title and close label default to the "drawer" texts of the bookings page.
  */
 export function DrawerFrame({
   closeHref,
@@ -97,121 +93,6 @@ export function Item({
       >
         {children ?? "-"}
       </dd>
-    </div>
-  );
-}
-
-const dayTime = (value: string | null) => {
-  const time = timeOf(value);
-  return time ? `${formatDay(value)} · ${time}` : formatDay(value);
-};
-
-/** Everything about one booking, view only. */
-export function BookingDetailsView({ booking: b }: { booking: BookingDetails }) {
-  const t = useTranslations("web.business.bookings");
-  const f = useTranslations("web.business.bookings.drawer.fields");
-  const currency = useTranslations("web.business")("currencyShort");
-  const s = (key: "stay" | "guest" | "unit" | "payment") => t(`drawer.sections.${key}`);
-  const comma = useLocale() === "ar" ? "، " : ", ";
-
-  return (
-    <div className="flex flex-col gap-6" data-booking-details={b.id}>
-      <div className="flex items-center justify-between gap-3 rounded-lg bg-muted px-4 py-3">
-        <span className="flex flex-col">
-          <span className="text-base font-extrabold text-foreground" dir="ltr">
-            {b.code}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            {f("createdAt")}: {formatDay(riyadhDayOf(b.createdAt))}
-          </span>
-        </span>
-        <StatusPill status={b.status} />
-      </div>
-
-      <Section title={s("stay")}>
-        <Item label={f("checkIn")}>{dayTime(b.checkIn)}</Item>
-        <Item label={f("checkOut")}>{dayTime(b.checkOut)}</Item>
-        <Item label={f("duration")}>
-          <DurationText duration={b.duration} />
-        </Item>
-        <Item label={f("adults")}>{b.escorts}</Item>
-        <Item label={f("children")}>{b.escortsChild}</Item>
-        <Item label={f("source")}>{b.source ? t(`source.${b.source}`) : null}</Item>
-      </Section>
-
-      <Section title={s("guest")}>
-        <Item label={f("name")}>{b.guest}</Item>
-        <Item label={f("phone")} ltr>
-          {b.phone}
-        </Item>
-        <Item label={f("email")} ltr>
-          {b.guestEmail}
-        </Item>
-      </Section>
-
-      <Section title={s("unit")}>
-        <Item label={f("units")}>{b.units.length ? b.units.join(comma) : b.unit}</Item>
-        <Item label={f("property")}>{b.property}</Item>
-        <Item label={f("city")}>{b.city}</Item>
-      </Section>
-
-      <Section title={s("payment")}>
-        <Item label={f("total")}>{money(b.price.total, currency)}</Item>
-        <Item label={f("discount")}>{money(b.price.discount, currency)}</Item>
-        <Item label={f("tax")}>{money(b.price.tax, currency)}</Item>
-        <Item label={f("insurance")}>{money(b.price.insurance, currency)}</Item>
-        <Item label={f("final")} strong>
-          {money(b.price.final, currency)}
-        </Item>
-        <Item label={f("received")}>{money(b.price.received, currency)}</Item>
-        <Item label={f("remaining")}>{money(b.price.remaining, currency)}</Item>
-      </Section>
-    </div>
-  );
-}
-
-/** Drawer body for each result of `getBooking`. */
-export function BookingDrawerBody({
-  result,
-  retryHref,
-}: {
-  result: BookingResult;
-  retryHref: string;
-}) {
-  const t = useTranslations("web.business.bookings.drawer");
-  if (result.state === "ok") return <BookingDetailsView booking={result.booking} />;
-  return (
-    <div
-      role={result.state === "error" ? "alert" : undefined}
-      data-state={result.state}
-      className="flex flex-col items-center gap-3 py-16 text-center"
-    >
-      <p className="font-bold text-foreground">
-        {result.state === "error" ? t("error") : t("notFound")}
-      </p>
-      {result.state === "error" ? (
-        <Link
-          href={retryHref}
-          scroll={false}
-          className="inline-flex h-10 items-center rounded-lg border border-border px-4 text-sm font-medium text-foreground hover:bg-accent"
-        >
-          {t("retry")}
-        </Link>
-      ) : null}
-    </div>
-  );
-}
-
-export function DrawerSkeleton() {
-  const t = useTranslations("web.business.bookings.drawer");
-  return (
-    <div aria-busy="true" data-state="loading" className="flex flex-col gap-4">
-      <span className="sr-only" role="status">
-        {t("loading")}
-      </span>
-      {Array.from({ length: 4 }, (_, i) => (
-        <div key={i} aria-hidden="true" className="h-28 animate-pulse rounded-lg bg-muted" />
-      ))}
     </div>
   );
 }

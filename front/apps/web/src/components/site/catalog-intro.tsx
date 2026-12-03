@@ -18,7 +18,7 @@ export async function CatalogIntro({
   const t = await getTranslations(namespace);
 
   return (
-    <div className="pt-8 md:pt-[52px]">
+    <div className="pt-8 md:pt-[3.25rem]">
       <nav aria-label={t("breadcrumb.label")}>
         <ol className="flex items-center gap-2.5 text-sm font-bold text-muted-foreground">
           <li>
@@ -42,7 +42,7 @@ export async function CatalogIntro({
             {t("subtitle")}
           </p>
         </div>
-        <div className="hidden shrink-0 items-center gap-4 rounded-[18px] border border-border bg-card py-4 ps-5 pe-7 lg:mt-6 lg:flex">
+        <div className="hidden shrink-0 items-center gap-4 rounded-[1.125rem] border border-border bg-card py-4 ps-5 pe-7 lg:mt-6 lg:flex">
           <StarFourIcon className="size-6 text-highlight" strokeWidth={1.75} />
           <div>
             <p className="text-sm font-bold">{t("badgeTitle")}</p>
@@ -51,7 +51,7 @@ export async function CatalogIntro({
         </div>
       </div>
 
-      <div className="mt-6 max-w-[1015px] md:mt-[30px]">{search}</div>
+      <div className="mt-6 max-w-[63.4375rem] md:mt-[1.875rem]">{search}</div>
     </div>
   );
 }

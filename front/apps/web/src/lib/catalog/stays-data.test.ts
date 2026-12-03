@@ -125,6 +125,12 @@ describe("displayActiveUnits rows -> stays", () => {
     });
   });
 
+  it("reads furnished or unfurnished from the unit, unknown when it is not set", () => {
+    expect(toListing(unit("u1", { furnished: true }), "en")?.furnishing).toBe("furnished");
+    expect(toListing(unit("u1", { furnished: false }), "en")?.furnishing).toBe("unfurnished");
+    expect(toListing(unit("u1", { furnished: null }), "en")?.furnishing).toBeNull();
+  });
+
   it("shows the unit's cover, else its first photo, through the same-origin /media route", () => {
     const cover = "images/PropertySection/Unit/cover_20261128120000_a1b2c3.jpg";
     const pool = "images/PropertySection/Unit/pool_20261128120001_d4e5f6.png";

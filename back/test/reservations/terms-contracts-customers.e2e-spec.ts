@@ -21,8 +21,11 @@ describe('Terms, contracts and customer list (e2e)', () => {
   }, 60_000);
 
   afterAll(async () => {
-    await w.prisma.contract.deleteMany({});
-    await w.prisma.businessTenant.deleteMany({});
+    // Only this suite's lessors: other suites running at the same time keep their customers
+    // (their reception invoices point at them).
+    const lessors = { userId: { in: [w.world.ownerId, other.id] } };
+    await w.prisma.contract.deleteMany({ where: lessors });
+    await w.prisma.businessTenant.deleteMany({ where: lessors });
     await w.prisma.userOrdinary.deleteMany({ where: { phone: '0555111222' } });
     await other.remove();
     await w.remove();
@@ -97,6 +100,78 @@ describe('Terms, contracts and customer list (e2e)', () => {
       expect(invalid.body.message).toContain(
         'The conditions field is required.',
       );
+    });
+
+    it('stores the editor HTML sanitized and refuses an empty editor or a negative value', async () => {
+      const saved = await request(w.server())
+        .post(api('business/terms'))
+        .set(lessor())
+        .send({
+          ...terms,
+          conditions:
+            '<p class="text-align-center" style="color:red"><strong>No</strong> smoking<img src=x onerror=alert(1)></p><script>alert(1)</script>',
+          cancellation_policy: '<ul><li><p>Free</p></li></ul>',
+        })
+        .expect(201);
+      expect(saved.body.data).toMatchObject({
+        conditions:
+          '<p class="text-align-center"><strong>No</strong> smoking</p>',
+        cancellation_policy: '<ul><li><p>Free</p></li></ul>',
+      });
+      const row = await w.prisma.termsConditionsUser.findUnique({
+        where: { userId: w.world.ownerId },
+      });
+      expect(row?.conditions).toBe(
+        '<p class="text-align-center"><strong>No</strong> smoking</p>',
+      );
+      const empty = await request(w.server())
+        .post(api('business/terms'))
+        .set(lessor())
+        .send({ ...terms, conditions: '<p></p>' })
+        .expect(400);
+      expect(empty.body.message).toBe('The conditions field is required.');
+      const negative = await request(w.server())
+        .post(api('business/terms'))
+        .set(lessor())
+        .send({ ...terms, number_cancellation_days_value: -1 })
+        .expect(400);
+      expect(negative.body.message).toContain('must be at least 0');
+    });
+
+    it('limits each text to 2500 visible characters; formatting does not count', async () => {
+      const bold = `<p><strong>${'a'.repeat(2500)}</strong></p>`;
+      await request(w.server())
+        .post(api('business/terms'))
+        .set(lessor())
+        .send({
+          ...terms,
+          conditions: bold,
+          cancellation_policy: 'x'.repeat(2500),
+        })
+        .expect(201);
+      const before = await w.prisma.termsConditionsUser.findUnique({
+        where: { userId: w.world.ownerId },
+      });
+      const tooLong = await request(w.server())
+        .post(api('business/terms'))
+        .set(lessor())
+        .send({ ...terms, conditions: `<p>${'a'.repeat(2501)}</p>` })
+        .expect(400);
+      expect(tooLong.body.message).toBe(
+        'The conditions may not be longer than 2500 characters (formatting does not count).',
+      );
+      const arabic = await request(w.server())
+        .post(api('business/terms'))
+        .set({ ...lessor(), lang: 'ar' })
+        .send({ ...terms, cancellation_policy: 'x'.repeat(2501) })
+        .expect(400);
+      expect(arabic.body.message).toBe(
+        'يجب ألا يتجاوز نص سياسة الإلغاء 2500 حرف (لا يُحتسب التنسيق).',
+      );
+      const after = await w.prisma.termsConditionsUser.findUnique({
+        where: { userId: w.world.ownerId },
+      });
+      expect(after?.conditions).toBe(before?.conditions);
     });
   });
 
@@ -234,12 +309,59 @@ describe('Terms, contracts and customer list (e2e)', () => {
         .set(lessor())
         .expect(200);
       expect(own.body.data).toHaveLength(1);
+      // `q`: part of the name or phone of the lessor's own customers.
+      const found = async (q: string, headers = lessor()) =>
+        (
+          await request(w.server())
+            .get(
+              api(
+                `business/CustomerList/search?type=1&q=${encodeURIComponent(q)}`,
+              ),
+            )
+            .set(headers)
+            .expect(200)
+        ).body.data as Json[];
+      expect((await found('111 22')).length).toBe(0);
+      expect((await found('5111')).map((row) => row.user_ordinary_id)).toEqual([
+        ordinaryId,
+      ]);
+      expect((await found(' aL ')).length).toBe(1);
+      expect((await found('nobody')).length).toBe(0);
+      expect((await found('5111', otherHeaders())).length).toBe(0);
       const global = await request(w.server())
         .get(api('business/CustomerList/search?phone=0555111222'))
         .set(lessor())
         .expect(200);
       expect(global.body.data.map((row: Json) => row.id)).toEqual([ordinaryId]);
       expect(global.body.data[0]).not.toHaveProperty('password');
+      // The list's own search (`FiltersAndSearch?q=`): name, phone, identity or number.
+      const listed = async (q: string, headers = lessor()) =>
+        (
+          await request(w.server())
+            .get(
+              api(
+                `business/CustomerList/FiltersAndSearch?q=${encodeURIComponent(q)}`,
+              ),
+            )
+            .set(headers)
+            .expect(200)
+        ).body.data as { total: number; data: Json[] };
+      const record = await w.prisma.businessTenant.findFirstOrThrow({
+        where: { userOrdinaryId: ordinaryId, userId: w.world.ownerId },
+      });
+      for (const q of ['ali', '5111', '2000000001', `#${record.uniqueId}`]) {
+        const page = await listed(q);
+        expect(page.data.map((row) => row.user_ordinary_id)).toContain(
+          ordinaryId,
+        );
+        expect(page.data[0]).toMatchObject({
+          identity_residence: '2000000001',
+          identity_type: 'identity',
+          nationality: 'SA',
+        });
+      }
+      expect((await listed('nobody')).total).toBe(0);
+      expect((await listed('5111', otherHeaders())).total).toBe(0);
       const all = await request(w.server())
         .get(api('business/CustomerList/all'))
         .set(lessor())
@@ -267,6 +389,39 @@ describe('Terms, contracts and customer list (e2e)', () => {
         .set(otherHeaders())
         .expect(200);
       expect(hidden.body.data).toBeNull();
+
+      // The lessor's own record and the booking number of each reservation.
+      const booking = await w.prisma.reservation.create({
+        data: {
+          userId: w.world.ownerId,
+          userOrdinaryId: ordinaryId,
+          propertyId: w.world.propertyId,
+          totalPrice: 250,
+        },
+      });
+      try {
+        const withBooking = await request(w.server())
+          .get(api(`business/CustomerList/show/${ordinaryId}`))
+          .set(lessor())
+          .expect(200);
+        expect(withBooking.body.data).toMatchObject({
+          num_reservations: 1,
+          The_total_amount: '250.00',
+          business_customer: {
+            user_ordinary_id: ordinaryId,
+            username: 'Ali',
+            identity_residence: '2000000001',
+            nationality: 'SA',
+          },
+          reservations: [{ id: booking.id, unique_id: booking.uniqueId }],
+        });
+        expect(booking.uniqueId).toMatch(/^BN\d{6,}$/);
+        expect(withBooking.body.data.business_customer).not.toHaveProperty(
+          'user_ordinary',
+        );
+      } finally {
+        await w.prisma.reservation.delete({ where: { id: booking.id } });
+      }
 
       const foreign = await request(w.server())
         .put(api(`business/CustomerList/updateCustomerInfo/${ordinaryId}`))
