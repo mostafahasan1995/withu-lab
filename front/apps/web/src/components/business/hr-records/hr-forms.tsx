@@ -38,6 +38,11 @@ const NS = "web.business.hrPayroll";
 export const inputClass =
   "h-11 w-full min-w-0 rounded-lg border border-border bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive read-only:bg-muted read-only:text-muted-foreground";
 const labelClass = "text-sm font-bold text-foreground";
+/** Selects match `:read-only` in CSS, so they take the input look without the read-only grey. */
+const selectClass = inputClass
+  .split(" ")
+  .filter((name) => !name.startsWith("read-only:"))
+  .join(" ");
 
 type FormKind = Exclude<HrKind, "salaries">;
 const CHECKERS = { attendance: checkAttendance, entitlements: checkBenefit, insurance: checkPlan };
@@ -165,7 +170,7 @@ function Select({
         name={name}
         {...control}
         {...described(errors, name)}
-        className={cn(inputClass, "appearance-none pe-9")}
+        className={cn(selectClass, "appearance-none pe-9")}
       >
         <option value="" disabled>
           {placeholder}
@@ -199,14 +204,13 @@ function Amount({
         name={name}
         type="text"
         inputMode="decimal"
-        dir="ltr"
         autoComplete="off"
         defaultValue={value}
         placeholder="0"
         {...described(errors, name)}
-        className={cn(inputClass, "ps-14 text-end")}
+        className={cn(inputClass, "pe-14")}
       />
-      <span className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-xs font-bold text-foreground">
+      <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs font-bold text-foreground">
         {t("currencyShort")}
       </span>
     </div>
