@@ -43,7 +43,7 @@ const STRONG = new Set<HrColumn>([
   "deductionsAccount",
   "expensesAccount",
 ]);
-/** Latin values kept left-to-right inside the RTL table. */
+/** Latin values kept in `dir="ltr"` inside the RTL table. */
 const LTR = new Set<HrColumn>([
   "date",
   "entry",
@@ -94,6 +94,8 @@ function Table<K extends HrKind>({
 }) {
   const t = useTranslations(NS);
   const labels = useCellLabels();
+  // The message keys of the list (a plain HrKind, not the generic one).
+  const list: HrKind = kind;
   const columns = (HR_COLUMNS[kind] as readonly HrColumn[]).filter(
     (c) => !filters.hide.includes(c),
   );
@@ -103,7 +105,7 @@ function Table<K extends HrKind>({
         <tr>
           {columns.map((column) => (
             <th key={column} scope="col" className={headCell}>
-              {t(`${kind}.columns.${column}`)}
+              {t(`${list}.columns.${column}`)}
             </th>
           ))}
           {menu ? (
