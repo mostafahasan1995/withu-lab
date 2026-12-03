@@ -415,8 +415,16 @@ test("customers: sidebar, add with the phone check, list tools, edit, details an
   await expect(customerRow(page, newAccountId)).toBeVisible();
   await searchFor(page, "customers-search", "q", `30${STAMP}`);
   await expect(customerRows(page)).toHaveCount(10);
+  // `#number` is a "contains" search (a short number also matches others): the list holds
+  // what the API finds, and the customer is among them.
   await searchFor(page, "customers-search", "q", `#${String(first.unique_id)}`);
-  await expect(customerRow(page, accountId)).toBeVisible();
+  const byNumber = await api(
+    "GET",
+    `business/CustomerList/FiltersAndSearch?per_page=100&q=${encodeURIComponent(String(first.unique_id))}`,
+  );
+  const found = byNumber.body?.data as { total: number; data: Json[] };
+  expect(found.data.map((r) => r.user_ordinary_id)).toContain(accountId);
+  await expect(customerRows(page)).toHaveCount(Math.min(found.total, 10));
   await searchFor(page, "customers-search", "q", "عميل مالك آخر");
   await expect(page.getByText("لا يوجد عملاء مطابقون")).toBeVisible();
   await snap(page, "customers-search-none");

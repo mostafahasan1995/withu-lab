@@ -193,7 +193,8 @@ export function CustomerForm({ id, initial, back }: Props) {
           next[field] = value;
         }
       }
-      setTyped({ seq, values: {} });
+      // The filled values count as typed: errors of the fields they fixed go.
+      setTyped({ seq, values: next });
       setFilled({ seq, fill: filled.fill + 1, values: next });
     });
   };
