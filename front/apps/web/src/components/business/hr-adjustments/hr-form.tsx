@@ -17,8 +17,10 @@ import { saveHrAdjustmentAction } from "@/lib/business/hr-adjustments-actions";
 
 const box =
   "h-11 w-full min-w-0 rounded-lg border border-border bg-card text-sm text-foreground focus-within:ring-2 focus-within:ring-ring has-[[aria-invalid=true]]:border-destructive";
-const inputClass =
-  "h-11 w-full min-w-0 rounded-lg border border-border bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive read-only:bg-muted read-only:text-muted-foreground";
+const fieldClass =
+  "h-11 w-full min-w-0 rounded-lg border border-border bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive";
+// `:read-only` also matches a <select>, so only text inputs get the read-only look.
+const inputClass = `${fieldClass} read-only:bg-muted read-only:text-muted-foreground`;
 const bare =
   "h-full min-w-0 flex-1 bg-transparent px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none";
 const labelClass = "text-sm font-bold text-foreground";
@@ -175,7 +177,7 @@ export function HrAdjustForm({ kind, id, initial, back, employees }: Props) {
       dir="ltr"
       defaultValue={value(name)}
       {...described(name)}
-      className={cn(inputClass, "text-end")}
+      className={cn(fieldClass, "text-end")}
     />
   );
 
@@ -190,7 +192,7 @@ export function HrAdjustForm({ kind, id, initial, back, employees }: Props) {
         name={name}
         defaultValue={value(name)}
         {...described(name)}
-        className={cn(inputClass, "appearance-none pe-9")}
+        className={cn(fieldClass, "appearance-none pe-9")}
       >
         {placeholder ? (
           <option value="" disabled>
@@ -239,7 +241,7 @@ export function HrAdjustForm({ kind, id, initial, back, employees }: Props) {
     <div className={cn(box, "flex items-center overflow-hidden")} dir="ltr">
       <span className="flex h-full items-center gap-1 border-e border-border bg-muted px-3 text-xs font-bold text-foreground">
         <span aria-hidden="true">🇸🇦</span>
-        +966
+        <bdi dir="ltr">+966</bdi>
       </span>
       <input
         id="hr-phone"
