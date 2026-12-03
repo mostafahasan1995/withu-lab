@@ -1,4 +1,5 @@
 import { ContractIcon } from "@/components/business/contracts/contract-icons";
+import { CustomersIcon, StarIcon } from "@/components/business/customers/customer-icons";
 import {
   BuildingIcon,
   CalendarIcon,
@@ -18,7 +19,7 @@ export type BusinessNavLink = { key: BusinessPageKey | "prices"; href: string };
 
 /** A sidebar group that opens to show its pages (e.g. "Pricing"). */
 export type BusinessNavGroup = {
-  key: "pricing";
+  key: "pricing" | "reviews";
   icon: IconComponent;
   children: readonly BusinessNavLink[];
 };
@@ -45,6 +46,15 @@ export const businessNav: readonly BusinessNavEntry[] = [
       { key: "deals", href: businessRoutes.deals },
     ],
   },
+  {
+    key: "reviews",
+    icon: StarIcon,
+    children: [
+      { key: "unitReviews", href: businessRoutes.unitReviews },
+      { key: "experienceReviews", href: businessRoutes.experienceReviews },
+    ],
+  },
+  { key: "customers", href: businessRoutes.customers, icon: CustomersIcon },
 ];
 
 /** True when `href` is the current page or a parent section of it (the overview only matches itself). */

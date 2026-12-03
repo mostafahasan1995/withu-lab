@@ -12,6 +12,10 @@ export const businessRoutes = {
   coupons: "/business/pricing/coupons",
   offers: "/business/pricing/offers",
   deals: "/business/pricing/deals",
+  // Reviews ("التقييمات") group and the customer list ("العملاء").
+  unitReviews: "/business/reviews/units",
+  experienceReviews: "/business/reviews/experiences",
+  customers: "/business/customers",
 } as const;
 
 export type BusinessPageKey = keyof typeof businessRoutes;

@@ -364,7 +364,11 @@
         "editContract": "Edit contract",
         "coupons": "Discount codes",
         "offers": "Offers",
-        "deals": "Deals"
+        "deals": "Deals",
+        "customers": "Customers",
+        "customer": "Customer details",
+        "unitReviews": "Property reviews",
+        "experienceReviews": "Experience reviews"
       },
       "workspace": {
         "title": "Owner workspace",
@@ -382,7 +386,11 @@
         "coupons": "Discount codes",
         "offers": "Offers",
         "deals": "Deals",
-        "site": "Back to the site"
+        "site": "Back to the site",
+        "reviews": "Reviews",
+        "unitReviews": "Property reviews",
+        "experienceReviews": "Experience reviews",
+        "customers": "Customers"
       },
       "topbar": {
         "breadcrumb": "Breadcrumb",
@@ -1878,6 +1886,202 @@
           },
           "placeholders": {
             "price": "Deal price"
+          }
+        }
+      },
+      "customers": {
+        "title": "Customers",
+        "filtersLabel": "Search and columns of the customers",
+        "search": "Search",
+        "add": "Add",
+        "count": "{count, plural, =0 {No customers} =1 {1 customer} other {# customers}}",
+        "shown": "Showing {count} of {total} customers",
+        "error": "The customers could not be loaded.",
+        "columns": {
+          "number": "ID",
+          "name": "Customer name",
+          "identityType": "ID type",
+          "identity": "ID / residence",
+          "nationality": "Nationality",
+          "phone": "Mobile",
+          "company": "Company name",
+          "actions": "Action"
+        },
+        "identityTypes": {
+          "identity": "National ID",
+          "residence": "Residence"
+        },
+        "actions": {
+          "menu": "Actions for {name}",
+          "details": "Details",
+          "edit": "Edit",
+          "delete": "Delete"
+        },
+        "empty": {
+          "title": "No customers yet",
+          "body": "Every guest who books one of your units shows up here, and you can add your customers yourself.",
+          "filteredTitle": "No matching customers",
+          "filteredBody": "Try another search or clear it."
+        },
+        "notice": {
+          "created": "The customer was added.",
+          "updated": "The customer was saved.",
+          "deleted": "The customer was deleted.",
+          "delete_failed": "The customer could not be deleted. Try again.",
+          "not_found": "The customer was not found. It may have been deleted."
+        },
+        "delete": {
+          "title": "Delete this customer?",
+          "body": "You cannot restore this customer after deleting it!"
+        },
+        "dialog": {
+          "addTitle": "Add customer",
+          "addBody": "Fill in the following details to add a customer",
+          "editTitle": "Edit customer",
+          "editBody": "Edit the customer's details"
+        },
+        "form": {
+          "fields": {
+            "username": "User name",
+            "phone": "Mobile number",
+            "identity": "ID number",
+            "identityType": "ID type",
+            "nationality": "Nationality",
+            "birthDate": "Date of birth",
+            "country": "Country",
+            "address": "Address",
+            "city": "City",
+            "hasTax": "Is there a tax number?",
+            "company": "Company name",
+            "taxNumber": "Tax number",
+            "neighborhood": "District",
+            "street": "Street",
+            "buildingNum": "Building number",
+            "postalCode": "Postal code",
+            "subNumber": "Additional number"
+          },
+          "placeholders": {
+            "username": "Enter the user name",
+            "phone": "000 000 0000",
+            "identity": "Enter the ID number",
+            "identityType": "",
+            "nationality": "Enter the nationality",
+            "birthDate": "",
+            "country": "Enter the country",
+            "address": "Enter the address",
+            "city": "Enter the city",
+            "hasTax": "",
+            "company": "Enter the company name",
+            "taxNumber": "Enter the tax number",
+            "neighborhood": "Enter the district",
+            "street": "Enter the street",
+            "buildingNum": "Enter the building number",
+            "postalCode": "Enter the postal code",
+            "subNumber": "Enter the additional number"
+          },
+          "identityTypes": {
+            "identity": "National ID",
+            "residence": "Residence"
+          },
+          "nationalAddress": "National address",
+          "check": {
+            "button": "Check",
+            "checking": "Checking…",
+            "listed": "This number is already one of your customers.",
+            "open": "Open the customer",
+            "account": "A WithU account has this number; its details filled the empty fields.",
+            "new": "No account has this number. Fill in the details to add a new customer.",
+            "invalid": "Enter a valid mobile number.",
+            "error": "The number could not be checked. Try again."
+          }
+        },
+        "errors": {
+          "required": "This field is required.",
+          "too_long": "The text is too long.",
+          "phone": "Enter a valid mobile number (digits only).",
+          "date": "Enter a valid date."
+        },
+        "details": {
+          "title": "Customer details",
+          "list": "Customer list",
+          "back": "Back to the customer list",
+          "error": "The customer could not be loaded.",
+          "statsLabel": "Summary of the customer's bookings",
+          "total": "Total amount",
+          "count": "Bookings",
+          "last": "Last booking",
+          "info": "Customer information",
+          "type": "Type",
+          "types": {
+            "individual": "Individual",
+            "company": "Company"
+          },
+          "nationality": "Nationality",
+          "identity": "ID number",
+          "birthDate": "Date of birth",
+          "phone": "Mobile number",
+          "email": "Email",
+          "address": "Address",
+          "company": "Company name",
+          "taxNumber": "Tax number",
+          "bookings": "Bookings",
+          "bookingsCount": "{count, plural, =0 {No bookings} =1 {1 booking} other {# bookings}}",
+          "shown": "Showing {count} of {total} bookings",
+          "noBookings": "This customer has no bookings with you yet.",
+          "columns": {
+            "number": "ID",
+            "amount": "Amount",
+            "property": "Property",
+            "units": "Units",
+            "date": "Date",
+            "actions": "Action"
+          },
+          "view": "View booking {number}"
+        }
+      },
+      "reviews": {
+        "units": {
+          "title": "Property reviews",
+          "filtersLabel": "Search and filter the reviews",
+          "search": "Search",
+          "unitFilter": "Unit",
+          "allUnits": "All units",
+          "count": "{count, plural, =0 {No reviews} =1 {1 review} other {# reviews}}",
+          "shown": "Showing {count} of {total} reviews",
+          "error": "The reviews could not be loaded.",
+          "columns": {
+            "number": "ID",
+            "guest": "Customer name",
+            "unit": "Unit name",
+            "text": "Description",
+            "date": "Date",
+            "actions": "Action"
+          },
+          "view": "View review {number}",
+          "empty": {
+            "title": "No reviews yet",
+            "body": "Guests' reviews of your units show up here after their stay.",
+            "filteredTitle": "No matching reviews",
+            "filteredBody": "Try another search or another unit."
+          },
+          "dialog": {
+            "title": "{name}'s review",
+            "stars": "{score} out of 5",
+            "scores": {
+              "rating": "Rating",
+              "cleanliness": "Cleanliness",
+              "accuracy": "Accuracy",
+              "checkIn": "Check-in",
+              "communication": "Communication"
+            }
+          }
+        },
+        "experiences": {
+          "title": "Experience reviews",
+          "count": "{count, plural, =0 {No reviews} =1 {1 review} other {# reviews}}",
+          "empty": {
+            "title": "No experience reviews yet",
+            "body": "Guests' reviews of your experiences will show up here when they are available."
           }
         }
       },

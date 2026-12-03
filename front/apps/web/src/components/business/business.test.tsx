@@ -32,7 +32,7 @@ describe("business messages", () => {
 });
 
 describe("business nav", () => {
-  it("has the overview, bookings, properties, terms, contracts and pricing, each with a page file", () => {
+  it("has the overview, bookings, properties, terms, contracts, pricing, reviews and customers, each with a page file", () => {
     expect(businessNav.map((i) => i.key)).toEqual([
       "overview",
       "bookings",
@@ -40,6 +40,8 @@ describe("business nav", () => {
       "terms",
       "contracts",
       "pricing",
+      "reviews",
+      "customers",
     ]);
     const app = new URL("../../app/[locale]/", import.meta.url).pathname;
     for (const path of Object.values(businessRoutes)) {
@@ -58,6 +60,9 @@ describe("business nav", () => {
     expect(currentPage("/business/contracts/abc/edit")?.key).toBe("contracts");
     expect(currentPage("/business/pricing/coupons")?.key).toBe("coupons");
     expect(currentPage("/business/pricing/deals")?.key).toBe("deals");
+    expect(currentPage("/business/reviews/units")?.key).toBe("unitReviews");
+    expect(currentPage("/business/reviews/experiences")?.key).toBe("experienceReviews");
+    expect(currentPage("/business/customers/abc")?.key).toBe("customers");
     expect(currentPage("/stays")).toBeUndefined();
   });
 });
