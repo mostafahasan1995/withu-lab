@@ -363,7 +363,7 @@ export function CustomerForm({ id, initial, back }: Props) {
       </div>
       <div className="hidden gap-4 group-has-[#customer-hasTax:checked]/customer:grid sm:grid-cols-2">
         {field("company", text("company", { autoComplete: "organization" }))}
-        {field("taxNumber", text("taxNumber", { dir: "ltr" }))}
+        {field("taxNumber", text("taxNumber", { inputMode: "numeric" }))}
       </div>
 
       <div className="flex flex-col items-center gap-1" aria-hidden="true">
@@ -380,9 +380,9 @@ export function CustomerForm({ id, initial, back }: Props) {
         <legend className="sr-only">{t("nationalAddress")}</legend>
         {field("neighborhood", text("neighborhood"))}
         {field("street", text("street"))}
-        {field("buildingNum", text("buildingNum", { dir: "ltr" }))}
-        {field("postalCode", text("postalCode", { dir: "ltr", inputMode: "numeric" }))}
-        {field("subNumber", text("subNumber", { dir: "ltr" }), true)}
+        {field("buildingNum", text("buildingNum", { inputMode: "numeric" }))}
+        {field("postalCode", text("postalCode", { inputMode: "numeric" }))}
+        {field("subNumber", text("subNumber", { inputMode: "numeric" }), true)}
       </fieldset>
 
       <div className="flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
