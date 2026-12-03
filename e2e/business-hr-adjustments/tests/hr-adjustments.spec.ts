@@ -460,9 +460,13 @@ test("deductions: job title from the employee, number search, edit, delete and p
   await expect(page.locator("tbody")).toContainText("مدفوعات أخرى");
   await snap(page, "deductions-list");
   // Search by the number shown ("#…").
+  // The backend matches "contains" (a short number may also be inside a mobile): every row
+  // shown has the text, and this deduction is one of them.
   await search(page, "deductions", `#${String(first.unique_id)}`);
-  await expect(tableRows(page)).toHaveCount(1);
   await expect(row(page, id)).toBeVisible();
+  for (const shownRow of await tableRows(page).all()) {
+    await expect(shownRow).toContainText(String(first.unique_id));
+  }
   await page.goto("/ar/business/hr/deductions");
 
   expect(num((await payrollOf(salem.id)).total_discounts)).toBe(75);
