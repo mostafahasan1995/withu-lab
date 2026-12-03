@@ -1,5 +1,12 @@
 import { businessRoutes } from "./routes";
-import { isBookingStatus, type BookingFilters, type BookingRow, type BookingsList } from "./types";
+import {
+  BOOKING_SORTS,
+  isBookingStatus,
+  type BookingFilters,
+  type BookingRow,
+  type BookingSort,
+  type BookingsList,
+} from "./types";
 
 /** Rows per page of the bookings table. */
 export const PER_PAGE = 10;
@@ -10,7 +17,20 @@ const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 export const isUuid = (value: string) => UUID.test(value);
 
-export const noFilters: BookingFilters = { status: null, from: null, to: null, page: 1 };
+export const noFilters: BookingFilters = {
+  search: null,
+  sort: "latest",
+  status: null,
+  from: null,
+  to: null,
+  page: 1,
+};
+
+/** Longest search text sent to the backend (it reads the first 100 characters). */
+export const SEARCH_MAX = 100;
+
+const isSort = (value: string): value is BookingSort =>
+  (BOOKING_SORTS as readonly string[]).includes(value);
 
 export type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -35,7 +55,11 @@ export function parseFilters(params: SearchParams): BookingFilters {
   let to = toDay(first(params.to));
   // A reversed range is read the way it was meant.
   if (from && to && from > to) [from, to] = [to, from];
+  const search = first(params.q).trim().slice(0, SEARCH_MAX);
+  const sort = first(params.sort);
   return {
+    search: search || null,
+    sort: isSort(sort) ? sort : "latest",
     status: isBookingStatus(status) ? status : null,
     from,
     to,
@@ -43,22 +67,25 @@ export function parseFilters(params: SearchParams): BookingFilters {
   };
 }
 
-/** Booking id of the open drawer (`?booking=`), or null. */
+/** Booking id of the expanded card (`?booking=`), or null. */
 export function parseSelected(params: SearchParams): string | null {
   const id = first(params.booking).trim();
   return id && id.length <= 64 && /^[\w-]+$/.test(id) ? id : null;
 }
 
-export const hasFilters = (f: BookingFilters) => Boolean(f.status || f.from || f.to);
+export const hasFilters = (f: BookingFilters) => Boolean(f.search || f.status || f.from || f.to);
 
 /**
  * Query string of `GET /business/reservation` (backend BusinessReservationsController.list):
- * `page`, `per_page`, `status`, `from_date` (check-in >=) and `to_date` (check-out <=).
+ * `page`, `per_page`, `search` (booking number or guest name), `sort` (`oldest`), `status`,
+ * `from_date` (check-in >=) and `to_date` (check-out <=).
  */
 export function backendQuery(f: BookingFilters, perPage = PER_PAGE): string {
   const query = new URLSearchParams();
   query.set("page", String(f.page));
   query.set("per_page", String(perPage));
+  if (f.search) query.set("search", f.search);
+  if (f.sort === "oldest") query.set("sort", "oldest");
   if (f.status) query.set("status", f.status);
   if (f.from) query.set("from_date", f.from);
   // The backend compares the full timestamp: end of the day keeps that day in the range.
@@ -66,9 +93,11 @@ export function backendQuery(f: BookingFilters, perPage = PER_PAGE): string {
   return query.toString();
 }
 
-/** Href of the bookings page with these filters (and optionally an open booking). */
+/** Href of the bookings page with these filters (and optionally an expanded booking). */
 export function bookingsHref(f: BookingFilters, extra: { booking?: string | null } = {}): string {
   const query = new URLSearchParams();
+  if (f.search) query.set("q", f.search);
+  if (f.sort === "oldest") query.set("sort", "oldest");
   if (f.status) query.set("status", f.status);
   if (f.from) query.set("from", f.from);
   if (f.to) query.set("to", f.to);

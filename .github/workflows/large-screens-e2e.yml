@@ -1,0 +1,182 @@
+# Large screens: the web app (public site + business dashboard) and the admin app screenshot at
+# 1366, 1440, 1920 and 2560 wide, in Arabic, with the same seeded data, once on the front tree
+# BEFORE the scaling change (front dev@abf76ff, git tree in e2e/large-screens/BEFORE_FRONT_TREE)
+# and once AFTER it (front/ of this branch). The compare job checks that 1440 looks the same,
+# that wider screens show the content larger, and that no width scrolls sideways.
+name: large-screens-e2e
+
+on:
+  push:
+    paths:
+      - "back/**"
+      - "front/**"
+      - "e2e/large-screens/**"
+      - ".github/workflows/large-screens-e2e.yml"
+  pull_request:
+    paths:
+      - "back/**"
+      - "front/**"
+      - "e2e/large-screens/**"
+      - ".github/workflows/large-screens-e2e.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: large-screens-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+  NEXT_TELEMETRY_DISABLED: "1"
+  TURBO_TELEMETRY_DISABLED: "1"
+  API_PORT: "4000"
+  DATABASE_URL: postgresql://withu:withu@localhost:5432/withu?schema=public
+
+jobs:
+  shots:
+    name: shots (${{ matrix.tree }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        tree: [before, after]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: withu
+          POSTGRES_USER: withu
+          POSTGRES_PASSWORD: withu
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U withu -d withu" --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7.4.11-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: front - use the tree before the change
+        if: matrix.tree == 'before'
+        run: |
+          tree=$(cat e2e/large-screens/BEFORE_FRONT_TREE)
+          rm -rf front && mkdir front
+          git archive "$tree" | tar -x -C front
+          echo "front/ = tree $tree"
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: back/.nvmrc
+          cache: npm
+          cache-dependency-path: back/package-lock.json
+
+      - name: backend - install, db:setup, seed
+        working-directory: back
+        run: |
+          cp .env.ci.example .env
+          sed -i -e "s/^PORT=.*/PORT=$API_PORT/" -e "s#^STORAGE_PUBLIC_URL=.*#STORAGE_PUBLIC_URL=http://localhost:$API_PORT/uploads#" .env
+          npm ci --no-audit --no-fund
+          npm run db:setup
+          npm run seed
+      - name: backend - start
+        working-directory: back
+        run: |
+          nohup node --env-file=.env dist/main > /tmp/api.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -fsS "http://localhost:$API_PORT/health" && { echo; echo "API up after ${i}s"; exit 0; }
+            sleep 1
+          done
+          cat /tmp/api.log; exit 1
+
+      - name: front - install and build web + admin
+        working-directory: front
+        run: |
+          corepack enable pnpm
+          pnpm install --frozen-lockfile
+          pnpm exec turbo run build --filter="@withu/web..." --filter="@withu/admin..."
+      - name: front - start web (:3000) and admin (:3001)
+        working-directory: front
+        run: |
+          start() { # app port secret
+            local dir=apps/$1/.next/standalone
+            cp -r apps/$1/.next/static $dir/apps/$1/.next/static
+            [ ! -d apps/$1/public ] || cp -r apps/$1/public $dir/apps/$1/public
+            (cd $dir && NODE_ENV=production PORT=$2 HOSTNAME=127.0.0.1 \
+              API_URL=http://localhost:$API_PORT APP_URL=http://localhost:$2 \
+              STORAGE_URL=http://localhost:$API_PORT/uploads SESSION_SECRET=$3 \
+              nohup node apps/$1/server.js > /tmp/$1.log 2>&1 &)
+          }
+          start web 3000 ci-fake-web-session-secret-not-real-0123456789
+          start admin 3001 ci-fake-admin-session-secret-not-real-0123456789
+          for port in 3000 3001; do
+            ok=
+            for i in $(seq 1 60); do curl -fsS "http://localhost:$port/healthz" > /dev/null && { ok=1; break; }; sleep 1; done
+            [ -n "$ok" ] || { tail -n 80 /tmp/web.log /tmp/admin.log; exit 1; }
+          done
+
+      - name: playwright - install
+        working-directory: e2e/large-screens
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: playwright - screenshots (${{ matrix.tree }})
+        working-directory: e2e/large-screens
+        env:
+          TREE: ${{ matrix.tree }}
+          WEB_URL: http://localhost:3000
+          ADMIN_URL: http://localhost:3001
+          API_URL: http://localhost:4000
+          OTP_FIXED_CODE: "0000"
+        run: npx playwright test
+
+      - name: upload - screenshots and metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: large-screens-${{ matrix.tree }}
+          path: e2e/large-screens/shots/
+          if-no-files-found: warn
+      - name: upload - playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: large-screens-${{ matrix.tree }}-playwright-report
+          path: |
+            e2e/large-screens/playwright-report/
+            e2e/large-screens/test-results/
+          if-no-files-found: warn
+      - name: logs
+        if: always()
+        run: |
+          for f in api web admin; do echo "===== $f"; tail -n 120 /tmp/$f.log || true; done
+
+  compare:
+    needs: shots
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: large-screens-*
+          path: e2e/large-screens/artifacts
+      - name: compare before and after
+        working-directory: e2e/large-screens
+        run: |
+          mkdir -p shots
+          cp -r artifacts/large-screens-before/before shots/before
+          cp -r artifacts/large-screens-after/after shots/after
+          npm install --no-audit --no-fund pixelmatch@7 pngjs@7
+          node compare.mjs shots
+      - name: upload - comparison report and 1440 diffs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: large-screens-compare
+          path: e2e/large-screens/compare-out/
+          if-no-files-found: warn

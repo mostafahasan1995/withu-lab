@@ -11,6 +11,7 @@ import type { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { StoreOfferDto, UpdateOfferDto } from './offer.dto';
 import {
+  createdOrder,
   dateFilter,
   intFilter,
   searchIds,
@@ -29,7 +30,8 @@ const WITH_UNIT = {
     },
   },
 } satisfies Prisma.OfferInclude;
-const SEARCH_COLUMNS = ['name', 'type_offer', 'value_offer', 'id'];
+/** `unique_id` is the offer number shown in the dashboard list. */
+const SEARCH_COLUMNS = ['name', 'type_offer', 'value_offer', 'id', 'unique_id'];
 const CONFLICT =
   'Offer dates conflict with other offer dates for the same unit.';
 
@@ -110,10 +112,13 @@ export class OfferService {
         dto.value_offer,
       );
     }
-    if (dto.from && unitId) {
+    // The period is checked again when it, the unit or the switch changes: only one active
+    // offer per unit in a period (the old code only checked a new `from`).
+    const reactivated = dto.status === 'active' && offer.status !== 'active';
+    if (unitId && (dto.from || dto.to || dto.unit_id || reactivated)) {
       await this.checkConflict(
         unitId,
-        dto.from,
+        dto.from ?? offer.from.toISOString().slice(0, 10),
         dto.to ?? offer.to.toISOString().slice(0, 10),
         id,
       );
@@ -173,13 +178,14 @@ export class OfferService {
     userId: string,
   ) {
     const where = await this.filters(query, userId);
+    const order = createdOrder(query);
     return paginateOrAll(
       async (skip, take) =>
         (
           await this.prisma.offer.findMany({
             where,
             include: WITH_UNIT,
-            orderBy: { createdAt: 'desc' },
+            orderBy: [{ createdAt: order }, { id: order }],
             skip,
             take,
           })

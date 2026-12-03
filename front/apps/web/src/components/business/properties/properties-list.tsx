@@ -16,8 +16,7 @@ import { Link } from "@/i18n/navigation";
 import {
   editPropertyHref,
   hasPropertyFilters,
-  newPropertyHref,
-  newUnitHref,
+  addWizardHref,
   noPropertyFilters,
   propertiesHref,
   propertyHref,
@@ -176,7 +175,7 @@ export function PropertyCard({
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href={newUnitHref(p.id)} className={cn(outlineLink, "h-9 px-3")}>
+          <Link href={addWizardHref(p.id)} className={cn(outlineLink, "h-9 px-3")}>
             <PlusIcon className="size-4" />
             {t("addUnit")}
           </Link>
@@ -373,7 +372,7 @@ export function PropertiesEmpty({ filters }: { filters: PropertyFilters }) {
           {t("filters.clear")}
         </Link>
       ) : (
-        <Link href={newPropertyHref} className={cn(primaryLink, "mt-2")}>
+        <Link href={addWizardHref()} className={cn(primaryLink, "mt-2")}>
           <PlusIcon className="size-4" />
           {t("add")}
         </Link>

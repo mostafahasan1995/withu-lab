@@ -1,0 +1,17 @@
+{
+  "name": "withu-lab-large-screens-e2e",
+  "private": true,
+  "description": "Screenshots of the web and admin apps at 1366/1440/1920/2560 before and after the large-screen scaling (web + real backend).",
+  "scripts": {
+    "test": "playwright test",
+    "compare": "node compare.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55.0",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.15.0",
+    "pg": "^8.16.0",
+    "pixelmatch": "^7.1.0",
+    "pngjs": "^7.0.0"
+  }
+}

@@ -174,6 +174,7 @@ export class UnitWizardService {
         needUnit(),
         dto.price,
         RentType[dto.type as keyof typeof RentType],
+        dto.hour_price,
       );
     }
     if (dto.last_week_price !== undefined) {

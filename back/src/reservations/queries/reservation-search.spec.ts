@@ -1,0 +1,76 @@
+import { Prisma } from '../../generated/prisma/client';
+import { paymentLinesOf, searchWhere, SEARCH_MAX } from './reservation-search';
+
+const lessor = { kind: 'business' as const, id: 'lessor-1' };
+const like = (contains: string) => ({ contains, mode: 'insensitive' });
+
+describe('searchWhere', () => {
+  it('matches the booking number and the guest names, without the leading #', () => {
+    expect(searchWhere(lessor, '  #bn0001 ')).toEqual([
+      { uniqueId: like('bn0001') },
+      {
+        userOrdinary: {
+          is: {
+            OR: [
+              { username: like('bn0001') },
+              { companyName: like('bn0001') },
+              {
+                lessorCustomers: {
+                  some: {
+                    userId: 'lessor-1',
+                    deletedAt: null,
+                    OR: [
+                      { username: like('bn0001') },
+                      { companyName: like('bn0001') },
+                    ],
+                  },
+                },
+              },
+            ],
+          },
+        },
+      },
+    ]);
+  });
+
+  it("looks at the lessor's customer list only for a lessor", () => {
+    const where = searchWhere({ kind: 'admin' }, 'Sara');
+    expect(JSON.stringify(where)).not.toContain('lessorCustomers');
+  });
+
+  it('ignores an empty search and cuts a long one', () => {
+    expect(searchWhere(lessor, undefined)).toBeNull();
+    expect(searchWhere(lessor, ' # ')).toBeNull();
+    const long = searchWhere(lessor, 'x'.repeat(500));
+    expect(long?.[0]).toEqual({ uniqueId: like('x'.repeat(SEARCH_MAX)) });
+  });
+});
+
+describe('paymentLinesOf', () => {
+  it('reads the desk payments of the invoice', () => {
+    expect(
+      paymentLinesOf(
+        [
+          { id: 'm1', name: 'Cash', amount: 50 },
+          { id: 'm2', name: 'Bank', amount: '20.50', bank_id: 'b1' },
+          { id: 'm3', name: 'DeferredPayment' },
+          'junk',
+        ],
+        [],
+      ),
+    ).toEqual([
+      { name: 'Cash', amount: '50', bank_id: null },
+      { name: 'Bank', amount: '20.5', bank_id: 'b1' },
+      { name: 'DeferredPayment', amount: null, bank_id: null },
+    ]);
+  });
+
+  it('falls back to the paid online payments', () => {
+    expect(
+      paymentLinesOf(null, [
+        { provider: 'moyasar', amount: new Prisma.Decimal('120.00') },
+      ]),
+    ).toEqual([{ name: 'moyasar', amount: '120', bank_id: null }]);
+    expect(paymentLinesOf(undefined, [])).toEqual([]);
+  });
+});
