@@ -8,3 +8,9 @@ dist/
 .next/
 .turbo/
 coverage/
+
+# business HR bonuses / deductions / advances e2e (Playwright)
+e2e/business-hr-adjustments/node_modules/
+e2e/business-hr-adjustments/shots/
+e2e/business-hr-adjustments/test-results/
+e2e/business-hr-adjustments/playwright-report/

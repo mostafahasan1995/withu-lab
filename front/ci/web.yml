@@ -83,3 +83,24 @@ web:build:
 #       #   pm2 restart "$PM2_APP" --update-env   # next start --port 4170
 #       #   curl --fail --retry 12 --retry-connrefused "$HEALTH_URL"
 #       echo "Not implemented yet."
+
+# Deploy web -> new.withu.sa via Passenger (cPanel). Only on dev pushes.
+# The runner user needs ACL rwx on DOCROOT (see ci/deploy-passenger.sh header).
+web:deploy:
+  stage: deploy
+  resource_group: withunew-web-deploy
+  interruptible: false
+  timeout: 20m
+  environment:
+    name: web-new
+    url: https://new.withu.sa
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev" && $CI_PIPELINE_SOURCE == "push"'
+  variables:
+    APP_DIR: apps/web
+    DOCROOT: /home/withu/new.withu.sa
+    DOMAIN: new.withu.sa
+    NODE_BIN: /opt/alt/alt-nodejs24/root/usr/bin
+  script:
+    - pnpm exec turbo run build --filter="@withu/web..."
+    - bash ci/deploy-passenger.sh

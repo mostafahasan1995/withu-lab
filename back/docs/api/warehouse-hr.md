@@ -36,12 +36,14 @@
 | PUT | `/api/v1/business/humanResourcesSection/discount/{id}` | business (`auth:api`) + localization | `EmployeeDiscountController@update` | EmployeeDiscountRequest [V400] | 200 | key `The operation was successful.` | `data` = validated input. | api/apiBusiness.php:524 |
 | DELETE | `/api/v1/business/humanResourcesSection/discount/{id}` | business (`auth:api`) + localization | `EmployeeDiscountController@delete` | none | 200 | key `The operation was successful.` |  | api/apiBusiness.php:525 |
 
-## HR: advances, attendance, end of service, payroll (7)
+## HR: advances, attendance, end of service, payroll (9)
 
 | Method | Path | Actor + middleware | Controller@method | Request | Status | Success message | Notes | Source |
 |---|---|---|---|---|---|---|---|---|
 | POST | `/api/v1/business/humanResourcesSection/advance` | business (`auth:api`) + localization | `AdvanceController@store` | EmployeeAdvanceRequest [V400] | 201 | "Data created successfully" | Errors: 500 "Some problem please try again". | api/apiBusiness.php:533 |
 | GET | `/api/v1/business/humanResourcesSection/advance` | business (`auth:api`) + localization | `AdvanceController@index` | none | 200 | "Data displayed successfully" | `per_page` default 8. Errors: 500 "Some problem please try again". | api/apiBusiness.php:534 |
+| PUT | `/api/v1/business/humanResourcesSection/advance/{id}` | business (`auth:api`) + localization | new (no Laravel route) | EmployeeAdvanceRequest [V400] | 200 | key `The operation was successful.` | Added for the business HR pages: every field, same rules as store; an unknown id or another owner's advance is a 400 (`id`). | - |
+| DELETE | `/api/v1/business/humanResourcesSection/advance/{id}` | business (`auth:api`) + localization | new (no Laravel route) | none | 200 | key `The operation was successful.` | Added for the business HR pages. `data:true`; only the owner's advance is deleted. | - |
 | GET | `/api/v1/business/humanResourcesSection/payroll` | business (`auth:api`) + localization | `PayrollController@getPayRoll` | none | 200 | "Data displayed successfully" | `per_page` default 8. Filters `year`, `month`. Payroll computed from employees, rewards, discounts, advances, social insurance. Errors: 500 "Some problem please try again". | api/apiBusiness.php:538 |
 | POST | `/api/v1/business/humanResourcesSection/employeeAttendance` | business (`auth:api`) + localization | `EmployeeAttendanceController@store` | EmployeeAttendanceRequest [V400] | 201 | "Data created successfully" | Errors: 500 "Some problem please try again". | api/apiBusiness.php:542 |
 | GET | `/api/v1/business/humanResourcesSection/employeeAttendance` | business (`auth:api`) + localization | `EmployeeAttendanceController@index` | none | 200 | "Data displayed successfully" | `per_page` default 8. Errors: 500 "Some problem please try again". | api/apiBusiness.php:543 |

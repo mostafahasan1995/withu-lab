@@ -11,7 +11,7 @@ import {
 } from "@/lib/search/guests";
 
 const stepButton =
-  "flex size-[30px] items-center justify-center rounded-lg border border-input bg-card text-primary transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:text-muted-foreground disabled:opacity-50";
+  "flex size-[1.875rem] items-center justify-center rounded-lg border border-input bg-card text-primary transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:text-muted-foreground disabled:opacity-50";
 
 /** Adults / children / infants / pets counters of the guests popup. */
 export function GuestsCounter({
