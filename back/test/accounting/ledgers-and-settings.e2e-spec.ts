@@ -13,7 +13,6 @@ const PNG = Buffer.from(
 describe('Pledges, fixed assets, settings, cost centers and taxes (e2e)', () => {
   let f: Fixture;
   let H: Record<string, string>;
-  const createdMethods: string[] = [];
   let taxId: string;
   let unitId: string;
 
@@ -28,24 +27,19 @@ describe('Pledges, fixed assets, settings, cost centers and taxes (e2e)', () => 
         data: { userId: f.business.id, name: 'Piece', symbol: 'pc' },
       })
     ).id;
+    // Shared reference rows (other suites use them at the same time): made if missing, kept.
     for (const name of ['Cash', 'DeferredPayment']) {
-      if (!(await f.prisma.paymentMethod.findUnique({ where: { name } }))) {
-        createdMethods.push(
-          (await f.prisma.paymentMethod.create({ data: { name } })).id,
-        );
-      }
+      await f.prisma.paymentMethod.upsert({
+        where: { name },
+        create: { name },
+        update: {},
+      });
     }
   });
   afterAll(async () => {
     await f.close(async () => {
       await f.prisma.fixedAsset.deleteMany({ where: { taxId } });
       await f.prisma.tax.delete({ where: { id: taxId } });
-      await f.prisma.paymentAccountSetting.deleteMany({
-        where: { paymentMethodId: { in: createdMethods } },
-      });
-      await f.prisma.paymentMethod.deleteMany({
-        where: { id: { in: createdMethods } },
-      });
     });
     rmSync(storageDir, { recursive: true, force: true });
   });

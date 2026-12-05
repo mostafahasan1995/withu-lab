@@ -448,8 +448,9 @@ test("sidebar sections and manual journal entries: add with checks, list tools, 
 
   await cooldown(page);
 
-  // Delete: cancel keeps it, confirm archives it (out of the list and the ledger).
-  await page.goto(ENTRIES);
+  // Delete: cancel keeps it, confirm archives it (out of the list and the ledger). The first
+  // entry is on page 2 (newest first): find it by its description.
+  await page.goto(`${ENTRIES}?search=${encodeURIComponent("الخزينة")}`);
   await row(page, entryId).locator(`[data-delete="${entryId}"]`).click();
   const confirm = page.locator('[data-dialog="delete"]');
   await expect(confirm.getByRole("heading", { name: "هل أنت متأكد من حذف القيد؟" })).toBeVisible();
@@ -462,6 +463,7 @@ test("sidebar sections and manual journal entries: add with checks, list tools, 
   await expect(page.locator('[data-notice="deleted"]')).toHaveText("تم حذف القيد.");
   expect((await one(`SELECT deleted_at FROM journals WHERE id = $1`, [entryId])).deleted_at).not.toBeNull();
   await expect(row(page, entryId)).toHaveCount(0);
+  await page.goto(ENTRIES);
   await expect(page.locator("[data-ec-shown]")).toHaveText("عرض 10 من أصل 11 قيد");
   // Another owner cannot delete this owner's entries (API).
   const someId = String(
