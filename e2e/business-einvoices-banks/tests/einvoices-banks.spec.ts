@@ -403,8 +403,9 @@ test("e-invoices: add page, two invoices, search, columns, details, payments, ot
   await form.locator("#discount").fill("10");
   await form.locator("#hasInsurance").check();
   await form.locator("#insurance").fill("75.5");
+  // Before the coupon: 10% of 250.
   await expect(form.locator('[data-sum="discount"]')).toHaveText("25.00 SAR");
-  await expect(form.locator('[data-sum="total"]')).toHaveText("207.00 SAR");
+  await expect(form.locator('[data-sum="total"]')).toHaveText("258.75 SAR");
   // The owner's coupon (pricing coupons): an unknown code is refused, a usable one is applied
   // before the invoice discount and VAT (a fixed 50 is split over the two lines).
   await form.locator("#hasCoupon").check();
