@@ -525,7 +525,9 @@ test("settings: phone change with OTP, national address, stamp and logo, notific
     national_address_postal_code: "12251",
     national_address_sub_number: "5678",
   });
-  await page.reload();
+  // Opened again without the notice, so the next save's notice is a new one.
+  await page.goto(`${S}/location`);
+  await expect(page.locator('[data-notice="saved"]')).toHaveCount(0);
   await expect(page.locator("#location-street")).toHaveValue("الرياض، حي الورود");
   // An emptied field is cleared.
   await page.locator("#location-subNumber").fill("");
