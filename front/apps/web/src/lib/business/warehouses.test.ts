@@ -26,6 +26,7 @@ import {
   getCityOptions,
   getWarehouse,
   getWarehouseInvoices,
+  getWarehousePurchases,
   getWarehouses,
 } from "./warehouses-data";
 
