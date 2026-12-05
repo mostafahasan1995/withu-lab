@@ -660,6 +660,9 @@ test("custody: add (HR employee, cash, items; typed employee), list tools and de
   await expect(page.locator("[data-employee-phone]")).toContainText(`9665${STAMP}11`);
   await expect(page.locator("[data-employee-gender]")).toHaveText("ذكر");
   await expect(page.locator("[data-item]")).toHaveCount(2);
+  // Items in the order they were added.
+  await expect(page.locator('[data-item="1"]')).toContainText("لابتوب");
+  await expect(page.locator('[data-item="2"]')).toContainText("مفاتيح المكتب");
   await expect(page.locator('[data-card="items"]')).toContainText("لابتوب");
   await snap(page, "custody-details");
   // The typed one: no HR, not cash.

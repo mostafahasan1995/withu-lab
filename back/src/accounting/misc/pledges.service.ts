@@ -84,6 +84,8 @@ export class PledgesService {
 
   async create(userId: string, dto: PledgeDto) {
     if (dto.employee_id) await this.assertEmployee(userId, dto.employee_id);
+    // Distinct creation times keep the items in the order they were sent.
+    const start = Date.now();
     const pledge = await this.prisma.pledge.create({
       data: {
         userId,
@@ -96,11 +98,12 @@ export class PledgesService {
         isHr: dto.is_hr ?? false,
         employeeId: dto.employee_id,
         items: {
-          create: (dto.data_pledge ?? []).map((item) => ({
+          create: (dto.data_pledge ?? []).map((item, index) => ({
             description: item.description,
             address: item.address,
             quantity: item.quantity ?? 0,
             notes: item.notes,
+            createdAt: new Date(start + index),
           })),
         },
       },

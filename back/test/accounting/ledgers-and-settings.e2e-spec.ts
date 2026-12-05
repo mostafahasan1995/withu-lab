@@ -210,6 +210,8 @@ describe('Pledges, fixed assets, settings, cost centers and taxes (e2e)', () => 
                 description: 'Dell',
                 notes: 'new',
               },
+              { address: 'Keys', quantity: 2 },
+              { address: 'Badge', quantity: 1 },
             ],
           })
           .expect(200)
@@ -292,6 +294,8 @@ describe('Pledges, fixed assets, settings, cost centers and taxes (e2e)', () => 
             notes: 'new',
             pledge_id: hrPledge,
           },
+          { address: 'Keys', quantity: 2 },
+          { address: 'Badge', quantity: 1 },
         ],
       });
       const typed = await request(f.server())
