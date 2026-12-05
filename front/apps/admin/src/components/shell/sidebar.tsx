@@ -38,7 +38,7 @@ export function SidebarContent({
         className="flex justify-center"
         aria-label={tc("appName")}
       >
-        <Logo title={tc("appName")} className="h-[30px]" />
+        <Logo title={tc("appName")} className="h-[1.875rem]" />
       </Link>
 
       <WorkspaceSwitcher
@@ -71,7 +71,7 @@ export function SidebarContent({
                     {active ? (
                       <span
                         aria-hidden="true"
-                        className="absolute inset-y-1.5 -start-1 w-[3px] rounded-full bg-primary"
+                        className="absolute inset-y-1.5 -start-1 w-[0.1875rem] rounded-full bg-primary"
                       />
                     ) : null}
                     <Link
@@ -89,7 +89,7 @@ export function SidebarContent({
                       <span className="flex-1 truncate">{t(entry.key)}</span>
                       {badge ? (
                         <span
-                          className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive/10 px-1.5 text-[11px] font-bold text-destructive"
+                          className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive/10 px-1.5 text-[0.6875rem] font-bold text-destructive"
                           aria-label={t("badge", { count: badge })}
                         >
                           {badge}

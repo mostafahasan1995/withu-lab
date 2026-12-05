@@ -6,9 +6,76 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { customFailure } from '../common/failures';
 import { presentRow } from '../common/present';
 import { toDateOnly } from '../common/validators';
+import { Prisma } from '../../generated/prisma/client';
 import { PledgeDto } from './dto/misc.dto';
 
 const PLEDGE_VIEW = { dates: ['date'], flags: ['cashPledge', 'isHr'] } as const;
+
+/** The HR employee of a pledge, as the business pages show it (new, additive). */
+const EMPLOYEE_SELECT = {
+  id: true,
+  uniqueId: true,
+  employeeName: true,
+  firstName: true,
+  lastName: true,
+  jobTitle: true,
+  mobileNumber: true,
+  gender: true,
+} as const;
+
+type PledgeEmployee = Prisma.EmployeeGetPayload<{
+  select: typeof EMPLOYEE_SELECT;
+}>;
+
+const employeeJson = (employee: PledgeEmployee | null) =>
+  employee && presentRow(employee);
+
+/** A pledge row with its `employee` (null when it has none). */
+function presentPledge({
+  employee,
+  items,
+  ...pledge
+}: { employee: PledgeEmployee | null; items?: object[] } & object) {
+  return {
+    ...presentRow(pledge, PLEDGE_VIEW),
+    employee: employeeJson(employee),
+    ...(items && { items: items.map((item) => presentRow(item)) }),
+  };
+}
+
+const contains = (value: string) => ({
+  contains: value,
+  mode: 'insensitive' as const,
+});
+
+/**
+ * Search of the business list: the number (`#12` or `12`), the employee's name or job title
+ * (typed on the pledge or of its HR employee) and the receive place.
+ */
+function searchWhere(search?: string): Prisma.PledgeWhereInput {
+  if (search === undefined) return {};
+  const number = search.replace(/^#/, '');
+  return {
+    OR: [
+      { uniqueId: contains(number) },
+      { employeeName: contains(search) },
+      { jobTitle: contains(search) },
+      { receivePlace: contains(search) },
+      {
+        employee: {
+          is: {
+            OR: [
+              { employeeName: contains(search) },
+              { firstName: contains(search) },
+              { lastName: contains(search) },
+              { jobTitle: contains(search) },
+            ],
+          },
+        },
+      },
+    ],
+  };
+}
 
 /** Custody (pledges) handed to employees (old `PledgeService`). */
 @Injectable()
@@ -41,12 +108,14 @@ export class PledgesService {
     return presentRow(pledge, PLEDGE_VIEW);
   }
 
-  async index(userId: string, page: PageRequest) {
-    const where = { userId };
+  /** `search` (optional) narrows the list; every row also has its HR `employee` (or null). */
+  async index(userId: string, page: PageRequest, search?: string) {
+    const where: Prisma.PledgeWhereInput = { userId, ...searchWhere(search) };
     const result = await paginateOrAll(
       (skip, take) =>
         this.prisma.pledge.findMany({
           where,
+          include: { employee: { select: EMPLOYEE_SELECT } },
           orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
           skip,
           take,
@@ -54,18 +123,26 @@ export class PledgesService {
       () => this.prisma.pledge.count({ where }),
       page,
     );
-    const present = (row: object) => presentRow(row, PLEDGE_VIEW);
     return Array.isArray(result)
-      ? result.map(present)
-      : { ...result, data: result.data.map(present) };
+      ? result.map(presentPledge)
+      : { ...result, data: result.data.map(presentPledge) };
   }
 
-  /** An unknown id gives an empty `data`, as before. */
+  /**
+   * An unknown id gives an empty `data`, as before. The pledge comes with its HR `employee`
+   * (or null) and its `items`.
+   */
   async show(userId: string, id: string) {
     const pledge = isUuid(id)
-      ? await this.prisma.pledge.findFirst({ where: { id, userId } })
+      ? await this.prisma.pledge.findFirst({
+          where: { id, userId },
+          include: {
+            employee: { select: EMPLOYEE_SELECT },
+            items: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
+          },
+        })
       : null;
-    return pledge && presentRow(pledge, PLEDGE_VIEW);
+    return pledge && presentPledge(pledge);
   }
 
   async delete(userId: string, id: string): Promise<void> {

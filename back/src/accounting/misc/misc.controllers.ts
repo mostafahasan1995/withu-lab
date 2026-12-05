@@ -7,6 +7,7 @@ import {
   Param,
   Post,
   Put,
+  Query,
   Req,
   Res,
   UploadedFile,
@@ -24,6 +25,7 @@ import type { PageRequest } from '../../common/pagination/paginate';
 import type { UploadedFile as UploadedFileData } from '../../common/storage/file-storage';
 import { UseValidationStyle } from '../../common/validation/validation-style.decorator';
 import type { User } from '../../generated/prisma/client';
+import { searchText } from '../common/list-query';
 import { MULTER_LIMITS } from '../common/uploads';
 import { requestLang, sendXlsx } from '../common/xlsx-response';
 import { InvoiceExcelService } from '../invoices/invoice-excel.service';
@@ -63,8 +65,12 @@ export class PledgesController {
 
   @Get()
   @ResponseMessage(PLEDGE_MESSAGE)
-  index(@CurrentUser() user: User, @Page() page: PageRequest) {
-    return this.pledges.index(user.id, page);
+  index(
+    @CurrentUser() user: User,
+    @Page() page: PageRequest,
+    @Query('search') search?: unknown,
+  ) {
+    return this.pledges.index(user.id, page, searchText(search));
   }
 
   @Get(':id')

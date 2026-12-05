@@ -25,11 +25,11 @@ export function SectionHeader({ eyebrow, title, subtitle, action, aside, id, cla
         className,
       )}
     >
-      <div className="max-w-[760px]">
+      <div className="max-w-[47.5rem]">
         {eyebrow ? (
           <p
             lang="en"
-            className="text-[11px] leading-4 font-bold tracking-[0.16em] text-highlight uppercase"
+            className="text-[0.6875rem] leading-4 font-bold tracking-[0.16em] text-highlight uppercase"
           >
             {eyebrow}
           </p>

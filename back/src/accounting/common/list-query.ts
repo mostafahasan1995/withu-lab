@@ -132,3 +132,9 @@ export function listWhere(
   }
   return where;
 }
+
+/** `?search=` of a business list: trimmed text, or undefined (none, empty or repeated). */
+export const searchText = (value: unknown): string | undefined =>
+  typeof value === 'string'
+    ? value.trim().slice(0, 100) || undefined
+    : undefined;

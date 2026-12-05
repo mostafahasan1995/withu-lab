@@ -4,7 +4,8 @@ import type {
   FileStorage,
   UploadedFile,
 } from '../../common/storage/file-storage';
-import { PageRequest } from '../../common/pagination/paginate';
+import { PageRequest, paginate } from '../../common/pagination/paginate';
+import { Prisma } from '../../generated/prisma/client';
 import { isUuid } from '../../common/validation/is-uuid';
 import { ruleFailure } from '../../common/validation/rule-failure';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -40,7 +41,29 @@ const toLines = (dto: StoreJournalDto | UpdateJournalDto): JournalLineInput[] =>
     debit: line.debit,
     credit: line.credit,
     comment: line.comment,
+    costCenterId: line.cost_center_id || null,
   }));
+
+/** Manual entries typed by the owner: not the automatic entries of documents. */
+const MANUAL = { type: 'manual', sourceType: null, deletedAt: null } as const;
+
+const contains = (value: string) => ({
+  contains: value,
+  mode: 'insensitive' as const,
+});
+
+/** Search of the manual entries list: the number (`#12` or `12`), the description or a day. */
+function searchWhere(search?: string): Prisma.JournalWhereInput {
+  if (search === undefined) return {};
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(search) ? toDateOnly(search) : null;
+  return {
+    OR: [
+      { uniqueId: contains(search.replace(/^#/, '')) },
+      { description: contains(search) },
+      ...(day && !Number.isNaN(day.getTime()) ? [{ date: day }] : []),
+    ],
+  };
+}
 
 @Injectable()
 export class JournalsService {
@@ -77,13 +100,66 @@ export class JournalsService {
     }));
   }
 
+  /**
+   * The owner's manual entries (newest first), with the paginator meta and an optional search.
+   * Automatic entries of documents (invoices, vouchers) are not listed.
+   */
+  manualPage(userId: string, page: PageRequest, search?: string) {
+    const where: Prisma.JournalWhereInput = {
+      userId,
+      ...MANUAL,
+      ...searchWhere(search),
+    };
+    return paginate(
+      async (skip, take) =>
+        (
+          await this.prisma.journal.findMany({
+            where,
+            select: {
+              id: true,
+              uniqueId: true,
+              description: true,
+              date: true,
+              amount: true,
+              file: true,
+              _count: { select: { lines: true } },
+            },
+            orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+            skip,
+            take,
+          })
+        ).map((row) => ({
+          id: row.id,
+          unique_id: row.uniqueId,
+          description: row.description,
+          date: formatDateOnly(row.date),
+          amount: row.amount.toFixed(2),
+          lines_count: row._count.lines,
+          file: row.file,
+        })),
+      () => this.prisma.journal.count({ where }),
+      page,
+    );
+  }
+
+  /** Archives one of the owner's manual entries (the row stays, like a cancelled document entry). */
+  async archiveManual(userId: string, id: string): Promise<void> {
+    const { count } = isUuid(id)
+      ? await this.prisma.journal.updateMany({
+          where: { id, userId, ...MANUAL },
+          data: { deletedAt: new Date() },
+        })
+      : { count: 0 };
+    if (!count) throw new NotFoundException('accounting.journal_not_found');
+  }
+
   async show(userId: string, id: string, lang: string) {
     if (!isUuid(id)) throw ruleFailure('id', 'exists');
     const journal = await this.prisma.journal.findFirst({
       where: { id, userId, deletedAt: null },
       include: {
         lines: {
-          include: { accountTree: true },
+          include: { accountTree: true, costCenter: true },
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         },
       },
@@ -102,6 +178,11 @@ export class JournalsService {
         debit: line.debit.toFixed(2),
         credit: line.credit.toFixed(2),
         comment: line.comment,
+        cost_center: line.costCenter && {
+          id: line.costCenter.id,
+          name: line.costCenter.name,
+          code: line.costCenter.code,
+        },
       })),
     };
   }
@@ -163,16 +244,51 @@ export class JournalsService {
     if (path && journal.file) await this.storage.delete(journal.file);
   }
 
-  private assertAccounts(
+  private async assertAccounts(
     userId: string,
     dto: StoreJournalDto | UpdateJournalDto,
   ) {
-    return this.accounts.assertUsable(
+    await this.accounts.assertUsable(
       userId,
       (dto.lines ?? []).map((line, index) => ({
         id: line.account_tree_id,
         path: `lines.${index}.account_tree_id`,
       })),
     );
+    await this.assertCostCenters(userId, dto);
+  }
+
+  /** A line's cost center must be one of the business' own (not deleted). */
+  private async assertCostCenters(
+    userId: string,
+    dto: StoreJournalDto | UpdateJournalDto,
+  ) {
+    const refs = (dto.lines ?? []).flatMap((line, index) =>
+      line.cost_center_id
+        ? [
+            {
+              id: line.cost_center_id,
+              path: `lines.${index}.cost_center_id`,
+            },
+          ]
+        : [],
+    );
+    if (!refs.length) return;
+    const found = await this.prisma.costCenter.findMany({
+      where: {
+        id: { in: refs.map((ref) => ref.id).filter(isUuid) },
+        userId,
+        deletedAt: null,
+      },
+      select: { id: true },
+    });
+    const ok = new Set(found.map((row) => row.id));
+    const bad = refs.filter((ref) => !ok.has(ref.id));
+    if (bad.length) {
+      throw ruleFailure(
+        bad.map((ref) => ref.path),
+        'exists',
+      );
+    }
   }
 }

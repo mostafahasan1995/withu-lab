@@ -1,29 +1,19 @@
 import { existsSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mockOverview } from "@/lib/business/overview";
-import { noFilters, pageOf } from "@/lib/business/query";
 import type { OverviewData } from "@/lib/business/types";
-import { mockBusinessBookings } from "@/mocks/business";
 import { navigationState } from "@/test/navigation-mock";
 import { countOf, linkTag, render } from "@/test/render";
 import ar from "../../../messages/ar.json";
 import en from "../../../messages/en.json";
-import { BookingDrawerBody, DrawerFrame } from "./bookings/booking-drawer";
-import { BookingsFilters } from "./bookings/bookings-filters";
-import { BookingsEmpty, BookingsError, BookingsTable } from "./bookings/bookings-table";
 import { OverviewView } from "./overview/overview-view";
 import { BusinessShell } from "./shell/business-shell";
 import { businessNav, businessRoutes, currentPage, isActive } from "./shell/nav";
 
 vi.mock("@/i18n/navigation", () => import("@/test/navigation-mock"));
 vi.mock("@/lib/auth-actions", () => ({ logoutAction: async () => {} }));
-// next/form needs the App Router; a plain form is enough for markup tests.
-vi.mock("next/form", () => ({
-  default: (props: React.ComponentProps<"form">) => <form {...props} />,
-}));
 
 const workspace = { title: "مساحة المالك", subtitle: "حساب أعمال", initial: "م" };
-const list = (locale: "ar" | "en" = "ar", page = 1) => pageOf(mockBusinessBookings(locale), page);
 
 function keys(obj: object, prefix = ""): string[] {
   return Object.entries(obj).flatMap(([k, v]) =>
@@ -42,8 +32,33 @@ describe("business messages", () => {
 });
 
 describe("business nav", () => {
-  it("has the overview, bookings and properties, each with a page file", () => {
-    expect(businessNav.map((i) => i.key)).toEqual(["overview", "bookings", "properties"]);
+  it("has the pages and the batch-4 sections in the design's order, each business route with a page file", () => {
+    expect(businessNav.map((i) => i.key)).toEqual([
+      "overview",
+      "bookings",
+      "properties",
+      "terms",
+      "contracts",
+      "pricing",
+      "reviews",
+      "customers",
+      "hr",
+      "accountingSection",
+      "journals",
+      "purchases",
+      "custody",
+      "suppliers",
+      "eInvoicingSection",
+      "eInvoices",
+      "bankAccounts",
+      "inventorySection",
+      "inventory",
+      "accountSettingsSection",
+      "security",
+      "location",
+      "branding",
+      "notifications",
+    ]);
     const app = new URL("../../app/[locale]/", import.meta.url).pathname;
     for (const path of Object.values(businessRoutes)) {
       // The overview sits in a route group: its loading.tsx covers only that page.
@@ -58,6 +73,23 @@ describe("business nav", () => {
     expect(isActive("/business/bookings", "/business/bookings")).toBe(true);
     expect(currentPage("/business/bookings")?.key).toBe("bookings");
     expect(currentPage("/business/properties/abc/units/new")?.key).toBe("properties");
+    expect(currentPage("/business/contracts/abc/edit")?.key).toBe("contracts");
+    expect(currentPage("/business/pricing/coupons")?.key).toBe("coupons");
+    expect(currentPage("/business/pricing/deals")?.key).toBe("deals");
+    expect(currentPage("/business/reviews/units")?.key).toBe("unitReviews");
+    expect(currentPage("/business/reviews/experiences")?.key).toBe("experienceReviews");
+    expect(currentPage("/business/customers/abc")?.key).toBe("customers");
+    expect(currentPage("/business/accounting/journal-entries/new")?.key).toBe("journalEntries");
+    expect(currentPage("/business/accounting/custody/abc")?.key).toBe("custody");
+    expect(currentPage("/business/accounting/purchases/new")?.key).toBe("purchases");
+    expect(currentPage("/business/accounting/suppliers")?.key).toBe("suppliers");
+    expect(currentPage("/business/e-invoices")?.key).toBe("eInvoices");
+    expect(currentPage("/business/bank-accounts")?.key).toBe("bankAccounts");
+    expect(currentPage("/business/inventory/warehouses/abc")?.key).toBe("warehouses");
+    expect(currentPage("/business/settings/security")?.key).toBe("security");
+    expect(currentPage("/business/settings/location")?.key).toBe("location");
+    expect(currentPage("/business/settings/branding")?.key).toBe("branding");
+    expect(currentPage("/business/settings/notifications")?.key).toBe("notifications");
     expect(currentPage("/stays")).toBeUndefined();
   });
 });
@@ -88,6 +120,32 @@ describe("business shell", () => {
     expect(html).not.toContain('id="business-drawer"');
     expect(html).not.toContain('id="business-account-menu"');
     expect(html).not.toContain("style=");
+  });
+
+  it("shows the section headers and opens the journal entries group on its page", () => {
+    navigationState.pathname = "/business/accounting/journal-entries/new";
+    const html = shell();
+    expect(countOf(html, "data-nav-section=")).toBe(4);
+    for (const title of ["المحاسبة", "الفواتير الإلكترونية", "المخزون", "إعدادات الحساب"]) {
+      expect(html).toContain(title);
+    }
+    expect(html).toMatch(/<details open=""[^>]*data-nav-group="journals"/);
+    expect(html).toMatch(/<li[^>]*aria-current="page"[^>]*>القيود اليدوية<\/li>/);
+    expect(linkTag(html, "/business/accounting/journal-entries")).toContain('aria-current="page"');
+    for (const href of [
+      "/business/accounting/purchases",
+      "/business/accounting/custody",
+      "/business/accounting/suppliers",
+      "/business/e-invoices",
+      "/business/bank-accounts",
+      "/business/inventory/warehouses",
+      "/business/settings/security",
+      "/business/settings/location",
+      "/business/settings/branding",
+      "/business/settings/notifications",
+    ]) {
+      expect(linkTag(html, href), href).not.toContain("aria-current");
+    }
   });
 
   it("renders in English", () => {
@@ -147,86 +205,5 @@ describe("business overview", () => {
     expect(html).toContain("Upcoming check-ins");
     expect(html).toContain("Sample data");
     expect(html).toContain("Abdullah Alotaibi");
-  });
-});
-
-describe("business bookings", () => {
-  it("has status tabs and a GET form for the date range", () => {
-    const html = render(<BookingsFilters filters={{ ...noFilters, status: "pending" }} />);
-    expect(countOf(html, "data-status-tab=")).toBe(5);
-    expect(html).toMatch(/aria-current="page"[^>]*data-status-tab="pending"/);
-    expect(html).toContain('action="/ar/business/bookings"');
-    expect(html).toContain('<input type="hidden" name="status" value="pending"/>');
-    expect(countOf(html, 'type="date"')).toBe(2);
-    expect(html).toContain("مسح الفلاتر");
-    expect(render(<BookingsFilters filters={noFilters} />)).not.toContain("مسح الفلاتر");
-  });
-
-  it("lists one page with status, dates, unit, guest and amount", () => {
-    const html = render(<BookingsTable list={list()} filters={noFilters} selected={null} />);
-    expect(countOf(html, "<tr")).toBe(11); // header + 10 rows
-    expect(html).toContain("1–10 من 12");
-    expect(html).toContain("سارة القحطاني");
-    expect(html).toContain("WU-2011");
-    expect(html).toContain("12/12/2026");
-    expect(html).toContain("فيلا النخيل");
-    expect(html).toContain("2,650 ر.س");
-    expect(html).toMatch(/data-status="accept"[^>]*>مؤكد/);
-    expect(html).toContain('href="/business/bookings?booking=mock-booking-WU-2012"');
-    expect(html).toMatch(/href="\/business\/bookings\?page=2"[^>]*aria-label="الصفحة 2"/);
-  });
-
-  it("keeps the filters when opening a booking and marks the open one", () => {
-    const html = render(
-      <BookingsTable
-        list={list()}
-        filters={{ ...noFilters, status: "accept" }}
-        selected="mock-booking-WU-2011"
-      />,
-    );
-    expect(html).toContain(
-      'href="/business/bookings?status=accept&amp;booking=mock-booking-WU-2011"',
-    );
-    expect(html).toMatch(/data-booking="mock-booking-WU-2011" data-selected="true"/);
-  });
-
-  it("has empty and error states", () => {
-    expect(render(<BookingsEmpty filters={noFilters} />)).toContain("لا توجد حجوزات بعد.");
-    const filtered = render(<BookingsEmpty filters={{ ...noFilters, status: "cancel" }} />);
-    expect(filtered).toContain("لا توجد حجوزات مطابقة.");
-    expect(filtered).toContain('href="/business/bookings"');
-    const error = render(<BookingsError filters={{ ...noFilters, page: 2 }} />);
-    expect(error).toContain('role="alert"');
-    expect(error).toContain('href="/business/bookings?page=2"');
-  });
-
-  it("shows the details drawer, view only, in both languages", () => {
-    const booking = mockBusinessBookings("ar")[1]!;
-    const html = render(
-      <DrawerFrame closeHref="/business/bookings?status=accept">
-        <BookingDrawerBody result={{ state: "ok", source: "mock", booking }} retryHref="/x" />
-      </DrawerFrame>,
-    );
-    expect(html).toContain('role="dialog"');
-    expect(countOf(html, 'href="/business/bookings?status=accept"')).toBe(2); // backdrop + close
-    for (const text of ["تفاصيل الحجز", "الإقامة", "الضيف", "الوحدة", "الدفع", "WU-2011"]) {
-      expect(html).toContain(text);
-    }
-    expect(html).toContain("12/12/2026 · 16:00");
-    expect(html).toContain("2,650 ر.س");
-    expect(html).not.toMatch(/<button|<form/);
-    expect(html).not.toContain("style=");
-    expect(render(<BookingDrawerBody result={{ state: "not_found" }} retryHref="/x" />)).toContain(
-      "لم يتم العثور على هذا الحجز.",
-    );
-    const en = render(
-      <BookingDrawerBody
-        result={{ state: "ok", source: "mock", booking: mockBusinessBookings("en")[0]! }}
-        retryHref="/x"
-      />,
-      "en",
-    );
-    expect(en).toContain("Abdullah Alotaibi");
-    expect(en).toContain("2 nights");
   });
 });

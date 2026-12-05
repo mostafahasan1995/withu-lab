@@ -120,12 +120,14 @@ describe('Journals (e2e)', () => {
           debit: '100.50',
           credit: '0.00',
           comment: 'cash in',
+          cost_center: null,
         },
         {
           account: { name: 'Property Rental Revenue', code: '04.01.01.01' },
           debit: '0.00',
           credit: '100.50',
           comment: null,
+          cost_center: null,
         },
       ]);
     });
@@ -341,6 +343,169 @@ describe('Journals (e2e)', () => {
       expect(
         await f.prisma.journal.count({ where: { id, deletedAt: null } }),
       ).toBe(1);
+    });
+  });
+
+  describe('manual entries page (business dashboard)', () => {
+    let center: string;
+    let theirCenter: string;
+    let entryId: string;
+    const list = (query = '', headers = H) =>
+      request(f.server())
+        .get(`${BASE}/manual-journals${query}`)
+        .set(headers)
+        .expect(200);
+
+    beforeAll(async () => {
+      center = (
+        await f.prisma.costCenter.create({
+          data: { userId: f.business.id, name: 'Branch A', code: 'CC-A' },
+        })
+      ).id;
+      theirCenter = (
+        await f.prisma.costCenter.create({
+          data: { userId: f.other.id, name: 'Theirs', code: 'CC-T' },
+        })
+      ).id;
+    });
+
+    it('stores a line with one of its own cost centers and shows it', async () => {
+      await post({
+        type: 'manual',
+        date: '2026-04-24',
+        description: 'Treasury cash',
+        lines: [
+          {
+            account_tree_id: cash,
+            debit: '10',
+            credit: 0,
+            cost_center_id: center,
+          },
+          { account_tree_id: revenue, debit: 0, credit: '10' },
+        ],
+      }).expect(200);
+      const journal = await f.prisma.journal.findFirstOrThrow({
+        where: { userId: f.business.id, description: 'Treasury cash' },
+        include: { lines: { orderBy: { createdAt: 'asc' } } },
+      });
+      entryId = journal.id;
+      expect(journal.lines.map((line) => line.costCenterId)).toEqual([
+        center,
+        null,
+      ]);
+      const shown = await request(f.server())
+        .get(`${BASE}/journals/${entryId}`)
+        .set(H)
+        .expect(200);
+      expect(shown.body.data.lines[0].cost_center).toEqual({
+        id: center,
+        name: 'Branch A',
+        code: 'CC-A',
+      });
+    });
+
+    it("refuses another business' or an unknown cost center", async () => {
+      for (const id of [theirCenter, '00000000-0000-4000-8000-000000000000']) {
+        const res = await post({
+          type: 'manual',
+          date: '2026-04-24',
+          lines: [
+            { account_tree_id: cash, debit: 5, credit: 0 },
+            {
+              account_tree_id: revenue,
+              debit: 0,
+              credit: 5,
+              cost_center_id: id,
+            },
+          ],
+        }).expect(400);
+        expect(res.body.message).toBe(
+          'The selected lines.1.cost center id is invalid.',
+        );
+      }
+    });
+
+    it('lists only manual entries with the paginator meta, newest first', async () => {
+      const auto = await f.prisma.journal.create({
+        data: {
+          userId: f.business.id,
+          type: 'manual',
+          date: new Date('2026-04-25'),
+          amount: '7',
+          description: 'Posted by an invoice',
+          sourceType: 'financial_bond',
+          sourceId: '00000000-0000-4000-8000-000000000001',
+        },
+      });
+      const res = await list();
+      expect(res.body.message).toBe('Data displayed successfully');
+      expect(res.body.data).toMatchObject({ current_page: 1, per_page: 10 });
+      const ids = res.body.data.data.map((row: { id: string }) => row.id);
+      expect(ids[0]).toBe(entryId);
+      expect(ids).not.toContain(auto.id);
+      expect(res.body.data.total).toBe(ids.length);
+      expect(res.body.data.data[0]).toEqual({
+        id: entryId,
+        unique_id: expect.any(String),
+        description: 'Treasury cash',
+        date: '2026-04-24',
+        amount: '10.00',
+        lines_count: 2,
+        file: null,
+      });
+      expect((await list('', f.other.headers)).body.data.total).toBe(0);
+    });
+
+    it('searches by number, description or day', async () => {
+      const { uniqueId } = await f.prisma.journal.findUniqueOrThrow({
+        where: { id: entryId },
+      });
+      for (const search of [`%23${uniqueId}`, 'treasury', '2026-04-24']) {
+        const res = await list(`?search=${search}`);
+        expect(
+          res.body.data.data.map((row: { id: string }) => row.id),
+        ).toContain(entryId);
+      }
+      expect((await list('?search=nothing-like-this')).body.data.total).toBe(0);
+      expect((await list('?per_page=1')).body.data.per_page).toBe(1);
+    });
+
+    it('deletes (archives) its own manual entry only', async () => {
+      await request(f.server())
+        .delete(`${BASE}/manual-journals/${entryId}`)
+        .set(f.other.headers)
+        .expect(404);
+      await request(f.server())
+        .delete(`${BASE}/manual-journals/not-a-uuid`)
+        .set(H)
+        .expect(404);
+      const auto = await f.prisma.journal.findFirstOrThrow({
+        where: { userId: f.business.id, sourceType: 'financial_bond' },
+      });
+      await request(f.server())
+        .delete(`${BASE}/manual-journals/${auto.id}`)
+        .set(H)
+        .expect(404);
+      const res = await request(f.server())
+        .delete(`${BASE}/manual-journals/${entryId}`)
+        .set(H)
+        .expect(200);
+      expect(res.body.data).toBeNull();
+      const archived = await f.prisma.journal.findUniqueOrThrow({
+        where: { id: entryId },
+      });
+      expect(archived.deletedAt).not.toBeNull();
+      expect(
+        (await list()).body.data.data.map((row: { id: string }) => row.id),
+      ).not.toContain(entryId);
+      await request(f.server())
+        .delete(`${BASE}/manual-journals/${entryId}`)
+        .set(H)
+        .expect(404);
+    });
+
+    it('needs a business login', async () => {
+      await request(f.server()).get(`${BASE}/manual-journals`).expect(401);
     });
   });
 

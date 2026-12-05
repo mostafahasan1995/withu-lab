@@ -18,7 +18,10 @@ import { ReturnedInvoicesService } from './invoices/returned-invoices.service';
 import { JournalLedger } from './journals/journal-ledger';
 import { JournalsEasyController } from './journals/journals-easy.controller';
 import { JournalsEasyService } from './journals/journals-easy.service';
-import { JournalsController } from './journals/journals.controller';
+import {
+  JournalsController,
+  ManualJournalsController,
+} from './journals/journals.controller';
 import { JournalsService } from './journals/journals.service';
 import { CostCentersService } from './misc/cost-centers.service';
 import { FixedAssetsService } from './misc/fixed-assets.service';
@@ -49,6 +52,7 @@ import { AccountingSettingsService } from './settings/accounting-settings.servic
   controllers: [
     AccountTreeController,
     JournalsController,
+    ManualJournalsController,
     JournalsEasyController,
     FinancialBondsController,
     PurchaseInvoicesController,

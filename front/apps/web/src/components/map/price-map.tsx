@@ -31,13 +31,21 @@ type Props = {
 };
 
 const pinBase =
-  "relative flex h-11 items-center gap-1.5 rounded-xl px-4 text-xs font-bold whitespace-nowrap shadow-md transition-colors after:absolute after:start-1/2 after:top-full after:-ms-1.5 after:border-x-[7px] after:border-t-[7px] after:border-x-transparent";
+  "relative flex h-11 items-center gap-1.5 rounded-xl px-4 text-xs font-bold whitespace-nowrap shadow-md transition-colors after:absolute after:start-1/2 after:top-full after:-ms-1.5 after:border-x-[0.4375rem] after:border-t-[0.4375rem] after:border-x-transparent";
 const pinIdle = "bg-card text-primary after:border-t-card hover:bg-accent";
 const pinActive = "z-10 bg-primary text-primary-foreground after:border-t-primary";
 
 function paintPin(el: HTMLButtonElement, active: boolean) {
   el.className = `${pinBase} ${active ? pinActive : pinIdle}`;
   el.setAttribute("aria-pressed", String(active));
+}
+
+/**
+ * Design pixels to CSS pixels: the root font-size grows above 1440px wide (packages/theme
+ * tailwind.css), and so do the pins, so pixel options given to MapLibre grow with it.
+ */
+function scaled(px: number): number {
+  return (px * parseFloat(getComputedStyle(document.documentElement).fontSize)) / 16;
 }
 
 /** Frames every located pin, leaving room above for the pins. */
@@ -50,7 +58,7 @@ function fitAll(
   const bounds = new maplibregl.LngLatBounds();
   for (const s of points) bounds.extend([s.longitude, s.latitude]);
   map.fitBounds(bounds, {
-    padding: { top: 110, bottom: 80, left: 80, right: 80 },
+    padding: { top: scaled(110), bottom: scaled(80), left: scaled(80), right: scaled(80) },
     maxZoom: 14,
     ...(animate ? {} : { duration: 0 }),
   });
@@ -133,7 +141,7 @@ export default function PriceMap({ pins, unit, labels, selectedId, onSelect }: P
       el.append(
         part(pin.currency, "text-xs"),
         part(formatNumber(pin.price), "text-lg leading-none"),
-        part(`/ ${unit}`, "text-[11px] font-medium opacity-80"),
+        part(`/ ${unit}`, "text-[0.6875rem] font-medium opacity-80"),
       );
       el.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -142,7 +150,11 @@ export default function PriceMap({ pins, unit, labels, selectedId, onSelect }: P
       // MapLibre puts its own classes on the marker element, so the pin button sits inside one.
       const holder = document.createElement("div");
       holder.append(el);
-      const marker = new maplibregl.Marker({ element: holder, anchor: "bottom", offset: [0, -6] })
+      const marker = new maplibregl.Marker({
+        element: holder,
+        anchor: "bottom",
+        offset: [0, -scaled(6)],
+      })
         .setLngLat([pin.longitude, pin.latitude])
         .addTo(map);
       markers.current.set(pin.id, { marker, el });
@@ -198,7 +210,7 @@ export default function PriceMap({ pins, unit, labels, selectedId, onSelect }: P
             if (mapRef.current) fitAll(mapRef.current, pins.filter(located), true);
           }}
         >
-          <MapIcon className="size-[18px]" strokeWidth={1.5} />
+          <MapIcon className="size-[1.125rem]" strokeWidth={1.5} />
         </button>
       </div>
     </div>

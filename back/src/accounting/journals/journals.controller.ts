@@ -23,6 +23,7 @@ import { Page } from '../../common/pagination/page-request.decorator';
 import type { PageRequest } from '../../common/pagination/paginate';
 import type { UploadedFile as UploadedFileData } from '../../common/storage/file-storage';
 import type { User } from '../../generated/prisma/client';
+import { searchText } from '../common/list-query';
 import { MULTER_LIMITS } from '../common/uploads';
 import {
   ShowJournalQuery,
@@ -106,6 +107,38 @@ export class JournalsController {
   @Delete(':id')
   @ResponseMessage('')
   destroy() {
+    return null;
+  }
+}
+
+export const MANUAL_JOURNALS_PER_PAGE = 10;
+
+/**
+ * Manual entries page of the business dashboard ("القيود اليدوية"): the paginated, searchable
+ * list and a real delete (new routes; the old `journals` list and its empty delete stay as
+ * they were). Entries are added with `POST journals` (type `manual`).
+ */
+@ApiTags('Accounting / Journals')
+@Controller('business/ERP/Accounting/COA/manual-journals')
+@BusinessAuth()
+export class ManualJournalsController {
+  constructor(private readonly journals: JournalsService) {}
+
+  @Get()
+  @ResponseMessage('Data displayed successfully')
+  index(
+    @CurrentUser() user: User,
+    @Page(MANUAL_JOURNALS_PER_PAGE) page: PageRequest,
+    @Query('search') search?: unknown,
+  ) {
+    return this.journals.manualPage(user.id, page, searchText(search));
+  }
+
+  /** Archives the entry (it leaves the ledger); 404 for another owner's or an automatic entry. */
+  @Delete(':id')
+  @ResponseMessage('Data deleted successfully')
+  async destroy(@CurrentUser() user: User, @Param('id') id: string) {
+    await this.journals.archiveManual(user.id, id);
     return null;
   }
 }
