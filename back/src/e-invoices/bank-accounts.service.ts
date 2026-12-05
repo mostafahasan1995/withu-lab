@@ -9,6 +9,7 @@ import type {
   UpdateBankAccountDto,
 } from './dto/bank-account.dto';
 import { presentBankAccount } from './e-invoice-presenter';
+import { searchWhere } from './search-where';
 
 const failure = (path: string, rule: string, fallback: string) =>
   new ValidationFailedException([{ path, rule, args: {}, fallback }]);
@@ -18,25 +19,17 @@ const failure = (path: string, rule: string, fallback: string) =>
 export class BankAccountsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** `search`: part of the bank name, account name, account number, IBAN or readable number. */
+  /** `search`: part of the bank name, account name, account number or IBAN; `#<number>`: that account. */
   async index(userId: string, page: PageRequest, search?: string) {
-    const text = search?.trim().replace(/^#/, '').trim();
     const where: Prisma.BankAccountWhereInput = {
       userId,
       deletedAt: null,
-      ...(text && {
-        OR: (
-          [
-            'bankName',
-            'accountName',
-            'accountNumber',
-            'ibanNumber',
-            'uniqueId',
-          ] as const
-        ).map((field) => ({
-          [field]: { contains: text, mode: 'insensitive' as const },
-        })),
-      }),
+      ...(searchWhere(search, [
+        'bankName',
+        'accountName',
+        'accountNumber',
+        'ibanNumber',
+      ]) as Prisma.BankAccountWhereInput),
     };
     const result = await paginate(
       (skip, take) =>

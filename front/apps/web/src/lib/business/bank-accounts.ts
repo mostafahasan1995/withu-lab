@@ -5,8 +5,8 @@ import { isUuid, type SearchParams } from "./query";
  * The owner's bank accounts ("الحسابات البنكية", design business-bank-accounts). Pure: used by
  * the page, the dialogs and the server actions. Backend (withunew-back, every route scoped to
  * the signed-in owner):
- * - GET    business/ERP/bankAccounts?page=&per_page=&search=   the list (search: bank name,
- *          account name, account number, IBAN or readable number)
+ * - GET    business/ERP/bankAccounts?page=&per_page=&search=   the list (search: part of the bank
+ *          name, account name, account number or IBAN; `#<number>`: that account)
  * - GET    business/ERP/bankAccounts/:id                        one account (null if not yours)
  * - POST   business/ERP/bankAccounts                            add
  * - PUT    business/ERP/bankAccounts/:id                        edit (400 if not yours)
@@ -117,12 +117,12 @@ export function toggledBankColumns(hide: BankColumn[], column: BankColumn): Bank
   return BANK_COLUMNS.filter((c) => next.includes(c));
 }
 
-/** Query of the list route. A leading `#` of a readable number is dropped. */
+/** Query of the list route (`#<number>` finds that account by its readable number). */
 export function bankQuery(f: BankFilters, perPage = BANKS_PER_PAGE): string {
   const query = new URLSearchParams();
   query.set("page", String(f.page));
   query.set("per_page", String(perPage));
-  const q = f.q?.trim().replace(/^#/, "").trim();
+  const q = f.q?.trim();
   if (q) query.set("search", q);
   return query.toString();
 }

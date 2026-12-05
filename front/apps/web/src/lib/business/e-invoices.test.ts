@@ -88,7 +88,7 @@ describe("invoice filters and hrefs", () => {
     expect(filtersOfInvoiceHref(invoiceListHref(f))).toEqual(f);
     expect(filtersOfInvoiceHref("https://evil.example")).toEqual(noInvoiceFilters);
     expect(invoiceQuery({ ...noInvoiceFilters, q: "#PYT1" })).toBe(
-      "page=1&per_page=10&search=PYT1",
+      "page=1&per_page=10&search=%23PYT1",
     );
   });
 });

@@ -14,6 +14,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ZatcaDocumentService } from '../zatca/documents/zatca-document.service';
 import type { PayInvoiceDto, StoreInvoiceDto } from './dto/invoice.dto';
 import { presentEInvoice } from './e-invoice-presenter';
+import { searchWhere } from './search-where';
 import { InvoiceLinesService } from './invoice-lines.service';
 import {
   calculateInvoiceTotals,
@@ -29,7 +30,7 @@ export interface InvoiceListFilters {
   invoice_type?: string;
   from_date?: string;
   to_date?: string;
-  /** Part of the readable number, customer name, phone or tax number. */
+  /** Part of the customer name, phone, tax number or readable number; `#<number>`: that invoice. */
   search?: string;
 }
 
@@ -48,7 +49,6 @@ export function invoiceFilterWhere(
   filters: InvoiceListFilters,
 ): Prisma.ElectronicInvoiceWhereInput {
   const { status, invoice_type: type, from_date: from, to_date: to } = filters;
-  const text = filters.search?.trim().replace(/^#/, '').trim();
   const invalid =
     (status && !INVOICE_STATUSES.includes(status)) ||
     (type && !INVOICE_TYPES.includes(type)) ||
@@ -66,13 +66,11 @@ export function invoiceFilterWhere(
         ...(to && { lte: toDateOnly(to) }),
       },
     }),
-    ...(text && {
-      OR: (
-        ['uniqueId', 'clientName', 'clientPhone', 'clientTaxNumber'] as const
-      ).map((field) => ({
-        [field]: { contains: text, mode: 'insensitive' as const },
-      })),
-    }),
+    ...(searchWhere(filters.search, [
+      'clientName',
+      'clientPhone',
+      'clientTaxNumber',
+    ]) as Prisma.ElectronicInvoiceWhereInput),
   };
 }
 

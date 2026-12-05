@@ -309,7 +309,8 @@ describe('Electronic invoices', () => {
       const row = await f.prisma.electronicInvoice.findUniqueOrThrow({
         where: { id: invoiceId },
       });
-      expect(await ids(`search=%23${row.uniqueId}`)).toContain(invoiceId);
+      expect(await ids(`search=%23${row.uniqueId}`)).toEqual([invoiceId]);
+      expect(await ids(`search=${row.uniqueId}`)).toContain(invoiceId);
       expect(await ids('search=customer%20co')).toContain(invoiceId);
       expect(await ids('search=nobody-like-this')).toEqual([]);
       expect(

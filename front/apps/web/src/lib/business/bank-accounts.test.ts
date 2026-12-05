@@ -65,8 +65,8 @@ describe("bank account filters and hrefs", () => {
     expect(toggledBankColumns([], "accountName")).toEqual(["accountName"]);
   });
 
-  it("sends the search without a leading #", () => {
-    expect(bankQuery({ q: "#BN00", hide: [], page: 2 })).toBe("page=2&per_page=10&search=BN00");
+  it("sends the search (a # number as it is)", () => {
+    expect(bankQuery({ q: "#BN00", hide: [], page: 2 })).toBe("page=2&per_page=10&search=%23BN00");
     expect(bankQuery(noBankFilters)).toBe("page=1&per_page=10");
   });
 });

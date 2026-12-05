@@ -6,8 +6,8 @@ import { isUuid, toDay, type SearchParams } from "./query";
  * The owner's sales e-invoices ("الفواتير الالكترونية", design business-invoices). Pure: used by
  * the pages, the dialogs and the server actions. Backend (withunew-back, `business/ERP/*`, every
  * route scoped to the signed-in owner):
- * - GET  electronicInvoices?page=&per_page=&search=       the list (search: readable number,
- *        customer name, phone or tax number), each row with its lines (`products`)
+ * - GET  electronicInvoices?page=&per_page=&search=       the list (search: part of the customer
+ *        name, phone or tax number; `#<number>`: that invoice), each row with its lines (`products`)
  * - GET  electronicInvoices/:id                            one invoice (null data if not yours)
  * - POST electronicInvoices                                create (booked in the journal; a ZATCA
  *        document is made and sent only when the owner is onboarded with ZATCA)
@@ -100,7 +100,7 @@ export function invoiceQuery(f: InvoiceFilters, perPage = INVOICES_PER_PAGE): st
   const query = new URLSearchParams();
   query.set("page", String(f.page));
   query.set("per_page", String(perPage));
-  const q = f.q?.trim().replace(/^#/, "").trim();
+  const q = f.q?.trim();
   if (q) query.set("search", q);
   return query.toString();
 }
