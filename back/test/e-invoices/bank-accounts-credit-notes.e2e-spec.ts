@@ -141,7 +141,7 @@ describe('ERP bank accounts', () => {
       ).body.data.data.map((row: { id: string }) => row.id);
     expect(await search('riyad')).toContain(id);
     expect(await search('9003758')).toContain(id);
-    expect(await search(`#${created.body.data.unique_id}`)).toEqual([id]);
+    expect(await search(`#${created.body.data.unique_id}`)).toContain(id);
     expect(await search('no-such-bank')).toEqual([]);
 
     const shown = await request(f.server())

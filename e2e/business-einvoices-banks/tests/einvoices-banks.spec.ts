@@ -13,7 +13,7 @@ import { Client } from "pg";
  *    fixed-price product, fold / add / remove lines, discount, insurance, coupon, live summary;
  *    a second invoice without VAT), search, columns, details page, record a payment (more than
  *    the balance refused, part, then the rest), another owner never sees them, ZATCA not called
- *    (the owner is not onboarded: the document stays "notOnboarded");
+ *    (the owner is not onboarded: the document stays "not_onboarded");
  * 3. phone width and English.
  * Every write is checked in the database (and the API where useful).
  */
@@ -413,7 +413,7 @@ test("e-invoices: add page, two invoices, search, columns, details, payments, ot
   expect((await one(`SELECT count FROM products WHERE id = $1`, [room.id])).count).toBe(3);
   // ZATCA: a document is made but nothing is signed or sent (the owner is not onboarded).
   const zatca = await one(`SELECT status, signed_xml FROM zatca_documents WHERE electronic_invoice_id = $1`, [invoice.id]);
-  expect(zatca).toMatchObject({ status: "notOnboarded", signed_xml: null });
+  expect(zatca).toMatchObject({ status: "not_onboarded", signed_xml: null });
 
   // The list row (design 0).
   const invoiceId = String(invoice.id);
