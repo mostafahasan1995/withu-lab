@@ -344,7 +344,7 @@ function RowMenu({ row, filters }: { row: InvoiceRow; filters: InvoiceFilters })
         </li>
         {editable ? null : (
           <li
-            className="max-w-[14rem] px-2.5 py-1.5 text-xs text-muted-foreground"
+            className="w-56 px-2.5 py-1.5 text-xs leading-5 whitespace-normal text-muted-foreground"
             data-locked-note
           >
             {t("actions.locked")}
