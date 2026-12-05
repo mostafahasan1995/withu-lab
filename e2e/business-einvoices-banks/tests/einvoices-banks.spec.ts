@@ -157,6 +157,9 @@ test("bank accounts: add, checks, search, columns, edit, delete, other owner", a
   await dialog.locator("#bank-iban").fill("sa90 0375 8420 3000 4000 0000");
   await dialog.locator("#bank-transferAccount").selectOption(String(chart.id));
   await dialog.locator("#bank-networkAccount").selectOption(String(chart.id));
+  // The fixed IBAN drops its error.
+  await expect(dialog.locator("#bank-iban-error")).toHaveCount(0);
+  await expect(dialog.locator("[data-field-error]")).toHaveCount(0);
   await snap(page, "banks-add-dialog");
   await dialog.locator("[data-save-bank]").click();
   await expect(page.locator('[data-notice="created"]')).toHaveText("تمت إضافة الحساب البنكي.");
@@ -214,6 +217,8 @@ test("bank accounts: add, checks, search, columns, edit, delete, other owner", a
   await expect(page.getByText("لا توجد حسابات مطابقة")).toBeVisible();
   await page.getByRole("link", { name: "مسح البحث" }).click();
   await expect(tableRows(page)).toHaveCount(2);
+  // The box shows what the table is filtered by: nothing.
+  await expect(page.locator("#bank-search")).toHaveValue("");
   await expect(page.locator('th[data-col="iban"]')).toHaveCount(0);
   await page.locator('[data-dropdown="columns"] > summary').click();
   await page.locator('[data-column="iban"]').click();
@@ -258,6 +263,7 @@ test("bank accounts: add, checks, search, columns, edit, delete, other owner", a
   await expect(page.locator('[data-notice="deleted"]')).toHaveText("تم حذف الحساب البنكي.");
   expect((await one(`SELECT deleted_at FROM bank_accounts WHERE id = $1`, [second.id])).deleted_at).not.toBeNull();
   await expect(tableRows(page)).toHaveCount(1);
+  await expect(page.locator("#bank-search")).toHaveValue("");
   await snap(page, "banks-list");
 });
 
@@ -373,10 +379,16 @@ test("e-invoices: add page, two invoices, search, columns, details, payments, ot
   await expect(form.locator('[data-sum="vat"]')).toHaveText("33.75 SAR");
   await expect(form.locator('[data-sum="total"]')).toHaveText("258.75 SAR");
   // A wrong tax number is caught before sending.
+  // Every field the first submit flagged is fixed: no note, no field error left.
+  await expect(form.locator('[data-form-error="invalid"]')).toHaveCount(0);
+  await expect(form.locator("[data-field-error]")).toHaveCount(0);
   await form.locator("#taxNumber").fill("123");
   await form.locator("[data-create-invoice]").click();
   await expect(form.locator('[id="taxNumber-error"]')).toHaveText("الرقم الضريبي 15 رقماً يبدأ وينتهي بالرقم 3.");
+  await expect(form.locator('[data-form-error="invalid"]')).toBeVisible();
   await form.locator("#taxNumber").fill("355555555555553");
+  await expect(form.locator('[id="taxNumber-error"]')).toHaveCount(0);
+  await expect(form.locator('[data-form-error="invalid"]')).toHaveCount(0);
   await snap(page, "invoices-add-filled");
   await form.locator("[data-create-invoice]").click();
   await page.waitForURL("**/ar/business/e-invoices?notice=created");
@@ -473,6 +485,7 @@ test("e-invoices: add page, two invoices, search, columns, details, payments, ot
   await page.locator("#invoice-search").press("Enter");
   await expect(page.getByText("لا توجد فواتير مطابقة")).toBeVisible();
   await page.getByRole("link", { name: "مسح البحث" }).click();
+  await expect(page.locator("#invoice-search")).toHaveValue("");
   await page.locator('[data-dropdown="columns"] > summary').click();
   await page.locator('[data-column="partial"]').click();
   await expect(page.locator('th[data-col="partial"]')).toHaveCount(0);
@@ -509,6 +522,7 @@ test("e-invoices: add page, two invoices, search, columns, details, payments, ot
   await pay.locator("[data-save-pay]").click();
   await expect(pay.locator("#pay-amount-error")).toHaveText("المبلغ أكبر من الرصيد المتبقي.");
   await pay.locator("#pay-amount").fill("100");
+  await expect(pay.locator("#pay-amount-error")).toHaveCount(0);
   await pay.locator("#pay-description").fill("دفعة أولى");
   await snap(page, "invoices-pay-dialog");
   await pay.locator("[data-save-pay]").click();

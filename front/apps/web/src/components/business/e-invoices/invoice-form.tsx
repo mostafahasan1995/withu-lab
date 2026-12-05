@@ -6,6 +6,7 @@ import { useActionState, useState, useTransition, type ReactNode } from "react";
 import { ChevronDownIcon, TrashIcon } from "@/components/business/contracts/contract-icons";
 import { localPhone } from "@/lib/business/customers";
 import {
+  checkInvoice,
   eInvoicesHref,
   fixedPriceOf,
   invoiceTotals,
@@ -67,16 +68,10 @@ export function InvoiceForm(props: Props) {
     {},
   );
   const seq = state.seq ?? 0;
-  const visible =
-    Boolean(state.error) &&
-    state.error !== "invalid" &&
-    !(state.error === "backend" && !state.message);
   return (
     <form action={action} noValidate data-invoice-form="true" className="flex flex-col gap-6">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="back" value={eInvoicesHref} />
-      <FormFailure error={state.error} message={state.message} seq={seq} visible={visible} />
-      {state.error === "invalid" ? <InvalidNote /> : null}
       <Fields key={seq} {...props} state={state} pending={pending} />
     </form>
   );
@@ -151,9 +146,22 @@ function Fields({
   const [changed, setChanged] = useState<Set<string>>(() => new Set());
   const [, startEmail] = useTransition();
 
+  // A field's error from the last submit stays until that field is changed to a valid value;
+  // the notes above the form go once nothing is left to fix (or, for a backend failure, once
+  // the owner changes anything).
+  const live = checkInvoice({ ...head, lines }, customers);
+  const liveErrors = live.ok ? {} : live.fieldErrors;
   const errors = Object.fromEntries(
-    Object.entries(state.fieldErrors ?? {}).filter(([field]) => !changed.has(field)),
+    Object.entries(state.fieldErrors ?? {}).filter(
+      ([field]) => !changed.has(field) || field in liveErrors,
+    ),
   ) as Partial<Record<string, InvoiceFieldError>>;
+  const failureVisible =
+    Boolean(state.error) &&
+    state.error !== "invalid" &&
+    !(state.error === "backend" && !state.message) &&
+    changed.size === 0;
+  const invalidVisible = state.error === "invalid" && Object.keys(errors).length > 0;
   const touch = (key: string) => setChanged((prev) => new Set(prev).add(key));
 
   const setField = (key: HeadField, value: string) => {
@@ -305,401 +313,417 @@ function Fields({
   );
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <div className="flex min-w-0 flex-col gap-6">
-        <section className={card} aria-labelledby="invoice-info">
-          <h2 id="invoice-info" className={cn(sectionTitle, "mb-4")}>
-            <InfoIcon className="size-5 text-primary" />
-            {t("sections.info")}
-          </h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {field(
-              "type",
-              t("fields.type"),
-              select(
-                "type",
-                "type",
-                head.type ?? "",
-                (value) => setField("type", value),
-                t("placeholders.type"),
-                [
-                  { id: "simplified", label: t("types.simplified") },
-                  { id: "tax", label: t("types.tax") },
-                ],
-              ),
-              true,
-            )}
-            {field(
-              "supplyDate",
-              t("fields.supplyDate"),
-              headInput("supplyDate", { type: "date" }),
-              true,
-            )}
-            {field("date", t("fields.date"), headInput("date", { type: "date" }), true)}
-          </div>
-        </section>
-
-        <section className={card} aria-labelledby="invoice-customer">
-          <h2 id="invoice-customer" className={cn(sectionTitle, "mb-4")}>
-            <PersonIcon className="size-5 text-primary" />
-            {t("sections.customer")}
-          </h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {field(
-              "customer",
-              t("fields.customer"),
-              select(
-                "customer",
-                "customer",
-                head.customer ?? "",
-                chooseCustomer,
-                t("placeholders.customer"),
-                customers.map((c) => ({ id: c.id, label: c.name })),
-              ),
-              true,
-            )}
-            {field(
-              "phone",
-              t("fields.phone"),
-              <div
-                dir="ltr"
-                className="flex min-w-0 items-stretch overflow-hidden rounded-lg border border-border bg-card focus-within:ring-2 focus-within:ring-ring has-aria-invalid:border-destructive"
-              >
-                <span className="flex shrink-0 items-center gap-1 border-e border-border bg-muted/50 px-3 text-sm font-bold text-foreground">
-                  <span aria-hidden="true">🇸🇦</span>
-                  +966
-                </span>
-                <input
-                  id="phone"
-                  name="phone"
-                  type="tel"
-                  inputMode="tel"
-                  value={head.phone ?? ""}
-                  onChange={(event) => setField("phone", event.target.value)}
-                  placeholder="5X XXX XXXX"
-                  maxLength={24}
-                  className="h-11 w-full min-w-0 bg-transparent px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none"
-                  {...described("phone")}
-                />
-              </div>,
-              head.type === "tax",
-            )}
-            {field(
-              "taxNumber",
-              t("fields.taxNumber"),
-              headInput("taxNumber", { inputMode: "numeric", dir: "ltr", maxLength: 15 }),
-              head.type === "tax",
-            )}
-          </div>
-          {customers.length === 0 ? (
-            <p className="mt-3 text-xs text-muted-foreground" data-no-customers>
-              {t("noCustomers")}
-            </p>
-          ) : null}
-          <input type="hidden" name="email" value={head.email ?? ""} />
-        </section>
-
-        <section className={card} aria-labelledby="invoice-lines">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 id="invoice-lines" className={sectionTitle}>
-              <PageIcon className="size-5 text-primary" />
-              {t("lines")}
+    <>
+      <FormFailure
+        error={state.error}
+        message={state.message}
+        seq={state.seq}
+        visible={failureVisible}
+      />
+      {invalidVisible ? <InvalidNote /> : null}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex min-w-0 flex-col gap-6">
+          <section className={card} aria-labelledby="invoice-info">
+            <h2 id="invoice-info" className={cn(sectionTitle, "mb-4")}>
+              <InfoIcon className="size-5 text-primary" />
+              {t("sections.info")}
             </h2>
-            <button
-              type="button"
-              data-add-line="true"
-              disabled={lines.length >= MAX_LINES}
-              onClick={() => {
-                setLines((prev) => [...prev, emptyLine()]);
-                setFolded((prev) => lines.map((_, i) => prev[i] ?? false));
-              }}
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-3.5 text-sm font-bold text-foreground hover:bg-accent disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <PlusIcon className="size-4" />
-              {t("addLine")}
-            </button>
-          </div>
-          <ol className="flex flex-col gap-4">
-            {lines.map((line, index) => {
-              const open = !folded[index];
-              const product = productOf(line);
-              const fixed = fixedPriceOf(product);
-              const key = (f: LineField) => lineKey(index, f);
-              const lineInput = (
-                f: LineField,
-                extra: React.InputHTMLAttributes<HTMLInputElement> = {},
-              ) => (
-                <input
-                  id={key(f)}
-                  name={key(f)}
-                  type="text"
-                  value={line[f] ?? ""}
-                  onChange={(event) => setLine(index, { [f]: event.target.value })}
-                  placeholder={t(`placeholders.line.${f}`)}
-                  maxLength={255}
-                  className={inputClass}
-                  {...described(key(f))}
-                  {...extra}
-                />
-              );
-              const hasError = Object.keys(errors).some((k) => k.startsWith(`line.${index}.`));
-              return (
-                <li
-                  key={index}
-                  data-line={index}
-                  className={cn("rounded-xl bg-muted/50", hasError && "ring-1 ring-destructive")}
+            <div className="grid gap-4 sm:grid-cols-2">
+              {field(
+                "type",
+                t("fields.type"),
+                select(
+                  "type",
+                  "type",
+                  head.type ?? "",
+                  (value) => setField("type", value),
+                  t("placeholders.type"),
+                  [
+                    { id: "simplified", label: t("types.simplified") },
+                    { id: "tax", label: t("types.tax") },
+                  ],
+                ),
+                true,
+              )}
+              {field(
+                "supplyDate",
+                t("fields.supplyDate"),
+                headInput("supplyDate", { type: "date" }),
+                true,
+              )}
+              {field("date", t("fields.date"), headInput("date", { type: "date" }), true)}
+            </div>
+          </section>
+
+          <section className={card} aria-labelledby="invoice-customer">
+            <h2 id="invoice-customer" className={cn(sectionTitle, "mb-4")}>
+              <PersonIcon className="size-5 text-primary" />
+              {t("sections.customer")}
+            </h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {field(
+                "customer",
+                t("fields.customer"),
+                select(
+                  "customer",
+                  "customer",
+                  head.customer ?? "",
+                  chooseCustomer,
+                  t("placeholders.customer"),
+                  customers.map((c) => ({ id: c.id, label: c.name })),
+                ),
+                true,
+              )}
+              {field(
+                "phone",
+                t("fields.phone"),
+                <div
+                  dir="ltr"
+                  className="flex min-w-0 items-stretch overflow-hidden rounded-lg border border-border bg-card focus-within:ring-2 focus-within:ring-ring has-aria-invalid:border-destructive"
                 >
-                  <div className="flex items-center justify-between gap-3 px-4 py-3">
-                    <h3 className="text-sm font-bold text-foreground">
-                      {t("line", { number: index + 1 })}
-                      {!open && line.name ? (
-                        <span className="ms-2 font-normal text-muted-foreground">{line.name}</span>
-                      ) : null}
-                    </h3>
-                    <div className="flex items-center gap-1">
-                      {lines.length > 1 ? (
+                  <span className="flex shrink-0 items-center gap-1 border-e border-border bg-muted/50 px-3 text-sm font-bold text-foreground">
+                    <span aria-hidden="true">🇸🇦</span>
+                    +966
+                  </span>
+                  <input
+                    id="phone"
+                    name="phone"
+                    type="tel"
+                    inputMode="tel"
+                    value={head.phone ?? ""}
+                    onChange={(event) => setField("phone", event.target.value)}
+                    placeholder="5X XXX XXXX"
+                    maxLength={24}
+                    className="h-11 w-full min-w-0 bg-transparent px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none"
+                    {...described("phone")}
+                  />
+                </div>,
+                head.type === "tax",
+              )}
+              {field(
+                "taxNumber",
+                t("fields.taxNumber"),
+                headInput("taxNumber", { inputMode: "numeric", dir: "ltr", maxLength: 15 }),
+                head.type === "tax",
+              )}
+            </div>
+            {customers.length === 0 ? (
+              <p className="mt-3 text-xs text-muted-foreground" data-no-customers>
+                {t("noCustomers")}
+              </p>
+            ) : null}
+            <input type="hidden" name="email" value={head.email ?? ""} />
+          </section>
+
+          <section className={card} aria-labelledby="invoice-lines">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 id="invoice-lines" className={sectionTitle}>
+                <PageIcon className="size-5 text-primary" />
+                {t("lines")}
+              </h2>
+              <button
+                type="button"
+                data-add-line="true"
+                disabled={lines.length >= MAX_LINES}
+                onClick={() => {
+                  setLines((prev) => [...prev, emptyLine()]);
+                  setFolded((prev) => lines.map((_, i) => prev[i] ?? false));
+                }}
+                className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-3.5 text-sm font-bold text-foreground hover:bg-accent disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <PlusIcon className="size-4" />
+                {t("addLine")}
+              </button>
+            </div>
+            <ol className="flex flex-col gap-4">
+              {lines.map((line, index) => {
+                const open = !folded[index];
+                const product = productOf(line);
+                const fixed = fixedPriceOf(product);
+                const key = (f: LineField) => lineKey(index, f);
+                const lineInput = (
+                  f: LineField,
+                  extra: React.InputHTMLAttributes<HTMLInputElement> = {},
+                ) => (
+                  <input
+                    id={key(f)}
+                    name={key(f)}
+                    type="text"
+                    value={line[f] ?? ""}
+                    onChange={(event) => setLine(index, { [f]: event.target.value })}
+                    placeholder={t(`placeholders.line.${f}`)}
+                    maxLength={255}
+                    className={inputClass}
+                    {...described(key(f))}
+                    {...extra}
+                  />
+                );
+                const hasError = Object.keys(errors).some((k) => k.startsWith(`line.${index}.`));
+                return (
+                  <li
+                    key={index}
+                    data-line={index}
+                    className={cn("rounded-xl bg-muted/50", hasError && "ring-1 ring-destructive")}
+                  >
+                    <div className="flex items-center justify-between gap-3 px-4 py-3">
+                      <h3 className="text-sm font-bold text-foreground">
+                        {t("line", { number: index + 1 })}
+                        {!open && line.name ? (
+                          <span className="ms-2 font-normal text-muted-foreground">
+                            {line.name}
+                          </span>
+                        ) : null}
+                      </h3>
+                      <div className="flex items-center gap-1">
+                        {lines.length > 1 ? (
+                          <button
+                            type="button"
+                            data-remove-line={index}
+                            aria-label={t("removeLine", { number: index + 1 })}
+                            onClick={() => {
+                              setLines((prev) => prev.filter((_, i) => i !== index));
+                              setFolded((prev) => prev.filter((_, i) => i !== index));
+                            }}
+                            className="flex size-9 items-center justify-center rounded-md text-destructive hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            <TrashIcon className="size-5" />
+                          </button>
+                        ) : null}
                         <button
                           type="button"
-                          data-remove-line={index}
-                          aria-label={t("removeLine", { number: index + 1 })}
-                          onClick={() => {
-                            setLines((prev) => prev.filter((_, i) => i !== index));
-                            setFolded((prev) => prev.filter((_, i) => i !== index));
-                          }}
-                          className="flex size-9 items-center justify-center rounded-md text-destructive hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          data-fold-line={index}
+                          aria-expanded={open}
+                          aria-label={t(open ? "foldLine" : "unfoldLine", { number: index + 1 })}
+                          onClick={() =>
+                            setFolded((prev) => {
+                              const next = lines.map((_, i) => prev[i] ?? false);
+                              next[index] = open;
+                              return next;
+                            })
+                          }
+                          className="flex size-9 items-center justify-center rounded-md text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
-                          <TrashIcon className="size-5" />
+                          <ChevronDownIcon className={cn("size-5", !open && "rotate-90")} />
                         </button>
-                      ) : null}
-                      <button
-                        type="button"
-                        data-fold-line={index}
-                        aria-expanded={open}
-                        aria-label={t(open ? "foldLine" : "unfoldLine", { number: index + 1 })}
-                        onClick={() =>
-                          setFolded((prev) => {
-                            const next = lines.map((_, i) => prev[i] ?? false);
-                            next[index] = open;
-                            return next;
-                          })
-                        }
-                        className="flex size-9 items-center justify-center rounded-md text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <ChevronDownIcon className={cn("size-5", !open && "rotate-90")} />
-                      </button>
+                      </div>
                     </div>
-                  </div>
-                  {/* Folded lines stay in the form (hidden), so their values are sent. */}
-                  <div className={cn("grid gap-4 px-4 pb-4 sm:grid-cols-3", !open && "hidden")}>
-                    {field(key("name"), t("fields.line.name"), lineInput("name"), true)}
-                    {field(
-                      key("product"),
-                      t("fields.line.product"),
-                      select(
+                    {/* Folded lines stay in the form (hidden), so their values are sent. */}
+                    <div className={cn("grid gap-4 px-4 pb-4 sm:grid-cols-3", !open && "hidden")}>
+                      {field(key("name"), t("fields.line.name"), lineInput("name"), true)}
+                      {field(
                         key("product"),
-                        key("product"),
-                        line.product ?? "",
-                        (value) => chooseProduct(index, value),
-                        t("placeholders.line.product"),
-                        products.map((p) => ({ id: p.id, label: p.name })),
-                      ),
-                      true,
-                    )}
-                    {field(
-                      key("quantity"),
-                      t("fields.line.quantity"),
-                      lineInput("quantity", { inputMode: "decimal", dir: "ltr" }),
-                      true,
-                    )}
-                    {field(key("unit"), t("fields.line.unit"), lineInput("unit"), true)}
-                    {field(
-                      key("price"),
-                      t("fields.line.price"),
-                      <div className="relative">
-                        {lineInput("price", {
-                          inputMode: "decimal",
-                          readOnly: fixed !== null,
-                          className: cn(inputClass, "pe-12"),
-                        })}
-                        <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs font-bold text-foreground">
-                          {tb("currency")}
-                        </span>
-                      </div>,
-                      true,
-                    )}
-                    {hasVat
-                      ? field(
-                          key("tax"),
-                          t("fields.line.tax"),
-                          select(
+                        t("fields.line.product"),
+                        select(
+                          key("product"),
+                          key("product"),
+                          line.product ?? "",
+                          (value) => chooseProduct(index, value),
+                          t("placeholders.line.product"),
+                          products.map((p) => ({ id: p.id, label: p.name })),
+                        ),
+                        true,
+                      )}
+                      {field(
+                        key("quantity"),
+                        t("fields.line.quantity"),
+                        lineInput("quantity", { inputMode: "decimal", dir: "ltr" }),
+                        true,
+                      )}
+                      {field(key("unit"), t("fields.line.unit"), lineInput("unit"), true)}
+                      {field(
+                        key("price"),
+                        t("fields.line.price"),
+                        <div className="relative">
+                          {lineInput("price", {
+                            inputMode: "decimal",
+                            readOnly: fixed !== null,
+                            className: cn(inputClass, "pe-12"),
+                          })}
+                          <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs font-bold text-foreground">
+                            {tb("currency")}
+                          </span>
+                        </div>,
+                        true,
+                      )}
+                      {hasVat
+                        ? field(
                             key("tax"),
-                            key("tax"),
-                            line.tax ?? "",
-                            (value) => setLine(index, { tax: value }),
-                            t("placeholders.line.tax"),
-                            taxes.map((x) => ({ id: x.id, label: `${x.name} (${x.percent}%)` })),
-                          ),
-                          true,
-                        )
-                      : null}
-                    {field(key("category"), t("fields.line.category"), lineInput("category"), true)}
-                    {fixed !== null ? (
-                      <p className="text-xs text-muted-foreground sm:col-span-3" data-fixed-price>
-                        {t("fixedPrice")}
-                      </p>
-                    ) : null}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-          {products.length === 0 ? (
-            <p className="mt-3 text-xs text-muted-foreground" data-no-products>
-              {t("noProducts")}
-            </p>
-          ) : null}
-        </section>
+                            t("fields.line.tax"),
+                            select(
+                              key("tax"),
+                              key("tax"),
+                              line.tax ?? "",
+                              (value) => setLine(index, { tax: value }),
+                              t("placeholders.line.tax"),
+                              taxes.map((x) => ({ id: x.id, label: `${x.name} (${x.percent}%)` })),
+                            ),
+                            true,
+                          )
+                        : null}
+                      {field(
+                        key("category"),
+                        t("fields.line.category"),
+                        lineInput("category"),
+                        true,
+                      )}
+                      {fixed !== null ? (
+                        <p className="text-xs text-muted-foreground sm:col-span-3" data-fixed-price>
+                          {t("fixedPrice")}
+                        </p>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+            {products.length === 0 ? (
+              <p className="mt-3 text-xs text-muted-foreground" data-no-products>
+                {t("noProducts")}
+              </p>
+            ) : null}
+          </section>
 
-        <section className={card} aria-labelledby="invoice-options">
-          <h2 id="invoice-options" className={cn(sectionTitle, "mb-4")}>
-            <OptionsIcon className="size-5 text-primary" />
-            {t("sections.options")}
-          </h2>
-          <div className="flex flex-col gap-4">
-            {option(
-              "hasDiscount",
-              <div className="grid gap-4 sm:grid-cols-2">
-                {field(
-                  "discountType",
-                  t("fields.discountType"),
-                  select(
+          <section className={card} aria-labelledby="invoice-options">
+            <h2 id="invoice-options" className={cn(sectionTitle, "mb-4")}>
+              <OptionsIcon className="size-5 text-primary" />
+              {t("sections.options")}
+            </h2>
+            <div className="flex flex-col gap-4">
+              {option(
+                "hasDiscount",
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {field(
                     "discountType",
-                    "discountType",
-                    head.discountType ?? "",
-                    (value) => setField("discountType", value),
-                    t("placeholders.discountType"),
-                    [
-                      { id: "fixed", label: t("discountTypes.fixed") },
-                      { id: "percent", label: t("discountTypes.percent") },
-                    ],
-                  ),
-                  true,
-                )}
-                {field(
-                  "discount",
-                  t("fields.discount"),
-                  headInput("discount", { inputMode: "decimal", dir: "ltr" }),
-                  true,
-                )}
-              </div>,
-            )}
-            {option(
-              "hasInsurance",
-              field(
-                "insurance",
-                t("fields.insurance"),
-                headInput("insurance", { inputMode: "decimal", dir: "ltr" }),
-                true,
-              ),
-            )}
-            {option("hasVat", <p className="text-xs text-muted-foreground">{t("vatNote")}</p>)}
-            {option(
-              "hasCoupon",
-              field("coupon", t("fields.coupon"), headInput("coupon", { maxLength: 100 }), true),
-            )}
-          </div>
-        </section>
-
-        <div>
-          <button
-            type="submit"
-            disabled={pending}
-            data-create-invoice="true"
-            className="inline-flex h-14 items-center justify-center gap-2 rounded-xl bg-success px-8 text-base font-bold text-success-foreground hover:bg-success/90 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <PlusIcon className="size-5" />
-            {pending ? t("creating") : t("create")}
-          </button>
-        </div>
-      </div>
-
-      <aside className="flex flex-col gap-6 lg:sticky lg:top-24">
-        <section className={card} aria-labelledby="invoice-client-card" data-client-card>
-          <h2
-            id="invoice-client-card"
-            className="mb-2 rounded-lg bg-primary px-4 py-2.5 text-center text-sm font-bold text-primary-foreground"
-          >
-            {t("clientCard")}
-          </h2>
-          <dl>
-            {(
-              [
-                ["name", PersonIcon, customer?.name ?? "-", false],
-                [
-                  "phone",
-                  PhoneIcon,
-                  head.phone ? `+966${head.phone.replace(/^0/, "")}` : "-",
-                  true,
-                ],
-                ["email", MailIcon, head.email || "-", true],
-                ["taxNumber", HashIcon, head.taxNumber || "-", true],
-              ] as const
-            ).map(([key, Icon, value, ltr]) => (
-              <div
-                key={key}
-                className="flex items-center justify-between gap-3 border-b border-border py-3 last:border-b-0"
-              >
-                <dt className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                  <Icon className="size-4 text-primary" />
-                  {t(`card.${key}`)}
-                </dt>
-                <dd
-                  dir={ltr ? "ltr" : undefined}
-                  className="min-w-0 truncate text-sm font-bold text-foreground"
-                  data-card={key}
-                >
-                  {value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-        <section className={card} aria-labelledby="invoice-summary" data-summary>
-          <h2
-            id="invoice-summary"
-            className="mb-2 rounded-lg bg-primary px-4 py-2.5 text-center text-sm font-bold text-primary-foreground"
-          >
-            {t("summary.title")}
-          </h2>
-          <dl>
-            {(
-              [
-                ["discount", totals.discount],
-                ["taxable", totals.taxable],
-                ["vat", totals.vat],
-                ["total", totals.total],
-              ] as const
-            ).map(([key, value]) => (
-              <div
-                key={key}
-                className="flex items-center justify-between gap-3 border-b border-dashed border-border py-3 last:border-b-0"
-              >
-                <dt className="text-sm text-muted-foreground">{t(`summary.${key}`)}</dt>
-                <dd
-                  dir="ltr"
-                  data-sum={key}
-                  className={cn(
-                    "shrink-0 text-sm font-bold whitespace-nowrap text-foreground",
-                    key === "total" && "text-base font-extrabold",
+                    t("fields.discountType"),
+                    select(
+                      "discountType",
+                      "discountType",
+                      head.discountType ?? "",
+                      (value) => setField("discountType", value),
+                      t("placeholders.discountType"),
+                      [
+                        { id: "fixed", label: t("discountTypes.fixed") },
+                        { id: "percent", label: t("discountTypes.percent") },
+                      ],
+                    ),
+                    true,
                   )}
+                  {field(
+                    "discount",
+                    t("fields.discount"),
+                    headInput("discount", { inputMode: "decimal", dir: "ltr" }),
+                    true,
+                  )}
+                </div>,
+              )}
+              {option(
+                "hasInsurance",
+                field(
+                  "insurance",
+                  t("fields.insurance"),
+                  headInput("insurance", { inputMode: "decimal", dir: "ltr" }),
+                  true,
+                ),
+              )}
+              {option("hasVat", <p className="text-xs text-muted-foreground">{t("vatNote")}</p>)}
+              {option(
+                "hasCoupon",
+                field("coupon", t("fields.coupon"), headInput("coupon", { maxLength: 100 }), true),
+              )}
+            </div>
+          </section>
+
+          <div>
+            <button
+              type="submit"
+              disabled={pending}
+              data-create-invoice="true"
+              className="inline-flex h-14 items-center justify-center gap-2 rounded-xl bg-success px-8 text-base font-bold text-success-foreground hover:bg-success/90 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <PlusIcon className="size-5" />
+              {pending ? t("creating") : t("create")}
+            </button>
+          </div>
+        </div>
+
+        <aside className="flex flex-col gap-6 lg:sticky lg:top-24">
+          <section className={card} aria-labelledby="invoice-client-card" data-client-card>
+            <h2
+              id="invoice-client-card"
+              className="mb-2 rounded-lg bg-primary px-4 py-2.5 text-center text-sm font-bold text-primary-foreground"
+            >
+              {t("clientCard")}
+            </h2>
+            <dl>
+              {(
+                [
+                  ["name", PersonIcon, customer?.name ?? "-", false],
+                  [
+                    "phone",
+                    PhoneIcon,
+                    head.phone ? `+966${head.phone.replace(/^0/, "")}` : "-",
+                    true,
+                  ],
+                  ["email", MailIcon, head.email || "-", true],
+                  ["taxNumber", HashIcon, head.taxNumber || "-", true],
+                ] as const
+              ).map(([key, Icon, value, ltr]) => (
+                <div
+                  key={key}
+                  className="flex items-center justify-between gap-3 border-b border-border py-3 last:border-b-0"
                 >
-                  {sar(value)}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      </aside>
-    </div>
+                  <dt className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                    <Icon className="size-4 text-primary" />
+                    {t(`card.${key}`)}
+                  </dt>
+                  <dd
+                    dir={ltr ? "ltr" : undefined}
+                    className="min-w-0 truncate text-sm font-bold text-foreground"
+                    data-card={key}
+                  >
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+          <section className={card} aria-labelledby="invoice-summary" data-summary>
+            <h2
+              id="invoice-summary"
+              className="mb-2 rounded-lg bg-primary px-4 py-2.5 text-center text-sm font-bold text-primary-foreground"
+            >
+              {t("summary.title")}
+            </h2>
+            <dl>
+              {(
+                [
+                  ["discount", totals.discount],
+                  ["taxable", totals.taxable],
+                  ["vat", totals.vat],
+                  ["total", totals.total],
+                ] as const
+              ).map(([key, value]) => (
+                <div
+                  key={key}
+                  className="flex items-center justify-between gap-3 border-b border-dashed border-border py-3 last:border-b-0"
+                >
+                  <dt className="text-sm text-muted-foreground">{t(`summary.${key}`)}</dt>
+                  <dd
+                    dir="ltr"
+                    data-sum={key}
+                    className={cn(
+                      "shrink-0 text-sm font-bold whitespace-nowrap text-foreground",
+                      key === "total" && "text-base font-extrabold",
+                    )}
+                  >
+                    {sar(value)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        </aside>
+      </div>
+    </>
   );
 }

@@ -91,10 +91,12 @@ export function BankDialog({
       ([field]) => !(field in changed) || field in liveErrors,
     ),
   ) as Partial<Record<BankField, BankFieldError>>;
+  // A failed save's note goes once the owner changes anything (field errors: once fixed).
   const visible =
     Boolean(state.error) &&
     state.error !== "invalid" &&
-    !(state.error === "backend" && !state.message);
+    !(state.error === "backend" && !state.message) &&
+    Object.keys(changed).length === 0;
 
   const onChange = (event: React.ChangeEvent<HTMLFormElement>) => {
     const target = event.target as unknown as HTMLInputElement;

@@ -50,7 +50,10 @@ export function BankToolbar({ filters }: { filters: BankFilters }) {
       aria-label={t("filtersLabel")}
       className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
     >
+      {/* Keyed by the search: after "clear" or any link to the list, the box shows what the
+          table is filtered by (an uncontrolled input keeps its old text otherwise). */}
       <ListSearch
+        key={filters.q ?? ""}
         action={`/${locale}${bankAccountsHref}`}
         id="bank-search"
         name="q"
