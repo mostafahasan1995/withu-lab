@@ -6,6 +6,7 @@ import {
   Param,
   Post,
   Put,
+  Query,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
@@ -153,10 +154,15 @@ export class ProductUnitsController {
 export class SuppliersController {
   constructor(private readonly service: LookupsService) {}
 
+  /** `search`: name, company, phone, email, address or the readable id. */
   @Get()
   @ResponseMessage('ok')
-  list(@CurrentUser() user: User, @Page(ALL) page: PageRequest) {
-    return this.service.listSuppliers(user.id, page);
+  list(
+    @CurrentUser() user: User,
+    @Page(ALL) page: PageRequest,
+    @Query('search') search?: string,
+  ) {
+    return this.service.listSuppliers(user.id, page, search);
   }
 
   @Post()

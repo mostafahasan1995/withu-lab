@@ -7,6 +7,7 @@ import {
   Param,
   Post,
   Put,
+  Query,
   Res,
   UploadedFile,
   UseInterceptors,
@@ -58,10 +59,15 @@ export class PurchaseInvoicesController {
     return this.invoices.store(user.id, dto, file);
   }
 
+  /** `search`: invoice number, readable id (BIL...) or supplier name. */
   @Get()
   @ResponseMessage('ok')
-  index(@CurrentUser() user: User, @Page(0) page: PageRequest) {
-    return this.invoices.index(user.id, page);
+  index(
+    @CurrentUser() user: User,
+    @Page(0) page: PageRequest,
+    @Query('search') search?: string,
+  ) {
+    return this.invoices.index(user.id, page, search);
   }
 
   @Get(':id')
@@ -106,10 +112,15 @@ export class ReturnedInvoicesController {
     return this.returned.store(user.id, dto);
   }
 
+  /** `search`: invoice number, readable id (BIL...) or supplier name. */
   @Get()
   @ResponseMessage('ok')
-  index(@CurrentUser() user: User, @Page(0) page: PageRequest) {
-    return this.returned.index(user.id, page);
+  index(
+    @CurrentUser() user: User,
+    @Page(0) page: PageRequest,
+    @Query('search') search?: string,
+  ) {
+    return this.returned.index(user.id, page, search);
   }
 
   /** The old method is empty: 200 and an empty body. */

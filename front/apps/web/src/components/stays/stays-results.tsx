@@ -46,7 +46,7 @@ export function StaysResults({
     <section
       aria-labelledby="stays-results"
       data-source={results.source}
-      className="mt-10 md:mt-[50px]"
+      className="mt-10 md:mt-[3.125rem]"
     >
       <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <h2 id="stays-results" className="text-xl font-bold md:text-2xl">
@@ -69,7 +69,7 @@ export function StaysResults({
                 title={t(`toolbar.${view}`)}
                 onClick={() => setView(view)}
                 className={cn(
-                  "flex size-[34px] items-center justify-center rounded-lg transition-colors",
+                  "flex size-[2.125rem] items-center justify-center rounded-lg transition-colors",
                   filters.view === view
                     ? "bg-accent-strong/70 text-primary"
                     : "text-muted-foreground hover:text-primary",
@@ -97,7 +97,7 @@ export function StaysResults({
                   onClick={() => setFurnishing(value)}
                   className={cn(
                     box,
-                    "min-w-[84px] justify-center px-4 text-xs font-bold lg:w-[140px]",
+                    "min-w-[5.25rem] justify-center px-4 text-xs font-bold lg:w-[8.75rem]",
                     on
                       ? "border-primary/50 bg-accent-strong/70 text-primary"
                       : "text-muted-foreground hover:border-border-strong",
@@ -122,7 +122,7 @@ export function StaysResults({
             {t("toolbar.filters")}
             {active ? (
               <span
-                className="flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground"
+                className="flex size-5 items-center justify-center rounded-full bg-primary text-[0.625rem] font-bold text-primary-foreground"
                 aria-label={t("toolbar.activeFilters", { count: active })}
               >
                 {active}
@@ -158,7 +158,7 @@ export function StaysResults({
 
       <div
         aria-busy={pending}
-        className={cn("mt-6 transition-opacity md:mt-[30px]", pending && "opacity-60")}
+        className={cn("mt-6 transition-opacity md:mt-[1.875rem]", pending && "opacity-60")}
       >
         {results.source === "error" ? (
           <div
@@ -196,7 +196,7 @@ export function StaysResults({
             total={results.total}
           />
         ) : (
-          <ul className="grid gap-5 sm:grid-cols-2 sm:gap-[19px] lg:grid-cols-4 lg:gap-y-[22px]">
+          <ul className="grid gap-5 sm:grid-cols-2 sm:gap-[1.1875rem] lg:grid-cols-4 lg:gap-y-[1.375rem]">
             {results.stays.map((stay, i) => (
               <li key={stay.id} className="flex">
                 <ListingCard stay={stay} className="w-full" priority={i < 4} />

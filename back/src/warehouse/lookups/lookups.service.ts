@@ -34,6 +34,27 @@ const uniquePerUser = (path: string) =>
     },
   ]);
 
+/** Longest search text that is used (the rest is ignored). */
+const SEARCH_MAX = 100;
+
+/** Supplier list search: any text field contains it, or the readable id is it (`#12` or `12`). */
+export function supplierSearch(search: unknown): Prisma.SupplierWhereInput {
+  const text =
+    typeof search === 'string' ? search.trim().slice(0, SEARCH_MAX) : '';
+  if (!text) return {};
+  const contains = { contains: text, mode: 'insensitive' as const };
+  return {
+    OR: [
+      { name: contains },
+      { companyName: contains },
+      { phone: contains },
+      { email: contains },
+      { address: contains },
+      { uniqueId: text.replace(/^#/, '') },
+    ],
+  };
+}
+
 /** Product categories, brands, units and suppliers of a business user: small soft-deleted lists. */
 @Injectable()
 export class LookupsService {
@@ -217,8 +238,12 @@ export class LookupsService {
 
   // Suppliers
 
-  listSuppliers(userId: string, page: PageRequest) {
-    const where = { userId, deletedAt: null };
+  listSuppliers(userId: string, page: PageRequest, search?: unknown) {
+    const where: Prisma.SupplierWhereInput = {
+      userId,
+      deletedAt: null,
+      ...supplierSearch(search),
+    };
     return paginateOrAll(
       async (skip, take) =>
         (
@@ -298,7 +323,7 @@ export class LookupsService {
     return null;
   }
 
-  /** `UniquePerUser`: phone and email are unique among the user's suppliers. */
+  /** `UniquePerUser`: phone and email are unique among the user's suppliers (deleted ones free them). */
   private async assertSupplierUnique(
     userId: string,
     fields: { phone?: string; email?: string },
@@ -311,6 +336,7 @@ export class LookupsService {
       const taken = await this.prisma.supplier.findFirst({
         where: {
           userId,
+          deletedAt: null,
           [path]: value,
           id: { not: ignoreId },
         } as Prisma.SupplierWhereInput,

@@ -199,6 +199,18 @@ describe('Returned invoices and invoice Excel (e2e)', () => {
         .set(H)
         .expect(200);
       expect(show.body.data).toBeNull();
+      const found = await request(f.server())
+        .get(`${BASE}/accountingInvoice/returned`)
+        .query({ search: list.body.data[0].invoice_number })
+        .set(H)
+        .expect(200);
+      expect(found.body.data).toHaveLength(1);
+      const missing = await request(f.server())
+        .get(`${BASE}/accountingInvoice/returned`)
+        .query({ search: 'no-such-invoice' })
+        .set(H)
+        .expect(200);
+      expect(missing.body.data).toEqual([]);
       await request(f.server())
         .delete(`${BASE}/accountingInvoice/returned/${list.body.data[0].id}`)
         .set(H)

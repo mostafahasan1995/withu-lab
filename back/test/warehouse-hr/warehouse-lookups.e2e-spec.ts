@@ -300,5 +300,50 @@ describe('Warehouse lookups: categories, brands, units, suppliers (e2e)', () => 
         .expect(200);
       expect(after.body.data).toEqual([]);
     });
+
+    it('frees the phone and email of a deleted supplier', async () => {
+      const again = await request(server())
+        .post(`${inventory}/supplier`)
+        .set(world.headers)
+        .send(supplier)
+        .expect(201);
+      id = again.body.data.id;
+    });
+
+    it('searches by name, company, phone, email, address or readable id', async () => {
+      const unique = (
+        await request(server())
+          .get(`${inventory}/supplier`)
+          .set(world.headers)
+          .expect(200)
+      ).body.data[0].unique_id as string;
+      const search = (text: string, headers = world.headers) =>
+        request(server())
+          .get(`${inventory}/supplier`)
+          .query({ search: text })
+          .set(headers)
+          .expect(200);
+      for (const text of [
+        'gulf foods',
+        'FOODS CO',
+        '0551234567'.slice(1),
+        'sales@',
+        'riyadh',
+        unique,
+        `#${unique}`,
+      ]) {
+        const res = await search(text);
+        expect(res.body.data.map((row: { id: string }) => row.id)).toEqual([
+          id,
+        ]);
+      }
+      expect((await search('nobody')).body.data).toEqual([]);
+      const paged = await request(server())
+        .get(`${inventory}/supplier`)
+        .query({ search: 'gulf', per_page: 10 })
+        .set(world.headers)
+        .expect(200);
+      expect(paged.body.data).toMatchObject({ total: 1, per_page: 10 });
+    });
   });
 });

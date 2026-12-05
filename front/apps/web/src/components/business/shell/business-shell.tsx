@@ -13,6 +13,7 @@ import {
 } from "@/components/business/icons";
 import { Link, usePathname } from "@/i18n/navigation";
 import { logoutAction } from "@/lib/auth-actions";
+import { addWizardPath } from "@/lib/business/properties";
 import { currentPage } from "./nav";
 import { BusinessSidebar, type BusinessWorkspace } from "./sidebar";
 
@@ -83,9 +84,12 @@ export function BusinessShell({ children, workspace, signedInAs }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // The add wizard is a full page with its own top bar (design: no sidebar).
+  if (pathname === addWizardPath) return <>{children}</>;
+
   return (
     <div className="flex min-h-dvh flex-1">
-      <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 overflow-y-auto border-e border-border bg-card lg:block">
+      <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 overflow-y-auto border-e border-border bg-card lg:block print:hidden">
         <BusinessSidebar workspace={workspace} />
       </aside>
 
@@ -126,7 +130,7 @@ export function BusinessShell({ children, workspace, signedInAs }: Props) {
       ) : null}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-[72px] items-center gap-3 border-b border-border bg-card px-4 lg:px-6">
+        <header className="sticky top-0 z-30 flex h-[4.5rem] items-center gap-3 border-b border-border bg-card px-4 lg:px-6 print:hidden">
           <nav aria-label={t("breadcrumb")} className="min-w-0 flex-1">
             <ol className="flex items-center gap-2 text-sm">
               <li className="truncate font-bold text-foreground" aria-current="page">
@@ -170,7 +174,7 @@ export function BusinessShell({ children, workspace, signedInAs }: Props) {
             ) : null}
           </div>
         </header>
-        <main className="flex-1 px-4 py-6 lg:px-8 lg:py-8">{children}</main>
+        <main className="flex-1 px-4 py-6 lg:px-8 lg:py-8 print:p-0">{children}</main>
       </div>
     </div>
   );

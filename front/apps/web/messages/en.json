@@ -356,7 +356,19 @@
         "newProperty": "Add property",
         "editProperty": "Edit property",
         "newUnit": "Add unit",
-        "editUnit": "Edit unit"
+        "editUnit": "Edit unit",
+        "addWizard": "Add a property or unit",
+        "terms": "Property terms",
+        "contracts": "Contracts",
+        "newContract": "Add contract",
+        "editContract": "Edit contract",
+        "coupons": "Discount codes",
+        "offers": "Offers",
+        "deals": "Deals",
+        "customers": "Customers",
+        "customer": "Customer details",
+        "unitReviews": "Property reviews",
+        "experienceReviews": "Experience reviews"
       },
       "workspace": {
         "title": "Owner workspace",
@@ -367,7 +379,28 @@
         "overview": "Overview",
         "bookings": "Bookings",
         "properties": "Properties & units",
-        "site": "Back to the site"
+        "terms": "Property terms",
+        "contracts": "Contracts",
+        "pricing": "Pricing",
+        "prices": "Price list",
+        "coupons": "Discount codes",
+        "offers": "Offers",
+        "deals": "Deals",
+        "site": "Back to the site",
+        "reviews": "Reviews",
+        "unitReviews": "Property reviews",
+        "experienceReviews": "Experience reviews",
+        "customers": "Customers",
+        "hr": "Human resources",
+        "hrEmployees": "Employees",
+        "hrBonuses": "Bonuses",
+        "hrDeductions": "Deductions",
+        "hrAttendance": "Attendance",
+        "hrAdvances": "Advances",
+        "hrInsurance": "Social insurance",
+        "hrEntitlements": "Entitlements",
+        "hrSalaries": "Salaries",
+        "hrSettings": "Settings"
       },
       "topbar": {
         "breadcrumb": "Breadcrumb",
@@ -433,25 +466,317 @@
       "bookings": {
         "title": "Bookings",
         "subtitle": "Follow the bookings of your units, their status and details.",
-        "filters": {
-          "label": "Filter bookings",
-          "status": "Status",
-          "all": "All",
-          "from": "Check-in from",
-          "to": "Check-out by",
-          "apply": "Apply",
-          "clear": "Clear filters"
+        "add": "Add booking",
+        "status": {
+          "accept": "Accepted",
+          "pending": "Pending",
+          "payment_pending": "Awaiting payment",
+          "cancel": "Cancelled"
         },
-        "columns": {
-          "booking": "Guest / booking",
-          "unit": "Unit",
+        "card": {
+          "guest": "Guest:",
+          "expand": "Show details of booking {code}",
+          "collapse": "Hide details of booking {code}"
+        },
+        "menu": {
+          "label": "Options of booking {code}",
+          "details": "Details",
+          "cancel": "Cancel",
+          "delete": "Delete"
+        },
+        "confirm": {
+          "close": "Close",
+          "dismiss": "Cancel",
+          "confirm": "Confirm",
+          "working": "Working…",
+          "cancel": {
+            "title": "Cancel this booking?",
+            "body": "A cancelled booking cannot be restored!"
+          },
+          "delete": {
+            "title": "Delete this booking?",
+            "body": "A deleted booking cannot be restored!"
+          },
+          "refund": {
+            "title": "{received} SAR was received. How much is paid back?",
+            "amount": "Refund amount",
+            "method": "Refund method",
+            "bank": "Bank",
+            "pickBank": "Choose the bank",
+            "loading": "Loading…",
+            "noMethods": "Refunds can be recorded once the bank accounts are linked to the chart of accounts.",
+            "invalid": "The refund must be between 0 and {max}, with a refund method."
+          }
+        },
+        "errors": {
+          "session": "Your session ended. Sign in again.",
+          "not_found": "This booking was not found.",
+          "rate_limited": "Too many requests. Wait a moment and try again.",
+          "unavailable": "Could not reach the server. Try again.",
+          "backend": "The request could not be done. Check the data and try again."
+        },
+        "toolbar": {
+          "label": "Search bookings",
+          "search": "Search by booking number or guest name",
+          "sort": "Order",
+          "apply": "Search",
+          "sorts": {
+            "latest": "Newest first",
+            "oldest": "Oldest first"
+          },
+          "fromDay": "Check-in from {day}",
+          "toDay": "Check-out until {day}",
+          "clear": "Remove filter"
+        },
+        "rentTypes": {
+          "day": "Daily",
+          "hour": "Hourly"
+        },
+        "methods": {
+          "Cash": "Cash",
+          "Bank": "Bank transfer",
+          "Network": "Card",
+          "DeferredPayment": "Deferred",
+          "CreditCard": "Credit card",
+          "Stc": "STC Pay"
+        },
+        "expanded": {
+          "finalPrice": "Total price",
+          "guest": "Guest information",
+          "rentType": "Booking type",
+          "guestName": "Guest name",
+          "identity": "ID / residence",
+          "nationality": "Nationality",
+          "address": "Address",
+          "phone": "Mobile",
+          "missing": "Not available",
+          "unit": "Unit information",
+          "property": "Property",
+          "unitTitle": "Unit",
+          "duration": "Length of stay",
           "checkIn": "Check-in",
           "checkOut": "Check-out",
-          "amount": "Amount",
-          "status": "Status",
-          "details": "Details"
+          "payment": "Payment information",
+          "method": "Payment method",
+          "source": "Booking source",
+          "total": "Subtotal",
+          "tax": "Tax amount",
+          "received": "Amount received",
+          "remaining": "Remaining",
+          "location": "Property location",
+          "building": "Building number",
+          "zipCode": "Postal code",
+          "map": "{place} on the map",
+          "notFound": "This booking was not found.",
+          "error": "Could not load the booking details."
         },
-        "view": "View details of booking {code}",
+        "rentKinds": {
+          "deal": "Special deal",
+          "saturday": "Saturday",
+          "sunday": "Sunday",
+          "monday": "Monday",
+          "tuesday": "Tuesday",
+          "wednesday": "Wednesday",
+          "thursday": "Thursday",
+          "friday": "Friday",
+          "other_days": "Other days",
+          "hours": "Hours",
+          "service": "Service"
+        },
+        "page": {
+          "title": "Booking details",
+          "metaTitle": "Booking {code}",
+          "print": "Print",
+          "error": "Could not load the booking.",
+          "number": "Booking number",
+          "qr": "QR code of booking {code}",
+          "lessor": "Lessor",
+          "guest": "Guest information",
+          "commercialRegister": "Commercial register",
+          "taxNumber": "Tax number",
+          "identity": "ID / residence",
+          "nationality": "Nationality",
+          "phone": "Mobile",
+          "address": "Address",
+          "unit": "Unit information",
+          "property": "Property",
+          "unitTitle": "Unit",
+          "unitNumber": "Unit number",
+          "source": "Booking source",
+          "rentType": "Booking type",
+          "from": "Check-in",
+          "to": "Check-out",
+          "features": "Unit features",
+          "none": "None",
+          "rent": "Rent details",
+          "noRent": "No rent details.",
+          "description": "Description",
+          "rentValue": "Rent",
+          "lineTotal": "Total",
+          "summary": "Financial summary",
+          "final": "Total",
+          "discount": "Discount",
+          "tax": "Tax",
+          "taxRate": "Tax {rate}%",
+          "insurance": "Insurance",
+          "received": "Amount received",
+          "remaining": "Remaining",
+          "terms": "Terms and cancellation policy",
+          "cancelPolicy": "Cancellation policy",
+          "conditions": "Terms",
+          "contract": "Contract",
+          "notes": "Notes"
+        },
+        "form": {
+          "title": "Add booking",
+          "backToList": "Back to bookings",
+          "loadError": "Could not load the booking data. Try again.",
+          "stepsLabel": "Steps of the new booking",
+          "steps": {
+            "booking": {
+              "title": "Booking & customer",
+              "text": "Units and period"
+            },
+            "pricing": {
+              "title": "Contract & pricing",
+              "text": "Services and discounts"
+            },
+            "payment": {
+              "title": "Payment",
+              "text": "Review and save"
+            }
+          },
+          "newBooking": "New booking",
+          "back": "Back",
+          "next": "Continue",
+          "save": "Save",
+          "saving": "Saving…",
+          "less": "Fewer {label}",
+          "more": "More {label}",
+          "sections": {
+            "booking": "Booking information",
+            "property": "Property information",
+            "period": "Booking period",
+            "customer": "Customer information",
+            "contract": "Contract information",
+            "prices": "Prices",
+            "extra": "Extra information",
+            "payment": "Payment information"
+          },
+          "rentType": "Booking type",
+          "source": "Booking source",
+          "sources": {
+            "reception": "Reception"
+          },
+          "property": "Property",
+          "pickProperty": "Choose the property",
+          "noUnits": "No unit can be booked. Add an active unit first.",
+          "units": "Choose the units",
+          "picked": "{count, plural, =0 {No unit chosen} one {# unit chosen} other {# units chosen}}",
+          "unitsHint": "You can pick units with the same booking type",
+          "from": "Check-in",
+          "to": "Check-out",
+          "days": "Nights",
+          "hours": "Hours",
+          "escorts": "Companions",
+          "escortsChild": "Children",
+          "guestLimit": "The chosen units take at most {count} guests",
+          "contractTemplate": "Contract template",
+          "pickContract": "Choose a contract template",
+          "noContracts": "No contract templates",
+          "contractText": "Contract text",
+          "chars": "{count} characters",
+          "words": "{count} words",
+          "unitPrice": "Price of the unit ({unit})",
+          "requiredServices": "Included with the booking",
+          "services": "Extra services",
+          "noServices": "These units have no extra services.",
+          "discountQ": "Is there a discount?",
+          "discountType": "Discount type",
+          "discountTypes": {
+            "percent": "Percent",
+            "fixed": "Fixed amount"
+          },
+          "discountValue": "Discount value",
+          "insuranceQ": "Is there a deposit?",
+          "insurance": "Deposit amount",
+          "taxQ": "Does it include VAT?",
+          "couponQ": "Is there a coupon?",
+          "coupon": "Coupon",
+          "couponPlaceholder": "e.g. EX5555DF",
+          "apply": "Apply",
+          "couponApplied": "Coupon {code} applied",
+          "noMethods": "Payments can be recorded once a bank account and a card (network) account are linked to the chart of accounts.",
+          "pickMethod": "Choose the payment method",
+          "bank": "Bank",
+          "pickBank": "Choose the bank",
+          "method": "Payment method",
+          "amount": "Amount",
+          "removePayment": "Remove the {method} payment",
+          "errors": {
+            "required": "This field is required.",
+            "invalid": "This value is not valid.",
+            "order": "The end must be after the start.",
+            "max": "This value is too big.",
+            "total": "The payments are more than the final price.",
+            "customer": "Choose a customer or add a new one.",
+            "units_required": "Choose at least one unit.",
+            "units_invalid": "The chosen units have another booking type."
+          },
+          "customer": {
+            "search": "Search the customer by name or number",
+            "add": "Add customer",
+            "change": "Change the customer",
+            "none": "No matching customer.",
+            "failed": "Could not search the customers.",
+            "addTitle": "New customer",
+            "fillAll": "Fill in every field.",
+            "fields": {
+              "username": "Name",
+              "phone": "Mobile",
+              "identityType": "ID type",
+              "identity": "ID / residence number",
+              "nationality": "Nationality",
+              "type": "Customer type",
+              "city": "City",
+              "country": "Country"
+            },
+            "identityTypes": {
+              "identity": "National ID",
+              "residence": "Residence"
+            },
+            "types": {
+              "individual": "Individual",
+              "company": "Company"
+            },
+            "cancel": "Cancel",
+            "save": "Save customer",
+            "saving": "Saving…"
+          },
+          "summary": {
+            "title": "Booking summary",
+            "noProperty": "No property chosen",
+            "checkIn": "Check-in",
+            "checkOut": "Check-out",
+            "guest": "Guest information",
+            "name": "Name",
+            "escorts": "Companions",
+            "booking": "Booking information",
+            "loading": "Pricing…",
+            "idle": "Complete the booking and customer step to see the price.",
+            "discount": "Rent discount",
+            "tax": "Tax amount",
+            "taxRate": "Tax amount {rate}%",
+            "insurance": "Deposit",
+            "total": "Total",
+            "final": "Final price",
+            "paid": "Amount paid",
+            "remaining": "Remaining"
+          }
+        },
+        "filters": {
+          "clear": "Clear filters"
+        },
         "results": "{from}–{to} of {total}",
         "empty": {
           "title": "No bookings yet.",
@@ -481,38 +806,24 @@
         },
         "drawer": {
           "title": "Booking details",
-          "close": "Close details",
-          "loading": "Loading details…",
-          "notFound": "This booking was not found.",
-          "error": "The booking details could not be loaded.",
-          "retry": "Try again",
-          "sections": {
-            "stay": "Stay",
-            "guest": "Guest",
-            "unit": "Unit",
-            "payment": "Payment"
-          },
-          "fields": {
-            "checkIn": "Check-in",
-            "checkOut": "Check-out",
-            "duration": "Length",
-            "adults": "Companions",
-            "children": "Children",
-            "source": "Booking source",
-            "name": "Name",
-            "phone": "Phone",
-            "email": "Email",
-            "units": "Units",
-            "property": "Property",
-            "city": "City",
-            "total": "Rent",
-            "discount": "Discount",
-            "tax": "Tax",
-            "insurance": "Insurance",
-            "final": "Total",
-            "received": "Paid",
-            "remaining": "Remaining",
-            "createdAt": "Created on"
+          "close": "Close details"
+        },
+        "edit": {
+          "button": "Edit",
+          "title": "Edit booking",
+          "close": "Close",
+          "from": "Check-in",
+          "to": "Check-out",
+          "repriceNote": "New dates price the booking and its invoice again. Amounts received stay as they are.",
+          "datesLocked": "The dates of a WithU booking cannot change: it was paid online. Only the note can be edited.",
+          "note": "Notes",
+          "cancel": "Cancel",
+          "save": "Save changes",
+          "saving": "Saving…",
+          "problems": {
+            "from": "The check-in is not valid.",
+            "to": "The check-out is not valid.",
+            "order": "The check-out must be after the check-in."
           }
         }
       },
@@ -634,7 +945,7 @@
             "guests": "Guests",
             "price": "Price",
             "rent": "Rent type",
-            "deposit": "Deposit",
+            "deposit": "Deposit percent",
             "checkIn": "Check-in time",
             "checkOut": "Check-out time"
           },
@@ -713,7 +1024,7 @@
               "guests": "Guests",
               "price": "Price (SAR)",
               "rent": "Rent type",
-              "deposit": "Deposit (SAR)",
+              "deposit": "Deposit (% of the booking)",
               "checkIn": "Check-in time",
               "checkOut": "Check-out time",
               "houseRules": "House rules",
@@ -763,6 +1074,1993 @@
             "rate_limited": "Too many requests. Wait a moment and try again.",
             "session": "Your session ended. Please sign in again.",
             "photos": "The unit's data was saved, but not its photos."
+          }
+        }
+      },
+      "prices": {
+        "title": "Price list",
+        "results": "{total, plural, =0 {No properties} one {# property} other {# properties}}",
+        "pages": "Price list pages",
+        "error": "The prices could not be loaded right now. Please try again.",
+        "retry": "Try again",
+        "toolbar": {
+          "label": "Search the price list",
+          "search": "Search by property name",
+          "sort": "Order",
+          "sorts": {
+            "newest": "Newest first",
+            "oldest": "Oldest first"
+          },
+          "apply": "Search"
+        },
+        "empty": {
+          "title": "No complete properties yet",
+          "text": "Add a property and its units to see their prices here.",
+          "add": "Add a property",
+          "searchTitle": "No results",
+          "searchText": "No property has this name. Try another one.",
+          "clear": "Show all properties"
+        },
+        "card": {
+          "units": "Units: {count}",
+          "displayed": "Displayed",
+          "hidden": "Not displayed",
+          "expand": "Show the unit prices of {name}",
+          "collapse": "Hide the unit prices of {name}",
+          "noUnits": "This property has no complete units.",
+          "priceList": "Price list",
+          "perDay": "Per day:",
+          "perHour": "Per hour:",
+          "week": "Price for every 7 days:",
+          "deposit": "Deposit",
+          "depositPercent": "Deposit percent:",
+          "edit": "Edit the prices of {name}"
+        },
+        "menu": {
+          "label": "Options of {name}",
+          "view": "View property",
+          "edit": "Edit property"
+        },
+        "edit": {
+          "title": "Edit prices",
+          "back": "Back to the price list",
+          "unit": "Unit: {name}",
+          "off": "Off",
+          "save": "Save",
+          "saving": "Saving...",
+          "reset": "Undo changes",
+          "saved": "The prices were saved.",
+          "main": {
+            "title": "Main prices",
+            "hint": "Turn on the pricing you want to use.",
+            "daily": "Price per day",
+            "hourly": "Price per hour",
+            "oneNeeded": "Turn on the day price or the hour price."
+          },
+          "promos": {
+            "title": "Promotions",
+            "hint": "The percent is taken off the base price.",
+            "empty": "No promotions are defined yet."
+          },
+          "settings": {
+            "title": "Pricing and booking settings",
+            "hint": "Extra options for the unit's needs.",
+            "weekend": "Weekend price",
+            "same": "One price",
+            "sameText": "One price for the three days",
+            "perDay": "Price per day",
+            "perDayText": "Pick the days and set each day's price",
+            "price": "Price",
+            "pricePlaceholder": "Enter the price",
+            "dayPrice": "Day price",
+            "basePrice": "Base price",
+            "customDay": "Own price for {day}",
+            "custom": "Own price",
+            "usesBase": "Uses the base price",
+            "deposit": "Deposit",
+            "limit": "Limit the booking length?",
+            "min": "Shortest booking",
+            "max": "Longest booking",
+            "duration": "Enter the length",
+            "days": "days"
+          },
+          "failure": {
+            "invalid": "Check the highlighted fields, then save again.",
+            "backend": "The server refused to save. Check the values and try again.",
+            "not_found": "This unit does not exist or is not yours.",
+            "unavailable": "The server could not be reached. Please try again.",
+            "rate_limited": "Too many requests in a short time. Wait a minute and try again.",
+            "session": "Your session has ended. Please sign in again.",
+            "photos": "Could not save. Please try again."
+          }
+        },
+        "errors": {
+          "required": "This field is required.",
+          "number": "Enter a valid number (up to two decimals).",
+          "integer": "Enter a whole number.",
+          "min": "The value is below the allowed minimum.",
+          "max": "The value is above the allowed maximum.",
+          "after": "The longest booking must be longer than the shortest."
+        }
+      },
+      "wizard": {
+        "saveExit": "Save and exit",
+        "progress": "Property",
+        "progressLabel": "Step {step} of {total}",
+        "prev": "Back",
+        "next": "Next",
+        "confirm": "Confirm",
+        "sending": "Sending…",
+        "intro": {
+          "eyebrow": "Host with WithU",
+          "title": "Every place has a story worth",
+          "titleAccent": "telling.",
+          "text": "In this part we ask what kind of property you have and whether guests book the whole place or just a room. Then you tell us where it is and how many guests it can host.",
+          "start": "Start now"
+        },
+        "steps": {
+          "start": {
+            "eyebrow": "Property",
+            "title": "How do you want to add your property?",
+            "property": {
+              "title": "Add a new property",
+              "text": "A property in a new location"
+            },
+            "unit": {
+              "title": "Add a unit to a property",
+              "text": "A unit inside an existing property"
+            },
+            "propertyLabel": "Property",
+            "propertyPlaceholder": "Choose the property this unit belongs to",
+            "noProperties": "You have no complete properties yet; choose “Add a new property” first."
+          },
+          "classification": {
+            "title": "What describes your place?",
+            "text": "Your place is one of a kind, with countless stories inside its walls. We want to know more about it so we can help you show its best features to guests.",
+            "label": "Unit classification",
+            "furnished": "Furnished home",
+            "unfurnished": "Unfurnished home",
+            "unitNumber": "Unit number",
+            "unitNumberPlaceholder": "Add the unit number"
+          },
+          "stayType": {
+            "title": "What type of place is it?",
+            "text": "A few details help us give your guests a unique, memorable stay. Here is how you can help.",
+            "empty": "No stay types are set up yet."
+          },
+          "guests": {
+            "title": "Let's start with the basics",
+            "text": "Your preferences and what makes your place unique matter to us.",
+            "label": "Number of guests",
+            "counter": "Guests",
+            "decrease": "Fewer guests",
+            "increase": "More guests"
+          },
+          "amenities": {
+            "title": "Tell guests what your place offers",
+            "text": "Your home reflects you. Sharing the details lets us tailor our services and recommendations.",
+            "offer": "Tell guests what you offer",
+            "safety": "Do you have any of these safety items?",
+            "empty": "Nothing is set up here yet."
+          },
+          "photos": {
+            "title": "Show the essence: the details that make your place",
+            "text": "Your place is more than walls and rooms: it is a canvas of memories waiting to be painted. The details help build an attractive listing.",
+            "min": "A main photo and at least five photos.",
+            "cover": "Add a main photo",
+            "coverHint": "Drag the photo here or choose it from your device",
+            "gallery": "Add photos of your place",
+            "galleryHint": "Drag the photos here or choose them from your device",
+            "count": "{count} / {min} photos (up to {max})",
+            "rules": "JPG, PNG or WebP, up to 5 MB each and up to {max} gallery photos.",
+            "remove": "Remove photo {number}",
+            "removeCover": "Remove the main photo",
+            "video": "Add a video of your place",
+            "videoHint": "Optional",
+            "removeVideo": "Remove video",
+            "notSaved": "Photos and the video are not kept by “Save and exit”; add them before confirming."
+          },
+          "title": {
+            "title": "Now let's choose a title",
+            "text": "Short titles work best. Don't worry, you can always change it.",
+            "label": "Title",
+            "placeholder": "Enter a title that describes your place",
+            "description": "Description",
+            "descriptionPlaceholder": "Write the page content here...",
+            "plainText": "Plain text, no formatting."
+          },
+          "location": {
+            "title": "Where is your place?",
+            "text": "Knowing the location helps us suggest activities, recommendations and facilities that fit the area.",
+            "search": "Search for a city or place",
+            "searchButton": "Search",
+            "notFound": "We could not find that place. Type a city name or coordinates like 24.7136, 46.6753.",
+            "map": "Location picker map",
+            "pin": "Location of the place",
+            "zoomIn": "Zoom in",
+            "zoomOut": "Zoom out",
+            "hint": "Click the map or drag the pin to set the location.",
+            "picked": "Coordinates:",
+            "clear": "Remove the pin",
+            "loading": "Loading the map…"
+          },
+          "address": {
+            "title": "Confirm your address",
+            "text": "Your address is shared with guests only after they book.",
+            "street": "Street address",
+            "streetPlaceholder": "Enter the street address",
+            "building": "Building",
+            "buildingPlaceholder": "Apartment, floor, building (if any)",
+            "city": "City",
+            "cityPlaceholder": "City / town / village",
+            "neighborhood": "District",
+            "neighborhoodPlaceholder": "Enter the district",
+            "zipCode": "Postal code",
+            "zipCodePlaceholder": "If any"
+          },
+          "vibe": {
+            "title": "What describes your place?",
+            "text": "Choose what your place has",
+            "main": "Main highlights",
+            "exceptions": "Choose the exceptions you want to put on your property",
+            "empty": "Nothing is set up here yet."
+          },
+          "booking": {
+            "title": "How do you prefer to manage bookings?",
+            "text": "Choose what suits you and the guests you want",
+            "auto": {
+              "title": "Instant booking",
+              "text": "Guests can book right away"
+            },
+            "request": {
+              "title": "Approve or decline requests",
+              "text": "Guests send a booking request first"
+            }
+          },
+          "prices": {
+            "title": "What prices do you want for your place?",
+            "text": "The right price helps your place reach more guests and earn more.",
+            "anytime": "You can change the price at any time.",
+            "daily": "Daily price",
+            "hourly": "Hourly price",
+            "commission": "WithU commission: 1%",
+            "limit": "Do you want to limit the booking length?",
+            "min": "Minimum booking",
+            "max": "Maximum booking",
+            "days": "days",
+            "hours": "hours"
+          },
+          "weekend": {
+            "title": "More booking settings",
+            "text": "Tell us how you want to price your booking days",
+            "weekend": "Weekend price",
+            "same": "Same price for all",
+            "perDay": "Price per day",
+            "sameLabel": "Thursday, Friday, Saturday",
+            "days": {
+              "thursday": "Thursday",
+              "friday": "Friday",
+              "saturday": "Saturday"
+            },
+            "deposit": "Deposit",
+            "depositLabel": "Deposit percent"
+          },
+          "services": {
+            "title": "Tell us about the special services of your place",
+            "text": "Tell guests which services you offer and their prices",
+            "special": "Special features",
+            "emptySpecial": "No special features are set up yet.",
+            "extra": "Extra services",
+            "add": "Add a service",
+            "saved": "Saved services",
+            "name": "Service name",
+            "price": "Price",
+            "addButton": "Add",
+            "cancel": "Cancel",
+            "remove": "Remove the service {name}"
+          },
+          "discounts": {
+            "title": "Which offers do you want on your property?",
+            "text": "Make your place stand out to get bookings and reviews faster",
+            "off": "Off",
+            "percent": "Discount percent: {name}",
+            "empty": "No offers are set up yet."
+          },
+          "entry": {
+            "title": "How guests get in",
+            "text": "Choose how guests can enter your place",
+            "label": "Entry method",
+            "empty": "No entry methods are set up yet."
+          },
+          "host": {
+            "eyebrow": "Just one step left!",
+            "title": "A few details for a better experience",
+            "text": "Enter the details below to improve managing your places and booking them",
+            "question": "How do you host on WithU?",
+            "empty": "No hosting types are set up yet.",
+            "checkIn": "Check-in time",
+            "checkOut": "Check-out time",
+            "rules": "House rules",
+            "rulesPlaceholder": "Write the house rules here..."
+          },
+          "preview": {
+            "title": "What's next?",
+            "text": "This is what guests see. Make sure it looks good.",
+            "untitled": "Untitled place",
+            "publish": {
+              "title": "Confirm a few details and publish",
+              "text": "We will tell you if you need to verify your identity or register with the local government."
+            },
+            "calendar": {
+              "title": "Set up your calendar",
+              "text": "Set house rules, choose a cancellation policy, decide how guests can book, and more."
+            },
+            "settings": {
+              "title": "Adjust your settings",
+              "text": "Set house rules, choose a cancellation policy, decide how guests can book, and more."
+            }
+          }
+        },
+        "errors": {
+          "required": "This field is required.",
+          "too_long": "The text is too long.",
+          "integer": "Enter a whole number.",
+          "number": "Enter a valid number.",
+          "min": "The value is too small.",
+          "max": "The value is too large.",
+          "time": "Enter the time as hour:minute.",
+          "invalid": "Invalid value.",
+          "photos_min": "Add at least five gallery photos.",
+          "order": "The maximum must not be less than the minimum.",
+          "photo_type": "Choose JPG, PNG or WebP photos.",
+          "photo_size": "A photo is larger than 5 MB.",
+          "photo_count": "Too many gallery photos.",
+          "photo_total": "The photos together are larger than 20 MB.",
+          "video_type": "Choose an MP4, WebM or MOV video.",
+          "video_size": "The video is larger than 25 MB."
+        },
+        "failure": {
+          "invalid": "Check this step and try again.",
+          "backend": "The server did not accept the data.",
+          "not_found": "The property was not found.",
+          "unavailable": "Could not reach the server. Try again.",
+          "rate_limited": "Too many requests. Wait a moment and try again.",
+          "session": "Your session ended. Sign in again.",
+          "photos": "The unit was saved, but its photos were not.",
+          "video": "The unit was saved, but the video could not be uploaded.",
+          "continue": "Continue to my properties"
+        }
+      },
+      "terms": {
+        "title": "Property terms",
+        "subtitle": "These terms apply to the bookings of all your properties and units.",
+        "saved": "Terms saved.",
+        "error": "The terms could not be loaded. Try again.",
+        "retry": "Try again",
+        "currency": "SAR",
+        "insurance": {
+          "title": "Is there a refundable deposit?",
+          "amount": "Amount"
+        },
+        "days": {
+          "title": "Limit cancellations by the days before the booking starts?",
+          "label": "Days before the booking starts",
+          "unit": "days",
+          "hint": "The tenant can cancel up to {count, plural, one {# day} other {# days}} before the booking starts."
+        },
+        "conditions": {
+          "label": "Terms",
+          "placeholder": "Write the terms here..."
+        },
+        "cancellationPolicy": {
+          "label": "Cancellation policy",
+          "placeholder": "Write the cancellation policy here..."
+        },
+        "save": "Save",
+        "saving": "Saving…",
+        "editor": {
+          "toolbar": "{field} formatting",
+          "style": "Text style",
+          "paragraph": "Normal",
+          "heading2": "Heading",
+          "heading3": "Subheading",
+          "undo": "Undo",
+          "redo": "Redo",
+          "bold": "Bold",
+          "italic": "Italic",
+          "underline": "Underline",
+          "strike": "Strikethrough",
+          "code": "Code",
+          "quote": "Quote",
+          "bulletList": "Bulleted list",
+          "orderedList": "Numbered list",
+          "indent": "Increase indent",
+          "outdent": "Decrease indent",
+          "alignStart": "Align to start",
+          "alignCenter": "Center",
+          "alignEnd": "Align to end",
+          "alignJustify": "Justify",
+          "superscript": "Superscript",
+          "subscript": "Subscript",
+          "highlight": "Highlight",
+          "clear": "Clear formatting"
+        }
+      },
+      "contracts": {
+        "title": "Contracts",
+        "back": "Back to contracts",
+        "breadcrumb": "Breadcrumb",
+        "add": "Add contract",
+        "count": "{count, plural, one {# contract} other {# contracts}}",
+        "shown": "Showing {count} of {total, plural, one {# contract} other {# contracts}}",
+        "statusSwitch": "Activate contract {name}",
+        "filters": {
+          "label": "Filter contracts",
+          "status": "Contract status",
+          "all": "All",
+          "search": "Search by contract number",
+          "searchPlaceholder": "Search by contract number",
+          "clear": "Clear search"
+        },
+        "status": {
+          "active": "Active",
+          "inactive": "Inactive"
+        },
+        "sort": {
+          "label": "Sort contracts",
+          "newest": "Newest first",
+          "oldest": "Oldest first"
+        },
+        "columns": {
+          "label": "Columns",
+          "number": "ID",
+          "name": "Name",
+          "description": "Description",
+          "status": "Status",
+          "actions": "Actions",
+          "shown": "(shown)",
+          "hidden": "(hidden)"
+        },
+        "actions": {
+          "label": "Actions for contract {name}",
+          "edit": "Edit",
+          "delete": "Delete"
+        },
+        "pagination": {
+          "label": "Contract pages",
+          "previous": "Previous page",
+          "next": "Next page",
+          "page": "Page {page}"
+        },
+        "empty": {
+          "title": "No contracts yet.",
+          "body": "Add your first contract with its name, description and text.",
+          "filteredTitle": "No matching contracts.",
+          "filteredBody": "Change the contract number or status, or clear the search."
+        },
+        "error": {
+          "title": "Contracts could not be loaded.",
+          "body": "The server could not be reached. Please try again.",
+          "retry": "Try again"
+        },
+        "notice": {
+          "created": "Contract added.",
+          "updated": "Contract changes saved.",
+          "deleted": "Contract deleted.",
+          "update_failed": "The contract status could not be changed. Please try again.",
+          "delete_failed": "The contract could not be deleted. Please try again."
+        },
+        "delete": {
+          "title": "Are you sure you want to delete this contract?",
+          "body": "You cannot restore this contract after deleting it!",
+          "confirm": "Confirm",
+          "cancel": "Cancel",
+          "close": "Close"
+        },
+        "problem": {
+          "not_found": {
+            "title": "Contract not found.",
+            "body": "It may have been deleted, or it is not one of your contracts.",
+            "action": "Back to contracts"
+          },
+          "error": {
+            "title": "The contract could not be loaded.",
+            "body": "The server could not be reached. Please try again.",
+            "action": "Try again"
+          }
+        },
+        "form": {
+          "newTitle": "Add contract",
+          "editTitle": "Edit contract",
+          "save": "Save",
+          "saving": "Saving…",
+          "reset": "Reset",
+          "revert": "Undo changes",
+          "fields": {
+            "name": "Name",
+            "description": "Description",
+            "content": "Contract text"
+          },
+          "placeholders": {
+            "name": "Contract name",
+            "description": "Contract description",
+            "content": "Write the contract text here..."
+          },
+          "errors": {
+            "required": "This field is required.",
+            "too_long": "The text is longer than 255 characters."
+          },
+          "failure": {
+            "invalid": "Check the marked fields and try again.",
+            "backend": "The server did not accept the data.",
+            "not_found": "The contract was not found.",
+            "unavailable": "The server could not be reached. Please try again.",
+            "rate_limited": "Too many requests. Wait a moment and try again.",
+            "session": "Your session has ended. Please sign in again."
+          }
+        },
+        "editor": {
+          "toolbar": "Contract text formatting",
+          "block": "Paragraph style",
+          "blocks": {
+            "p": "Normal",
+            "h1": "Heading 1",
+            "h2": "Heading 2",
+            "h3": "Heading 3"
+          },
+          "undo": "Undo",
+          "redo": "Redo",
+          "bold": "Bold",
+          "italic": "Italic",
+          "underline": "Underline",
+          "strike": "Strikethrough",
+          "code": "Code",
+          "quote": "Quote",
+          "bulletList": "Bulleted list",
+          "numberList": "Numbered list",
+          "outdent": "Decrease indent",
+          "indent": "Increase indent",
+          "alignRight": "Align right",
+          "alignCenter": "Center",
+          "alignLeft": "Align left",
+          "alignJustify": "Justify",
+          "superscript": "Superscript",
+          "subscript": "Subscript",
+          "textColor": "Text colour",
+          "highlight": "Highlight",
+          "clear": "Clear formatting",
+          "words": "{count, plural, one {# word} other {# words}}",
+          "chars": "{count, plural, one {# character} other {# characters}}"
+        }
+      },
+      "pricing": {
+        "common": {
+          "breadcrumb": "Breadcrumb",
+          "selectAll": "Select every row of the page",
+          "filters": {
+            "status": "Status",
+            "all": "All",
+            "clear": "Clear search"
+          },
+          "sort": {
+            "label": "Sort",
+            "newest": "Newest first",
+            "oldest": "Oldest first"
+          },
+          "columns": {
+            "label": "Columns",
+            "actions": "Action",
+            "shown": "(shown)",
+            "hidden": "(hidden)"
+          },
+          "actions": {
+            "edit": "Edit",
+            "delete": "Delete"
+          },
+          "pagination": {
+            "label": "Pages",
+            "previous": "Previous page",
+            "next": "Next page",
+            "page": "Page {page}"
+          },
+          "error": {
+            "body": "Could not reach the server. Please try again.",
+            "retry": "Try again"
+          },
+          "dialog": {
+            "close": "Close",
+            "cancel": "Cancel",
+            "confirm": "Confirm",
+            "add": "Add",
+            "save": "Save",
+            "saving": "Saving…",
+            "note": "Changes apply to this record only."
+          },
+          "fields": {
+            "period": "Active dates",
+            "from": "From",
+            "to": "To"
+          },
+          "types": {
+            "fixed": "Fixed amount",
+            "percent": "Percentage"
+          },
+          "errors": {
+            "required": "This field is required.",
+            "too_long": "The text is longer than 255 characters.",
+            "integer": "Enter a whole number (0 or more).",
+            "number": "Enter a number with at most 2 decimals.",
+            "min": "The value cannot be below 0.",
+            "too_big": "The value is too large.",
+            "percent": "A percentage is between 0 and 100.",
+            "percent_integer": "A percentage is a whole number between 0 and 100.",
+            "date": "Enter a valid date.",
+            "order": "The end date is before the start date.",
+            "below_price": "The deal price must be lower than the unit price."
+          },
+          "failure": {
+            "invalid": "Check the marked fields and try again.",
+            "backend": "The server did not accept the data.",
+            "not_found": "The record was not found. It may have been deleted.",
+            "unavailable": "Could not reach the server. Please try again.",
+            "rate_limited": "Too many requests. Wait a moment and try again.",
+            "session": "Your session has ended. Sign in again."
+          }
+        },
+        "coupons": {
+          "title": "Discount codes",
+          "add": "Add coupon",
+          "filtersLabel": "Filter discount codes",
+          "search": "Search by code",
+          "count": "{count, plural, one {# code} other {# codes}}",
+          "shown": "Showing {count} of {total, plural, one {# code} other {# codes}}",
+          "status": {
+            "active": "Active",
+            "inactive": "Inactive"
+          },
+          "columns": {
+            "number": "ID",
+            "name": "Coupon name",
+            "code": "Coupon code",
+            "usage": "Uses",
+            "remaining": "Uses left",
+            "value": "Discount",
+            "from": "From",
+            "to": "To",
+            "status": "Status"
+          },
+          "statusSwitch": "Activate coupon {name}",
+          "select": "Select coupon {name}",
+          "actionsLabel": "Actions of coupon {name}",
+          "empty": {
+            "title": "No discount codes yet.",
+            "body": "Add your first coupon with its name, code and discount.",
+            "filteredTitle": "No matching codes.",
+            "filteredBody": "Change the code or the status, or clear the search."
+          },
+          "error": "Could not load the discount codes.",
+          "notice": {
+            "created": "The coupon was added.",
+            "updated": "The coupon changes were saved.",
+            "deleted": "Deleted.",
+            "update_failed": "Could not change the coupon status. Please try again.",
+            "delete_failed": "Could not delete. Please try again.",
+            "conflict": "Could not change the coupon status."
+          },
+          "delete": {
+            "title": "Delete this coupon?",
+            "body": "You cannot restore this coupon once it is deleted!",
+            "manyTitle": "Delete {count} coupons?",
+            "manyBody": "You cannot restore these coupons once they are deleted!"
+          },
+          "dialog": {
+            "addTitle": "Add coupon",
+            "addBody": "Fill in the details below to add a coupon.",
+            "editTitle": "Edit coupon",
+            "editBody": "Edit the discount coupon"
+          },
+          "fields": {
+            "name": "Coupon name",
+            "code": "Coupon code",
+            "usage": "Number of uses",
+            "type": "Discount type",
+            "value": "Discount"
+          },
+          "placeholders": {
+            "name": "Enter the coupon name",
+            "code": "Enter the coupon code",
+            "usage": "Enter the number of uses",
+            "value": "Discount value"
+          }
+        },
+        "offers": {
+          "title": "Offers",
+          "add": "Add offer",
+          "filtersLabel": "Filter offers",
+          "search": "Search by offer number",
+          "count": "{count, plural, one {# offer} other {# offers}}",
+          "shown": "Showing {count} of {total, plural, one {# offer} other {# offers}}",
+          "status": {
+            "active": "Active",
+            "inactive": "Inactive"
+          },
+          "columns": {
+            "number": "ID",
+            "name": "Offer name",
+            "property": "Property",
+            "unit": "Unit",
+            "usage": "Number of uses",
+            "value": "Offer value",
+            "from": "From",
+            "to": "To",
+            "status": "Status"
+          },
+          "statusSwitch": "Activate offer {name}",
+          "select": "Select offer {name}",
+          "actionsLabel": "Actions of offer {name}",
+          "periodNote": "Only one offer per unit within a date range",
+          "empty": {
+            "title": "No offers yet.",
+            "body": "Add your first offer on one of your units for a period.",
+            "filteredTitle": "No matching offers.",
+            "filteredBody": "Change the offer number or the status, or clear the search."
+          },
+          "error": "Could not load the offers.",
+          "notice": {
+            "created": "The offer was added.",
+            "updated": "The offer changes were saved.",
+            "deleted": "Deleted.",
+            "update_failed": "Could not change the offer status. Please try again.",
+            "delete_failed": "Could not delete. Please try again.",
+            "conflict": "The offer cannot be switched on: another active offer of the same unit covers these dates."
+          },
+          "delete": {
+            "title": "Delete this offer?",
+            "body": "You cannot restore this offer once it is deleted!",
+            "manyTitle": "Delete {count} offers?",
+            "manyBody": "You cannot restore these offers once they are deleted!"
+          },
+          "dialog": {
+            "addTitle": "Add offer",
+            "addBody": "Fill in the details below to add an offer.",
+            "editTitle": "Edit offer",
+            "editBody": "Edit the offer details"
+          },
+          "fields": {
+            "name": "Offer name",
+            "usage": "Number of uses",
+            "unit": "Unit",
+            "type": "Offer type",
+            "value": "Offer value"
+          },
+          "placeholders": {
+            "name": "Enter the offer name",
+            "usage": "Enter the number of uses",
+            "unitId": "Choose a unit",
+            "value": "Offer value"
+          }
+        },
+        "deals": {
+          "title": "Deals",
+          "filtersLabel": "Filter deals",
+          "search": "Search by deal number",
+          "count": "{count, plural, one {# deal} other {# deals}}",
+          "shown": "Showing {count} of {total, plural, one {# deal} other {# deals}}",
+          "status": {
+            "active": "Active",
+            "inactive": "Inactive"
+          },
+          "columns": {
+            "number": "ID",
+            "unit": "Unit",
+            "price": "Price",
+            "dealPrice": "Deal price",
+            "timer": "Timer",
+            "setPrice": "Edit price",
+            "approval": "Approval"
+          },
+          "addPrice": "Add deal price",
+          "editPrice": "Edit deal price",
+          "approvalSwitch": "Approve the deal of {name}",
+          "actionsLabel": "Actions of the deal of {name}",
+          "empty": {
+            "title": "No units can get a deal now.",
+            "body": "Your complete, active, day-rented units that are not booked right now show here.",
+            "filteredTitle": "No matching deals.",
+            "filteredBody": "Change the deal number or the status, or clear the search."
+          },
+          "error": "Could not load the deals.",
+          "notice": {
+            "created": "The deal was created; it runs until 12:00 noon.",
+            "updated": "The deal price was saved.",
+            "deleted": "The deal was deleted.",
+            "update_failed": "Could not change the deal approval. Please try again.",
+            "delete_failed": "Could not delete the deal. Please try again.",
+            "conflict": "Could not change the deal approval."
+          },
+          "delete": {
+            "title": "Delete this deal?",
+            "body": "You cannot restore this deal once it is deleted!",
+            "manyTitle": "Delete {count} deals?",
+            "manyBody": "You cannot restore these deals once they are deleted!"
+          },
+          "dialog": {
+            "addTitle": "Create deal",
+            "addBody": "Fill in the details below to create a deal",
+            "editTitle": "Edit deal",
+            "editBody": "Edit the running deal's price",
+            "unit": "Unit: {name} • night price: {price} SAR. The deal ends at 12:00 noon."
+          },
+          "fields": {
+            "price": "Add / edit deal price"
+          },
+          "placeholders": {
+            "price": "Deal price"
+          }
+        }
+      },
+      "customers": {
+        "title": "Customers",
+        "filtersLabel": "Search and columns of the customers",
+        "search": "Search",
+        "add": "Add",
+        "count": "{count, plural, =0 {No customers} =1 {1 customer} other {# customers}}",
+        "shown": "Showing {count} of {total} customers",
+        "error": "The customers could not be loaded.",
+        "columns": {
+          "number": "ID",
+          "name": "Customer name",
+          "identityType": "ID type",
+          "identity": "ID / residence",
+          "nationality": "Nationality",
+          "phone": "Mobile",
+          "company": "Company name",
+          "actions": "Action"
+        },
+        "identityTypes": {
+          "identity": "National ID",
+          "residence": "Residence"
+        },
+        "actions": {
+          "menu": "Actions for {name}",
+          "details": "Details",
+          "edit": "Edit",
+          "delete": "Delete"
+        },
+        "empty": {
+          "title": "No customers yet",
+          "body": "Every guest who books one of your units shows up here, and you can add your customers yourself.",
+          "filteredTitle": "No matching customers",
+          "filteredBody": "Try another search or clear it."
+        },
+        "notice": {
+          "created": "The customer was added.",
+          "updated": "The customer was saved.",
+          "deleted": "The customer was deleted.",
+          "delete_failed": "The customer could not be deleted. Try again.",
+          "not_found": "The customer was not found. It may have been deleted."
+        },
+        "delete": {
+          "title": "Delete this customer?",
+          "body": "You cannot restore this customer after deleting it!"
+        },
+        "dialog": {
+          "addTitle": "Add customer",
+          "addBody": "Fill in the following details to add a customer",
+          "editTitle": "Edit customer",
+          "editBody": "Edit the customer's details"
+        },
+        "form": {
+          "fields": {
+            "username": "User name",
+            "phone": "Mobile number",
+            "identity": "ID number",
+            "identityType": "ID type",
+            "nationality": "Nationality",
+            "birthDate": "Date of birth",
+            "country": "Country",
+            "address": "Address",
+            "city": "City",
+            "hasTax": "Is there a tax number?",
+            "company": "Company name",
+            "taxNumber": "Tax number",
+            "neighborhood": "District",
+            "street": "Street",
+            "buildingNum": "Building number",
+            "postalCode": "Postal code",
+            "subNumber": "Additional number"
+          },
+          "placeholders": {
+            "username": "Enter the user name",
+            "phone": "000 000 0000",
+            "identity": "Enter the ID number",
+            "identityType": "",
+            "nationality": "Enter the nationality",
+            "birthDate": "",
+            "country": "Enter the country",
+            "address": "Enter the address",
+            "city": "Enter the city",
+            "hasTax": "",
+            "company": "Enter the company name",
+            "taxNumber": "Enter the tax number",
+            "neighborhood": "Enter the district",
+            "street": "Enter the street",
+            "buildingNum": "Enter the building number",
+            "postalCode": "Enter the postal code",
+            "subNumber": "Enter the additional number"
+          },
+          "identityTypes": {
+            "identity": "National ID",
+            "residence": "Residence"
+          },
+          "nationalAddress": "National address",
+          "check": {
+            "button": "Check",
+            "checking": "Checking…",
+            "listed": "This number is already one of your customers.",
+            "open": "Open the customer",
+            "account": "A WithU account has this number; its details filled the empty fields.",
+            "new": "No account has this number. Fill in the details to add a new customer.",
+            "invalid": "Enter a valid mobile number.",
+            "error": "The number could not be checked. Try again."
+          }
+        },
+        "errors": {
+          "required": "This field is required.",
+          "too_long": "The text is too long.",
+          "phone": "Enter a valid mobile number (digits only).",
+          "date": "Enter a valid date."
+        },
+        "details": {
+          "title": "Customer details",
+          "list": "Customer list",
+          "back": "Back to the customer list",
+          "error": "The customer could not be loaded.",
+          "statsLabel": "Summary of the customer's bookings",
+          "total": "Total amount",
+          "count": "Bookings",
+          "last": "Last booking",
+          "info": "Customer information",
+          "type": "Type",
+          "types": {
+            "individual": "Individual",
+            "company": "Company"
+          },
+          "nationality": "Nationality",
+          "identity": "ID number",
+          "birthDate": "Date of birth",
+          "phone": "Mobile number",
+          "email": "Email",
+          "address": "Address",
+          "company": "Company name",
+          "taxNumber": "Tax number",
+          "bookings": "Bookings",
+          "bookingsCount": "{count, plural, =0 {No bookings} =1 {1 booking} other {# bookings}}",
+          "shown": "Showing {count} of {total} bookings",
+          "noBookings": "This customer has no bookings with you yet.",
+          "columns": {
+            "number": "ID",
+            "amount": "Amount",
+            "property": "Property",
+            "units": "Units",
+            "date": "Date",
+            "actions": "Action"
+          },
+          "view": "View booking {number}"
+        }
+      },
+      "reviews": {
+        "units": {
+          "title": "Property reviews",
+          "filtersLabel": "Search and filter the reviews",
+          "search": "Search",
+          "unitFilter": "Unit",
+          "allUnits": "All units",
+          "count": "{count, plural, =0 {No reviews} =1 {1 review} other {# reviews}}",
+          "shown": "Showing {count} of {total} reviews",
+          "error": "The reviews could not be loaded.",
+          "columns": {
+            "number": "ID",
+            "guest": "Customer name",
+            "unit": "Unit name",
+            "text": "Description",
+            "date": "Date",
+            "actions": "Action"
+          },
+          "view": "View review {number}",
+          "empty": {
+            "title": "No reviews yet",
+            "body": "Guests' reviews of your units show up here after their stay.",
+            "filteredTitle": "No matching reviews",
+            "filteredBody": "Try another search or another unit."
+          },
+          "dialog": {
+            "title": "{name}'s review",
+            "stars": "{score} out of 5",
+            "scores": {
+              "rating": "Rating",
+              "cleanliness": "Cleanliness",
+              "accuracy": "Accuracy",
+              "checkIn": "Check-in",
+              "communication": "Communication"
+            }
+          }
+        },
+        "experiences": {
+          "title": "Experience reviews",
+          "count": "{count, plural, =0 {No reviews} =1 {1 review} other {# reviews}}",
+          "empty": {
+            "title": "No experience reviews yet",
+            "body": "Guests' reviews of your experiences will show up here when they are available."
+          }
+        }
+      },
+      "hrPayroll": {
+        "common": {
+          "breadcrumb": "Breadcrumb",
+          "filtersLabel": "Search and tools",
+          "search": "Search",
+          "rowActions": "Actions for {name}",
+          "columns": {
+            "label": "Columns",
+            "actions": "Action",
+            "shown": "(shown)",
+            "hidden": "(hidden)"
+          },
+          "export": {
+            "menu": "Export options",
+            "print": "Print",
+            "excel": "Excel file",
+            "copy": "Copy",
+            "copied": "Copied"
+          },
+          "pagination": {
+            "label": "Pages",
+            "previous": "Previous page",
+            "next": "Next page",
+            "page": "Page {page}"
+          },
+          "empty": {
+            "filteredTitle": "No results",
+            "filteredBody": "No record matches the search. Try another word.",
+            "clear": "Clear search"
+          },
+          "error": {
+            "body": "Could not reach the server. Please try again.",
+            "retry": "Try again"
+          },
+          "dialog": {
+            "close": "Close",
+            "cancel": "Cancel",
+            "confirm": "Confirm",
+            "save": "Save",
+            "saving": "Saving…",
+            "note": "Changes apply to this record only."
+          },
+          "errors": {
+            "required": "This field is required.",
+            "too_long": "The text is longer than 255 characters.",
+            "number": "Enter a number with at most two decimals.",
+            "min": "The value cannot be below 0.",
+            "too_big": "The value is too large.",
+            "date": "Enter a valid date.",
+            "time": "Enter a valid time.",
+            "time_order": "The exit time must be after the entry time.",
+            "location": "Pick the place on the map."
+          }
+        },
+        "attendance": {
+          "title": "Attendance",
+          "search": "Search by employee name or date (YYYY-MM-DD)",
+          "add": "Add",
+          "count": "{count, plural, =0 {No records} =1 {1 record} other {# records}}",
+          "shown": "Showing {count} of {total} records",
+          "error": "Could not load the attendance.",
+          "empty": {
+            "title": "No attendance yet",
+            "body": "Record when your employees come in and leave, and where."
+          },
+          "notice": {
+            "created": "Attendance added.",
+            "updated": "Changes saved.",
+            "deleted": "Deleted.",
+            "delete_failed": "Could not delete. Please try again."
+          },
+          "columns": {
+            "employee": "Employee name",
+            "jobTitle": "Job title",
+            "date": "Date",
+            "entry": "Entry time",
+            "exit": "Exit time",
+            "duration": "Duration"
+          },
+          "dialog": {
+            "addTitle": "Add employee attendance",
+            "addBody": "Fill in the details below to add an employee's attendance."
+          },
+          "sections": {
+            "employee": "Employee details",
+            "entry": "Entry details",
+            "exit": "Exit details"
+          },
+          "fields": {
+            "employee": "Employee name",
+            "date": "Date",
+            "nationality": "Nationality",
+            "iban": "IBAN",
+            "entry": "Entry time",
+            "exit": "Exit time",
+            "entryLocation": "Entry place",
+            "exitLocation": "Exit place"
+          },
+          "placeholders": {
+            "employee": "Choose an employee",
+            "nationality": "Nationality",
+            "iban": "IBAN"
+          },
+          "employeeNote": "Nationality and IBAN come from the employee's file.",
+          "footerNote": "Changes apply to this record only.",
+          "map": {
+            "hint": "pick on the map",
+            "search": "Search for a city or place",
+            "searchButton": "Search",
+            "notFound": "Place not found. Try a city name or coordinates.",
+            "loading": "Loading the map…",
+            "entry": "Entry place map",
+            "exit": "Exit place map",
+            "pin": "Picked place",
+            "zoomIn": "Zoom in",
+            "zoomOut": "Zoom out"
+          }
+        },
+        "salaries": {
+          "title": "Salaries",
+          "search": "Search by employee name",
+          "year": "Year",
+          "month": "Month",
+          "months": {
+            "1": "January",
+            "2": "February",
+            "3": "March",
+            "4": "April",
+            "5": "May",
+            "6": "June",
+            "7": "July",
+            "8": "August",
+            "9": "September",
+            "10": "October",
+            "11": "November",
+            "12": "December"
+          },
+          "fileName": "salaries-{year}-{month}",
+          "shown": "Showing {count} of {total} salaries",
+          "error": "Could not load the salaries.",
+          "empty": {
+            "title": "No employees",
+            "body": "Add your employees on the employees page to see their salaries here."
+          },
+          "notice": {
+            "created": "Added.",
+            "updated": "Changes saved.",
+            "deleted": "Deleted.",
+            "delete_failed": "Could not delete. Please try again."
+          },
+          "columns": {
+            "employee": "Employee name",
+            "salary": "Salary",
+            "transport": "Transport allowance",
+            "housing": "Housing allowance",
+            "commission": "Profit commission",
+            "delayTime": "Delay (time)",
+            "delayAmount": "Delay amount",
+            "workHours": "Work hours",
+            "overtime": "Overtime",
+            "overtimeAmount": "Overtime amount",
+            "rewards": "Total bonuses",
+            "discounts": "Total deductions",
+            "advances": "Total advances",
+            "pledges": "Total custody",
+            "net": "Net salary"
+          }
+        },
+        "entitlements": {
+          "title": "Entitlements",
+          "search": "Search by employee, reason or date",
+          "add": "Add",
+          "fileName": "entitlements",
+          "shown": "Showing {count} of {total} entitlements",
+          "error": "Could not load the entitlements.",
+          "empty": {
+            "title": "No entitlements yet",
+            "body": "Record your employees' end-of-service entitlements, their reason and amount."
+          },
+          "notice": {
+            "created": "Entitlement added.",
+            "updated": "Changes saved.",
+            "deleted": "Deleted.",
+            "delete_failed": "Could not delete. Please try again."
+          },
+          "columns": {
+            "number": "ID",
+            "employee": "Employee name",
+            "reason": "Reason",
+            "date": "Date",
+            "amount": "Amount",
+            "note": "Notes"
+          },
+          "reasons": {
+            "contract_ended": "Contract ended",
+            "resignation": "Resignation",
+            "termination": "Termination",
+            "retirement": "Retirement"
+          },
+          "dialog": {
+            "addTitle": "Add entitlement",
+            "addBody": "Fill in the details below to add an entitlement."
+          },
+          "fields": {
+            "employee": "Employee",
+            "reason": "Reason",
+            "amount": "Amount",
+            "date": "Date",
+            "note": "Notes"
+          },
+          "placeholders": {
+            "employee": "Choose an employee",
+            "reason": "Reason",
+            "note": "Notes"
+          }
+        },
+        "insurance": {
+          "title": "Social insurance",
+          "search": "Search by plan name",
+          "add": "Add",
+          "fileName": "social-insurance",
+          "shown": "Showing {count} of {total} plans",
+          "error": "Could not load the insurance plans.",
+          "empty": {
+            "title": "No plans yet",
+            "body": "Add an insurance plan with the employee and company shares and its accounts."
+          },
+          "notice": {
+            "created": "Plan added.",
+            "updated": "Plan changes saved.",
+            "deleted": "Plan deleted.",
+            "delete_failed": "Could not delete the plan. Please try again."
+          },
+          "columns": {
+            "number": "ID",
+            "name": "Name",
+            "employeeShare": "Employee share",
+            "companyShare": "Company share",
+            "deductionsAccount": "Deductions account",
+            "expensesAccount": "Expenses account",
+            "date": "Date"
+          },
+          "dialog": {
+            "addTitle": "Add plan",
+            "addBody": "Fill in the details below to add a plan.",
+            "editTitle": "Edit plan",
+            "editBody": "Edit the plan's details"
+          },
+          "fields": {
+            "name": "Name",
+            "employeeShare": "Employee share",
+            "companyShare": "Company share",
+            "deductionsAccount": "Social insurance deductions account",
+            "expensesAccount": "Social insurance expenses account"
+          },
+          "placeholders": {
+            "name": "Enter the name",
+            "deductionsAccount": "Choose the deductions account",
+            "expensesAccount": "Choose the expenses account"
+          },
+          "delete": {
+            "title": "Delete this plan?",
+            "body": "You cannot restore the plan after deleting it!"
+          }
+        }
+      },
+      "hrAdjustments": {
+        "common": {
+          "breadcrumb": "Breadcrumb",
+          "search": "Search",
+          "add": "Add",
+          "currency": "SAR",
+          "selectAll": "Select every row of the page",
+          "select": "Select {name}",
+          "actionsLabel": "Actions for {name}",
+          "unlistedEmployee": "Current employee",
+          "noEmployees": "No employees yet. Add employees on the employees page first.",
+          "columns": {
+            "label": "Columns",
+            "actions": "Action",
+            "shown": "(shown)",
+            "hidden": "(hidden)"
+          },
+          "export": {
+            "label": "List options",
+            "print": "Print",
+            "excel": "Excel file",
+            "copy": "Copy",
+            "copied": "Rows copied.",
+            "copyFailed": "Could not copy. Try again."
+          },
+          "pagination": {
+            "label": "Pages",
+            "previous": "Previous page",
+            "next": "Next page",
+            "page": "Page {page}"
+          },
+          "empty": {
+            "filteredTitle": "No results",
+            "filteredBody": "Nothing matches the search. Try another word.",
+            "clear": "Clear search"
+          },
+          "error": {
+            "body": "Could not reach the server. Try again.",
+            "retry": "Try again"
+          },
+          "dialog": {
+            "close": "Close",
+            "cancel": "Cancel",
+            "confirm": "Confirm",
+            "save": "Save",
+            "saving": "Saving…",
+            "note": "Changes apply to this record only."
+          },
+          "placeholders": {
+            "employeeId": "Choose an employee",
+            "jobTitle": "Enter the job title",
+            "description": "Enter the description"
+          },
+          "errors": {
+            "required": "This field is required.",
+            "too_long": "The text is longer than 255 characters.",
+            "number": "Enter an amount (0 or more), with at most 2 decimals.",
+            "too_big": "The amount is too big.",
+            "date": "Enter a valid date.",
+            "order": "The repayment end is before its start.",
+            "phone": "Enter a Saudi mobile starting with 5 (9 digits).",
+            "employee": "Choose an employee from the list."
+          }
+        },
+        "bonuses": {
+          "title": "Bonuses",
+          "filtersLabel": "Search bonuses",
+          "search": "Search bonuses by employee name, job title or mobile",
+          "shown": "Showing {count} of {total} bonuses",
+          "error": "Could not load the bonuses.",
+          "addTitle": "Add bonus",
+          "addBody": "Fill in the details below to add a bonus.",
+          "editTitle": "Edit bonus",
+          "editBody": "Edit the bonus details",
+          "columns": {
+            "employee": "Employee name",
+            "jobTitle": "Job title",
+            "phone": "Mobile",
+            "amount": "Amount",
+            "type": "Bonus type",
+            "date": "Date"
+          },
+          "fields": {
+            "employeeId": "Employee name",
+            "amount": "Amount",
+            "type": "Bonus type",
+            "date": "Date",
+            "description": "Description"
+          },
+          "types": {
+            "commission": "Commission",
+            "awarding": "Grant",
+            "others": "Other"
+          },
+          "empty": {
+            "title": "No bonuses yet",
+            "body": "Add a bonus for one of your employees; it is added to that month's pay."
+          },
+          "delete": {
+            "title": "Are you sure you want to delete the bonus?",
+            "body": "You cannot restore the bonus after deleting it!"
+          },
+          "notice": {
+            "created": "Bonus added.",
+            "updated": "Bonus changes saved.",
+            "deleted": "Bonus deleted.",
+            "update_failed": "Could not save the bonus.",
+            "delete_failed": "Could not delete the bonus. Try again."
+          }
+        },
+        "deductions": {
+          "title": "Deductions",
+          "filtersLabel": "Search deductions",
+          "search": "Search deductions by employee name, number or mobile",
+          "shown": "Showing {count} of {total} deductions",
+          "error": "Could not load the deductions.",
+          "addTitle": "Add deduction",
+          "addBody": "Fill in the details below to add a deduction.",
+          "editTitle": "Edit deduction",
+          "editBody": "Edit the deduction details",
+          "columns": {
+            "number": "ID",
+            "employee": "Employee name",
+            "jobTitle": "Job title",
+            "phone": "Mobile",
+            "amount": "Amount",
+            "type": "Deduction type",
+            "date": "Date"
+          },
+          "fields": {
+            "employeeId": "Employee name",
+            "jobTitle": "Job title",
+            "amount": "Amount",
+            "type": "Deduction type",
+            "date": "Date",
+            "description": "Description"
+          },
+          "types": {
+            "violation_system": "Policy violation",
+            "advance_payment": "Advance payment",
+            "other_payments": "Other payments",
+            "others": "Other"
+          },
+          "empty": {
+            "title": "No deductions yet",
+            "body": "Add a deduction for one of your employees; it is taken off that month's pay."
+          },
+          "delete": {
+            "title": "Are you sure you want to delete the deduction?",
+            "body": "You cannot restore the deduction after deleting it!"
+          },
+          "notice": {
+            "created": "Deduction added.",
+            "updated": "Deduction changes saved.",
+            "deleted": "Deduction deleted.",
+            "update_failed": "Could not save the deduction.",
+            "delete_failed": "Could not delete the deduction. Try again."
+          }
+        },
+        "advances": {
+          "title": "Advances",
+          "filtersLabel": "Search advances",
+          "search": "Search advances by employee name, number or mobile",
+          "shown": "Showing {count} of {total} advances",
+          "error": "Could not load the advances.",
+          "addTitle": "Add advance",
+          "addBody": "Fill in the details below to add a salary advance.",
+          "editTitle": "Edit advance",
+          "editBody": "Edit the advance details",
+          "columns": {
+            "number": "ID",
+            "employee": "Employee name",
+            "jobTitle": "Job title",
+            "phone": "Mobile",
+            "amount": "Amount",
+            "monthly": "Monthly deduction",
+            "date": "Date",
+            "status": "Status"
+          },
+          "fields": {
+            "employeeId": "Employee name",
+            "jobTitle": "Job title",
+            "phone": "Mobile",
+            "amount": "Advance amount",
+            "monthly": "Monthly deduction",
+            "date": "Date",
+            "start": "Repayment start",
+            "end": "Repayment end"
+          },
+          "status": {
+            "upcoming": "Not started",
+            "repaying": "Repaying",
+            "done": "Repaid"
+          },
+          "empty": {
+            "title": "No advances yet",
+            "body": "Add a salary advance for one of your employees with its monthly deduction and repayment period."
+          },
+          "delete": {
+            "title": "Are you sure you want to delete the advance?",
+            "body": "You cannot restore the advance after deleting it!"
+          },
+          "notice": {
+            "created": "Advance added.",
+            "updated": "Advance changes saved.",
+            "deleted": "Advance deleted.",
+            "update_failed": "Could not save the advance.",
+            "delete_failed": "Could not delete the advance. Try again."
+          }
+        }
+      },
+      "hr": {
+        "common": {
+          "breadcrumb": "Breadcrumb",
+          "close": "Close",
+          "confirm": "Confirm",
+          "cancel": "Cancel",
+          "back": "Back to the list",
+          "pagination": {
+            "label": "Pages",
+            "previous": "Previous page",
+            "next": "Next page",
+            "page": "Page {page}"
+          }
+        },
+        "employees": {
+          "meta": "Employees",
+          "title": "Employees",
+          "filtersLabel": "Search and columns",
+          "search": "Search",
+          "add": "Add",
+          "count": "{count, plural, =0 {No employees} one {# employee} other {# employees}}",
+          "shown": "Showing {count} of {total} employees",
+          "actionsOf": "Actions of {name}",
+          "edit": "Edit",
+          "columns": {
+            "label": "Columns",
+            "shown": "(shown)",
+            "hidden": "(hidden)",
+            "number": "ID",
+            "name": "Employee name",
+            "jobTitle": "Job title",
+            "mobile": "Mobile",
+            "gender": "Gender",
+            "birthDate": "Date of birth",
+            "actions": "Actions"
+          },
+          "gender": {
+            "male": "Male",
+            "female": "Female"
+          },
+          "empty": {
+            "title": "No employees yet",
+            "body": "Add your employees with their salaries, working hours and dashboard permissions.",
+            "filteredTitle": "No employee with this name",
+            "filteredBody": "Try another name or clear the search.",
+            "clear": "Clear search"
+          },
+          "error": {
+            "title": "Could not load the employees",
+            "body": "Something went wrong while reaching the server. Try again.",
+            "retry": "Try again"
+          },
+          "notice": {
+            "created": "The employee was added.",
+            "updated": "The employee's changes were saved.",
+            "deleted": "The employee was deleted.",
+            "delete_failed": "Could not delete the employee. Try again.",
+            "delete_manager": "This employee manages other employees and cannot be deleted. Change their manager first."
+          },
+          "delete": {
+            "action": "Delete",
+            "title": "Delete this employee?",
+            "body": "You cannot restore this employee after deleting it!"
+          },
+          "form": {
+            "addTitle": "Add employee",
+            "addBody": "Set up the employee profile",
+            "editTitle": "Edit employee",
+            "editBody": "Edit the employee profile",
+            "stepOf": "Step {step} of {total}",
+            "progress": "Steps progress",
+            "steps": {
+              "info": "Employee info",
+              "contact": "Contact info",
+              "salary": "Salary",
+              "hours": "Working hours",
+              "insurance": "Social insurance",
+              "dashboard": "Dashboard permissions"
+            },
+            "fields": {
+              "firstName": "First name",
+              "lastName": "Family name",
+              "birthDate": "Date of birth",
+              "gender": "Gender",
+              "employeeTypeId": "Employee type",
+              "jobTitle": "Job title",
+              "ide": "ID number",
+              "managerId": "Manager",
+              "mobile": "Mobile number",
+              "callingCode": "Country code",
+              "bankName": "Bank name",
+              "nationality": "Nationality",
+              "accountNumber": "IBAN",
+              "salary": "Salary",
+              "housingAllowance": "Housing allowance",
+              "transportationAllowance": "Transportation allowance",
+              "ratio": "Ratio",
+              "profitCommission": "Profit commission",
+              "shiftStart": "Shift start",
+              "shiftEnd": "Shift end",
+              "holidays": "Days off",
+              "overtime": "Are there extra shifts?",
+              "overtimeStart": "Overtime start",
+              "overtimeEnd": "Overtime end",
+              "socialWelfare": "Social insurance",
+              "calculationMethod": "Calculation method",
+              "dashboard": "Has a dashboard login?",
+              "loginName": "Username",
+              "password": "Password",
+              "permissionIds": "Permissions"
+            },
+            "placeholders": {
+              "firstName": "Enter the first name",
+              "lastName": "Enter the family name",
+              "jobTitle": "Enter the job title",
+              "ide": "Enter the ID number",
+              "bankName": "Enter the bank name",
+              "nationality": "Enter the nationality",
+              "accountNumber": "IBAN",
+              "calculationMethod": "Enter the calculation method",
+              "loginName": "Enter a username",
+              "password": "At least 8 characters",
+              "passwordKeep": "Leave empty to keep the password"
+            },
+            "genders": {
+              "male": "Male",
+              "female": "Female"
+            },
+            "days": {
+              "saturday": "Saturday",
+              "friday": "Friday",
+              "thursday": "Thursday",
+              "wednesday": "Wednesday",
+              "tuesday": "Tuesday",
+              "monday": "Monday",
+              "sunday": "Sunday"
+            },
+            "permissionVerbs": {
+              "show": "View",
+              "add": "Add",
+              "edit": "Edit",
+              "delete": "Delete"
+            },
+            "currency": "SAR",
+            "choose": "Choose",
+            "noTypes": "No employee types",
+            "noPermissions": "No permissions are defined yet.",
+            "showPassword": "Show password",
+            "hidePassword": "Hide password",
+            "cancel": "Cancel",
+            "prev": "Previous",
+            "next": "Next",
+            "save": "Save",
+            "saving": "Saving…",
+            "errors": {
+              "required": "This field is required.",
+              "too_long": "Too long (255 characters at most).",
+              "number": "Enter a valid number (2 decimals at most).",
+              "min": "The value cannot be negative.",
+              "max_percent": "A percent between 0 and 100.",
+              "date": "Enter a valid date.",
+              "time": "Enter a valid time.",
+              "phone": "Enter a valid mobile number.",
+              "password_min": "At least 8 characters."
+            },
+            "failure": {
+              "invalid": "Check the marked fields.",
+              "backend": "The server did not accept the data.",
+              "not_found": "This employee does not exist.",
+              "unavailable": "Could not reach the server. Try again.",
+              "rate_limited": "Too many requests. Wait a minute and try again.",
+              "session": "Your session ended. Sign in again."
+            },
+            "problem": {
+              "lookups": "Could not load the employee types and permissions. Try again.",
+              "missing": "This employee does not exist or is not yours."
+            }
+          }
+        },
+        "settings": {
+          "meta": "HR settings",
+          "title": "Settings",
+          "add": "Add",
+          "save": "Save",
+          "saving": "Saving…",
+          "cancel": "Cancel",
+          "remove": "Remove",
+          "removeRange": "Remove range {index}",
+          "minute": "min",
+          "empty": "No ranges added",
+          "rangeCount": "{count, plural, one {# range} other {# ranges}}",
+          "extra": {
+            "title": "Overtime hours"
+          },
+          "delay": {
+            "title": "Late hours"
+          },
+          "columns": {
+            "from": "From minute",
+            "to": "To minute",
+            "percent": "Percent of salary"
+          },
+          "files": {
+            "title": "Add files",
+            "count": "{count, plural, one {# file} other {# files}}",
+            "drop": "Drag and drop files here",
+            "or": "or choose files from your device",
+            "browse": "Browse files",
+            "pending": "(not saved yet)",
+            "remove": "Remove {name}"
+          },
+          "errors": {
+            "required": "Required.",
+            "integer": "Whole minutes.",
+            "number": "A number (2 decimals at most).",
+            "after_from": "Greater than \"From minute\".",
+            "max_percent": "Between 0 and 100."
+          },
+          "failure": {
+            "invalid": "Check the marked ranges.",
+            "backend": "The server did not accept the settings.",
+            "unavailable": "Could not reach the server. Try again.",
+            "session": "Your session ended. Sign in again.",
+            "files": "Could not save the files.",
+            "file_type": "Unsupported file type (images or PDF only).",
+            "file_size": "The file is larger than 5 MB.",
+            "file_count": "10 files at most per save."
+          },
+          "notice": {
+            "saved": "The settings were saved.",
+            "save_failed": "Could not save the settings.",
+            "files_failed": "The ranges were saved, but some files were not."
+          },
+          "error": {
+            "title": "Could not load the settings",
+            "body": "Something went wrong while reaching the server. Try again.",
+            "retry": "Try again"
+          }
+        }
+      },
+      "purchases": {
+        "title": "Purchase invoices",
+        "parent": "Purchases",
+        "add": "Add invoice",
+        "shown": "Showing {count} of {total} purchase invoices",
+        "common": {
+          "back": "Back",
+          "breadcrumb": "Breadcrumb",
+          "filtersLabel": "Search and columns",
+          "search": "Search",
+          "closeNotice": "Hide note",
+          "columns": {
+            "label": "Columns",
+            "shown": "(shown)",
+            "hidden": "(hidden)"
+          },
+          "pagination": {
+            "label": "Pages",
+            "previous": "Previous page",
+            "next": "Next page",
+            "page": "Page {page}"
+          },
+          "error": {
+            "body": "Something went wrong while reaching the server. Try again.",
+            "retry": "Try again"
+          },
+          "export": {
+            "menu": "List options",
+            "print": "Print",
+            "excel": "Excel file",
+            "copy": "Copy",
+            "copied": "Copied"
+          }
+        },
+        "columns": {
+          "number": "Reference",
+          "invoiceNumber": "Invoice number",
+          "amount": "Amount",
+          "balance": "Balance",
+          "date": "Date",
+          "dueDate": "Due date"
+        },
+        "returned": {
+          "title": "Returned invoices",
+          "shown": "Showing {count} of {total} returned invoices"
+        },
+        "empty": {
+          "purchasesTitle": "No purchase invoices yet",
+          "purchasesBody": "Add your first purchase invoice with its products; the stock and the journal entry are updated.",
+          "returnedTitle": "No returned invoices yet",
+          "returnedBody": "Add a returned invoice against a purchase invoice to send products back to the supplier.",
+          "filteredTitle": "No invoice matches the search",
+          "filteredBody": "Try another number or clear the search.",
+          "clear": "Clear search"
+        },
+        "error": {
+          "purchases": "Purchase invoices could not be loaded",
+          "returned": "Returned invoices could not be loaded"
+        },
+        "notice": {
+          "purchases": {
+            "created": "The purchase invoice was added."
+          },
+          "returned": {
+            "created": "The returned invoice was added."
+          }
+        },
+        "form": {
+          "newTitle": "Add invoice",
+          "returnedTitle": "Add invoice",
+          "returnedBody": "Fill in the following to add an invoice to the system.",
+          "dataTitle": "Invoice data",
+          "products": "Products",
+          "addLine": "Add product",
+          "lineTitle": "Product #{n}",
+          "removeLine": "Remove product #{n}",
+          "save": "Save",
+          "saving": "Saving…",
+          "cancel": "Cancel",
+          "fields": {
+            "invoiceNumber": "Invoice number",
+            "supplier": "Supplier",
+            "dueDate": "Due date",
+            "paymentTerm": "Payment terms",
+            "releaseDate": "Issue date",
+            "supplyDate": "Supply date",
+            "parentInvoice": "Original invoice",
+            "accountPaid": "Account",
+            "product": "Item",
+            "categoryName": "Item name",
+            "account": "Account",
+            "count": "Quantity",
+            "priceUnit": "Unit price",
+            "tax": "Tax",
+            "discountType": "Discount type",
+            "discount": "Discount",
+            "total": "Total"
+          },
+          "placeholders": {
+            "supplier": "Choose the supplier",
+            "paymentTerm": "Choose payment terms",
+            "parentInvoice": "Invoice number",
+            "account": "Account",
+            "product": "Choose the item",
+            "tax": "Tax",
+            "discountType": "Discount type"
+          },
+          "discountTypes": {
+            "fixed": "Fixed amount",
+            "percent": "Percentage"
+          },
+          "summary": {
+            "title": "Summary",
+            "discount": "Total discount",
+            "taxable": "Total taxable",
+            "vat": "Total VAT",
+            "total": "Total including VAT"
+          },
+          "errors": {
+            "required": "This field is required.",
+            "number": "Enter a number with at most 2 decimals.",
+            "integer": "Enter a whole number (0 or more).",
+            "percent": "The percentage is between 0 and 100.",
+            "date": "Enter a valid date.",
+            "tooLong": "The text is longer than 255 characters.",
+            "tooBig": "The value is too big.",
+            "lines": "Add at least one product."
+          },
+          "failure": {
+            "invalid": "Check the marked fields and try again.",
+            "backend": "The server did not accept the data.",
+            "not_found": "The record was not found. It may have been deleted.",
+            "unavailable": "The server could not be reached. Try again.",
+            "rate_limited": "Too many requests. Wait a moment and try again.",
+            "session": "Your session ended. Sign in again.",
+            "lookups": "Suppliers, products and payment terms could not be loaded. Reload the page and try again."
+          }
+        },
+        "details": {
+          "title": "Invoice details",
+          "number": "Reference",
+          "type": "Type",
+          "types": {
+            "purchase": "Purchase invoice",
+            "returned": "Returned invoice"
+          },
+          "balance": "Balance left",
+          "vat": "Tax",
+          "lineTotal": "Total",
+          "problem": {
+            "not_found": "The invoice was not found. It may have been deleted.",
+            "error": "The invoice could not be loaded. Try again.",
+            "retry": "Try again",
+            "back": "Back to purchases"
+          }
+        }
+      },
+      "suppliers": {
+        "title": "Suppliers",
+        "filtersLabel": "Search and columns",
+        "add": "Add supplier",
+        "count": "{count, plural, =0 {No suppliers} one {# supplier} other {# suppliers}}",
+        "shown": "Showing {count} of {total} suppliers",
+        "actionsOf": "Actions of {name}",
+        "selectAll": "Select every row of the page",
+        "selectRow": "Select {name}",
+        "edit": "Edit",
+        "close": "Close",
+        "confirm": "Confirm",
+        "cancel": "Cancel",
+        "error": "Suppliers could not be loaded",
+        "export": {
+          "menu": "List options",
+          "print": "Print",
+          "excel": "Excel file",
+          "copy": "Copy",
+          "copied": "Copied"
+        },
+        "columns": {
+          "number": "ID",
+          "name": "Name",
+          "companyName": "Company name",
+          "phone": "Mobile",
+          "email": "Email",
+          "address": "Address",
+          "paymentMethod": "Payment method",
+          "actions": "Action"
+        },
+        "paymentMethods": {
+          "cache": "Cash",
+          "delivery": "Cash on delivery"
+        },
+        "empty": {
+          "title": "No suppliers yet",
+          "body": "Add your suppliers to pick them on purchase invoices.",
+          "filteredTitle": "No supplier matches the search",
+          "filteredBody": "Try another name or number, or clear the search.",
+          "clear": "Clear search"
+        },
+        "notice": {
+          "created": "The supplier was added.",
+          "updated": "The supplier's changes were saved.",
+          "deleted": "The supplier was deleted.",
+          "delete_failed": "The supplier could not be deleted. Try again."
+        },
+        "delete": {
+          "action": "Delete",
+          "selected": "Delete selected",
+          "title": "Are you sure you want to delete the supplier?",
+          "body": "You cannot restore the supplier after deleting it!",
+          "manyTitle": "Are you sure you want to delete {count} suppliers?",
+          "manyBody": "You cannot restore the suppliers after deleting them!"
+        },
+        "form": {
+          "addTitle": "Add supplier",
+          "addBody": "Fill in the following to add a supplier to the system.",
+          "editTitle": "Edit supplier",
+          "editBody": "Edit the supplier's data",
+          "save": "Save",
+          "saving": "Saving…",
+          "cancel": "Cancel",
+          "fields": {
+            "name": "Name",
+            "companyName": "Company name",
+            "phone": "Mobile",
+            "email": "Email",
+            "address": "Address",
+            "paymentMethod": "Payment method"
+          },
+          "placeholders": {
+            "paymentMethod": "Choose the payment method"
+          },
+          "paymentMethods": {
+            "cache": "Cash",
+            "delivery": "Cash on delivery"
+          },
+          "errors": {
+            "required": "This field is required.",
+            "phone": "Enter a valid Saudi mobile starting with 5 (9 digits).",
+            "email": "Enter a valid email address.",
+            "tooLong": "The text is longer than 255 characters."
+          },
+          "failure": {
+            "invalid": "Check the marked fields and try again.",
+            "backend": "The server did not accept the data.",
+            "not_found": "The supplier was not found. It may have been deleted.",
+            "unavailable": "The server could not be reached. Try again.",
+            "rate_limited": "Too many requests. Wait a moment and try again.",
+            "session": "Your session ended. Sign in again."
           }
         }
       }

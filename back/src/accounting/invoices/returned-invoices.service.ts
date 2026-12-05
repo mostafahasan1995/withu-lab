@@ -10,6 +10,7 @@ import { toDateOnly } from '../common/validators';
 import { JournalPostingService } from '../posting/journal-posting.service';
 import { ReturnedInvoiceDto } from './dto/invoice.dto';
 import { InvoiceReferences } from './invoice-references.service';
+import { invoiceSearch } from './invoice-search';
 import { presentInvoice } from './invoice-presenter';
 import {
   PricedLine,
@@ -29,10 +30,11 @@ export class ReturnedInvoicesService {
     private readonly posting: JournalPostingService,
   ) {}
 
-  async index(userId: string, page: PageRequest) {
+  async index(userId: string, page: PageRequest, search?: unknown) {
     const where: Prisma.AccountingInvoiceWhereInput = {
       userId,
       deletedAt: null,
+      ...invoiceSearch(search),
       type: 'returned',
     };
     const result = await paginateOrAll(

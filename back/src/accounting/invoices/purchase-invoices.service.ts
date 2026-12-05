@@ -16,6 +16,7 @@ import { JournalPostingService } from '../posting/journal-posting.service';
 import { JOURNAL_SOURCE } from '../posting/source-types';
 import { StoreInvoiceDto, UpdateInvoiceDto } from './dto/invoice.dto';
 import { InvoiceReferences } from './invoice-references.service';
+import { invoiceSearch } from './invoice-search';
 import {
   INVOICE_SUPPLIER_SELECT,
   INVOICE_USER_SELECT,
@@ -55,10 +56,11 @@ export class PurchaseInvoicesService {
     @Inject(FILE_STORAGE) private readonly storage: FileStorage,
   ) {}
 
-  async index(userId: string, page: PageRequest) {
+  async index(userId: string, page: PageRequest, search?: unknown) {
     const where: Prisma.AccountingInvoiceWhereInput = {
       userId,
       deletedAt: null,
+      ...invoiceSearch(search),
       type: 'purchase',
     };
     const result = await paginateOrAll(
