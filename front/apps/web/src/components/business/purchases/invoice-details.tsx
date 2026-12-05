@@ -171,7 +171,10 @@ export function InvoiceDetailsView({
             <span
               dir="ltr"
               data-total={key}
-              className={cn("font-bold text-foreground", key === "total" ? "text-base" : "text-xs")}
+              className={cn(
+                "shrink-0 font-bold whitespace-nowrap text-foreground",
+                key === "total" ? "text-base" : "text-xs",
+              )}
             >
               {formatAmount(value, currency)}
             </span>

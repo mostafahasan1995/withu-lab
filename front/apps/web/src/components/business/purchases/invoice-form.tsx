@@ -568,7 +568,10 @@ function SummaryRow({
       <span
         dir="ltr"
         data-total={name}
-        className={cn("font-bold text-foreground", strong ? "text-base" : "text-xs")}
+        className={cn(
+          "shrink-0 font-bold whitespace-nowrap text-foreground",
+          strong ? "text-base" : "text-xs",
+        )}
       >
         {value}
       </span>
