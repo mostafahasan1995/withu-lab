@@ -78,6 +78,50 @@ describe('Electronic invoices', () => {
       expect(partial.body.data.status).toBe('partiallyPaid');
     });
 
+    it('takes the form fields: dates, customer, no VAT, insurance, coupon, unpaid without payment lines', async () => {
+      const res = await post(
+        invoiceBody(f, {
+          invoice_type: 'tax',
+          date: '2026-11-20',
+          supply_date: '2026-11-19',
+          client_name: 'Typed Name',
+          client_phone: '966500000001',
+          client_tax_number: '322222222200003',
+          client_email: 'typed@example.com',
+          has_vat: false,
+          discount: 10,
+          discount_type: 'percent',
+          insurance: 75.5,
+          coupon_code: ' SUMMER10 ',
+          payment_method: undefined,
+        }),
+      ).expect(201);
+      expect(res.body.data).toMatchObject({
+        status: 'unpaid',
+        date: '2026-11-20',
+        supply_date: '2026-11-19',
+        client_name: 'Typed Name',
+        client_phone: '966500000001',
+        client_tax_number: '322222222200003',
+        client_email: 'typed@example.com',
+        total_taxable: '180.00',
+        total_VAT: '0.00',
+        total_including_VAT: '180.00',
+        total_discount: '20.00',
+        partial_payment: '0.00',
+        remaining_balance: '180.00',
+        insurance_amount: '75.50',
+        coupon_code: 'SUMMER10',
+        payment_methods: [],
+      });
+      const lines = await f.prisma.electronicInvoiceProduct.findMany({
+        where: { invoiceableId: res.body.data.id },
+      });
+      expect(lines).toHaveLength(1);
+      expect(lines[0].taxId).toBeNull();
+      expect(lines[0].taxPercent.toFixed(2)).toBe('0.00');
+    });
+
     it('takes a percent discount off before VAT', async () => {
       const res = await post(
         invoiceBody(f, { discount: 10, discount_type: 'percent' }),
@@ -192,6 +236,23 @@ describe('Electronic invoices', () => {
       expect(type.body.message).toBe('The selected invoice type is invalid.');
     });
 
+    it('needs the tax of each line unless the invoice has no VAT', async () => {
+      const body = invoiceBody(f);
+      delete (body.items[0] as { tax_id?: string }).tax_id;
+      const res = await post(body).expect(400);
+      expect(res.body.message).toBe('The items.0.tax id field is required.');
+      await post({ ...body, has_vat: false }).expect(201);
+    });
+
+    it('checks the new optional fields', async () => {
+      const date = await post(invoiceBody(f, { date: 'soon' })).expect(400);
+      expect(date.body.message).toContain('date');
+      const insurance = await post(invoiceBody(f, { insurance: -1 })).expect(
+        400,
+      );
+      expect(insurance.body.message).toContain('insurance');
+    });
+
     it('answers the old 500 when the lines are missing', async () => {
       const res = await post({
         invoice_type: 'simplified',
@@ -245,6 +306,15 @@ describe('Electronic invoices', () => {
         invoiceId,
       );
       expect(await ids('status=nope')).toEqual([]);
+      const row = await f.prisma.electronicInvoice.findUniqueOrThrow({
+        where: { id: invoiceId },
+      });
+      expect(await ids(`search=%23${row.uniqueId}`)).toContain(invoiceId);
+      expect(await ids('search=customer%20co')).toContain(invoiceId);
+      expect(await ids('search=nobody-like-this')).toEqual([]);
+      expect(
+        (await get(`?search=${row.uniqueId}`, f.other.headers)).body.data,
+      ).toEqual([]);
       expect(await ids('from_date=soon')).toEqual([]);
     });
 
@@ -297,10 +367,10 @@ describe('Electronic invoices', () => {
         }),
       ).expect(201);
       invoiceId = created.body.data.id;
-      // The old code never fills the remaining balance when it creates an invoice.
-      await f.prisma.electronicInvoice.update({
-        where: { id: invoiceId },
-        data: { partialPayment: 30, remainingBalance: 200 },
+      // The paid part and the balance are filled when the invoice is created.
+      expect(created.body.data).toMatchObject({
+        partial_payment: '30.00',
+        remaining_balance: '200.00',
       });
     });
 

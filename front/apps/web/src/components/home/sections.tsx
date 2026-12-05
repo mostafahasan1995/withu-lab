@@ -22,7 +22,7 @@ import type { ExperienceSummary, StayCategory } from "@/lib/catalog/types";
 import { AppStoreButtons, PhoneMockup } from "./app-promo";
 
 /** Vertical rhythm between home sections: 100px at 1920px, as in the designs. */
-export const sectionSpacing = "pt-16 lg:pt-[100px]";
+export const sectionSpacing = "pt-16 lg:pt-[6.25rem]";
 
 /** "Search / pick / book" strip under the hero. */
 export async function StepsStrip() {
@@ -33,7 +33,7 @@ export async function StepsStrip() {
       <div
         className={cn(
           siteContainer,
-          "flex flex-col items-center gap-4 py-5 md:h-[85px] md:flex-row md:justify-between md:py-0",
+          "flex flex-col items-center gap-4 py-5 md:h-[5.3125rem] md:flex-row md:justify-between md:py-0",
         )}
       >
         <p className="text-center text-[0.9375rem] text-muted-foreground">{t("lead")}</p>
@@ -94,13 +94,13 @@ export async function ProviderPromo() {
 
   return (
     <section aria-labelledby="home-provider" className={cn(siteContainer, sectionSpacing)}>
-      <div className="relative isolate overflow-hidden rounded-3xl border border-border bg-linear-to-br from-accent via-secondary to-accent-strong/70 lg:h-[383px]">
+      <div className="relative isolate overflow-hidden rounded-3xl border border-border bg-linear-to-br from-accent via-secondary to-accent-strong/70 lg:h-[23.9375rem]">
         <span
           aria-hidden="true"
-          className="absolute start-[38%] top-[-30%] -z-10 size-[520px] rounded-full bg-accent-strong opacity-70 blur-3xl"
+          className="absolute start-[38%] top-[-30%] -z-10 size-[32.5rem] rounded-full bg-accent-strong opacity-70 blur-3xl"
         />
         <div className="grid h-full lg:grid-cols-[1fr_1fr]">
-          <div className="px-6 py-10 sm:px-10 lg:ps-[62px] lg:pe-0 lg:pt-[70px] lg:pb-0">
+          <div className="px-6 py-10 sm:px-10 lg:ps-[3.875rem] lg:pe-0 lg:pt-[4.375rem] lg:pb-0">
             <p className="text-[0.9375rem] font-medium text-primary">{t("eyebrow")}</p>
             <h2
               id="home-provider"
@@ -108,30 +108,30 @@ export async function ProviderPromo() {
             >
               {t.rich("title", { br: () => <br /> })}
             </h2>
-            <p className="mt-4 max-w-[480px] text-[0.9375rem] leading-[26px] text-muted-foreground">
+            <p className="mt-4 max-w-[30rem] text-[0.9375rem] leading-[1.625rem] text-muted-foreground">
               {t("body")}
             </p>
             <Link
               href={routes.becomeProvider}
-              className="mt-6 inline-flex h-[52px] items-center gap-3 rounded-xl bg-primary px-7 text-base font-bold text-primary-foreground shadow-lg transition-colors hover:bg-primary/90"
+              className="mt-6 inline-flex h-[3.25rem] items-center gap-3 rounded-xl bg-primary px-7 text-base font-bold text-primary-foreground shadow-lg transition-colors hover:bg-primary/90"
             >
               {t("cta")}
               <ArrowForwardIcon className="size-5" />
             </Link>
           </div>
 
-          <div className="relative min-h-[330px] px-6 sm:px-10 lg:min-h-0 lg:px-0">
-            <div className="absolute inset-x-6 top-0 bottom-0 overflow-hidden rounded-ss-[88px] rounded-se-2xl sm:inset-x-10 lg:inset-x-auto lg:end-5 lg:top-9 lg:w-[571px]">
+          <div className="relative min-h-[20.625rem] px-6 sm:px-10 lg:min-h-0 lg:px-0">
+            <div className="absolute inset-x-6 top-0 bottom-0 overflow-hidden rounded-ss-[5.5rem] rounded-se-2xl sm:inset-x-10 lg:inset-x-auto lg:end-5 lg:top-9 lg:w-[35.6875rem]">
               {/* TODO: placeholder photo cut from the design export. */}
               <Image
                 src="/mock/provider.webp"
                 alt=""
                 fill
-                sizes="(min-width: 1024px) 571px, 100vw"
+                sizes="(min-width: 1440px) 39.65vw, (min-width: 1024px) 571px, 100vw"
                 className="absolute inset-0 size-full object-cover"
               />
             </div>
-            <div className="absolute end-10 bottom-5 w-[min(309px,calc(100%-3rem))] rounded-xl bg-card/95 p-4 shadow-xl backdrop-blur-sm sm:end-14 lg:end-[263px]">
+            <div className="absolute end-10 bottom-5 w-[min(19.3125rem,calc(100%-3rem))] rounded-xl bg-card/95 p-4 shadow-xl backdrop-blur-sm sm:end-14 lg:end-[16.4375rem]">
               <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
                 <p className="flex items-center gap-2.5 text-[0.8125rem] font-bold">
                   <span className="flex size-8 items-center justify-center rounded-lg bg-accent-strong text-primary">
@@ -206,12 +206,12 @@ export async function AppDownload() {
       <div
         className={cn(
           siteContainer,
-          "grid items-center gap-12 py-16 lg:min-h-[633px] lg:grid-cols-2 lg:py-0",
+          "grid items-center gap-12 py-16 lg:min-h-[39.5625rem] lg:grid-cols-2 lg:py-0",
         )}
       >
-        <div className="lg:ps-[106px]">
+        <div className="lg:ps-[6.625rem]">
           <p className="flex items-center gap-2 text-sm font-bold text-primary">
-            <span aria-hidden="true" className="h-[3px] w-6 rounded-full bg-highlight" />
+            <span aria-hidden="true" className="h-[0.1875rem] w-6 rounded-full bg-highlight" />
             {t("eyebrow")}
           </p>
           <h2 id="home-app" className="mt-3 text-[2rem] leading-[1.25] font-bold md:text-[2.75rem]">
@@ -219,13 +219,13 @@ export async function AppDownload() {
             <br />
             <span className="text-primary">{t("titleHighlight")}</span>
           </h2>
-          <p className="mt-5 max-w-[470px] text-base leading-[29px] text-muted-foreground">
+          <p className="mt-5 max-w-[29.375rem] text-base leading-[1.8125rem] text-muted-foreground">
             {t("body")}
           </p>
           <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-3 text-sm font-bold text-muted-foreground">
             {features.map(({ key, Icon }) => (
               <li key={key} className="flex items-center gap-1.5">
-                <Icon className="size-[18px] text-primary" strokeWidth={1.75} />
+                <Icon className="size-[1.125rem] text-primary" strokeWidth={1.75} />
                 {t(key)}
               </li>
             ))}
@@ -249,28 +249,31 @@ export async function StarsBanner() {
   return (
     <section
       aria-labelledby="home-stars"
-      className={cn(siteContainer, "py-16 lg:pt-[125px] lg:pb-[142px]")}
+      className={cn(siteContainer, "py-16 lg:pt-[7.8125rem] lg:pb-[8.875rem]")}
     >
-      <div className="relative isolate overflow-hidden rounded-3xl bg-linear-to-l from-promo to-promo-end px-6 py-10 text-promo-foreground sm:px-10 lg:h-[235px] lg:ps-[54px] lg:pt-[37px] lg:pb-0 rtl:bg-linear-to-r">
+      <div className="relative isolate overflow-hidden rounded-3xl bg-linear-to-l from-promo to-promo-end px-6 py-10 text-promo-foreground sm:px-10 lg:h-[14.6875rem] lg:ps-[3.375rem] lg:pt-[2.3125rem] lg:pb-0 rtl:bg-linear-to-r">
         {/* TODO: logo cut from the design export; replace with the vector logo. */}
         <Image
           src="/mock/starstech.webp"
           alt={t("logoAlt")}
           width={570}
           height={225}
-          className="pointer-events-none absolute end-[31px] top-[7px] -z-10 hidden h-[225px] w-[570px] lg:block"
+          className="pointer-events-none absolute end-[1.9375rem] top-[0.4375rem] -z-10 hidden h-[14.0625rem] w-[35.625rem] lg:block"
         />
-        <p lang="en" className="text-[11px] font-bold tracking-[0.16em] text-highlight uppercase">
+        <p
+          lang="en"
+          className="text-[0.6875rem] font-bold tracking-[0.16em] text-highlight uppercase"
+        >
           {t("eyebrow")}
         </p>
         <h2 id="home-stars" className="mt-1.5 text-2xl leading-snug font-bold md:text-[1.875rem]">
           {t.rich("title", { hl: (chunks) => <span className="text-highlight">{chunks}</span> })}
         </h2>
-        <p className="mt-3 max-w-[900px] text-[0.9375rem] leading-relaxed opacity-85">
+        <p className="mt-3 max-w-[56.25rem] text-[0.9375rem] leading-relaxed opacity-85">
           {t("body")}
         </p>
         {/* TODO: Starstech website URL not known yet. */}
-        <span className="mt-6 inline-flex h-[34px] items-center gap-2 rounded-lg bg-card px-4 text-xs font-bold text-primary lg:mt-[22px]">
+        <span className="mt-6 inline-flex h-[2.125rem] items-center gap-2 rounded-lg bg-card px-4 text-xs font-bold text-primary lg:mt-[1.375rem]">
           {t("cta")}
           <ArrowForwardIcon className="size-3" />
         </span>

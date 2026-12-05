@@ -126,7 +126,7 @@ export function RecentBookings({ rows, sample }: { rows: BookingRow[]; sample: b
                   <span className="truncate text-xs text-muted-foreground">
                     {b.unit} · {formatDay(b.checkIn)}
                   </span>
-                  <span className="text-[11px] text-muted-foreground" dir="ltr">
+                  <span className="text-[0.6875rem] text-muted-foreground" dir="ltr">
                     {b.code}
                   </span>
                 </span>
@@ -207,7 +207,7 @@ export function OverviewView({ data, today }: { data: OverviewData; today: strin
   const t = useTranslations("web.business");
   const sample = data.state === "ok" && data.sources.recent === "mock";
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-6">
+    <div className="mx-auto flex max-w-[77.5rem] flex-col gap-6">
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-extrabold text-foreground lg:text-3xl">
           {t("overview.title")}

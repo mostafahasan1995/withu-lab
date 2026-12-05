@@ -502,7 +502,7 @@ checks deferred.
   creditor_notices.deleted_at, creditor_e_invoices.deleted_at, menus / footers / groups / items
   `.translate_file_path`.
 - Tables: employee_permissions (data from model_has_permissions), reservation_payments,
-  zatca_settings, zatca_documents.
+  zatca_settings, zatca_documents, hr_settings_files (files of the web HR settings page).
 
 ## 12. Open questions
 

@@ -79,6 +79,10 @@ model ElectronicInvoice {
   /// Payment lines: [{ name, amount, bank_id, ... }].
   paymentMethods     Json                       @map("payment_methods")
   haveReturned       Boolean                    @default(false) @map("have_returned")
+  /// Insurance (deposit) amount entered on the invoice; not part of the VAT totals.
+  insuranceAmount    Decimal                    @default(0) @map("insurance_amount") @db.Decimal(20, 2)
+  /// Coupon code entered on the invoice (kept as text).
+  couponCode         String?                    @map("coupon_code")
   createdAt          DateTime                   @default(now()) @map("created_at")
   updatedAt          DateTime                   @updatedAt @map("updated_at")
   seller             User?                      @relation(fields: [from], references: [id], onDelete: NoAction)

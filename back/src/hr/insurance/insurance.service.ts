@@ -13,6 +13,21 @@ import {
 } from '../hr-support';
 import { InsurancePlanDto, InsurancePlanUpdateDto } from './insurance.dto';
 
+/** Code and names of a plan's account, shown in the dashboard list (new, additive). */
+const ACCOUNT = {
+  select: { id: true, code: true, nameAr: true, nameEn: true },
+} as const;
+
+const accountJson = (
+  account: { id: string; code: string; nameAr: string; nameEn: string } | null,
+) =>
+  account && {
+    id: account.id,
+    code: account.code,
+    name_ar: account.nameAr,
+    name_en: account.nameEn,
+  };
+
 @Injectable()
 export class InsuranceService {
   constructor(
@@ -30,18 +45,23 @@ export class InsuranceService {
         (
           await this.prisma.socialInsurancePlan.findMany({
             where,
+            include: { deductionsAccount: ACCOUNT, expensesAccount: ACCOUNT },
             orderBy: { createdAt: 'desc' },
             skip,
             take,
           })
-        ).map((row) => apiRow(row)),
+        ).map(({ deductionsAccount, expensesAccount, ...row }) => ({
+          ...apiRow(row),
+          deductions_account: accountJson(deductionsAccount),
+          expenses_account: accountJson(expensesAccount),
+        })),
       () => this.prisma.socialInsurancePlan.count({ where }),
       page,
     );
   }
 
   async create(userId: string, dto: InsurancePlanDto) {
-    await this.checkAccounts(dto);
+    await this.checkAccounts(userId, dto);
     const row = await this.prisma.socialInsurancePlan.create({
       data: {
         userId,
@@ -61,7 +81,7 @@ export class InsuranceService {
     if (plan.userId !== userId) {
       throw notOwned('id');
     }
-    await this.checkAccounts(dto);
+    await this.checkAccounts(userId, dto);
     const row = await this.prisma.socialInsurancePlan.update({
       where: { id },
       data: this.toData(dto),
@@ -78,13 +98,14 @@ export class InsuranceService {
     return null;
   }
 
-  private async checkAccounts(dto: InsurancePlanUpdateDto) {
+  /** Each account must exist and be one of the user's own or the shared (default) accounts. */
+  private async checkAccounts(userId: string, dto: InsurancePlanUpdateDto) {
     for (const path of [
       'account_tree_deductions',
       'account_tree_expenses',
     ] as const) {
       if (dto[path] !== undefined) {
-        await this.lookups.accountTree(dto[path], path);
+        await this.lookups.accountTree(dto[path], path, userId);
       }
     }
   }

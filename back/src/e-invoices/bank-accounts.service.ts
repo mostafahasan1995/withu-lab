@@ -18,8 +18,26 @@ const failure = (path: string, rule: string, fallback: string) =>
 export class BankAccountsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async index(userId: string, page: PageRequest) {
-    const where = { userId, deletedAt: null };
+  /** `search`: part of the bank name, account name, account number, IBAN or readable number. */
+  async index(userId: string, page: PageRequest, search?: string) {
+    const text = search?.trim().replace(/^#/, '').trim();
+    const where: Prisma.BankAccountWhereInput = {
+      userId,
+      deletedAt: null,
+      ...(text && {
+        OR: (
+          [
+            'bankName',
+            'accountName',
+            'accountNumber',
+            'ibanNumber',
+            'uniqueId',
+          ] as const
+        ).map((field) => ({
+          [field]: { contains: text, mode: 'insensitive' as const },
+        })),
+      }),
+    };
     const result = await paginate(
       (skip, take) =>
         this.prisma.bankAccount.findMany({
@@ -34,8 +52,18 @@ export class BankAccountsService {
     return { ...result, data: result.data.map(presentBankAccount) };
   }
 
+  /** One of the business' own accounts; `null` for an unknown, deleted or foreign id. */
+  async show(userId: string, id: string) {
+    const account = isUuid(id)
+      ? await this.prisma.bankAccount.findFirst({
+          where: { id, userId, deletedAt: null },
+        })
+      : null;
+    return account ? presentBankAccount(account) : null;
+  }
+
   async store(userId: string, dto: StoreBankAccountDto) {
-    await this.assertAccounts(dto);
+    await this.assertAccounts(userId, dto);
     const created = await this.prisma.bankAccount.create({
       data: {
         bankName: dto.bank_name,
@@ -64,7 +92,7 @@ export class BankAccountsService {
         'The selected record does not belong to the authenticated user.',
       );
     }
-    await this.assertAccounts(dto);
+    await this.assertAccounts(userId, dto);
     const data: Prisma.BankAccountUncheckedUpdateInput = {};
     if (dto.bank_name !== undefined) data.bankName = dto.bank_name || null;
     if (dto.account_name !== undefined) {
@@ -93,19 +121,28 @@ export class BankAccountsService {
     });
   }
 
-  /** Old rule `exists:account_trees,id` on both account fields. */
-  private async assertAccounts(dto: {
-    account_tree_bank?: string | null;
-    account_tree_network?: string | null;
-  }) {
+  /**
+   * Old rule `exists:account_trees,id` on both account fields, plus ownership: the account must be
+   * one of the business' own chart or of the shared one (no owner), never another business'.
+   */
+  private async assertAccounts(
+    userId: string,
+    dto: {
+      account_tree_bank?: string | null;
+      account_tree_network?: string | null;
+    },
+  ) {
     for (const field of [
       'account_tree_bank',
       'account_tree_network',
     ] as const) {
       const id = dto[field];
       if (!id) continue;
-      const found = await this.prisma.accountTree.findUnique({ where: { id } });
-      if (!found) {
+      const found = await this.prisma.accountTree.findFirst({
+        where: { id, deletedAt: null },
+        select: { userId: true },
+      });
+      if (!found || (found.userId !== null && found.userId !== userId)) {
         throw failure(field, 'exists', `The selected ${field} is invalid.`);
       }
     }

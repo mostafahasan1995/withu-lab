@@ -1,9 +1,21 @@
-import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsNotEmpty, IsString, Matches, MaxLength } from 'class-validator';
 import {
   IsExistingId,
   Nullable,
   Sometimes,
 } from '../../accounting/common/validators';
+
+/**
+ * IBAN format only (no checksum, no bank lookup): two letters, two check digits, then 11 to 30
+ * letters or digits. Spaces are dropped and letters upper-cased before the check and the save.
+ */
+export const IBAN_FORMAT = /^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/;
+
+const normaliseIban = () =>
+  Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.replace(/\s+/g, '').toUpperCase() : value,
+  );
 
 export class StoreBankAccountDto {
   @IsNotEmpty()
@@ -21,9 +33,11 @@ export class StoreBankAccountDto {
   @MaxLength(255)
   account_number: string;
 
+  @normaliseIban()
   @IsNotEmpty()
   @IsString()
   @MaxLength(34)
+  @Matches(IBAN_FORMAT)
   iban_number: string;
 
   @Nullable()
@@ -52,9 +66,11 @@ export class UpdateBankAccountDto {
   @MaxLength(255)
   account_number?: string;
 
+  @normaliseIban()
   @Sometimes()
   @IsString()
   @MaxLength(34)
+  @Matches(IBAN_FORMAT)
   iban_number?: string;
 
   @Nullable()

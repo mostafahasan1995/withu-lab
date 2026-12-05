@@ -59,6 +59,7 @@ export class ElectronicInvoicesController {
       invoice_type: filterText(query.invoice_type),
       from_date: filterText(query.from_date),
       to_date: filterText(query.to_date),
+      search: filterText(query.search),
     });
   }
 
@@ -107,8 +108,19 @@ export class BankAccountsController {
 
   @Get()
   @ResponseMessage('Data displayed successfully')
-  index(@CurrentUser() user: User, @Page(8) page: PageRequest) {
-    return this.accounts.index(user.id, page);
+  index(
+    @CurrentUser() user: User,
+    @Page(8) page: PageRequest,
+    @Query('search') search?: unknown,
+  ) {
+    return this.accounts.index(user.id, page, filterText(search));
+  }
+
+  /** One of the business' own accounts (`null` data for an unknown or foreign id). */
+  @Get(':id')
+  @ResponseMessage('Data displayed successfully')
+  show(@CurrentUser() user: User, @Param('id') id: string) {
+    return this.accounts.show(user.id, id);
   }
 
   @Post()

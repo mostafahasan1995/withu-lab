@@ -1,6 +1,7 @@
 import {
   applyTotalDiscount,
   calculateInvoiceTotals,
+  invoiceDiscount,
   paymentStatus,
 } from './invoice-pricing';
 
@@ -79,5 +80,20 @@ describe('paymentStatus', () => {
     expect(paymentStatus([{ amount: 40 }], 150)).toBe('partiallyPaid');
     expect(paymentStatus([{ amount: 200 }], 150)).toBe('partiallyPaid');
     expect(paymentStatus([{}], 150)).toBe('unpaid');
+  });
+});
+
+describe('invoiceDiscount', () => {
+  it('is a percent of the taxable lines, or the fixed amount', () => {
+    const lines = [item(100, 2), item(50, 1)];
+    expect(invoiceDiscount(lines, 10, 'percent').toFixed(2)).toBe('25.00');
+    expect(invoiceDiscount(lines, 12.345, 'fixed').toFixed(2)).toBe('12.35');
+  });
+
+  it('is 0 without a type or a positive value', () => {
+    expect(invoiceDiscount([item(100, 1)], 10, null).toFixed(2)).toBe('0.00');
+    expect(invoiceDiscount([item(100, 1)], 0, 'percent').toFixed(2)).toBe(
+      '0.00',
+    );
   });
 });

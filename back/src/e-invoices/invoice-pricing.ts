@@ -97,3 +97,21 @@ export function paymentStatus(
   if (paid.eq(money(total))) return 'paid';
   return paid.gt(0) ? 'partiallyPaid' : 'unpaid';
 }
+
+/**
+ * Amount a sales invoice's discount takes off (`total_discount`): a percent of the lines'
+ * taxable total, or the fixed amount (taken after VAT, see `calculateInvoiceTotals`).
+ */
+export function invoiceDiscount(
+  items: readonly PricedItem[],
+  discount: MoneyInput,
+  discountType: DiscountType | null,
+): Decimal {
+  const value = money(discount);
+  if (!discountType || !value.gt(0)) return money(0);
+  if (discountType === 'fixed') return round2(value);
+  const taxable = sum(
+    items.map((item) => money(item.price).times(money(item.quantity))),
+  );
+  return round2(taxable.times(value).div(100));
+}

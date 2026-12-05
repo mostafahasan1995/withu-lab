@@ -3,7 +3,8 @@ import { requiredFailure } from '../accounting/common/failures';
 import { toDateOnly } from '../accounting/common/validators';
 import { JournalPostingService } from '../accounting/posting/journal-posting.service';
 import { ELECTRONIC_INVOICE_MORPH_TYPE } from '../common/morph-types';
-import { money } from '../common/money';
+import Decimal from 'decimal.js';
+import { money, sum } from '../common/money';
 import { paginateOrAll, type PageRequest } from '../common/pagination/paginate';
 import { toAppDateTime } from '../common/serialization/app-time';
 import { isUuid } from '../common/validation/is-uuid';
@@ -16,6 +17,7 @@ import { presentEInvoice } from './e-invoice-presenter';
 import { InvoiceLinesService } from './invoice-lines.service';
 import {
   calculateInvoiceTotals,
+  invoiceDiscount,
   paymentStatus,
   type DiscountType,
 } from './invoice-pricing';
@@ -27,6 +29,8 @@ export interface InvoiceListFilters {
   invoice_type?: string;
   from_date?: string;
   to_date?: string;
+  /** Part of the readable number, customer name, phone or tax number. */
+  search?: string;
 }
 
 const INVOICE_STATUSES = [
@@ -44,6 +48,7 @@ export function invoiceFilterWhere(
   filters: InvoiceListFilters,
 ): Prisma.ElectronicInvoiceWhereInput {
   const { status, invoice_type: type, from_date: from, to_date: to } = filters;
+  const text = filters.search?.trim().replace(/^#/, '').trim();
   const invalid =
     (status && !INVOICE_STATUSES.includes(status)) ||
     (type && !INVOICE_TYPES.includes(type)) ||
@@ -61,10 +66,25 @@ export function invoiceFilterWhere(
         ...(to && { lte: toDateOnly(to) }),
       },
     }),
+    ...(text && {
+      OR: (
+        ['uniqueId', 'clientName', 'clientPhone', 'clientTaxNumber'] as const
+      ).map((field) => ({
+        [field]: { contains: text, mode: 'insensitive' as const },
+      })),
+    }),
   };
 }
 
 const NOT_OWNED = 'The attribute does not belong to the authenticated user';
+
+/** A payment line amount as money; anything that is not a number counts as 0. */
+const toMoney = (value: unknown): string | number =>
+  (typeof value === 'number' || typeof value === 'string') &&
+  String(value).trim() !== '' &&
+  Number.isFinite(Number(value))
+    ? value
+    : 0;
 
 const failure = (path: string, rule: string, fallback: string) =>
   new ValidationFailedException([{ path, rule, args: {}, fallback }]);
@@ -113,35 +133,50 @@ export class ElectronicInvoicesService {
 
   async store(userId: string, dto: StoreInvoiceDto) {
     const { lines: payments, tenant } = await this.checks.store(userId, dto);
-    if (!dto.items?.length || !dto.payment_method || !tenant) {
+    if (!dto.items?.length || !tenant) {
       throw new InternalServerErrorException('infra.some_problem');
     }
+    // An invoice without VAT: every line at 0% (no tax), whatever tax it names.
+    const items =
+      dto.has_vat === false
+        ? dto.items.map((item) => ({ ...item, tax_id: null }))
+        : dto.items;
     const discountType = (dto.discount_type ?? null) as DiscountType | null;
-    const totals = calculateInvoiceTotals(
-      await this.lines.price(userId, dto.items),
-      dto.discount,
-      discountType,
-    );
+    const priced = await this.lines.price(userId, items);
+    const totals = calculateInvoiceTotals(priced, dto.discount, discountType);
     const today = toDateOnly(toAppDateTime(new Date()));
+    // Paid now: the sent `partial_payment`, else the amounts of the payment lines.
+    const paid = money(
+      dto.partial_payment ?? sum(payments.map((line) => toMoney(line.amount))),
+    );
+    const remaining = Decimal.max(totals.totalIncludingVat.minus(paid), 0);
+    const text = (value: string | null | undefined, fallback: string | null) =>
+      typeof value === 'string' && value.trim() ? value.trim() : fallback;
 
     const { invoice, issued } = await this.prisma.$transaction(async (tx) => {
       const created = await tx.electronicInvoice.create({
         data: {
           invoiceType: dto.invoice_type,
-          supplyDate: today,
-          date: today,
+          supplyDate: dto.supply_date ? toDateOnly(dto.supply_date) : today,
+          date: dto.date ? toDateOnly(dto.date) : today,
           status: paymentStatus(payments, totals.totalIncludingVat),
-          partialPayment: dto.partial_payment ?? 0,
+          partialPayment: paid,
+          remainingBalance: remaining,
           discount: dto.discount ?? 0,
           ...(discountType ? { discountType } : {}),
+          totalDiscount: invoiceDiscount(priced, dto.discount, discountType),
+          insuranceAmount: money(dto.insurance ?? 0),
+          couponCode: text(dto.coupon_code, null),
           totalTaxable: totals.totalTaxable,
           totalVat: totals.totalVat,
           totalIncludingVat: totals.totalIncludingVat,
           from: userId,
           to: tenant.id,
-          clientName: tenant.username,
-          clientTaxNumber: tenant.taxNumber,
-          clientPhone: tenant.phone,
+          // What the form sent for the customer wins over the saved customer record.
+          clientName: text(dto.client_name, tenant.username),
+          clientTaxNumber: text(dto.client_tax_number, tenant.taxNumber),
+          clientPhone: text(dto.client_phone, tenant.phone),
+          clientEmail: text(dto.client_email, null),
           isDraft: !isEmpty(dto.is_draft) && dto.is_draft !== 'false',
           paymentMethods: payments.map(({ id, amount, bank_id, name }) => ({
             id,
@@ -152,12 +187,12 @@ export class ElectronicInvoicesService {
         },
       });
       await tx.electronicInvoiceProduct.createMany({
-        data: await this.lines.rows(dto.items ?? [], {
+        data: await this.lines.rows(items, {
           type: ELECTRONIC_INVOICE_MORPH_TYPE,
           id: created.id,
         }),
       });
-      await this.lines.decrementStock(tx, userId, dto.items ?? []);
+      await this.lines.decrementStock(tx, userId, items);
       await this.posting.postEInvoice(
         {
           userId,

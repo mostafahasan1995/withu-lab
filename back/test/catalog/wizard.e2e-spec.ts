@@ -496,4 +496,81 @@ describe('Add-property wizard and approval (e2e)', () => {
     });
     expect(unit).toMatchObject({ propertyId, title: 'E2E second' });
   });
+
+  it('saves furnished, the deposit percent and both day and hour prices', async () => {
+    const res = await request(server())
+      .post('/api/v1/business/property/add')
+      .set(OWNER)
+      .send({
+        num_step: 1,
+        is_complete_unit: 1,
+        property_id: propertyId,
+        nameUnit: 'E2E furnished',
+        descriptionUnit: 'Day and hour',
+        reservation_type: 'auto',
+        furnished: 1,
+        deposit: 30,
+        price: 400,
+        type: 'day',
+        hour_price: 60,
+      })
+      .expect(201);
+    const added = res.body.data.unit_id as string;
+    const unit = await ctx.prisma.unit.findUniqueOrThrow({
+      where: { id: added },
+      include: { price: true },
+    });
+    expect(unit.furnished).toBe(true);
+    expect(Number(unit.deposit)).toBe(30);
+    expect(unit.price).toMatchObject({ type: 'day' });
+    expect(Number(unit.price?.price)).toBe(400);
+    expect(Number(unit.price?.hourPrice)).toBe(60);
+
+    const shown = await request(server())
+      .get(`/api/v1/business/unit/show/${added}`)
+      .set(OWNER)
+      .expect(200);
+    expect(shown.body.data).toMatchObject({
+      furnished: true,
+      deposit: '30',
+      price: { price: '400', type: 'day', hour_price: '60' },
+    });
+
+    // A later step changes them; a unit without the fields keeps null (old clients).
+    await request(server())
+      .put('/api/v1/business/property/updatePropertyUnit')
+      .set(OWNER)
+      .send({ unit_id: added, furnished: 0, hour_price: null, num_step: 2 })
+      .expect(200);
+    const changed = await ctx.prisma.unit.findUniqueOrThrow({
+      where: { id: added },
+      include: { price: true },
+    });
+    expect(changed.furnished).toBe(false);
+    expect(changed.price?.hourPrice).toBeNull();
+    const old = await ctx.prisma.unit.findUniqueOrThrow({
+      where: { id: unitId },
+      include: { price: true },
+    });
+    expect(old.furnished).toBeNull();
+    expect(old.price?.hourPrice).toBeNull();
+  });
+
+  it('validates furnished and the hour price', async () => {
+    const res = await request(server())
+      .post('/api/v1/business/property/add')
+      .set(OWNER)
+      .send({
+        num_step: 1,
+        property_id: propertyId,
+        nameUnit: 'E2E invalid',
+        furnished: 'yes',
+        hour_price: 'cheap',
+      })
+      .expect(400);
+    expect(res.body.message.split(' \n ')).toEqual([
+      'The hour price must be an integer.',
+      'The furnished field must be true or false.',
+    ]);
+  });
 });

@@ -105,6 +105,75 @@ describe('ERP bank accounts', () => {
       .send({ ...bank, iban_number: 'S'.repeat(35) })
       .expect(400);
     expect(long.body.message).toContain('iban number');
+    const format = await request(f.server())
+      .post(BANKS)
+      .set(f.business.headers)
+      .send({ ...bank, iban_number: '12345' })
+      .expect(400);
+    expect(format.body.message).toBe('The iban number format is invalid.');
+    const spaced = await request(f.server())
+      .post(BANKS)
+      .set(f.business.headers)
+      .send({ ...bank, iban_number: 'sa03 8000 0000 6080 1016 7519' })
+      .expect(201);
+    expect(spaced.body.data.iban_number).toBe('SA0380000000608010167519');
+    const badUpdate = await request(f.server())
+      .put(`${BANKS}/${spaced.body.data.id}`)
+      .set(f.business.headers)
+      .send({ iban_number: 'not an iban' })
+      .expect(400);
+    expect(badUpdate.body.message).toBe('The iban number format is invalid.');
+  });
+
+  it('searches, shows one account and refuses another business chart account', async () => {
+    const created = await request(f.server())
+      .post(BANKS)
+      .set(f.business.headers)
+      .send({ ...bank, bank_name: 'Riyad Bank', account_number: '9003758' })
+      .expect(201);
+    const id = created.body.data.id as string;
+    const search = async (text: string) =>
+      (
+        await request(f.server())
+          .get(`${BANKS}?search=${encodeURIComponent(text)}`)
+          .set(f.business.headers)
+          .expect(200)
+      ).body.data.data.map((row: { id: string }) => row.id);
+    expect(await search('riyad')).toContain(id);
+    expect(await search('9003758')).toContain(id);
+    expect(await search(`#${created.body.data.unique_id}`)).toEqual([id]);
+    expect(await search('no-such-bank')).toEqual([]);
+
+    const shown = await request(f.server())
+      .get(`${BANKS}/${id}`)
+      .set(f.business.headers)
+      .expect(200);
+    expect(shown.body.data).toMatchObject({ id, bank_name: 'Riyad Bank' });
+    const foreign = await request(f.server())
+      .get(`${BANKS}/${id}`)
+      .set(f.other.headers)
+      .expect(200);
+    expect(foreign.body.data).toBeNull();
+
+    const otherAccount = await f.prisma.accountTree.findFirstOrThrow({
+      where: { userId: f.other.id },
+    });
+    const refused = await request(f.server())
+      .post(BANKS)
+      .set(f.business.headers)
+      .send({ ...bank, account_tree_network: otherAccount.id })
+      .expect(400);
+    expect(refused.body.message).toBe(
+      'The selected account tree network is invalid.',
+    );
+    const refusedUpdate = await request(f.server())
+      .put(`${BANKS}/${id}`)
+      .set(f.business.headers)
+      .send({ account_tree_bank: otherAccount.id })
+      .expect(400);
+    expect(refusedUpdate.body.message).toBe(
+      'The selected account tree bank is invalid.',
+    );
   });
 
   it('keeps businesses apart', async () => {

@@ -8,3 +8,9 @@ dist/
 .next/
 .turbo/
 coverage/
+
+# business e-invoices and bank accounts e2e (Playwright)
+e2e/business-einvoices-banks/node_modules/
+e2e/business-einvoices-banks/shots/
+e2e/business-einvoices-banks/test-results/
+e2e/business-einvoices-banks/playwright-report/

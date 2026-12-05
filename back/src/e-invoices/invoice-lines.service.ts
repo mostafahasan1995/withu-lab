@@ -10,7 +10,8 @@ export interface LineInput {
   quantity: string | number;
   unit: string;
   item_name: string;
-  tax_id: string;
+  /** Missing on a sales line of an invoice without VAT (0%). */
+  tax_id?: string | null;
   category_name: string;
   product_id?: string | null;
 }
@@ -40,7 +41,7 @@ export class InvoiceLinesService {
         return {
           price: own && !own.isZero() ? own : item.price,
           quantity: item.quantity,
-          taxPercent: taxes.get(item.tax_id) ?? 0,
+          taxPercent: taxes.get(item.tax_id ?? '') ?? 0,
         };
       }),
     );
@@ -58,7 +59,7 @@ export class InvoiceLinesService {
   ): Promise<Prisma.ElectronicInvoiceProductCreateManyInput[]> {
     const taxes = await this.taxPercents(items);
     return items.map((item) => {
-      const taxPercent = money(taxes.get(item.tax_id) ?? 0);
+      const taxPercent = money(taxes.get(item.tax_id ?? '') ?? 0);
       const total = round2(money(item.price).times(money(item.quantity)));
       const tax = round2(total.times(taxPercent).div(100));
       return {
@@ -72,7 +73,7 @@ export class InvoiceLinesService {
         finalWithVat: total.plus(tax),
         taxPercent,
         taxAmount: tax,
-        taxId: item.tax_id,
+        taxId: item.tax_id && isUuid(item.tax_id) ? item.tax_id : null,
         invoiceableType: target.type,
         invoiceableId: target.id,
         ...(target.returnOf
@@ -108,7 +109,9 @@ export class InvoiceLinesService {
   }
 
   private async taxPercents(items: readonly LineInput[]) {
-    const ids = [...new Set(items.map((item) => item.tax_id))].filter(isUuid);
+    const ids = [...new Set(items.map((item) => item.tax_id ?? ''))].filter(
+      isUuid,
+    );
     const taxes = await this.prisma.tax.findMany({
       where: { id: { in: ids } },
       select: { id: true, value: true },
