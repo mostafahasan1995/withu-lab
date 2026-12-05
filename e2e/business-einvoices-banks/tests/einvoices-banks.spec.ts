@@ -554,8 +554,11 @@ test("phone width and English", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/en/business/e-invoices");
   await expect(page.getByRole("heading", { level: 1, name: "E-invoices" })).toBeVisible();
-  await expect(page.locator("th", { hasText: "Total incl. VAT" })).toBeVisible();
+  // A fresh owner: the English empty state and the add link.
+  await expect(page.getByText("No invoices yet")).toBeVisible();
+  await expect(page.locator('[data-add="invoice"]')).toHaveText("Add invoice");
   await page.goto("/en/business/bank-accounts");
   await expect(page.getByRole("heading", { level: 1, name: "Bank accounts" })).toBeVisible();
+  await expect(page.getByText("No bank accounts yet")).toBeVisible();
   await snap(page, "en-banks");
 });
