@@ -96,6 +96,8 @@ describe("suppliers list (design 00)", () => {
 describe("supplier dialogs (design 01-03)", () => {
   it("draws the add dialog with +966 and the payment methods", () => {
     const html = render(<SupplierDialog filters={noSupplierFilters} editing={false} row={null} />);
+    expect(html).toContain('name="paymentMethod"');
+    expect(html).toContain('placeholder="000 000 0000"');
     for (const text of [
       "إضافة مورد",
       "يرجى تعبئة المعلومات التالية",
@@ -116,6 +118,9 @@ describe("supplier dialogs (design 01-03)", () => {
     expect(html).toContain('value="550610409"');
     expect(html).toContain('value="شركة الكمال"');
     expect(html).toContain(`value="${ID}"`);
+    // No payment method in the edit dialog (design 02).
+    expect(html).not.toContain('name="paymentMethod"');
+    expect(html).not.toContain("طريقة الدفع");
     expect(render(<SupplierDialog filters={noSupplierFilters} editing row={null} />)).toContain(
       "لم يتم العثور على المورد",
     );

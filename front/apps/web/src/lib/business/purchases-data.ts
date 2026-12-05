@@ -1,7 +1,7 @@
 import "server-only";
 import type { Locale } from "@withu/i18n";
 import { cache } from "react";
-import { businessClient, getData } from "./data";
+import { businessClient, getData, type Client } from "./data";
 import { getAccountOptions } from "./hr-records-data";
 import {
   INVOICES_API,
@@ -107,3 +107,20 @@ export const getParentOptions = cache(async (locale: Locale): Promise<ParentOpti
   const page = result.ok ? invoicesPageOf(result.data) : null;
   return page ? parentOptionsOf(page.rows) : [];
 });
+
+/** DELETE `purchases/:id`: ok, or the status (0: no answer; 400: a payment was made on it). */
+export async function removeInvoice(
+  client: Client,
+  id: string,
+): Promise<{ ok: true } | { ok: false; status: number }> {
+  try {
+    // Swagger types the path with its parameters; the id is in the path here.
+    const { response } = await client.DELETE(
+      `${INVOICES_API}/purchases/${encodeURIComponent(id)}` as "/api/v1/business/deal/{id}",
+      { signal: AbortSignal.timeout(8000) },
+    );
+    return response.ok ? { ok: true } : { ok: false, status: response.status };
+  } catch {
+    return { ok: false, status: 0 };
+  }
+}

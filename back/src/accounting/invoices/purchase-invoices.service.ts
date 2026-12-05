@@ -151,6 +151,13 @@ export class PurchaseInvoicesService {
     try {
       const updated = await this.prisma.$transaction(async (tx) => {
         if (lines) {
+          // The old lines' quantities leave the stock before the new ones are added.
+          await this.removeStock(
+            tx,
+            await tx.productInvoice.findMany({
+              where: { invoiceId: id, deletedAt: null },
+            }),
+          );
           await tx.productInvoice.deleteMany({ where: { invoiceId: id } });
           await tx.productInvoice.createMany({
             data: lineRows(userId, id, lines),
@@ -190,6 +197,13 @@ export class PurchaseInvoicesService {
         where: { accountingInvoiceId: id, deletedAt: null },
         data: { deletedAt: now },
       });
+      // What the invoice added to the stock leaves it again.
+      await this.removeStock(
+        tx,
+        await tx.productInvoice.findMany({
+          where: { invoiceId: id, deletedAt: null },
+        }),
+      );
       await tx.productInvoice.updateMany({
         where: { invoiceId: id, deletedAt: null },
         data: { deletedAt: now },
@@ -260,6 +274,23 @@ export class PurchaseInvoicesService {
       await tx.product.update({
         where: { id: input.product_id },
         data: { count: { increment: input.count } },
+      });
+    }
+  }
+
+  /**
+   * Stored lines of the invoice leave the stock (edit and delete). A product whose stock is
+   * already lower (sold or returned since) is left as it is, like a returned invoice does.
+   */
+  private async removeStock(
+    tx: Db,
+    lines: readonly { productId: string | null; count: number }[],
+  ) {
+    for (const { productId, count } of lines) {
+      if (!productId || count <= 0) continue;
+      await tx.product.updateMany({
+        where: { id: productId, count: { gte: count } },
+        data: { count: { decrement: count } },
       });
     }
   }

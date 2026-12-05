@@ -2852,7 +2852,8 @@
           "amount": "Amount",
           "balance": "Balance",
           "date": "Date",
-          "dueDate": "Due date"
+          "dueDate": "Due date",
+          "actions": "Action"
         },
         "returned": {
           "title": "Returned invoices",
@@ -2877,7 +2878,11 @@
           },
           "returned": {
             "created": "The returned invoice was added."
-          }
+          },
+          "updated": "The invoice's changes were saved.",
+          "deleted": "The invoice was deleted.",
+          "delete_failed": "The invoice could not be deleted. Try again.",
+          "delete_paid": "The invoice cannot be deleted once a payment was made on it."
         },
         "form": {
           "newTitle": "Add invoice",
@@ -2948,7 +2953,8 @@
             "rate_limited": "Too many requests. Wait a moment and try again.",
             "session": "Your session ended. Sign in again.",
             "lookups": "Suppliers, products and payment terms could not be loaded. Reload the page and try again."
-          }
+          },
+          "editTitle": "Edit invoice"
         },
         "details": {
           "title": "Invoice details",
@@ -2965,8 +2971,22 @@
             "not_found": "The invoice was not found. It may have been deleted.",
             "error": "The invoice could not be loaded. Try again.",
             "retry": "Try again",
-            "back": "Back to purchases"
+            "back": "Back to purchases",
+            "locked": "The invoice cannot be edited once a payment was made on it."
           }
+        },
+        "actions": {
+          "of": "Actions of invoice {number}",
+          "edit": "Edit",
+          "delete": "Delete",
+          "locked": "An invoice cannot be edited or deleted once a payment was made on it."
+        },
+        "delete": {
+          "title": "Are you sure you want to delete the invoice?",
+          "body": "You cannot restore the invoice after deleting it!",
+          "confirm": "Confirm",
+          "cancel": "Cancel",
+          "close": "Close"
         }
       },
       "suppliers": {

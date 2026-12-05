@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   checkInvoiceDraft,
+  draftOfInvoice,
+  isEditable,
+  parseDeleteDialog,
   emptyDraft,
   emptyLine,
   filtersOfInvoicesHref,
@@ -166,6 +169,77 @@ describe("purchase list URLs", () => {
     expect(taxOptionsOf([{ id: TAX, name: "VAT", value: "15.00" }])).toEqual([
       { id: TAX, label: "VAT", rate: "15.00" },
     ]);
+  });
+});
+
+describe("edit and delete of a purchase invoice", () => {
+  it("is allowed until a payment was made, for purchase invoices only", () => {
+    expect(isEditable({ type: "purchase", status: "approved" })).toBe(true);
+    expect(isEditable({ type: "purchase", status: "partially_paid" })).toBe(false);
+    expect(isEditable({ type: "purchase", status: "paid" })).toBe(false);
+    expect(isEditable({ type: "returned", status: null })).toBe(false);
+  });
+
+  it("opens the delete dialog from the URL", () => {
+    expect(parseDeleteDialog({ delete: PRODUCT })).toBe(PRODUCT);
+    expect(parseDeleteDialog({ delete: "x" })).toBeNull();
+    expect(invoicesHref("purchases", noInvoiceFilters, { delete: PRODUCT })).toBe(
+      `/business/accounting/purchases?delete=${PRODUCT}`,
+    );
+  });
+
+  it("fills the add page with the saved invoice", () => {
+    const details = toInvoiceDetails(
+      backendInvoice({
+        payment_term_id: TERM,
+        supply_date: "2026-05-11",
+        products: [
+          {
+            product_id: PRODUCT,
+            category_name: "Rice",
+            account_tree_id: ACCOUNT,
+            count: 2,
+            price_unit: "50.00",
+            discount_type: "percent",
+            discount_value: "10.00",
+            tax_id: TAX,
+          },
+          { product_id: PRODUCT, count: 1, price_unit: "20.50", discount_value: "0.00" },
+        ],
+      }),
+    )!;
+    const draft = draftOfInvoice(details);
+    expect(draft).toMatchObject({
+      invoiceNumber: "INV-1",
+      supplierId: SUPPLIER,
+      paymentTermId: TERM,
+      releaseDate: "2026-05-10",
+      dueDate: "2026-06-10",
+      supplyDate: "2026-05-11",
+    });
+    expect(draft.lines).toEqual([
+      {
+        productId: PRODUCT,
+        categoryName: "Rice",
+        accountId: ACCOUNT,
+        count: "2",
+        priceUnit: "50",
+        taxId: TAX,
+        discountType: "percent",
+        discount: "10",
+      },
+      {
+        productId: PRODUCT,
+        categoryName: "",
+        accountId: "",
+        count: "1",
+        priceUnit: "20.50",
+        taxId: "",
+        discountType: "fixed",
+        discount: "",
+      },
+    ]);
+    expect(checkInvoiceDraft(draft, "purchases")).toEqual({});
   });
 });
 

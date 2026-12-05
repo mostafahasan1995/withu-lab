@@ -8,13 +8,14 @@ import {
 import { countOf, render } from "@/test/render";
 import { InvoiceDetailsView, InvoiceProblem } from "./invoice-details";
 import { InvoiceForm } from "./invoice-form";
-import { InvoicesCard, InvoicesNotice, InvoicesToolbar } from "./invoice-list";
+import { InvoiceDeleteDialog, InvoicesCard, InvoicesNotice, InvoicesToolbar } from "./invoice-list";
 import { PageHeader } from "./list-parts";
 import { ReturnedDialog } from "./returned-dialog";
 
 vi.mock("@/i18n/navigation", () => import("@/test/navigation-mock"));
 vi.mock("@/lib/business/purchases-actions", () => ({
   saveInvoiceAction: async () => ({ error: "unavailable" }),
+  deleteInvoiceAction: async () => {},
 }));
 vi.mock("next/form", () => ({
   default: (props: React.ComponentProps<"form">) => <form {...props} />,
@@ -34,6 +35,7 @@ const backendInvoice = (over: Record<string, unknown> = {}) => ({
   due_date: "2026-05-10",
   total_balance: "10.00",
   remaining_balance: "10.00",
+  status: "approved",
   type: "purchase",
   ...over,
 });
@@ -129,6 +131,81 @@ describe("purchase invoices list (design 00-01)", () => {
   });
 });
 
+describe("edit and delete of purchase invoices", () => {
+  it("offers edit and delete until a payment was made", () => {
+    const paid = invoicesPageOf([backendInvoice({ id: "paid-1", status: "partially_paid" })])!;
+    const html = render(
+      <InvoicesCard
+        kind="purchases"
+        list={{ ...list, rows: [...list.rows, ...paid.rows] }}
+        filters={noInvoiceFilters}
+      />,
+    );
+    expect(html).toContain("الاجراء");
+    expect(html).toContain(`href="/business/accounting/purchases/${INVOICE}/edit"`);
+    expect(html).toContain(`href="/business/accounting/purchases?delete=${INVOICE}"`);
+    expect(countOf(html, 'data-locked="true"')).toBe(2);
+    expect(html).toContain("لا يمكن تعديل أو حذف الفاتورة بعد سداد دفعة عليها.");
+    expect(html).not.toContain("/purchases/paid-1/edit");
+    // Returned invoices have no menu.
+    expect(
+      render(<InvoicesCard kind="returned" list={list} filters={noInvoiceFilters} />),
+    ).not.toContain("الاجراء");
+  });
+
+  it("draws the delete dialog and the notices", () => {
+    const html = render(<InvoiceDeleteDialog id={INVOICE} filters={noInvoiceFilters} />);
+    expect(html).toContain("هل أنت متأكد من حذف الفاتورة؟");
+    expect(html).toContain(`value="${INVOICE}"`);
+    const paid = render(
+      <InvoicesNotice kind="purchases" notice="delete_paid" filters={noInvoiceFilters} />,
+    );
+    expect(paid).toContain('role="alert"');
+    expect(paid).toContain("لا يمكن حذف الفاتورة بعد سداد دفعة عليها.");
+    expect(
+      render(<InvoicesNotice kind="purchases" notice="updated" filters={noInvoiceFilters} />),
+    ).toContain("تم حفظ تعديلات الفاتورة.");
+  });
+
+  it("fills the edit page with the invoice and posts its id", () => {
+    const html = render(
+      <InvoiceForm
+        kind="purchases"
+        id={INVOICE}
+        initial={{
+          invoiceNumber: "847",
+          supplierId: SUPPLIER,
+          paymentTermId: "t1",
+          releaseDate: "2026-05-10",
+          dueDate: "",
+          supplyDate: "",
+          parentInvoice: "",
+          accountPaidId: "",
+          lines: [
+            {
+              productId: PRODUCT,
+              categoryName: "أرز",
+              accountId: "",
+              count: "2",
+              priceUnit: "10",
+              taxId: "x1",
+              discountType: "fixed",
+              discount: "",
+            },
+          ],
+        }}
+        lookups={lookups}
+        back="/business/accounting/purchases"
+        cancelHref="/business/accounting/purchases"
+      />,
+    );
+    expect(html).toContain(`name="id" value="${INVOICE}"`);
+    expect(html).toContain('value="847"');
+    // 2 x 10 + 15% VAT.
+    expect(html).toContain("23.00 SAR");
+  });
+});
+
 describe("invoice forms (design 02-03)", () => {
   it("draws the add page: invoice data, one product and the summary", () => {
     const html = render(
@@ -171,6 +248,9 @@ describe("invoice forms (design 02-03)", () => {
     expect(html).toContain("0.00 SAR");
     expect(html).toContain("شادي - شركة الكمال");
     expect(html).toContain('name="draft"');
+    // The design has a delete button on every product, the first one too.
+    expect(html).toContain('data-remove-line="0"');
+    expect(html).toContain("اختر الجهة");
   });
 
   it("draws the returned dialog with the original invoice and the total", () => {
@@ -185,6 +265,9 @@ describe("invoice forms (design 02-03)", () => {
       expect(html).toContain(text);
     }
     expect(html).not.toContain("نوع الخصم");
+    // The dialog's placeholders are its labels (design 02).
+    expect(html).not.toContain("اختر الجهة");
+    expect(html).not.toContain("اختر شروط الدفع");
     expect(
       render(<ReturnedDialog filters={noInvoiceFilters} lookups={null} parents={[]} />),
     ).toContain("تعذر تحميل الموردين");

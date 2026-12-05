@@ -115,28 +115,21 @@ async function login(page: Page, nextPath: string, phone = PHONE) {
   ownerId = subOf(token);
 }
 
-/** Payment terms and taxes are shared tables the admins keep (empty in a fresh database). */
-async function seedReference() {
-  const term = async (name: string, days: number) =>
-    String(
-      (
-        (await rows(`SELECT id FROM payment_terms WHERE name = $1 LIMIT 1`, [name]))[0] ??
-        (await one(
-          `INSERT INTO payment_terms (id, name, num_days, updated_at) VALUES (gen_random_uuid(), $1, $2, now()) RETURNING id`,
-          [name, days],
-        ))
-      ).id,
-    );
-  seeded.termId = await term("صافي 30 يوم", 30);
-  seeded.term2Id = await term("نقدًا عند الاستلام", 0);
-  seeded.vatId = String(
-    (
-      (await rows(`SELECT id FROM taxes WHERE name = 'ضريبة القيمة المضافة' LIMIT 1`))[0] ??
-      (await one(
-        `INSERT INTO taxes (id, name, value, updated_at) VALUES (gen_random_uuid(), 'ضريبة القيمة المضافة', 15, now()) RETURNING id`,
-      ))
-    ).id,
-  );
+/**
+ * Payment terms and taxes are shared tables. `npm run db:setup` (prisma/sql/reference-defaults.sql)
+ * gives a fresh database VAT 15% and the terms "نقدي" (0 days) and "صافي 30 يوم" (30 days).
+ */
+async function checkDefaults() {
+  const vat = await one(`SELECT id, value FROM taxes WHERE name = 'ضريبة القيمة المضافة'`);
+  expect(num(vat.value)).toBe(15);
+  const terms = await rows(`SELECT id, name, num_days FROM payment_terms ORDER BY num_days`);
+  expect(terms.map((t) => [t.name, t.num_days])).toEqual([
+    ["نقدي", 0],
+    ["صافي 30 يوم", 30],
+  ]);
+  seeded.vatId = String(vat.id);
+  seeded.term2Id = String(terms[0]!.id);
+  seeded.termId = String(terms[1]!.id);
 }
 
 /** The owner's products (the products page is another design): name, code, stock 5. */
@@ -187,7 +180,7 @@ test.beforeAll(async () => {
   mkdirSync(SHOTS, { recursive: true });
   db = new Client({ connectionString: DATABASE_URL });
   await db.connect();
-  await seedReference();
+  await checkDefaults();
 });
 test.afterAll(async () => {
   await db?.end();
@@ -302,9 +295,10 @@ test.describe.serial("purchases and suppliers", () => {
     await expect(dialog.getByRole("heading", { name: "تعديل مورد" })).toBeVisible();
     await expect(dialog.locator("#supplier-phone")).toHaveValue("550610409");
     await expect(dialog.locator("#supplier-companyName")).toHaveValue("شركة الكمال");
+    // The edit dialog has no payment method (design 02); the supplier keeps its own.
+    await expect(dialog.locator("#supplier-paymentMethod")).toHaveCount(0);
     await dialog.locator("#supplier-name").fill("شادي الكمال");
     await dialog.locator("#supplier-address").fill("شارع التحلية");
-    await dialog.locator("#supplier-paymentMethod").selectOption("delivery");
     await snap(page, "supplier-edit-dialog");
     await dialog.locator('[data-save="supplier"]').click();
     await expect(page.locator('[data-notice="updated"]')).toBeVisible();
@@ -315,10 +309,10 @@ test.describe.serial("purchases and suppliers", () => {
     ).toEqual({
       name: "شادي الكمال",
       address: "شارع التحلية",
-      payment_method: "delivery",
+      payment_method: "cache",
       phone: "966550610409",
     });
-    await expect(row(page, firstId)).toContainText("الدفع عند الاستلام");
+    await expect(row(page, firstId)).toContainText("دفع نقدي");
     keptSupplier = { id: firstId, name: "شادي الكمال" };
 
     // Search by name and by the readable id.
@@ -596,6 +590,69 @@ test.describe.serial("purchases and suppliers", () => {
     expect(copied).toContain(number);
     expect(copied).not.toContain("الرصيد");
 
+    // Edit (allowed until a payment is made): the add page with the invoice's values.
+    await page.goto(PURCHASES);
+    const menu = page.locator(`[data-dropdown="actions-${String(invoice.id)}"]`);
+    await menu.locator("> summary").click();
+    await snap(page, "purchase-row-menu");
+    await menu.locator('[data-action="edit"]').click();
+    await page.waitForURL(new RegExp(`/purchases/${String(invoice.id)}/edit$`));
+    await expect(page.locator("h1")).toHaveText("تعديل فاتورة");
+    const edit = page.locator('[data-invoice-form="purchases"]');
+    await expect(edit.locator("#inv-invoiceNumber")).toHaveValue(number);
+    await expect(edit.locator("#inv-supplierId")).toHaveValue(keptSupplier.id);
+    await expect(edit.locator("#inv-paymentTermId")).toHaveValue(seeded.termId);
+    await expect(edit.locator("#inv-releaseDate")).toHaveValue("2026-06-01");
+    await expect(edit.locator("#inv-supplyDate")).toHaveValue("2026-06-02");
+    await expect(edit.locator("[data-line]")).toHaveCount(2);
+    await expect(edit.locator('[data-total="total"]')).toHaveText("126.50 SAR");
+    const oilAt = (await edit.locator("#inv-lines-0-productId").inputValue()) === oil.id ? 0 : 1;
+    await expect(edit.locator(`#inv-lines-${oilAt}-count`)).toHaveValue("1");
+    await edit.locator(`#inv-lines-${oilAt}-count`).fill("3");
+    // 2 x 50 - 10% + 15% = 103.50; 3 x 20 + 15% = 69.00.
+    await expect(edit.locator('[data-total="taxable"]')).toHaveText("150.00 SAR");
+    await expect(edit.locator('[data-total="vat"]')).toHaveText("22.50 SAR");
+    await expect(edit.locator('[data-total="total"]')).toHaveText("172.50 SAR");
+    await snap(page, "purchase-edit");
+    await edit.locator('[data-save="invoice"]').click();
+    await page.waitForURL(/\/purchases\?notice=updated/);
+    await expect(page.locator('[data-notice="updated"]')).toContainText("تم حفظ تعديلات الفاتورة");
+    const edited = await one(
+      `SELECT total_balance, remaining_balance, invoice_number FROM accounting_invoices WHERE id = $1`,
+      [invoice.id],
+    );
+    expect(num(edited.total_balance)).toBe(172.5);
+    expect(num(edited.remaining_balance)).toBe(172.5);
+    expect(edited.invoice_number).toBe(number);
+    expect(
+      (await one(`SELECT count FROM product_invoices WHERE invoice_id = $1 AND product_id = $2`, [invoice.id, oil.id])).count,
+    ).toBe(3);
+    // The stock holds the new quantities once: 5 + 2 rice, 5 + 3 oil.
+    expect((await one(`SELECT count FROM products WHERE id = $1`, [rice.id])).count).toBe(7);
+    expect((await one(`SELECT count FROM products WHERE id = $1`, [oil.id])).count).toBe(8);
+    const reBooked = await entryOf(String(invoice.id));
+    expect(reBooked.debit).toBe(172.5);
+    expect(reBooked.credit).toBe(172.5);
+    expect(
+      await rows(`SELECT id FROM journals WHERE source_id = $1 AND deleted_at IS NULL`, [invoice.id]),
+    ).toHaveLength(1);
+    await expect(row(page, String(invoice.id)).locator('[data-cell="amount"]')).toHaveText("172.50 SAR");
+
+    // Delete.
+    await menu.locator("> summary").click();
+    await menu.locator('[data-action="delete"]').click();
+    await expect(page.getByRole("alertdialog")).toContainText("هل أنت متأكد من حذف الفاتورة؟");
+    await snap(page, "purchase-delete-dialog");
+    await page.locator('[data-confirm-delete="true"]').click();
+    await expect(page.locator('[data-notice="deleted"]')).toContainText("تم حذف الفاتورة");
+    expect((await one(`SELECT deleted_at FROM accounting_invoices WHERE id = $1`, [invoice.id])).deleted_at).not.toBeNull();
+    // Its goods leave the stock again and its entry is cancelled.
+    expect((await one(`SELECT count FROM products WHERE id = $1`, [rice.id])).count).toBe(5);
+    expect((await one(`SELECT count FROM products WHERE id = $1`, [oil.id])).count).toBe(5);
+    expect((await entryOf(String(invoice.id))).lines).toHaveLength(0);
+    await expect(page.locator('[data-state="empty"]')).toBeVisible();
+    await snap(page, "purchases-after-delete");
+
   });
 
   test("3. returned invoices: list, add dialog, checks, save, balance, stock and entry", async ({
@@ -691,6 +748,35 @@ test.describe.serial("purchases and suppliers", () => {
     // The purchase list shows the new balance.
     await page.goto(PURCHASES);
     await expect(row(page, String(invoice.id)).locator('[data-cell="balance"]')).toHaveText("69.00 SAR");
+
+    // A payment on the invoice: no edit or delete any more.
+    const payment = await api("POST", "business/ERP/Accounting/billPayments", {
+      account_tree_id: paid,
+      accounting_invoice_id: invoice.id,
+      supplier_id: keptSupplier.id,
+      amount_paid: "20.00",
+      remaining_balance: 0,
+      date: "2026-06-15",
+      description: "دفعة أولى",
+    });
+    expect(payment.status).toBe(201);
+    expect((await one(`SELECT status FROM accounting_invoices WHERE id = $1`, [invoice.id])).status).toBe(
+      "partially_paid",
+    );
+    await page.goto(PURCHASES);
+    const menu = page.locator(`[data-dropdown="actions-${String(invoice.id)}"]`);
+    await menu.locator("> summary").click();
+    await expect(menu.locator('[data-locked="true"]')).toHaveCount(2);
+    await expect(menu.locator("[data-locked-note]")).toContainText("بعد سداد دفعة");
+    await expect(menu.locator('a[data-action]')).toHaveCount(0);
+    await snap(page, "purchase-row-menu-paid");
+    await page.goto(`${PURCHASES}/${String(invoice.id)}/edit`);
+    await expect(page.locator('[data-state="locked"]')).toContainText("لا يمكن تعديل الفاتورة بعد سداد دفعة");
+    // Even through the URL, the backend refuses the delete.
+    await page.goto(`${PURCHASES}?delete=${String(invoice.id)}`);
+    await page.locator('[data-confirm-delete="true"]').click();
+    await expect(page.locator('[data-notice="delete_paid"]')).toContainText("لا يمكن حذف الفاتورة");
+    expect((await one(`SELECT deleted_at FROM accounting_invoices WHERE id = $1`, [invoice.id])).deleted_at).toBeNull();
   });
 
   test("4. phone width and English", async ({ page }) => {

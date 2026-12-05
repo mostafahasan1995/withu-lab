@@ -22,7 +22,8 @@ import { removeSupplier } from "./suppliers-data";
 /**
  * Server actions of the suppliers page (they work without JavaScript). The backend only touches
  * the owner's own suppliers:
- * - save:   POST supplier | PUT supplier/:id   (body: supplierBody in ./suppliers.ts)
+ * - save:   POST supplier | PUT supplier/:id   (body: supplierBody in ./suppliers.ts; the edit
+ *           dialog has no payment method, the supplier keeps its own)
  * - delete: DELETE supplier/:id, once per ticked row
  * After a write the list comes back with the same filters and a notice.
  */
@@ -61,14 +62,15 @@ export async function saveSupplierAction(
   const values = Object.fromEntries(
     SUPPLIER_FIELDS.map((field) => [field, text(form, field)]),
   ) as SupplierValues;
-  const errors = checkSupplier(values);
+  const editing = id !== null;
+  const errors = checkSupplier(values, editing);
   if (Object.keys(errors).length) return { error: "invalid", errors, values, seq };
   if (id !== null && !isUuid(id)) return { error: "not_found", values, seq };
 
   const client = await businessClient(locale);
   if (!client) return { error: "session", values, seq };
   const path = id ? `${SUPPLIERS_API}/${id}` : SUPPLIERS_API;
-  const sent = await sendData(client, id ? "PUT" : "POST", path, supplierBody(values));
+  const sent = await sendData(client, id ? "PUT" : "POST", path, supplierBody(values, editing));
   if (!sent.ok) {
     const failure = backendFailure(sent.status, sent.body, {});
     return {

@@ -12,6 +12,8 @@ import type { SearchParams } from "./query";
  *        supplier and payment term; `data: null` when it is not the owner's
  * - POST purchases                           invoice_number, payment_term_id, supplier_id,
  *        release_date, due_date, supply_date, products[] (adds the stock, posts the journal entry)
+ * - PUT / DELETE purchases/:id               edit (the same body) or delete a purchase invoice;
+ *        400 once a payment was made on it (status no longer `approved`)
  * - GET  returned?search=&page=&per_page=    returned invoices (`parent_invoice_id`: BIL… of the
  *        purchase invoice)
  * - POST returned                            the same + parent_invoice_id (BIL…) and
@@ -25,6 +27,7 @@ export const PURCHASES_PATH = "/business/accounting/purchases";
 export const RETURNED_PATH = `${PURCHASES_PATH}/returned`;
 export const NEW_PURCHASE_PATH = `${PURCHASES_PATH}/new`;
 export const invoicePath = (id: string) => `${PURCHASES_PATH}/${encodeURIComponent(id)}`;
+export const editInvoicePath = (id: string) => `${invoicePath(id)}/edit`;
 
 export const INVOICES_API = "/api/v1/business/ERP/Accounting/accountingInvoice";
 
@@ -65,7 +68,13 @@ export type InvoiceFilters = { search: string | null; hide: InvoiceColumn[]; pag
 export type InvoicesPage = { rows: InvoiceRow[]; total: number; page: number; lastPage: number };
 export type InvoicesResult = ({ state: "ok" } & InvoicesPage) | { state: "error" };
 
-export const INVOICE_NOTICES = ["created"] as const;
+export const INVOICE_NOTICES = [
+  "created",
+  "updated",
+  "deleted",
+  "delete_failed",
+  "delete_paid",
+] as const;
 export type InvoiceNotice = (typeof INVOICE_NOTICES)[number];
 
 export const INVOICES_PER_PAGE = 10;
@@ -99,10 +108,22 @@ export const parseInvoiceNotice = (params: SearchParams): InvoiceNotice | null =
 /** The returned-invoice dialog is open (`?add=1` on the returned list). */
 export const parseAddDialog = (params: SearchParams) => first(params.add) === "1";
 
+const UUID = /^[0-9a-f-]{36}$/i;
+
+/** The purchase invoice whose delete dialog is open (`?delete=<id>`), or null. */
+export const parseDeleteDialog = (params: SearchParams): string | null => {
+  const id = first(params.delete).trim();
+  return UUID.test(id) ? id : null;
+};
+
+/** A purchase invoice can be edited or deleted until a payment was made on it. */
+export const isEditable = (row: Pick<InvoiceRow, "type" | "status">) =>
+  row.type === "purchase" && row.status === "approved";
+
 export function invoicesHref(
   kind: InvoiceKind,
   f: InvoiceFilters,
-  extra: { notice?: InvoiceNotice; add?: boolean } = {},
+  extra: { notice?: InvoiceNotice; add?: boolean; delete?: string } = {},
 ): string {
   const base = basePath(kind);
   const query = new URLSearchParams();
@@ -111,6 +132,7 @@ export function invoicesHref(
   if (f.page > 1) query.set("page", String(f.page));
   if (extra.notice) query.set("notice", extra.notice);
   if (extra.add) query.set("add", "1");
+  if (extra.delete) query.set("delete", extra.delete);
   const text = query.toString();
   return text ? `${base}?${text}` : base;
 }
@@ -205,6 +227,7 @@ export type InvoiceLine = {
 
 export type InvoiceDetails = InvoiceRow & {
   paymentTerm: string | null;
+  paymentTermId: string | null;
   note: string;
   totalDiscount: number;
   totalTaxable: number;
@@ -220,6 +243,7 @@ export function toInvoiceDetails(raw: unknown): InvoiceDetails | null {
   return {
     ...row,
     paymentTerm: term,
+    paymentTermId: str(raw.payment_term_id),
     note: str(raw.note) ?? "",
     totalDiscount: num(raw.total_discount) ?? 0,
     totalTaxable: num(raw.total_taxable) ?? 0,
@@ -429,6 +453,33 @@ export const emptyDraft = (): InvoiceDraft => ({
   accountPaidId: "",
   lines: [emptyLine()],
 });
+
+/** The add page's values of a saved purchase invoice (its edit page). */
+export function draftOfInvoice(invoice: InvoiceDetails): InvoiceDraft {
+  const amount = (value: number) => (Number.isInteger(value) ? String(value) : value.toFixed(2));
+  return {
+    invoiceNumber: invoice.invoiceNumber,
+    supplierId: invoice.supplierId ?? "",
+    paymentTermId: invoice.paymentTermId ?? "",
+    releaseDate: invoice.date ?? "",
+    dueDate: invoice.dueDate ?? "",
+    supplyDate: invoice.supplyDate ?? "",
+    parentInvoice: "",
+    accountPaidId: "",
+    lines: invoice.lines.length
+      ? invoice.lines.map((line) => ({
+          productId: line.productId ?? "",
+          categoryName: line.categoryName,
+          accountId: line.accountId ?? "",
+          count: String(line.count),
+          priceUnit: amount(line.priceUnit),
+          taxId: line.taxId ?? "",
+          discountType: line.discountType,
+          discount: line.discountValue > 0 ? amount(line.discountValue) : "",
+        }))
+      : [emptyLine()],
+  };
+}
 
 const text = (value: unknown, max = 255) => (typeof value === "string" ? value.slice(0, max) : "");
 

@@ -112,6 +112,9 @@ describe("the supplier dialog", () => {
     expect(checkSupplier(values({ address: "x".repeat(256) }))).toEqual({ address: "tooLong" });
     expect(checkSupplier(values({ phone: "0550610408" }))).toEqual({});
     expect(checkSupplier(values({ phone: "+966550610408" }))).toEqual({});
+    // The edit dialog has no payment method (design 02).
+    expect(checkSupplier(values({ paymentMethod: "" }), true)).toEqual({});
+    expect(checkSupplier(values({ paymentMethod: "" }))).toEqual({ paymentMethod: "required" });
   });
 
   it("builds the backend body", () => {
@@ -123,6 +126,7 @@ describe("the supplier dialog", () => {
       address: "شارع غياضة",
       payment_method: "delivery",
     });
+    expect(supplierBody(values(), true)).not.toHaveProperty("payment_method");
     expect(cleanPhone("+966 55-061-0408")).toBe("966550610408");
   });
 });

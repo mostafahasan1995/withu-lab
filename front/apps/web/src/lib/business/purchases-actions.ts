@@ -16,7 +16,8 @@ import {
   type InvoiceDraft,
   type InvoiceKind,
 } from "./purchases";
-import { getTaxes } from "./purchases-data";
+import { getTaxes, removeInvoice } from "./purchases-data";
+import { isUuid } from "./query";
 
 /**
  * Server actions of the purchases pages. The backend checks that the supplier, products and
@@ -24,6 +25,8 @@ import { getTaxes } from "./purchases-data";
  * posts the journal entry:
  * - purchase: POST accountingInvoice/purchases  (the add page)
  * - returned: POST accountingInvoice/returned   (the returned list's dialog)
+ * - edit:     PUT accountingInvoice/purchases/:id (the edit page, same body)
+ * - delete:   DELETE accountingInvoice/purchases/:id (400 once a payment was made on it)
  * Bodies: invoiceBody in ./purchases.ts. On success the list comes back with a notice.
  */
 
@@ -64,12 +67,17 @@ export async function saveInvoiceAction(
   if (!client) return { error: "session", draft, seq };
   const taxes = await getTaxes(locale);
   const rates = new Map(taxes.map((tax) => [tax.id, tax.rate]));
-  const sent = await sendData(
-    client,
-    "POST",
-    `${INVOICES_API}/${kind}`,
-    invoiceBody(draft, kind, rates),
-  );
+  // Edit: purchase invoices only (PUT takes the same body).
+  const id = kind === "purchases" ? text(form, "id") : "";
+  if (id && !isUuid(id)) return { error: "not_found", draft, seq };
+  const sent = id
+    ? await sendData(
+        client,
+        "PUT",
+        `${INVOICES_API}/purchases/${id}`,
+        invoiceBody(draft, kind, rates),
+      )
+    : await sendData(client, "POST", `${INVOICES_API}/${kind}`, invoiceBody(draft, kind, rates));
   if (!sent.ok) {
     const failure = backendFailure(sent.status, sent.body, {});
     return {
@@ -80,5 +88,21 @@ export async function saveInvoiceAction(
     };
   }
   const filters = filtersOfInvoicesHref(kind, form.get("back"));
-  redirect(`/${locale}${invoicesHref(kind, { ...filters, page: 1 }, { notice: "created" })}`);
+  redirect(
+    `/${locale}${invoicesHref(kind, id ? filters : { ...filters, page: 1 }, { notice: id ? "updated" : "created" })}`,
+  );
+}
+
+/**
+ * The delete dialog's confirm button (`id`: the purchase invoice, `back`: the list href). The
+ * backend refuses (400) once a payment was made on the invoice.
+ */
+export async function deleteInvoiceAction(form: FormData): Promise<void> {
+  const locale = localeOf(form.get("locale"));
+  const filters = filtersOfInvoicesHref("purchases", form.get("back"));
+  const id = text(form, "id");
+  const client = await businessClient(locale);
+  const result = client && isUuid(id) ? await removeInvoice(client, id) : null;
+  const notice = result?.ok ? "deleted" : result?.status === 400 ? "delete_paid" : "delete_failed";
+  redirect(`/${locale}${invoicesHref("purchases", filters, { notice })}`);
 }

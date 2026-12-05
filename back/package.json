@@ -9,7 +9,7 @@
   },
   "scripts": {
     "postinstall": "prisma generate",
-    "db:setup": "prisma db execute --file prisma/sql/sequences.sql && prisma db push",
+    "db:setup": "prisma db execute --file prisma/sql/sequences.sql && prisma db push && prisma db execute --file prisma/sql/reference-defaults.sql",
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\"",

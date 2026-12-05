@@ -185,12 +185,13 @@ export function InvoiceDetailsView({
   );
 }
 
-/** The invoice is not the owner's (or gone), or the backend failed. */
+/** The invoice is not the owner's (or gone), cannot be edited any more, or the backend failed. */
 export function InvoiceProblem({
   state,
   retryHref,
 }: {
-  state: "not_found" | "error";
+  /** `locked`: a payment was made on it, so it can no longer be edited. */
+  state: "not_found" | "error" | "locked";
   retryHref: string;
 }) {
   const t = useTranslations(NS);

@@ -45,9 +45,12 @@ type Props = {
   /** The list href (filters kept after the save). */
   back: string;
   cancelHref: string;
+  /** Edit (purchase invoices only): the invoice's id and its saved values. */
+  id?: string;
+  initial?: InvoiceDraft;
 };
 
-export function InvoiceForm({ kind, lookups, parents = [], back, cancelHref }: Props) {
+export function InvoiceForm({ kind, lookups, parents = [], back, cancelHref, id, initial }: Props) {
   const t = useTranslations(NS);
   const tb = useTranslations("web.business");
   const locale = useLocale();
@@ -56,7 +59,7 @@ export function InvoiceForm({ kind, lookups, parents = [], back, cancelHref }: P
     saveInvoiceAction,
     {},
   );
-  const [draft, setDraft] = useState<InvoiceDraft>(() => emptyDraft());
+  const [draft, setDraft] = useState<InvoiceDraft>(() => initial ?? emptyDraft());
   const formRef = useRef<HTMLFormElement>(null);
   // Errors shown: the server's last answer, or what was checked / fixed here since it.
   const seq = state.seq ?? 0;
@@ -119,8 +122,12 @@ export function InvoiceForm({ kind, lookups, parents = [], back, cancelHref }: P
     setDraft((prev) =>
       prev.lines.length >= MAX_LINES ? prev : { ...prev, lines: [...prev.lines, emptyLine()] },
     );
+  /** The design has a delete button on every product; the only one is emptied instead. */
   const removeLine = (index: number) => {
-    setDraft((prev) => ({ ...prev, lines: prev.lines.filter((_, i) => i !== index) }));
+    setDraft((prev) => ({
+      ...prev,
+      lines: prev.lines.length > 1 ? prev.lines.filter((_, i) => i !== index) : [emptyLine()],
+    }));
     // Errors of the lines after it moved up one place: show them again on the next save.
     setErrors(
       Object.fromEntries(Object.entries(errors).filter(([key]) => !key.startsWith("lines."))),
@@ -249,7 +256,8 @@ export function InvoiceForm({ kind, lookups, parents = [], back, cancelHref }: P
       product: lineSelect(
         "productId",
         t("fields.product"),
-        t("placeholders.product"),
+        // The dialog's placeholders are the labels; the add page says "اختر …" (designs 02, 03).
+        kind === "returned" ? t("fields.product") : t("placeholders.product"),
         lookups.products.map((p) => ({ value: p.id, label: p.label })),
         (value) => pickProduct(index, value),
       ),
@@ -300,6 +308,7 @@ export function InvoiceForm({ kind, lookups, parents = [], back, cancelHref }: P
     <>
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="kind" value={kind} />
+      {id ? <input type="hidden" name="id" value={id} /> : null}
       <input type="hidden" name="back" value={back} />
       <input type="hidden" name="draft" value={JSON.stringify(draft)} />
     </>
@@ -359,12 +368,7 @@ export function InvoiceForm({ kind, lookups, parents = [], back, cancelHref }: P
                 clear(["parentInvoice", "supplierId"]);
               },
             )}
-            {select(
-              "supplierId",
-              t("fields.supplier"),
-              t("placeholders.supplier"),
-              supplierOptions,
-            )}
+            {select("supplierId", t("fields.supplier"), t("fields.supplier"), supplierOptions)}
             {select(
               "accountPaidId",
               t("fields.accountPaid"),
@@ -374,12 +378,7 @@ export function InvoiceForm({ kind, lookups, parents = [], back, cancelHref }: P
             {text("dueDate", t("fields.dueDate"), "date")}
             {text("releaseDate", t("fields.releaseDate"), "date")}
             {text("supplyDate", t("fields.supplyDate"), "date")}
-            {select(
-              "paymentTermId",
-              t("fields.paymentTerm"),
-              t("placeholders.paymentTerm"),
-              termOptions,
-            )}
+            {select("paymentTermId", t("fields.paymentTerm"), t("fields.paymentTerm"), termOptions)}
             {f.product}
             {f.name}
             {f.account}
@@ -479,17 +478,15 @@ export function InvoiceForm({ kind, lookups, parents = [], back, cancelHref }: P
                     <h4 className="text-sm font-bold text-foreground">
                       {t("lineTitle", { n: index + 1 })}
                     </h4>
-                    {draft.lines.length > 1 ? (
-                      <button
-                        type="button"
-                        onClick={() => removeLine(index)}
-                        aria-label={t("removeLine", { n: index + 1 })}
-                        data-remove-line={index}
-                        className="flex size-8 items-center justify-center rounded-md text-destructive hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <TrashIcon className="size-4" />
-                      </button>
-                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => removeLine(index)}
+                      aria-label={t("removeLine", { n: index + 1 })}
+                      data-remove-line={index}
+                      className="flex size-8 items-center justify-center rounded-md text-destructive hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <TrashIcon className="size-4" />
+                    </button>
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
                     {f.product}

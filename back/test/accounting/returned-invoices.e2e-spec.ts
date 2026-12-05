@@ -217,11 +217,26 @@ describe('Returned invoices and invoice Excel (e2e)', () => {
         .expect(404);
     });
 
-    it('deletes an unpaid purchase invoice and cancels its entry', async () => {
+    it('deletes an unpaid purchase invoice, takes its goods out of the stock and cancels its entry', async () => {
+      const stock = async () =>
+        (
+          await f.prisma.product.findUniqueOrThrow({
+            where: { id: product.id },
+          })
+        ).count;
+      let expected = await stock();
+      for (const line of await f.prisma.productInvoice.findMany({
+        where: { invoiceId: parentId, deletedAt: null },
+      })) {
+        if (line.productId === product.id && expected >= line.count) {
+          expected -= line.count;
+        }
+      }
       await request(f.server())
         .delete(`${BASE}/accountingInvoice/purchases/${parentId}`)
         .set(H)
         .expect(200);
+      expect(await stock()).toBe(expected);
       expect(
         await entryOf(f.prisma, JOURNAL_SOURCE.ACCOUNTING_INVOICE, parentId),
       ).toHaveLength(0);

@@ -217,26 +217,34 @@ export const supplierValuesOf = (row: SupplierRow | null): SupplierValues => ({
   paymentMethod: row?.paymentMethod ?? "",
 });
 
-/** Every field is required (the add dialog's rule; the edit dialog keeps it). */
-export function checkSupplier(v: SupplierValues): SupplierErrors {
+/**
+ * Every field of the dialog is required. The edit dialog has no payment method (design 02): the
+ * supplier keeps its own, so it is neither checked nor sent there.
+ */
+export function checkSupplier(v: SupplierValues, editing = false): SupplierErrors {
   const errors: SupplierErrors = {};
   for (const field of SUPPLIER_FIELDS) {
+    if (editing && field === "paymentMethod") continue;
     const value = v[field].trim();
     if (!value) errors[field] = "required";
     else if (value.length > TEXT_MAX) errors[field] = "tooLong";
   }
   if (!errors.phone && !SAUDI_MOBILE.test(cleanPhone(v.phone))) errors.phone = "phone";
   if (!errors.email && !EMAIL.test(v.email.trim())) errors.email = "email";
-  if (!errors.paymentMethod && !isPaymentMethod(v.paymentMethod)) errors.paymentMethod = "required";
+  if (!editing && !errors.paymentMethod && !isPaymentMethod(v.paymentMethod))
+    errors.paymentMethod = "required";
   return errors;
 }
 
-/** The JSON body of POST / PUT `supplier`. */
-export const supplierBody = (v: SupplierValues): Record<string, unknown> => ({
-  name: v.name.trim(),
-  company_name: v.companyName.trim(),
-  phone: cleanPhone(v.phone),
-  email: v.email.trim(),
-  address: v.address.trim(),
-  payment_method: v.paymentMethod,
-});
+/** The JSON body of POST `supplier` (add) or PUT `supplier/:id` (edit: no payment method). */
+export function supplierBody(v: SupplierValues, editing = false): Record<string, unknown> {
+  const body: Record<string, unknown> = {
+    name: v.name.trim(),
+    company_name: v.companyName.trim(),
+    phone: cleanPhone(v.phone),
+    email: v.email.trim(),
+    address: v.address.trim(),
+  };
+  if (!editing) body.payment_method = v.paymentMethod;
+  return body;
+}

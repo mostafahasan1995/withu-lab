@@ -3,13 +3,18 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import {
+  InvoiceDeleteDialog,
   InvoicesCard,
   InvoicesError,
   InvoicesNotice,
   InvoicesToolbar,
 } from "@/components/business/purchases/invoice-list";
 import { PageHeader } from "@/components/business/purchases/list-parts";
-import { parseInvoiceFilters, parseInvoiceNotice } from "@/lib/business/purchases";
+import {
+  parseDeleteDialog,
+  parseInvoiceFilters,
+  parseInvoiceNotice,
+} from "@/lib/business/purchases";
 import { getInvoices } from "@/lib/business/purchases-data";
 import type { SearchParams } from "@/lib/business/query";
 
@@ -24,7 +29,8 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
 
 /**
  * The owner's purchase invoices (design business-purchases 00): search, columns, add (the add
- * page), the returned invoices, the ⋮ menu and pages. Filters are URL search params (see
+ * page), the returned invoices, the ⋮ menus (print / Excel / copy; edit / delete per invoice),
+ * the delete dialog (`?delete=<id>`) and pages. Filters are URL search params (see
  * src/lib/business/purchases.ts). Guarded by the business layout.
  */
 export default async function PurchasesPage({ params, searchParams }: Props) {
@@ -34,6 +40,7 @@ export default async function PurchasesPage({ params, searchParams }: Props) {
   const query = await searchParams;
   const filters = parseInvoiceFilters(query);
   const notice = parseInvoiceNotice(query);
+  const deleting = parseDeleteDialog(query);
   const t = await getTranslations("web.business.purchases");
   const result = await getInvoices(locale, "purchases", filters);
 
@@ -51,6 +58,7 @@ export default async function PurchasesPage({ params, searchParams }: Props) {
       ) : (
         <InvoicesCard kind="purchases" list={result} filters={filters} />
       )}
+      {deleting ? <InvoiceDeleteDialog id={deleting} filters={filters} /> : null}
     </div>
   );
 }

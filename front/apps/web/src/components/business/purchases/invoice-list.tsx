@@ -1,18 +1,25 @@
 import { cn } from "@withu/ui";
-import { useTranslations } from "next-intl";
-import { PlusIcon } from "@/components/business/icons";
+import { useLocale, useTranslations } from "next-intl";
+import { KebabIcon, TrashIcon } from "@/components/business/contracts/contract-icons";
+import { Dropdown } from "@/components/business/contracts/dropdown";
 import { ExportMenu } from "@/components/business/hr-records/export-menu";
+import { CloseIcon, PencilIcon, PlusIcon } from "@/components/business/icons";
+import { tones } from "@/components/business/panel";
+import { PromoOverlay } from "@/components/business/pricing/promo-list";
 import { outlineLink, primaryLink } from "@/components/business/properties/parts";
 import { Link } from "@/i18n/navigation";
 import { formatDay } from "@/lib/business/format";
+import { deleteInvoiceAction } from "@/lib/business/purchases-actions";
 import {
   INVOICE_COLUMNS,
   NEW_PURCHASE_PATH,
   RETURNED_PATH,
   basePath,
+  editInvoicePath,
   formatAmount,
   invoicePath,
   invoicesHref,
+  isEditable,
   noInvoiceFilters,
   toggledInvoiceColumns,
   type InvoiceColumn,
@@ -31,6 +38,7 @@ import {
   SearchBox,
   bodyCell,
   headCell,
+  menuItem,
   toolLink,
 } from "./list-parts";
 import { CartIcon, SwapIcon } from "./purchase-icons";
@@ -187,7 +195,8 @@ export function InvoicesCard({
           }
         />
       ) : (
-        <div className="overflow-x-auto">
+        // Scrolls sideways on phones and tablets; from xl up it fits and the menus may overflow.
+        <div className="overflow-x-auto xl:overflow-visible">
           <table className="w-full min-w-[50rem] border-collapse">
             <thead className="bg-muted/40">
               <tr>
@@ -196,6 +205,11 @@ export function InvoicesCard({
                     {t(`columns.${column}`)}
                   </th>
                 ))}
+                {kind === "purchases" ? (
+                  <th scope="col" className={cn(headCell, "w-16")}>
+                    {t("columns.actions")}
+                  </th>
+                ) : null}
               </tr>
             </thead>
             <tbody>
@@ -231,6 +245,11 @@ export function InvoicesCard({
                       </td>
                     ),
                   )}
+                  {kind === "purchases" ? (
+                    <td className={bodyCell}>
+                      <RowMenu row={row} filters={filters} />
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>
@@ -268,9 +287,133 @@ export function InvoicesNotice({
   return (
     <NoticeBar
       notice={notice}
-      failed={false}
-      text={t(`notice.${kind}.${notice}`)}
+      failed={notice.startsWith("delete_")}
+      text={notice === "created" ? t(`notice.${kind}.created`) : t(`notice.${notice}`)}
       closeHref={invoicesHref(kind, filters)}
     />
+  );
+}
+
+/**
+ * ⋮ of a purchase invoice: edit (the add page with its values) and delete. Once a payment was
+ * made on the invoice both are shown disabled with the reason (the backend refuses them).
+ */
+function RowMenu({ row, filters }: { row: InvoiceRow; filters: InvoiceFilters }) {
+  const t = useTranslations(NS);
+  const editable = isEditable(row);
+  const locked = cn(menuItem, "cursor-not-allowed opacity-50 hover:bg-transparent");
+  return (
+    <Dropdown
+      testId={`actions-${row.id}`}
+      summaryLabel={t("actions.of", { number: row.number ?? row.invoiceNumber })}
+      summaryClassName="size-9 justify-center rounded-md text-muted-foreground hover:bg-accent"
+      panelClassName="end-0 mt-1"
+      summary={<KebabIcon className="size-5" />}
+    >
+      <ul className="flex flex-col">
+        <li>
+          {editable ? (
+            <Link href={editInvoicePath(row.id)} className={menuItem} data-action="edit">
+              <PencilIcon className="size-4 text-info" />
+              {t("actions.edit")}
+            </Link>
+          ) : (
+            <span aria-disabled="true" className={locked} data-action="edit" data-locked="true">
+              <PencilIcon className="size-4" />
+              {t("actions.edit")}
+            </span>
+          )}
+        </li>
+        <li>
+          {editable ? (
+            <Link
+              href={invoicesHref("purchases", filters, { delete: row.id })}
+              scroll={false}
+              className={cn(menuItem, "text-destructive")}
+              data-action="delete"
+            >
+              <TrashIcon className="size-4" />
+              {t("actions.delete")}
+            </Link>
+          ) : (
+            <span aria-disabled="true" className={locked} data-action="delete" data-locked="true">
+              <TrashIcon className="size-4" />
+              {t("actions.delete")}
+            </span>
+          )}
+        </li>
+        {editable ? null : (
+          <li
+            className="max-w-[14rem] px-2.5 py-1.5 text-xs text-muted-foreground"
+            data-locked-note
+          >
+            {t("actions.locked")}
+          </li>
+        )}
+      </ul>
+    </Dropdown>
+  );
+}
+
+const DELETE_CANCEL_ID = "invoice-delete-cancel";
+
+/** "Delete this invoice?" over the purchase list, when the URL has `?delete=<id>`. */
+export function InvoiceDeleteDialog({ id, filters }: { id: string; filters: InvoiceFilters }) {
+  const t = useTranslations(NS);
+  const locale = useLocale();
+  const closeHref = invoicesHref("purchases", filters);
+  return (
+    <PromoOverlay closeHref={closeHref} focusId={DELETE_CANCEL_ID} dialog="delete">
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="invoice-delete-title"
+        aria-describedby="invoice-delete-body"
+        className="relative flex w-full max-w-sm flex-col items-center gap-3 rounded-xl bg-card p-6 text-center text-card-foreground shadow-xl"
+      >
+        <Link
+          href={closeHref}
+          scroll={false}
+          aria-label={t("delete.close")}
+          className="absolute end-4 top-4 flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <CloseIcon className="size-4" />
+        </Link>
+        <span
+          className={cn(
+            "flex size-12 items-center justify-center rounded-lg border border-destructive/20",
+            tones.danger,
+          )}
+        >
+          <TrashIcon className="size-6" />
+        </span>
+        <h2 id="invoice-delete-title" className="text-lg font-bold text-foreground">
+          {t("delete.title")}
+        </h2>
+        <p id="invoice-delete-body" className="text-sm text-muted-foreground">
+          {t("delete.body")}
+        </p>
+        <form action={deleteInvoiceAction} className="mt-2 flex w-full flex-col gap-2 sm:flex-row">
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="id" value={id} />
+          <input type="hidden" name="back" value={closeHref} />
+          <button
+            type="submit"
+            data-confirm-delete="true"
+            className="inline-flex h-11 flex-1 items-center justify-center rounded-lg bg-destructive px-4 text-sm font-bold text-destructive-foreground hover:bg-destructive/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {t("delete.confirm")}
+          </button>
+          <Link
+            id={DELETE_CANCEL_ID}
+            href={closeHref}
+            scroll={false}
+            className="inline-flex h-11 flex-1 items-center justify-center rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {t("delete.cancel")}
+          </Link>
+        </form>
+      </div>
+    </PromoOverlay>
   );
 }

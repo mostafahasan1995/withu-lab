@@ -54,7 +54,8 @@ export function SupplierForm({
     values: {},
   });
   const changed = typed.seq === seq ? typed.values : {};
-  const live = checkSupplier({ ...start, ...changed });
+  const editing = Boolean(id);
+  const live = checkSupplier({ ...start, ...changed }, editing);
   const errors = Object.fromEntries(
     Object.entries(state.errors ?? {}).filter(([field]) => !(field in changed) || field in live),
   ) as SupplierErrors;
@@ -112,7 +113,7 @@ export function SupplierForm({
             autoComplete="off"
             maxLength={16}
             defaultValue={start.phone}
-            placeholder="5XX XXX XXX"
+            placeholder="000 000 0000"
             {...invalidProps(error, errorId)}
             className="h-full min-w-0 flex-1 bg-transparent px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none"
           />
@@ -164,8 +165,9 @@ export function SupplierForm({
           {field("companyName")}
           {phone}
           {field("email", "email")}
-          {field("address")}
-          {method}
+          {/* The edit dialog has no payment method; its address takes the whole row (design 02). */}
+          {field("address", "text", editing)}
+          {editing ? null : method}
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-start gap-3 border-t border-border px-5 py-4 sm:px-6">
