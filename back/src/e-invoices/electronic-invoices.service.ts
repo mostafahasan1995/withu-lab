@@ -139,7 +139,15 @@ export class ElectronicInvoicesService {
     // An invoice without VAT: every line at 0% (no tax), whatever tax it names.
     const items =
       dto.has_vat === false
-        ? dto.items.map((item) => ({ ...item, tax_id: null }))
+        ? dto.items.map((item) => ({
+            product_id: item.product_id,
+            item_name: item.item_name,
+            category_name: item.category_name,
+            quantity: item.quantity,
+            unit: item.unit,
+            price: item.price,
+            tax_id: null,
+          }))
         : dto.items;
     const discountType = (dto.discount_type ?? null) as DiscountType | null;
     const priced = await this.lines.price(userId, items);

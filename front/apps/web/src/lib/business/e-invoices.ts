@@ -432,8 +432,12 @@ const COUPON_MAX = 100;
 const TAX_NUMBER = /^3\d{13}3$/;
 const DECIMAL = /^\d+(\.\d{1,2})?$/;
 
-const at = (v: Partial<Record<string, string>>, key: string) => (v[key] ?? "").trim();
-const on = (v: Partial<Record<string, string>>, key: string) => at(v, key) === "1";
+/** A trimmed text field of a values object (`lines` and other non-text keys read as ""). */
+const at = (v: object, key: string) => {
+  const value = (v as Record<string, unknown>)[key];
+  return typeof value === "string" ? value.trim() : "";
+};
+const on = (v: object, key: string) => at(v, key) === "1";
 
 /** Backend field -> form field, for the backend's validation errors. */
 export function invoiceBackendFields(lines: number): Record<string, string> {
