@@ -8,7 +8,8 @@ import {
 } from "@/components/business/purchases/invoice-details";
 import { PageHeader } from "@/components/business/purchases/list-parts";
 import { PURCHASES_PATH, RETURNED_PATH, invoicePath } from "@/lib/business/purchases";
-import { getInvoice, getPurchaseLookups } from "@/lib/business/purchases-data";
+import { getAccountOptions } from "@/lib/business/hr-records-data";
+import { getInvoice, getProductOptions } from "@/lib/business/purchases-data";
 
 type Props = { params: Promise<{ locale: string; invoiceId: string }> };
 
@@ -25,9 +26,11 @@ export default async function InvoicePage({ params }: Props) {
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
   const t = await getTranslations("web.business.purchases");
-  const [result, lookups] = await Promise.all([
+  // Names of the lines' products and accounts only (the API allows 60 calls a minute).
+  const [result, products, accounts] = await Promise.all([
     getInvoice(locale, invoiceId),
-    getPurchaseLookups(locale),
+    getProductOptions(locale),
+    getAccountOptions(locale),
   ]);
   const returned = result.state === "ok" && result.invoice.type === "returned";
   const parentId = returned ? result.invoice.parent : null;
@@ -47,8 +50,8 @@ export default async function InvoicePage({ params }: Props) {
         <InvoiceDetailsView
           invoice={result.invoice}
           parentNumber={parent?.state === "ok" ? parent.invoice.number : null}
-          products={lookups?.products ?? []}
-          accounts={lookups?.accounts ?? []}
+          products={products ?? []}
+          accounts={accounts}
         />
       ) : (
         <InvoiceProblem state={result.state} retryHref={invoicePath(invoiceId)} />

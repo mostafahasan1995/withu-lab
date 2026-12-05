@@ -28,6 +28,9 @@ const STAMP = String(Date.now()).slice(-6);
 const PHONE = `05${STAMP}11`;
 const OTHER_PHONE = `05${STAMP}22`;
 const EN_PHONE = `05${STAMP}33`;
+// One account per scenario: the API allows 60 calls a minute per account.
+const PURCHASE_PHONE = `05${STAMP}44`;
+const RETURN_PHONE = `05${STAMP}55`;
 const SUPPLIERS = "/ar/business/accounting/suppliers";
 const PURCHASES = "/ar/business/accounting/purchases";
 const INVOICE_SOURCE = "App\\Models\\ERP\\Accounting\\AccountingInvoice";
@@ -35,7 +38,7 @@ const INVOICE_SOURCE = "App\\Models\\ERP\\Accounting\\AccountingInvoice";
 let db: Client;
 let token = "";
 let ownerId = "";
-const seeded = { termId: "", term2Id: "", vatId: "", products: [] as { id: string; name: string }[] };
+const seeded = { termId: "", term2Id: "", vatId: "" };
 let keptSupplier = { id: "", name: "" };
 
 type Json = Record<string, unknown>;
@@ -138,6 +141,7 @@ async function seedReference() {
 
 /** The owner's products (the products page is another design): name, code, stock 5. */
 async function seedProducts(userId: string) {
+  const made: { id: string; name: string }[] = [];
   for (const [name, code, price] of [
     ["أرز بسمتي", `RICE-${STAMP}`, "50.00"],
     ["زيت زيتون", `OIL-${STAMP}`, "20.00"],
@@ -147,8 +151,23 @@ async function seedProducts(userId: string) {
        VALUES (gen_random_uuid(), $1, $2, $3, 5, $4, now()) RETURNING id`,
       [userId, name, code, price],
     );
-    seeded.products.push({ id: String(created.id), name });
+    made.push({ id: String(created.id), name });
   }
+  return made as [{ id: string; name: string }, { id: string; name: string }];
+}
+
+/** A supplier of the signed-in owner, made through the API (the suppliers page is scenario 1). */
+async function apiSupplier(name: string, phone: string) {
+  const made = await api("POST", "business/ERP/Inventory/supplier", {
+    name,
+    company_name: `مؤسسة ${name}`,
+    phone,
+    email: `${phone}@example.com`,
+    address: "الرياض",
+    payment_method: "cache",
+  });
+  expect(made.status).toBe(201);
+  return { id: String((made.body?.data as { id: string }).id), name };
 }
 
 async function entryOf(sourceId: string) {
@@ -391,10 +410,12 @@ test.describe.serial("purchases and suppliers", () => {
     await snap(page, "suppliers-after-delete");
   });
 
-  test("2. purchases: add page, details, search, menu; returned invoices", async ({ page }) => {
-    await seedProducts(ownerId);
-    const [rice, oil] = seeded.products as [{ id: string; name: string }, { id: string; name: string }];
-    await login(page, PURCHASES);
+  test("2. purchases: add page, checks, save, stock and entry, details, search, menu", async ({
+    page,
+  }) => {
+    await login(page, PURCHASES, PURCHASE_PHONE);
+    const [rice, oil] = await seedProducts(ownerId);
+    keptSupplier = await apiSupplier("شادي الكمال", `05${STAMP}66`);
     await expect(page.locator("h1")).toHaveText("فواتير المشتريات");
     await expect(page.locator('[data-state="empty"]')).toContainText("لا توجد فواتير مشتريات بعد");
     await snap(page, "purchases-empty");
@@ -575,8 +596,34 @@ test.describe.serial("purchases and suppliers", () => {
     expect(copied).toContain(number);
     expect(copied).not.toContain("الرصيد");
 
-    // Returned invoices.
-    await page.goto(PURCHASES);
+  });
+
+  test("3. returned invoices: list, add dialog, checks, save, balance, stock and entry", async ({
+    page,
+  }) => {
+    await login(page, PURCHASES, RETURN_PHONE);
+    const [rice] = await seedProducts(ownerId);
+    keptSupplier = await apiSupplier("سليم", `05${STAMP}77`);
+    // The purchase invoice to return goods of (the add page is scenario 2).
+    const bought = await api("POST", "business/ERP/Accounting/accountingInvoice/purchases", {
+      invoice_number: `INV-${STAMP}`,
+      payment_term_id: seeded.termId,
+      supplier_id: keptSupplier.id,
+      release_date: "2026-06-01",
+      due_date: "2026-07-01",
+      products: [
+        { product_id: rice.id, count: 2, price_unit: "50.00", discount_value: 10, discount_type: "percent", VAT_percent: 15, tax_id: seeded.vatId },
+        { product_id: rice.id, count: 1, price_unit: "20.00", VAT_percent: 15, tax_id: seeded.vatId },
+      ],
+    });
+    expect(bought.status).toBe(201);
+    const invoice = await one(
+      `SELECT id, unique_id, remaining_balance FROM accounting_invoices WHERE user_id = $1 AND type = 'purchase'`,
+      [ownerId],
+    );
+    expect(num(invoice.remaining_balance)).toBe(126.5);
+    expect((await one(`SELECT count FROM products WHERE id = $1`, [rice.id])).count).toBe(8);
+
     await page.locator('[data-open="returned"]').click();
     await page.waitForURL(/\/purchases\/returned$/);
     await expect(page.locator("h1")).toHaveText("الفواتير المرتجعة");
@@ -626,7 +673,8 @@ test.describe.serial("purchases and suppliers", () => {
     );
     expect(num(parentAfter.remaining_balance)).toBe(69);
     expect(parentAfter.have_returned).toBe(true);
-    expect((await one(`SELECT count FROM products WHERE id = $1`, [rice.id])).count).toBe(6);
+    // 5 + 3 bought, 1 returned.
+    expect((await one(`SELECT count FROM products WHERE id = $1`, [rice.id])).count).toBe(7);
     const backEntry = await entryOf(String(back.id));
     expect(backEntry.debit).toBe(57.5);
     expect(backEntry.credit).toBe(57.5);
@@ -645,7 +693,7 @@ test.describe.serial("purchases and suppliers", () => {
     await expect(row(page, String(invoice.id)).locator('[data-cell="balance"]')).toHaveText("69.00 SAR");
   });
 
-  test("3. phone width and English", async ({ page }) => {
+  test("4. phone width and English", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await login(page, SUPPLIERS, EN_PHONE);
     await snap(page, "suppliers-phone");

@@ -17,6 +17,7 @@ import {
   type InvoiceKind,
   type InvoicesResult,
   type ParentOption,
+  type ProductOption,
   type PurchaseLookups,
   type TaxOption,
 } from "./purchases";
@@ -65,6 +66,14 @@ export const getTaxes = cache(async (locale: Locale): Promise<TaxOption[]> => {
   return result.ok ? taxOptionsOf(result.data) : [];
 });
 
+/** The owner's products (every row: no `per_page`); null when the list cannot be read. */
+export const getProductOptions = cache(async (locale: Locale): Promise<ProductOption[] | null> => {
+  const client = await businessClient(locale);
+  if (!client) return null;
+  const result = await getData(client, PRODUCTS, "");
+  return result.ok ? productOptionsOf(result.data) : null;
+});
+
 /** Everything the add page and the returned dialog pick from; null when one list fails. */
 export const getPurchaseLookups = cache(async (locale: Locale): Promise<PurchaseLookups | null> => {
   const client = await businessClient(locale);
@@ -72,18 +81,18 @@ export const getPurchaseLookups = cache(async (locale: Locale): Promise<Purchase
   // Without `per_page` these lists answer every row.
   const [suppliers, products, terms, taxes, accounts] = await Promise.all([
     getSupplierOptions(locale),
-    getData(client, PRODUCTS, ""),
+    getProductOptions(locale),
     getData(client, `${INVOICES_API}/payment-terms`, ""),
     getData(client, TAXES, ""),
     getAccountOptions(locale),
   ]);
-  if (!products.ok || !terms.ok || !taxes.ok) return null;
+  if (!products || !terms.ok || !taxes.ok) return null;
   return {
     suppliers: suppliers.map((row) => ({
       id: row.id,
       label: row.companyName ? `${row.name} - ${row.companyName}` : row.name,
     })),
-    products: productOptionsOf(products.data),
+    products,
     paymentTerms: paymentTermOptionsOf(terms.data),
     taxes: taxOptionsOf(taxes.data),
     accounts,
