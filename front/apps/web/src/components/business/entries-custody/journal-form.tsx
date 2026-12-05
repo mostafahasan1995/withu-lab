@@ -262,7 +262,12 @@ function JournalFormBody({
                         >
                           <option value="">{t("common.choose")}</option>
                           {accounts.map((account) => (
-                            <option key={account.id} value={account.id}>
+                            <option
+                              key={account.id}
+                              value={account.id}
+                              disabled={!account.leaf}
+                              data-leaf={account.leaf ? "true" : "false"}
+                            >
                               {`${"  ".repeat(account.depth)}${account.code ? `${account.code} - ` : ""}${account.name}`}
                             </option>
                           ))}

@@ -401,23 +401,24 @@
         "hrEntitlements": "المستحقات",
         "hrSalaries": "الرواتب",
         "hrSettings": "الإعدادات",
+        "hrNotifications": "اشعارات",
         "accountingSection": "المحاسبة",
         "journals": "القيود",
         "journalEntries": "القيود اليدوية",
         "purchases": "المشتريات",
         "custody": "العهدة",
         "suppliers": "الموردون",
-        "eInvoicingSection": "الفواتير الإلكترونية",
-        "eInvoices": "الفواتير الإلكترونية",
+        "eInvoicingSection": "الفواتير الالكترونية",
+        "eInvoices": "الفواتير الالكترونية",
         "bankAccounts": "الحسابات البنكية",
         "inventorySection": "المخزون",
         "inventory": "المخزون",
         "warehouses": "المستودعات",
-        "accountSettingsSection": "إعدادات الحساب",
-        "security": "تسجيل الدخول والأمان",
+        "accountSettingsSection": "اعدادات الحساب",
+        "security": "تسجيل الدخول والامان",
         "location": "معلومات الموقع",
         "branding": "ختم وشعار المنشأة",
-        "notifications": "الإشعارات"
+        "notifications": "اشعارات"
       },
       "topbar": {
         "breadcrumb": "مسار التنقل",
@@ -2954,7 +2955,7 @@
           "title": "العهدة",
           "filtersLabel": "البحث في العهد",
           "search": "البحث في العهد بالرقم أو اسم الموظف أو المسمى الوظيفي أو مكان الاستلام",
-          "add": "اضافة عهدة",
+          "add": "اضافة فاتورة",
           "count": "{count} عهد",
           "shown": "عرض {count} من أصل {total} عهد",
           "error": "تعذّر تحميل العهد.",
@@ -2990,7 +2991,7 @@
             "place": "مكان الاستلام",
             "items": "بيانات العهدة",
             "addItem": "اضافة",
-            "item": "بند #{n}",
+            "item": "بند <num>#{n}</num>",
             "removeItem": "حذف البند {n}",
             "itemTitle": "العنوان",
             "quantity": "الكمية",
@@ -3008,16 +3009,13 @@
             "date": "التاريخ",
             "cash": "هل العهدة نقدية ؟",
             "isHr": "هل الموظف مسجل في قسم الموارد البشرية ؟",
-            "amount": "المبلغ",
             "jobTitle": "المسمى الوظيفي :",
             "phone": "رقم الجوال",
             "gender": "الجنس",
             "genders": {
               "male": "ذكر",
               "female": "أنثى"
-            },
-            "items": "بيانات العهدة",
-            "noItems": "لا توجد بنود في هذه العهدة."
+            }
           }
         }
       }

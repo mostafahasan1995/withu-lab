@@ -10,6 +10,7 @@ import { isUuid } from '../../common/validation/is-uuid';
 import { ruleFailure } from '../../common/validation/rule-failure';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccountLookup } from '../common/account-lookup';
+import { customFailures } from '../common/failures';
 import { trimmedMoney } from '../common/decimal-format';
 import { assertUpload } from '../common/uploads';
 import { formatDateOnly, toDateOnly } from '../common/validators';
@@ -34,6 +35,8 @@ const FILE_RULES = {
   maxKb: 2048,
 };
 export const DEFAULT_JOURNAL_PAGE_SIZE = 50;
+export const PARENT_ACCOUNT =
+  'The selected account has sub-accounts; choose one of its sub-accounts.';
 
 const toLines = (dto: StoreJournalDto | UpdateJournalDto): JournalLineInput[] =>
   (dto.lines ?? []).map((line) => ({
@@ -255,7 +258,33 @@ export class JournalsService {
         path: `lines.${index}.account_tree_id`,
       })),
     );
+    await this.assertLeafAccounts(dto);
     await this.assertCostCenters(userId, dto);
+  }
+
+  /** A line posts to a sub (leaf) account only, never to an account that has sub-accounts. */
+  private async assertLeafAccounts(dto: StoreJournalDto | UpdateJournalDto) {
+    const lines = dto.lines ?? [];
+    if (!lines.length) return;
+    const parents = await this.prisma.accountTree.findMany({
+      where: {
+        parentId: { in: lines.map((line) => line.account_tree_id) },
+        deletedAt: null,
+      },
+      select: { parentId: true },
+      distinct: ['parentId'],
+    });
+    const withChildren = new Set(parents.map((row) => row.parentId));
+    const bad = lines.flatMap((line, index) =>
+      withChildren.has(line.account_tree_id)
+        ? [`lines.${index}.account_tree_id`]
+        : [],
+    );
+    if (bad.length) {
+      throw customFailures(
+        Object.fromEntries(bad.map((path) => [path, PARENT_ACCOUNT])),
+      );
+    }
   }
 
   /** A line's cost center must be one of the business' own (not deleted). */

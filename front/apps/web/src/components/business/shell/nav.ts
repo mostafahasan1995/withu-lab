@@ -38,7 +38,13 @@ import {
 export { businessRoutes, type BusinessPageKey };
 
 /** Label key of a page: a key under `web.business.nav`. */
-export type NavPageKey = BusinessPageKey | "prices" | HrNavKey | SectionPageKey;
+export type NavPageKey =
+  | BusinessPageKey
+  | "prices"
+  | HrNavKey
+  | SectionPageKey
+  /** "اشعارات" after the HR group (the design also lists it under account settings). */
+  | "hrNotifications";
 
 export type BusinessNavItem = { key: NavPageKey; href: string; icon: IconComponent };
 
@@ -103,6 +109,8 @@ export const businessNav: readonly BusinessNavEntry[] = [
       href: hrRoutes[key],
     })),
   },
+  // The design shows "اشعارات" here and again under account settings: both open one page.
+  { key: "hrNotifications", href: accountSettingsRoutes.notifications, icon: BellIcon },
   { key: "accountingSection", section: true },
   {
     key: "journals",

@@ -10,11 +10,6 @@ import type { CustodyResult } from "@/lib/business/entries-custody-data";
 import type { CustodyDetails } from "@/lib/business/entries-custody-rows";
 import { EcSubPageHeader } from "./list-parts";
 
-const amountFormat = new Intl.NumberFormat("en-US", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
 const chip =
   "inline-flex min-h-8 items-center rounded-md border border-border bg-muted px-2.5 text-xs font-bold text-foreground";
 
@@ -66,8 +61,8 @@ function Fact({ label, value, name }: { label: string; value: ReactNode; name: s
 
 /**
  * The page of one custody (design business-custody 03): custody information (receiving place,
- * date, cash?, HR employee?) and employee information (name, job title, mobile, gender). The
- * amount of a cash custody and the items card are shown too (not in the design).
+ * date, cash?, HR employee?) and employee information (name, job title, mobile, gender), like
+ * the design (the amount and the items stay in the API).
  */
 export function CustodyDetailsView({ custody }: { custody: CustodyDetails }) {
   const t = useTranslations("web.business.entriesCustody");
@@ -97,19 +92,6 @@ export function CustodyDetailsView({ custody }: { custody: CustodyDetails }) {
             />
             <Fact name="cash" label={t("custody.details.cash")} value={yesNo(custody.cash)} />
             <Fact name="isHr" label={t("custody.details.isHr")} value={yesNo(custody.isHr)} />
-            {custody.cash ? (
-              <Fact
-                name="amount"
-                label={t("custody.details.amount")}
-                value={
-                  <span dir="ltr">
-                    {custody.amount === null
-                      ? "-"
-                      : `${amountFormat.format(custody.amount)} ${t("common.currency")}`}
-                  </span>
-                }
-              />
-            ) : null}
           </div>
         </Card>
 
@@ -148,45 +130,6 @@ export function CustodyDetailsView({ custody }: { custody: CustodyDetails }) {
           </dl>
         </Card>
       </div>
-
-      <Card
-        testId="items"
-        title={t("custody.details.items")}
-        icon={<CustodyIcon className="size-5" />}
-      >
-        {custody.items.length === 0 ? (
-          <p className="px-5 py-6 text-sm text-muted-foreground">{t("custody.details.noItems")}</p>
-        ) : (
-          <ol className="grid grid-cols-1 gap-3 p-5 md:grid-cols-2">
-            {custody.items.map((item, index) => (
-              <li
-                key={index}
-                data-item={index + 1}
-                className="flex flex-col gap-3 rounded-xl border border-border bg-muted p-4"
-              >
-                <span className="text-sm font-bold text-foreground">
-                  {t("custody.form.item", { n: index + 1 })}
-                </span>
-                <dl className="grid grid-cols-2 gap-3 text-sm">
-                  {(
-                    [
-                      ["itemTitle", item.title],
-                      ["quantity", item.quantity === null ? null : String(item.quantity)],
-                      ["description", item.description],
-                      ["notes", item.notes],
-                    ] as const
-                  ).map(([key, value]) => (
-                    <div key={key} className="flex min-w-0 flex-col gap-1">
-                      <dt className="text-xs text-muted-foreground">{t(`custody.form.${key}`)}</dt>
-                      <dd className="break-words font-bold text-foreground">{dash(value)}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </li>
-            ))}
-          </ol>
-        )}
-      </Card>
     </div>
   );
 }

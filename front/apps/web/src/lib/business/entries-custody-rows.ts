@@ -52,8 +52,17 @@ export type CustodyDetails = CustodyRow & {
   items: CustodyItem[];
 };
 
-/** An account of the chart, for the line's account select ("code - name"). */
-export type AccountOption = { id: string; code: string | null; name: string; depth: number };
+/**
+ * An account of the chart, for the line's account select ("code - name"). Only a sub-account
+ * (`leaf`: no sub-accounts of its own) may be chosen; the others show the tree.
+ */
+export type AccountOption = {
+  id: string;
+  code: string | null;
+  name: string;
+  depth: number;
+  leaf: boolean;
+};
 export type CostCenterOption = { id: string; name: string; code: string | null };
 
 const day = (value: unknown) => {
@@ -122,6 +131,7 @@ export function accountOptionsOf(tree: unknown): AccountOption[] {
         code: str(node.code) ?? (typeof node.code === "number" ? String(node.code) : null),
         name: str(node.name) ?? String(node.id),
         depth,
+        leaf: !Array.isArray(node.children) || !node.children.some(isRow),
       });
       walk(node.children, depth + 1);
     }

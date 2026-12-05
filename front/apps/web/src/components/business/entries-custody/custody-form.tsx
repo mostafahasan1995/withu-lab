@@ -371,7 +371,11 @@ function CustodyFields({
               <li key={item.key} className={sectionClass} data-custody-item={n}>
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-sm font-bold text-foreground">
-                    {t("custody.form.item", { n })}
+                    {t.rich("custody.form.item", {
+                      n,
+                      // "#1" reads left to right inside the Arabic label, like the design.
+                      num: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
+                    })}
                   </span>
                   <button
                     type="button"

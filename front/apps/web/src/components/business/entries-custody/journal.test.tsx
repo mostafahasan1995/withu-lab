@@ -73,7 +73,7 @@ const tree = [
 const accounts = accountOptionsOf(tree);
 const costCenters = costCenterOptionsOf([{ id: CENTER, name: "الفرع", code: "CC-1" }]);
 const known = {
-  accounts: new Set(accounts.map((a) => a.id)),
+  accounts: new Set(accounts.filter((a) => a.leaf).map((a) => a.id)),
   costCenters: new Set(costCenters.map((c) => c.id)),
 };
 
@@ -110,10 +110,10 @@ describe("journal entries URL state", () => {
       amount: 10,
     });
     expect(toJournalRow({})).toBeNull();
-    expect(accounts.map((a) => [a.code, a.depth])).toEqual([
-      ["01", 0],
-      ["01.02.01.01", 1],
-      ["04.01.01.01", 0],
+    expect(accounts.map((a) => [a.code, a.depth, a.leaf])).toEqual([
+      ["01", 0, false],
+      ["01.02.01.01", 1, true],
+      ["04.01.01.01", 0, true],
     ]);
     expect(costCenterOptionsOf({ data: [{ id: CENTER, name: "x" }] })).toEqual([
       { id: CENTER, name: "x", code: null },
@@ -194,6 +194,21 @@ describe("journal entry form rules", () => {
       "lines.1.credit": { code: "number" },
       "lines.2.debit": { code: "lineAmount" },
       lines: { code: "balance" },
+    });
+    // A parent account (it has sub-accounts) is refused like an unknown one.
+    const parent = checkJournal(
+      form(
+        [
+          ["c01c0a62-1b0f-4e1a-8f63-2f4b8f0d7a25", "5", ""],
+          [REVENUE, "", "5"],
+        ],
+        { date: "2026-04-24" },
+      ),
+      null,
+      known,
+    );
+    expect(parent.ok ? null : parent.fieldErrors).toEqual({
+      "lines.0.account": { code: "account" },
     });
     const one = checkJournal(form([[CASH, "5", ""]], { date: "2026-04-24" }), null, known);
     expect(one.ok ? null : one.fieldErrors.lines).toEqual({ code: "lines" });
@@ -296,6 +311,9 @@ describe("add manual journal entry (design 01)", () => {
     expect(countOf(html, 'name="account"')).toBe(3);
     expect(countOf(html, 'name="costCenter"')).toBe(3);
     expect(html).toContain("01.02.01.01 - النقدية في الخزينة");
+    // A parent account shows the tree but cannot be chosen; sub-accounts can.
+    expect(countOf(html, 'disabled="" data-leaf="false"')).toBe(3);
+    expect(countOf(html, 'data-leaf="true"')).toBe(6);
     expect(html).toContain("CC-1 - الفرع");
     expect(html).toContain("3 أسطر");
     expect(html).toContain('data-total="debit"');

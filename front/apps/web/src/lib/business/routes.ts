@@ -49,7 +49,7 @@ export const accountingRoutes = {
   suppliers: "/business/accounting/suppliers",
 } as const;
 
-/** E-invoicing ("الفواتير الإلكترونية") section of the sidebar (pages built on another branch). */
+/** E-invoicing ("الفواتير الالكترونية") section of the sidebar (pages built on another branch). */
 export const eInvoicingRoutes = {
   eInvoices: "/business/e-invoices",
   bankAccounts: "/business/bank-accounts",
@@ -60,7 +60,7 @@ export const inventoryRoutes = {
   warehouses: "/business/inventory/warehouses",
 } as const;
 
-/** Account settings ("إعدادات الحساب") section of the sidebar (pages built on another branch). */
+/** Account settings ("اعدادات الحساب") section of the sidebar (pages built on another branch). */
 export const accountSettingsRoutes = {
   security: "/business/settings/security",
   location: "/business/settings/location",

@@ -43,6 +43,7 @@ describe("business nav", () => {
       "reviews",
       "customers",
       "hr",
+      "hrNotifications",
       "accountingSection",
       "journals",
       "purchases",
@@ -89,7 +90,8 @@ describe("business nav", () => {
     expect(currentPage("/business/settings/security")?.key).toBe("security");
     expect(currentPage("/business/settings/location")?.key).toBe("location");
     expect(currentPage("/business/settings/branding")?.key).toBe("branding");
-    expect(currentPage("/business/settings/notifications")?.key).toBe("notifications");
+    // "اشعارات" is in the sidebar twice (design); the first one names the page.
+    expect(currentPage("/business/settings/notifications")?.key).toBe("hrNotifications");
     expect(currentPage("/stays")).toBeUndefined();
   });
 });
@@ -126,7 +128,10 @@ describe("business shell", () => {
     navigationState.pathname = "/business/accounting/journal-entries/new";
     const html = shell();
     expect(countOf(html, "data-nav-section=")).toBe(4);
-    for (const title of ["المحاسبة", "الفواتير الإلكترونية", "المخزون", "إعدادات الحساب"]) {
+    // "اشعارات" twice, like the design: after the HR group and under account settings.
+    expect(countOf(html, 'href="/business/settings/notifications"')).toBe(2);
+    expect(countOf(html, ">اشعارات</span>")).toBe(2);
+    for (const title of ["المحاسبة", "الفواتير الالكترونية", "المخزون", "اعدادات الحساب"]) {
       expect(html).toContain(title);
     }
     expect(html).toMatch(/<details open=""[^>]*data-nav-group="journals"/);

@@ -70,7 +70,8 @@ export async function saveJournalAction(
   ]);
   if (!accounts) return { error: "unavailable", values, seq: next(prev) };
   const checked = checkJournal(values, chosenFile(form), {
-    accounts: new Set(accounts.map((account) => account.id)),
+    // Only sub-accounts take lines (the backend refuses an account with sub-accounts).
+    accounts: new Set(accounts.filter((account) => account.leaf).map((account) => account.id)),
     costCenters: new Set(centers.map((center) => center.id)),
   });
   if (!checked.ok) {

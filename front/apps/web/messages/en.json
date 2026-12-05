@@ -401,6 +401,7 @@
         "hrEntitlements": "Entitlements",
         "hrSalaries": "Salaries",
         "hrSettings": "Settings",
+        "hrNotifications": "Notifications",
         "accountingSection": "Accounting",
         "journals": "Journal entries",
         "journalEntries": "Manual entries",
@@ -2954,7 +2955,7 @@
           "title": "Custody",
           "filtersLabel": "Search custody",
           "search": "Search custody by number, employee name, job title or receiving place",
-          "add": "Add custody",
+          "add": "Add invoice",
           "count": "{count} custody records",
           "shown": "Showing {count} of {total} custody records",
           "error": "Could not load the custody records.",
@@ -2990,7 +2991,7 @@
             "place": "Receiving place",
             "items": "Custody items",
             "addItem": "Add",
-            "item": "Item #{n}",
+            "item": "Item <num>#{n}</num>",
             "removeItem": "Remove item {n}",
             "itemTitle": "Title",
             "quantity": "Quantity",
@@ -3008,16 +3009,13 @@
             "date": "Date",
             "cash": "Is it a cash custody?",
             "isHr": "Is the employee registered in HR?",
-            "amount": "Amount",
             "jobTitle": "Job title:",
             "phone": "Mobile number",
             "gender": "Gender",
             "genders": {
               "male": "Male",
               "female": "Female"
-            },
-            "items": "Custody items",
-            "noItems": "This custody has no items."
+            }
           }
         }
       }

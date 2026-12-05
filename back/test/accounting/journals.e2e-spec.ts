@@ -425,6 +425,28 @@ describe('Journals (e2e)', () => {
       }
     });
 
+    it('refuses a line on an account that has sub-accounts', async () => {
+      const { parentId } = await f.prisma.accountTree.findUniqueOrThrow({
+        where: { id: cash },
+      });
+      const res = await post({
+        type: 'manual',
+        date: '2026-04-24',
+        lines: [
+          { account_tree_id: parentId, debit: 5, credit: 0 },
+          { account_tree_id: revenue, debit: 0, credit: 5 },
+        ],
+      }).expect(400);
+      expect(res.body.message).toBe(
+        'The selected account has sub-accounts; choose one of its sub-accounts.',
+      );
+      expect(
+        await f.prisma.journal.count({
+          where: { userId: f.business.id, date: new Date('2026-04-24') },
+        }),
+      ).toBe(1);
+    });
+
     it('lists only manual entries with the paginator meta, newest first', async () => {
       const auto = await f.prisma.journal.create({
         data: {

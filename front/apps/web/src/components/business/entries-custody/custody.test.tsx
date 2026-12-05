@@ -114,11 +114,11 @@ describe("custody list (design business-custody 00)", () => {
       "شادي",
       "مدير",
       "ضمن الشركة",
-      "2026-05-10",
+      "10/05/2026",
       `#${NUMBER}`,
       "2 عهد",
       "الأعمدة",
-      "اضافة عهدة",
+      "اضافة فاتورة",
       "عرض 2 من أصل 2 عهد",
     ]) {
       expect(html, text).toContain(text);
@@ -159,7 +159,7 @@ describe("custody list (design business-custody 00)", () => {
   it("renders in English", () => {
     const html = render(<CustodyList list={list} filters={noEcFilters} />, "en");
     expect(html).toContain("Employee name");
-    expect(html).toContain("Add custody");
+    expect(html).toContain("Add invoice");
     expect(html).toContain("Showing 2 of 2 custody records");
   });
 });
@@ -178,7 +178,7 @@ describe("add custody dialog (designs business-custody 01 / 02)", () => {
       "سالم سليم",
       "مكان الاستلام",
       "بيانات العهدة",
-      "بند #1",
+      'بند <bdi dir="ltr">#1</bdi>',
       "العنوان",
       "الكمية",
       "ملاحظات",
@@ -219,7 +219,7 @@ describe("custody details (design business-custody 03)", () => {
     }),
   ) as CustodyDetails;
 
-  it("shows the custody and employee information and the items", () => {
+  it("shows the custody and employee information, like the design (no amount, no items)", () => {
     const html = render(<CustodyDetailsView custody={custody} />);
     for (const text of [
       "تفاصيل العهدة",
@@ -235,23 +235,22 @@ describe("custody details (design business-custody 03)", () => {
       "مساعد مشرف عقاري",
       "966550611111",
       "ذكر",
-      "لابتوب",
-      "Dell",
-      "جديد",
     ]) {
       expect(html, text).toContain(text);
     }
-    // No amount for a custody that is not cash.
+    // The design shows neither the amount nor the items (they stay in the API).
     expect(html).not.toContain('data-fact="amount"');
+    expect(html).not.toContain("لابتوب");
+    expect(html).not.toContain("data-item=");
     expect(html).toContain('href="/business/accounting/custody"');
     expect(html).not.toContain("style=");
   });
 
-  it("shows the amount of a cash custody, no items, and renders in English", () => {
+  it("shows a cash custody without its amount (design) and renders in English", () => {
     const cash = { ...custody, cash: true, amount: 300, items: [] };
     const html = render(<CustodyDetailsView custody={cash} />);
-    expect(html).toContain("300.00 SAR");
-    expect(html).toContain("لا توجد بنود في هذه العهدة.");
+    expect(html).not.toContain("300.00 SAR");
+    expect(html).not.toContain('data-fact="amount"');
     expect(render(<CustodyDetailsView custody={cash} />, "en")).toContain("Male");
   });
 

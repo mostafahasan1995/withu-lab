@@ -12,6 +12,7 @@ import type { EcExportTable } from "./export-menu";
 import { EcTable, EcToolbar, type EcColumnDef } from "./list-parts";
 
 const dash = (value: string | null) => value ?? "-";
+const listDay = (day: string | null) => (day ? day.split("-").reverse().join("/") : "-");
 const numberText = (r: CustodyRow) => (r.number ? `#${r.number}` : "-");
 
 /** The custody columns, in the design's order (business-custody 00). */
@@ -36,8 +37,9 @@ function custodyColumns(): EcColumnDef<CustodyRow>[] {
     { key: "place", cell: (r) => dash(r.place), text: (r) => dash(r.place), wrap: true },
     {
       key: "date",
-      cell: (r) => <span dir="ltr">{dash(r.date)}</span>,
-      text: (r) => dash(r.date),
+      // The list shows the day as DD/MM/YYYY (design 00); the details page keeps YYYY-MM-DD.
+      cell: (r) => <span dir="ltr">{listDay(r.date)}</span>,
+      text: (r) => listDay(r.date),
     },
   ];
 }

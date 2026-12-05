@@ -220,9 +220,9 @@ test("sidebar sections and manual journal entries: add with checks, list tools, 
   const nav = page.locator("aside nav").first();
   await expect(nav.locator("[data-nav-section]")).toHaveText([
     "المحاسبة",
-    "الفواتير الإلكترونية",
+    "الفواتير الالكترونية",
     "المخزون",
-    "إعدادات الحساب",
+    "اعدادات الحساب",
   ]);
   await expect(nav.locator('[data-nav-group="journals"]')).toHaveAttribute("open", "");
   for (const [name, href] of [
@@ -230,14 +230,19 @@ test("sidebar sections and manual journal entries: add with checks, list tools, 
     ["المشتريات", "/ar/business/accounting/purchases"],
     ["العهدة", CUSTODY],
     ["الموردون", "/ar/business/accounting/suppliers"],
-    ["الفواتير الإلكترونية", "/ar/business/e-invoices"],
+    ["الفواتير الالكترونية", "/ar/business/e-invoices"],
     ["الحسابات البنكية", "/ar/business/bank-accounts"],
-    ["تسجيل الدخول والأمان", "/ar/business/settings/security"],
+    ["تسجيل الدخول والامان", "/ar/business/settings/security"],
     ["معلومات الموقع", "/ar/business/settings/location"],
     ["ختم وشعار المنشأة", "/ar/business/settings/branding"],
-    ["الإشعارات", "/ar/business/settings/notifications"],
   ] as const) {
     await expect(nav.getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
+  }
+  // "اشعارات" twice, like the design: after the HR group and under account settings.
+  const notifications = nav.getByRole("link", { name: "اشعارات", exact: true });
+  await expect(notifications).toHaveCount(2);
+  for (const link of await notifications.all()) {
+    await expect(link).toHaveAttribute("href", "/ar/business/settings/notifications");
   }
   await expect(nav.getByRole("link", { name: "القيود اليدوية", exact: true })).toHaveAttribute(
     "aria-current",
@@ -282,6 +287,23 @@ test("sidebar sections and manual journal entries: add with checks, list tools, 
   const cash = await accountId("cash_in_treasury");
   const revenue = await accountId("property_rental_revenue");
   const line = (i: number) => page.locator(`tr[data-line="${i}"]`);
+  // Only sub-accounts can be chosen: the parent of the cash account shows, disabled.
+  const cashParent = String((await one(`SELECT parent_id FROM account_trees WHERE id = $1`, [cash])).parent_id);
+  await expect(line(0).locator(`option[value="${cashParent}"]`)).toBeDisabled();
+  await expect(line(0).locator(`option[value="${cash}"]`)).toBeEnabled();
+  const toParent = await api("POST", "business/ERP/Accounting/COA/journals", {
+    type: "manual",
+    date: day(-1),
+    lines: [
+      { account_tree_id: cashParent, debit: 1, credit: 0 },
+      { account_tree_id: revenue, debit: 0, credit: 1 },
+    ],
+  });
+  expect(toParent.status).toBe(400);
+  expect(toParent.body?.message).toBe(
+    "The selected account has sub-accounts; choose one of its sub-accounts.",
+  );
+  expect(await rows(`SELECT id FROM journals WHERE user_id = $1`, [ownerId])).toHaveLength(0);
 
   // Empty save: the date and "two lines" checks.
   await page.locator("[data-save]").click();
@@ -481,6 +503,8 @@ test("custody: add (HR employee, cash, items; typed employee), list tools and de
   await expect(page.getByRole("heading", { level: 1, name: "العهدة" })).toBeVisible();
   await expect(page.getByText("لا توجد عهد بعد")).toBeVisible();
   await expect(page.locator('aside nav [aria-current="page"]')).toHaveText("العهدة");
+  // The add button reads as in the design.
+  await expect(page.locator('[data-add="custody"]').first()).toHaveText("اضافة فاتورة");
   await snap(page, "custody-empty");
 
   // An HR employee of the owner (business employee API).
@@ -557,7 +581,8 @@ test("custody: add (HR employee, cash, items; typed employee), list tools and de
     ]),
   );
   expect(items).toHaveLength(2);
-  for (const text of [`#${first.unique_id}`, "سامر سماري", "مساعد مشرف عقاري", "ضمن الشركة", day(-1)]) {
+  const listDay = (d: string) => d.split("-").reverse().join("/");
+  for (const text of [`#${first.unique_id}`, "سامر سماري", "مساعد مشرف عقاري", "ضمن الشركة", listDay(day(-1))]) {
     await expect(row(page, firstId)).toContainText(text);
   }
   await snap(page, "custody-one");
@@ -642,7 +667,7 @@ test("custody: add (HR employee, cash, items; typed employee), list tools and de
   await expect(page.locator("thead")).not.toContainText("مكان الاستلام");
   await snap(page, "custody-columns");
   const excel = await checkExport(page, "الرقم المرجعي,اسم الموظف,المسمى الوظيفي,التاريخ", 2);
-  expect(excel).toContain(`#${first.unique_id},سامر سماري,مساعد مشرف عقاري,${day(-1)}`);
+  expect(excel).toContain(`#${first.unique_id},سامر سماري,مساعد مشرف عقاري,${listDay(day(-1))}`);
 
   await cooldown(page);
 
@@ -655,15 +680,19 @@ test("custody: add (HR employee, cash, items; typed employee), list tools and de
   await expect(page.locator('[data-fact="date"]')).toContainText(day(-1));
   await expect(page.locator('[data-fact="cash"]')).toContainText("نعم");
   await expect(page.locator('[data-fact="isHr"]')).toContainText("نعم");
-  await expect(page.locator('[data-fact="amount"]')).toContainText("150");
+  // Like the design: no amount and no items on the page (they stay in the API).
+  await expect(page.locator('[data-fact="amount"]')).toHaveCount(0);
   await expect(page.locator("[data-employee-name]")).toHaveText("سامر سماري");
   await expect(page.locator("[data-employee-phone]")).toContainText(`9665${STAMP}11`);
   await expect(page.locator("[data-employee-gender]")).toHaveText("ذكر");
-  await expect(page.locator("[data-item]")).toHaveCount(2);
-  // Items in the order they were added.
-  await expect(page.locator('[data-item="1"]')).toContainText("لابتوب");
-  await expect(page.locator('[data-item="2"]')).toContainText("مفاتيح المكتب");
-  await expect(page.locator('[data-card="items"]')).toContainText("لابتوب");
+  await expect(page.locator("[data-item]")).toHaveCount(0);
+  await expect(page.locator("main")).not.toContainText("لابتوب");
+  // The API keeps the amount and the items, in the order they were added.
+  const shown = await api("GET", `business/ERP/Accounting/pledge/${firstId}`);
+  expect(shown.status).toBe(200);
+  const data = shown.body?.data as Json;
+  expect(num(data.amount)).toBe(150);
+  expect((data.items as Json[]).map((item) => item.address)).toEqual(["لابتوب", "مفاتيح المكتب"]);
   await snap(page, "custody-details");
   // The typed one: no HR, not cash.
   await page.goto(`${CUSTODY}/${secondId}`);
