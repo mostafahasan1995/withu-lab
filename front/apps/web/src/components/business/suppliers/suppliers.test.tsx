@@ -98,6 +98,10 @@ describe("supplier dialogs (design 01-03)", () => {
     const html = render(<SupplierDialog filters={noSupplierFilters} editing={false} row={null} />);
     expect(html).toContain('name="paymentMethod"');
     expect(html).toContain('placeholder="000 000 0000"');
+    // The design's country code menu with +966 as the one choice.
+    expect(html).toMatch(
+      /<select name="dialCode"[^>]*>\s*<option value="966"[^>]*>\+966<\/option><\/select>/,
+    );
     for (const text of [
       "إضافة مورد",
       "يرجى تعبئة المعلومات التالية",
@@ -118,6 +122,7 @@ describe("supplier dialogs (design 01-03)", () => {
     expect(html).toContain('value="550610409"');
     expect(html).toContain('value="شركة الكمال"');
     expect(html).toContain(`value="${ID}"`);
+    expect(html).toContain('name="dialCode"');
     // No payment method in the edit dialog (design 02).
     expect(html).not.toContain('name="paymentMethod"');
     expect(html).not.toContain("طريقة الدفع");

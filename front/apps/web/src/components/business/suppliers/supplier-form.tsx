@@ -11,11 +11,13 @@ import {
   inputClass,
   invalidProps,
 } from "@/components/business/purchases/form-fields";
+import { ChevronDownIcon } from "@/components/business/contracts/contract-icons";
 import { outlineLink } from "@/components/business/properties/parts";
 import { Link } from "@/i18n/navigation";
 import { saveSupplierAction, type SupplierFormState } from "@/lib/business/suppliers-actions";
 import {
   PAYMENT_METHODS,
+  SUPPLIER_FIELDS,
   checkSupplier,
   type SupplierErrors,
   type SupplierField,
@@ -62,7 +64,7 @@ export function SupplierForm({
   const onChange = (event: React.ChangeEvent<HTMLFormElement>) => {
     const target = event.target as unknown as HTMLInputElement;
     const name = target.name as SupplierField;
-    if (!name) return;
+    if (!SUPPLIER_FIELDS.includes(name)) return;
     setTyped((prev) => ({
       seq,
       values: { ...(prev.seq === seq ? prev.values : {}), [name]: target.value },
@@ -97,13 +99,24 @@ export function SupplierForm({
         <div
           dir="ltr"
           className={cn(
-            "flex h-11 items-center overflow-hidden rounded-lg border bg-card focus-within:ring-2 focus-within:ring-ring",
+            "flex min-w-0 items-stretch overflow-hidden rounded-lg border bg-card focus-within:ring-2 focus-within:ring-ring",
             error ? "border-destructive" : "border-border",
           )}
         >
-          <span className="flex h-full items-center gap-1 border-e border-border bg-muted px-3 text-xs font-bold text-foreground">
+          {/* The design's country code menu (same as the warehouse dialog); the backend takes
+              Saudi mobiles only, so +966 is the one choice. */}
+          <span className="relative flex shrink-0 items-center gap-1 border-e border-border bg-muted/50 ps-3 text-sm font-bold text-foreground">
             <span aria-hidden="true">🇸🇦</span>
-            <bdi dir="ltr">+966</bdi>
+            <select
+              name="dialCode"
+              aria-label={t("dialCode")}
+              defaultValue="966"
+              data-dial-code="true"
+              className="h-full cursor-pointer appearance-none bg-transparent ps-1 pe-8 text-sm font-bold text-foreground focus-visible:outline-none"
+            >
+              <option value="966">+966</option>
+            </select>
+            <ChevronDownIcon className="pointer-events-none absolute end-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           </span>
           <input
             id={inputId}
@@ -115,7 +128,7 @@ export function SupplierForm({
             defaultValue={start.phone}
             placeholder="000 000 0000"
             {...invalidProps(error, errorId)}
-            className="h-full min-w-0 flex-1 bg-transparent px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none"
+            className="h-11 w-full min-w-0 bg-transparent px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none"
           />
         </div>
       </Field>

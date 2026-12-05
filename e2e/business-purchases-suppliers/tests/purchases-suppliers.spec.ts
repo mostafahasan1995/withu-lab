@@ -216,7 +216,10 @@ test.describe.serial("purchases and suppliers", () => {
     await page.locator('[data-add="supplier"]').click();
     const dialog = page.locator('[data-dialog="supplier-form"]');
     await expect(dialog.getByRole("heading", { name: "إضافة مورد" })).toBeVisible();
-    await expect(dialog.getByText("+966")).toBeVisible();
+    // The design's country code menu: +966 is the one choice (the backend takes Saudi mobiles).
+    const dialCode = dialog.locator('select[name="dialCode"]');
+    await expect(dialCode).toHaveValue("966");
+    await expect(dialCode.locator("option")).toHaveText(["+966"]);
     await snap(page, "supplier-add-dialog");
     await dialog.locator('[data-save="supplier"]').click();
     await expect(dialog.locator("#supplier-name-error")).toHaveText("هذا الحقل مطلوب.");
@@ -295,6 +298,7 @@ test.describe.serial("purchases and suppliers", () => {
     await expect(dialog.getByRole("heading", { name: "تعديل مورد" })).toBeVisible();
     await expect(dialog.locator("#supplier-phone")).toHaveValue("550610409");
     await expect(dialog.locator("#supplier-companyName")).toHaveValue("شركة الكمال");
+    await expect(dialog.locator('select[name="dialCode"]')).toHaveValue("966");
     // The edit dialog has no payment method (design 02); the supplier keeps its own.
     await expect(dialog.locator("#supplier-paymentMethod")).toHaveCount(0);
     await dialog.locator("#supplier-name").fill("شادي الكمال");
