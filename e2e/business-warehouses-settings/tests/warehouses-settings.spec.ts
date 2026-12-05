@@ -203,7 +203,9 @@ test("warehouses: add, checks, columns, search, details with products and invoic
   const dialog = dialogOf(page);
   await expect(dialog.getByRole("heading", { name: "اضافة مستودع" })).toBeVisible();
   await expect(dialog).toContainText("يرجى تعبئة المعلومات التالية لإضافة مستودع إلى النظام.");
-  await expect(dialog).toContainText("+966");
+  await expect(dialog.locator('select[name="dialCode"]')).toHaveValue("966");
+  await expect(dialog.locator('select[name="dialCode"] option')).toHaveText(["+966"]);
+  await expect(field(dialog, "phone")).toHaveAttribute("placeholder", "000 000 0000");
   await expect(field(dialog, "cityId").locator("option")).toContainText(["اختر المدينة", "الرياض", "جدة"]);
   await snap(page, "design01-add-dialog");
   await dialog.locator("[data-save-warehouse]").click();
@@ -333,6 +335,22 @@ test("warehouses: add, checks, columns, search, details with products and invoic
       [item, name, qty, E_INVOICE, invoice.id],
     );
   }
+  // A purchase invoice that bought tea (and sugar for the other warehouse).
+  const purchase = await one(
+    `INSERT INTO accounting_invoices (id, invoice_number, user_id, supplier_name, release_date, status, type, total_balance, updated_at)
+     VALUES (gen_random_uuid(), $2, $1, 'مورد الشاي', '2026-11-20', 'approved', 'purchase', 57.5, now()) RETURNING id, unique_id`,
+    [ownerId, `SUP-${STAMP}`],
+  );
+  for (const [product, count, total] of [
+    [tea.id, 20, 50],
+    [sugar.id, 3, 7.5],
+  ] as const) {
+    await db.query(
+      `INSERT INTO product_invoices (id, user_id, product_id, invoice_id, count, total, updated_at)
+       VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, now())`,
+      [ownerId, product, purchase.id, count, total],
+    );
+  }
   await page.reload();
   await expect(rowOf(page, firstId).locator('[data-col="productsCount"]')).toHaveText("1");
 
@@ -353,10 +371,12 @@ test("warehouses: add, checks, columns, search, details with products and invoic
   }
   await snap(page, "details-products");
 
-  // "الفواتير": only the invoice lines of this warehouse's products.
+  // "الفواتير": sales and purchase invoices, labelled, with only this warehouse's lines.
   await page.locator('[data-tab="invoices"]').click();
   await page.waitForURL(/tab=invoices/);
-  const invoices = page.locator("tbody tr[data-invoice-row]");
+  await expect(page.locator('[data-list="warehouse-sales"] h2')).toHaveText("فواتير المبيعات");
+  await expect(page.locator('[data-list="warehouse-purchases"] h2')).toHaveText("فواتير المشتريات");
+  const invoices = page.locator('tbody tr[data-invoice-kind="sales"]');
   await expect(invoices).toHaveCount(1);
   await expect(invoices.first()).toContainText(`#${invoice.unique_id}`);
   await expect(invoices.first()).toContainText("01/12/2026");
@@ -366,16 +386,26 @@ test("warehouses: add, checks, columns, search, details with products and invoic
   await expect(invoices.first()).not.toContainText("سكر");
   await expect(invoices.first()).toContainText("مدفوعة");
   await expect(invoices.first()).toContainText("23");
+  const bought = page.locator('tbody tr[data-invoice-kind="purchases"]');
+  await expect(bought).toHaveCount(1);
+  for (const text of [`#${purchase.unique_id}`, `SUP-${STAMP}`, "20/11/2026", "مورد الشاي", "شاي أخضر × 20", "معتمدة", "57.5"]) {
+    await expect(bought.first()).toContainText(text);
+  }
+  await expect(bought.first()).not.toContainText("سكر");
   const fromApi = await api("GET", `business/ERP/Inventory/wareHouse/${firstId}/invoices`);
   expect(fromApi.status).toBe(200);
   expect((fromApi.body?.data as { total: number }).total).toBe(1);
+  const purchasesApi = await api("GET", `business/ERP/Inventory/wareHouse/${firstId}/invoices?type=purchases`);
+  expect(purchasesApi.status).toBe(200);
+  expect((purchasesApi.body?.data as { data: Json[] }).data.map((row) => row.id)).toEqual([purchase.id]);
   await snap(page, "details-invoices");
 
   // The list's row buttons open the same tabs.
   await page.goto(W);
   await rowOf(page, secondId).locator('[data-row-link="invoices"]').click();
   await page.waitForURL(`**${W}/${secondId}?tab=invoices`);
-  await expect(page.locator("tbody tr[data-invoice-row]")).toContainText("سكر × 1");
+  await expect(page.locator('tbody tr[data-invoice-kind="sales"]')).toContainText("سكر × 1");
+  await expect(page.locator('tbody tr[data-invoice-kind="purchases"]')).toContainText("سكر × 3");
   await page.goto(W);
   await rowOf(page, secondId).locator('[data-row-link="products"]').click();
   await page.waitForURL(`**${W}/${secondId}`);
@@ -427,6 +457,26 @@ test("warehouses: add, checks, columns, search, details with products and invoic
   expect((await one(`SELECT deleted_at FROM ware_houses WHERE id = $1`, [secondId])).deleted_at).not.toBeNull();
   await expect(tableRows(page)).toHaveCount(1);
   await snap(page, "warehouses-after-delete");
+
+  // The deleted warehouse's phone and email can be used again.
+  await page.locator('[data-add="warehouse"]').click();
+  await fillWarehouse(dialogOf(page), {
+    name: "مستودع الورود الجديد",
+    phone: "0550610409",
+    country: "السعودية",
+    cityId: seeded.city2Id,
+    street: "حي الورود",
+    email: `roses${STAMP}@example.com`,
+  });
+  await dialogOf(page).locator("[data-save-warehouse]").click();
+  await expect(page.locator('[data-notice="created"]')).toBeVisible();
+  expect(
+    await one(
+      `SELECT phone, email FROM ware_houses WHERE user_id = $1 AND name = 'مستودع الورود الجديد' AND deleted_at IS NULL`,
+      [ownerId],
+    ),
+  ).toEqual({ phone: "966550610409", email: `roses${STAMP}@example.com` });
+  await expect(tableRows(page)).toHaveCount(2);
 });
 
 test("warehouses: pages of the list", async ({ page }) => {
@@ -504,6 +554,17 @@ test("settings: phone change with OTP, national address, stamp and logo, notific
     postalCode: "12251",
     subNumber: "5678",
   };
+  // Building number exactly 4 digits, postal code exactly 5 (checked before saving).
+  await page.locator("#location-buildingNum").fill("12");
+  await page.locator("#location-postalCode").fill("1234");
+  await page.locator("[data-save-location]").click();
+  await expect(page.locator("#location-buildingNum-error")).toHaveText("رقم المبنى 4 أرقام بالضبط.");
+  await expect(page.locator("#location-postalCode-error")).toHaveText("الرمز البريدي 5 أرقام بالضبط.");
+  expect((await one(`SELECT national_address_building_num FROM users WHERE id = $1`, [ownerId])).national_address_building_num).toBeNull();
+  await snap(page, "location-digit-errors");
+  // The backend refuses it too.
+  const refused = await api("POST", "business/updateProfileBusiness", { national_address_postal_code: "1234" });
+  expect(refused.status).toBe(400);
   for (const [name, value] of Object.entries(address)) {
     await page.locator(`#location-${name}`).fill(value);
   }
@@ -567,6 +628,14 @@ test("settings: phone change with OTP, national address, stamp and logo, notific
   await expect(page.locator("[data-notification-group]")).toHaveCount(4);
   await expect(page.locator("[data-sms-note]")).toContainText(`+966 ** *** ${NEW_PHONE.slice(-4)}`);
   await expect(page.locator("body")).not.toContainText("Airbnb");
+  await expect(page.locator("[data-sms-note]")).toContainText("من With U على");
+  await expect(page.locator("[data-sms-note]")).toContainText("حدّث إعدادات رقم هاتفك في صفحة المعلومات الشخصية.");
+  await expect(page.locator('[data-notification-group="reminders"] > *')).toHaveText([
+    "التذكيرات",
+    "احصل على تذكيرات مهمة حول حجوزاتك ومساكنك ونشاط حسابك.",
+    "التذكيرات",
+    "على: البريد الإلكتروني",
+  ]);
   await snap(page, "design-account03-notifications");
 });
 

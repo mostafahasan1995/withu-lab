@@ -11,7 +11,11 @@ import {
 } from "@/components/business/warehouses/warehouse-details";
 import type { SearchParams } from "@/lib/business/query";
 import { parseWarehouseTab, warehouseHref, warehousesHref } from "@/lib/business/warehouses";
-import { getWarehouse, getWarehouseInvoices } from "@/lib/business/warehouses-data";
+import {
+  getWarehouse,
+  getWarehouseInvoices,
+  getWarehousePurchases,
+} from "@/lib/business/warehouses-data";
 
 type Props = {
   params: Promise<{ locale: string; warehouseId: string }>;
@@ -27,17 +31,20 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
 
 /**
  * One warehouse (the list's "تفاصيل", "المنتجات" and "الفواتير"): its details, its products
- * (`?tab=products`, default) or the sales e-invoices that sold them (`?tab=invoices`).
+ * (`?tab=products`, default), or the sales e-invoices and purchase invoices with them
+ * (`?tab=invoices`, pages `page` and `ppage`).
  */
 export default async function BusinessWarehousePage({ params, searchParams }: Props) {
   const { locale, warehouseId } = await params;
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
-  const { tab, page } = parseWarehouseTab(await searchParams);
+  const { tab, page, ppage } = parseWarehouseTab(await searchParams);
   const t = await getTranslations("web.business.warehouses");
-  const [result, invoices] = await Promise.all([
+  const invoicesTab = tab === "invoices";
+  const [result, sales, purchases] = await Promise.all([
     getWarehouse(locale, warehouseId),
-    tab === "invoices" ? getWarehouseInvoices(locale, warehouseId, page) : null,
+    invoicesTab ? getWarehouseInvoices(locale, warehouseId, page) : null,
+    invoicesTab ? getWarehousePurchases(locale, warehouseId, ppage) : null,
   ]);
   if (result.state === "not_found") notFound();
 
@@ -52,14 +59,23 @@ export default async function BusinessWarehousePage({ params, searchParams }: Pr
         <>
           <WarehouseInfo warehouse={result.warehouse} />
           <WarehouseTabs id={warehouseId} tab={tab} />
-          {tab === "invoices" && invoices ? (
-            <WarehouseInvoices id={warehouseId} result={invoices} />
+          {sales && purchases ? (
+            <WarehouseInvoices
+              id={warehouseId}
+              sales={sales}
+              purchases={purchases}
+              page={page}
+              ppage={ppage}
+            />
           ) : (
             <WarehouseProducts warehouse={result.warehouse} page={page} />
           )}
         </>
       ) : (
-        <ListError title={t("details.error")} retryHref={warehouseHref(warehouseId, tab)} />
+        <ListError
+          title={t("details.error")}
+          retryHref={warehouseHref(warehouseId, tab, page, ppage)}
+        />
       )}
     </div>
   );

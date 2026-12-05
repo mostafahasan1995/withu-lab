@@ -24,6 +24,7 @@ import {
   type WarehouseDetail,
   type WarehouseInvoice,
   type WarehouseProduct,
+  type WarehousePurchase,
   type WarehouseTab,
 } from "@/lib/business/warehouses";
 import { BoxIcon, ReceiptIcon } from "./warehouse-icons";
@@ -238,43 +239,28 @@ export function WarehouseProducts({
   );
 }
 
-export function WarehouseInvoices({
-  id,
+type InvoiceResult<Row> = ({ state: "ok" } & ListPage<Row>) | { state: "error" };
+
+/** One invoices card of the "الفواتير" tab: sales or purchases, with its own pages. */
+function InvoicesCard<Row extends { id: string; number: string | null }>({
+  kind,
   result,
+  retryHref,
+  hrefOf,
+  cells,
 }: {
-  id: string;
-  result: ({ state: "ok" } & ListPage<WarehouseInvoice>) | { state: "error" };
+  kind: "sales" | "purchases";
+  result: InvoiceResult<Row>;
+  retryHref: string;
+  hrefOf: (page: number) => string;
+  cells: [string, (row: Row) => ReactNode][];
 }) {
-  const t = useTranslations("web.business.warehouses.invoices");
-  const tb = useTranslations("web.business");
-  if (result.state === "error") {
-    return <ListError title={t("error")} retryHref={warehouseHref(id, "invoices")} />;
-  }
-  const cells: [string, (row: WarehouseInvoice) => ReactNode][] = [
-    ["date", (row) => <span dir="ltr">{formatDay(row.date)}</span>],
-    ["type", (row) => (row.type ? t(`types.${row.type}`) : "-")],
-    ["client", (row) => row.client ?? "-"],
-    [
-      "items",
-      (row) => (
-        <span className="text-foreground">
-          {row.items.map((item) => `${item.name} × ${item.quantity}`).join("، ") || "-"}
-        </span>
-      ),
-    ],
-    ["status", (row) => (row.status ? t(`statuses.${row.status}`) : "-")],
-    [
-      "total",
-      (row) => (
-        <span dir="ltr" className="font-bold text-foreground">
-          {money(row.total, tb("currencyShort"))}
-        </span>
-      ),
-    ],
-  ];
+  const tw = useTranslations("web.business.warehouses");
+  const t = (key: string, values?: Record<string, number>) => tw(`${kind}.${key}`, values);
+  if (result.state === "error") return <ListError title={t("error")} retryHref={retryHref} />;
   return (
     <ListCard
-      id="warehouse-invoices"
+      id={`warehouse-${kind}`}
       title={t("title")}
       count={t("count", { count: result.total })}
       footer={
@@ -283,7 +269,7 @@ export function WarehouseInvoices({
             page={result.page}
             lastPage={result.lastPage}
             shown={t("shown", { count: result.rows.length, total: result.total })}
-            hrefOf={(n) => warehouseHref(id, "invoices", n)}
+            hrefOf={hrefOf}
           />
         ) : null
       }
@@ -296,7 +282,7 @@ export function WarehouseInvoices({
         />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[56rem] border-collapse" data-table="warehouse-invoices">
+          <table className="w-full min-w-[56rem] border-collapse" data-table={`warehouse-${kind}`}>
             <thead className="bg-muted/50">
               <tr>
                 <th scope="col" className={headCell}>
@@ -311,7 +297,12 @@ export function WarehouseInvoices({
             </thead>
             <tbody>
               {result.rows.map((row) => (
-                <tr key={row.id} className="border-t border-border" data-invoice-row={row.id}>
+                <tr
+                  key={row.id}
+                  className="border-t border-border"
+                  data-invoice-row={row.id}
+                  data-invoice-kind={kind}
+                >
                   <td className={bodyCell}>
                     <NumberCell number={row.number} />
                   </td>
@@ -327,5 +318,70 @@ export function WarehouseInvoices({
         </div>
       )}
     </ListCard>
+  );
+}
+
+const itemsText = (items: { name: string; quantity: number }[]) => (
+  <span className="text-foreground">
+    {items.map((item) => `${item.name} × ${item.quantity}`).join("، ") || "-"}
+  </span>
+);
+
+/**
+ * The "الفواتير" tab: the sales e-invoices that sold the warehouse's products (`page`) and the
+ * purchase invoices that bought them (`ppage`), each card labelled and paged on its own.
+ */
+export function WarehouseInvoices({
+  id,
+  sales,
+  purchases,
+  page,
+  ppage,
+}: {
+  id: string;
+  sales: InvoiceResult<WarehouseInvoice>;
+  purchases: InvoiceResult<WarehousePurchase>;
+  page: number;
+  ppage: number;
+}) {
+  const ts = useTranslations("web.business.warehouses.sales");
+  const tp = useTranslations("web.business.warehouses.purchases");
+  const tb = useTranslations("web.business");
+  const total = (value: number | null) => (
+    <span dir="ltr" className="font-bold text-foreground">
+      {money(value, tb("currencyShort"))}
+    </span>
+  );
+  return (
+    <div className="flex flex-col gap-6">
+      <InvoicesCard
+        kind="sales"
+        result={sales}
+        retryHref={warehouseHref(id, "invoices", page, ppage)}
+        hrefOf={(n) => warehouseHref(id, "invoices", n, ppage)}
+        cells={[
+          ["date", (row) => <span dir="ltr">{formatDay(row.date)}</span>],
+          ["type", (row) => (row.type ? ts(`types.${row.type}`) : "-")],
+          ["client", (row) => row.client ?? "-"],
+          ["items", (row) => itemsText(row.items)],
+          ["status", (row) => (row.status ? ts(`statuses.${row.status}`) : "-")],
+          ["total", (row) => total(row.total)],
+        ]}
+      />
+      <InvoicesCard
+        kind="purchases"
+        result={purchases}
+        retryHref={warehouseHref(id, "invoices", page, ppage)}
+        hrefOf={(n) => warehouseHref(id, "invoices", page, n)}
+        cells={[
+          ["invoiceNumber", (row) => <span dir="ltr">{row.invoiceNumber ?? "-"}</span>],
+          ["date", (row) => <span dir="ltr">{formatDay(row.date)}</span>],
+          ["supplier", (row) => row.supplier ?? "-"],
+          ["items", (row) => itemsText(row.items)],
+          ["status", (row) => (row.status ? tp(`statuses.${row.status}`) : "-")],
+          ["total", (row) => total(row.total)],
+        ]}
+      />
+    </div>
   );
 }

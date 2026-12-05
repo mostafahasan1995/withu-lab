@@ -106,3 +106,4 @@ Additive; old clients keep working.
 
 - `POST business/sendConfirmPhone`: the business `new_phone` is normalised like `business/login` (`05…` / `5…` / `9665…` → `9665…`), so the new phone can log in; any other number is 400 `incorrect your number phone`. Ordinary accounts are unchanged.
 - `POST business/updateProfileBusiness` (and the admin `business/updateProfile/{id}`): `image`, `logo` and `seal` must be images (jpeg, png, bmp, gif, svg, webp); anything else is 400 "The `<field>` must be an image." and the stored file is kept.
+- `POST business/updateProfileBusiness` (and admin `business/updateProfile/{id}`): `national_address_building_num` must be exactly 4 digits and `national_address_postal_code` exactly 5 digits (400 "The … format is invalid."); an empty value clears the field.

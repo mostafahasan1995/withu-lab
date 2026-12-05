@@ -96,7 +96,7 @@ function Zone({
           type="file"
           accept={BRANDING_ACCEPT}
           className="sr-only"
-          aria-describedby={problem ? errorId : `${inputId}-hint`}
+          aria-describedby={problem ? errorId : undefined}
           aria-invalid={problem ? true : undefined}
           onChange={(event) => onPick(field, event.target.files?.[0] ?? null)}
         />
@@ -105,11 +105,7 @@ function Zone({
         <p id={errorId} className="text-xs font-medium text-destructive" data-field-error="true">
           {t(`errors.${problem}`, { max: BRANDING_MAX_BYTES / (1024 * 1024) })}
         </p>
-      ) : (
-        <p id={`${inputId}-hint`} className="text-xs text-muted-foreground">
-          {t("hint", { max: BRANDING_MAX_BYTES / (1024 * 1024) })}
-        </p>
-      )}
+      ) : null}
     </div>
   );
 }

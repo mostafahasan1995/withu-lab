@@ -161,9 +161,18 @@ export function WarehouseForm({ id, initial, cities, back }: Props) {
               dir="ltr"
               className="flex min-w-0 items-stretch overflow-hidden rounded-lg border border-border bg-card focus-within:ring-2 focus-within:ring-ring has-aria-invalid:border-destructive"
             >
-              <span className="flex shrink-0 items-center gap-1 border-e border-border bg-muted/50 px-3 text-sm font-bold text-foreground">
+              {/* The design's country code menu; the backend takes Saudi mobiles only. */}
+              <span className="relative flex shrink-0 items-center gap-1 border-e border-border bg-muted/50 ps-3 text-sm font-bold text-foreground">
                 <span aria-hidden="true">🇸🇦</span>
-                +966
+                <select
+                  name="dialCode"
+                  aria-label={t("dialCode")}
+                  defaultValue="966"
+                  className="h-full cursor-pointer appearance-none bg-transparent ps-1 pe-8 text-sm font-bold text-foreground focus-visible:outline-none"
+                >
+                  <option value="966">+966</option>
+                </select>
+                <ChevronDownIcon className="pointer-events-none absolute end-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
               </span>
               <input
                 id="warehouse-phone"
@@ -172,7 +181,7 @@ export function WarehouseForm({ id, initial, cities, back }: Props) {
                 inputMode="tel"
                 autoComplete="tel-national"
                 defaultValue={value("phone")}
-                placeholder="5X XXX XXXX"
+                placeholder="000 000 0000"
                 maxLength={20}
                 required
                 className="h-11 w-full min-w-0 bg-transparent px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none"

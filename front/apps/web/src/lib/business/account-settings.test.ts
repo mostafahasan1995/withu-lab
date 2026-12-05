@@ -145,6 +145,12 @@ describe("account settings helpers", () => {
       ok: false,
       fieldErrors: { street: "too_long" },
     });
+    // Building number exactly 4 digits, postal code exactly 5 (empty is fine).
+    expect(checkAddress({ buildingNum: "12", postalCode: "1234a" })).toEqual({
+      ok: false,
+      fieldErrors: { buildingNum: "format", postalCode: "format" },
+    });
+    expect(checkAddress({ buildingNum: " 1234 ", postalCode: "12251" }).ok).toBe(true);
     expect(addressValues(toAccountProfile({ user })!.address).buildingNum).toBe("12");
   });
 

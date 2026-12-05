@@ -121,12 +121,15 @@ describe("notifications (design 03)", () => {
       expect(html).toContain(text);
     }
     expect(html).not.toContain("Airbnb");
-    expect(html).toContain('href="/business/settings/security"');
+    expect(html).toContain("With U");
+    // The design's order: the reminders and messages blocks name their channel line.
+    expect(html.match(/التذكيرات/g)).toHaveLength(2);
+    expect(html).toContain("حدّث إعدادات رقم هاتفك في صفحة المعلومات الشخصية.");
   });
 
   it("renders in English", () => {
     const html = render(<NotificationsInfo phone={null} />, "en");
     expect(html).toContain("Account activity");
-    expect(html).toContain("Login and security");
+    expect(html).toContain("personal information page");
   });
 });

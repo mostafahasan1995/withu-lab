@@ -4,6 +4,7 @@ import { cn } from "@withu/ui";
 import { useLocale, useTranslations } from "next-intl";
 import { useActionState, useEffect, useRef } from "react";
 import {
+  ADDRESS_DIGITS,
   ADDRESS_MAX,
   type AddressField,
   type AddressFormState,
@@ -52,7 +53,7 @@ export function LocationForm({ initial }: { initial: AddressValues }) {
           dir={NUMERIC.includes(name) ? "ltr" : undefined}
           defaultValue={values[name] ?? ""}
           placeholder={t(`fields.${name}`)}
-          maxLength={ADDRESS_MAX}
+          maxLength={ADDRESS_DIGITS[name] ?? ADDRESS_MAX}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `location-${name}-error` : undefined}
           className={cn(inputClass, NUMERIC.includes(name) && "text-end")}
@@ -63,7 +64,7 @@ export function LocationForm({ initial }: { initial: AddressValues }) {
             className="text-xs font-medium text-destructive"
             data-field-error="true"
           >
-            {t("tooLong", { max: ADDRESS_MAX })}
+            {error === "format" ? t(`errors.${name}`) : t("tooLong", { max: ADDRESS_MAX })}
           </p>
         ) : null}
       </div>

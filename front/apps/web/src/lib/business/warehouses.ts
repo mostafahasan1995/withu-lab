@@ -8,8 +8,8 @@ import { isUuid, type SearchParams } from "./query";
  * - GET    wareHouse?search=&page=&per_page=   the list (search: part of the name) with the
  *          city and `products_count`
  * - GET    wareHouse/:id                       one warehouse with its products (null if not own)
- * - GET    wareHouse/:id/invoices?page=        sales e-invoices that sold its products (400 if
- *          not own)
+ * - GET    wareHouse/:id/invoices?type=&page=  invoices with its products (400 if not own):
+ *          `sales` (e-invoices) or `purchases` (purchase invoices)
  * - POST   wareHouse                           add (every field required; phone and email
  *          unique among the owner's warehouses)
  * - PUT    wareHouse/:id                       edit (400 for another owner's warehouse)
@@ -20,10 +20,15 @@ import { isUuid, type SearchParams } from "./query";
  */
 
 export const warehousesHref = "/business/inventory/warehouses";
-export const warehouseHref = (id: string, tab: WarehouseTab = "products", page = 1) => {
+/**
+ * The details page: `tab` (products by default), `page` (the products or sales invoices page)
+ * and `ppage` (the purchase invoices page of the invoices tab).
+ */
+export const warehouseHref = (id: string, tab: WarehouseTab = "products", page = 1, ppage = 1) => {
   const query = new URLSearchParams();
   if (tab !== "products") query.set("tab", tab);
   if (page > 1) query.set("page", String(page));
+  if (tab === "invoices" && ppage > 1) query.set("ppage", String(ppage));
   const text = query.toString();
   const base = `${warehousesHref}/${encodeURIComponent(id)}`;
   return text ? `${base}?${text}` : base;
@@ -106,11 +111,16 @@ export function parseWarehouseDialog(params: SearchParams): WarehouseDialog | nu
   return first(params.add) === "1" ? { type: "add" } : null;
 }
 
-/** Tab and page of the details page. */
-export function parseWarehouseTab(params: SearchParams): { tab: WarehouseTab; page: number } {
+/** Tab and pages of the details page. */
+export function parseWarehouseTab(params: SearchParams): {
+  tab: WarehouseTab;
+  page: number;
+  ppage: number;
+} {
   return {
     tab: oneOf(WAREHOUSE_TABS, first(params.tab)) ?? "products",
     page: pageOf(first(params.page)),
+    ppage: pageOf(first(params.ppage)),
   };
 }
 
@@ -340,9 +350,51 @@ export function toWarehouseInvoice(raw: unknown): WarehouseInvoice | null {
   };
 }
 
+export const PURCHASE_STATUSES = ["approved", "partially_paid", "paid"] as const;
+export type PurchaseStatus = (typeof PURCHASE_STATUSES)[number];
+
+/** A purchase invoice that bought products of the warehouse. */
+export type WarehousePurchase = {
+  id: string;
+  /** Readable number (`BIL000001`). */
+  number: string | null;
+  /** The supplier's invoice number. */
+  invoiceNumber: string | null;
+  /** `YYYY-MM-DD`. */
+  date: string | null;
+  supplier: string | null;
+  status: PurchaseStatus | null;
+  /** Total including VAT. */
+  total: number | null;
+  /** Lines of this warehouse's products: `name × count`. */
+  items: { name: string; quantity: number }[];
+};
+
+export function toWarehousePurchase(raw: unknown): WarehousePurchase | null {
+  if (!isRow(raw)) return null;
+  const id = str(raw.id);
+  if (!id) return null;
+  const lines = Array.isArray(raw.products) ? raw.products.filter(isRow) : [];
+  return {
+    id,
+    number: numberText(raw.unique_id),
+    invoiceNumber: str(raw.invoice_number),
+    date: str(raw.release_date)?.slice(0, 10) ?? str(raw.created_at)?.slice(0, 10) ?? null,
+    supplier: str(raw.supplier_name),
+    status: oneOf(PURCHASE_STATUSES, str(raw.status) ?? ""),
+    total: num(raw.total_balance),
+    items: lines.map((line) => ({
+      name: str(line.product_name) ?? "-",
+      quantity: num(line.count) ?? 0,
+    })),
+  };
+}
+
+export type InvoiceKind = "sales" | "purchases";
+
 /** Query of `GET wareHouse/:id/invoices`. */
-export const invoicesQuery = (page: number, perPage = WAREHOUSES_PER_PAGE) =>
-  new URLSearchParams({ page: String(page), per_page: String(perPage) }).toString();
+export const invoicesQuery = (kind: InvoiceKind, page: number, perPage = WAREHOUSES_PER_PAGE) =>
+  new URLSearchParams({ type: kind, page: String(page), per_page: String(perPage) }).toString();
 
 /* ---------- The add / edit dialog ---------- */
 

@@ -155,10 +155,18 @@ export const ADDRESS_BACKEND_FIELDS: Record<AddressField, string> = {
 
 export const ADDRESS_MAX = 255;
 
+export type AddressFieldError = "too_long" | "format";
+
+/** Exact digit counts (owner's rule, also checked by the backend): an empty field is allowed. */
+export const ADDRESS_DIGITS: Partial<Record<AddressField, number>> = {
+  buildingNum: 4,
+  postalCode: 5,
+};
+
 export type AddressFormState = {
   error?: "invalid" | "backend" | "unavailable" | "session" | "rate_limited";
   message?: string;
-  fieldErrors?: Partial<Record<AddressField, "too_long">>;
+  fieldErrors?: Partial<Record<AddressField, AddressFieldError>>;
   values?: AddressValues;
   seq?: number;
 };
@@ -167,19 +175,23 @@ export const addressValues = (address: NationalAddress): AddressValues =>
   Object.fromEntries(ADDRESS_FIELDS.map((field) => [field, address[field] ?? ""]));
 
 /**
- * Every field is optional text (the backend checks only that it is a string); each one is sent,
- * so an emptied field is cleared.
+ * Every field is optional; the building number is exactly 4 digits and the postal code exactly
+ * 5 when given. Each field is sent, so an emptied field is cleared.
  */
 export function checkAddress(
   values: AddressValues,
 ):
   | { ok: true; body: Record<string, string> }
-  | { ok: false; fieldErrors: Partial<Record<AddressField, "too_long">> } {
-  const fieldErrors: Partial<Record<AddressField, "too_long">> = {};
+  | { ok: false; fieldErrors: Partial<Record<AddressField, AddressFieldError>> } {
+  const fieldErrors: Partial<Record<AddressField, AddressFieldError>> = {};
   const body: Record<string, string> = {};
   for (const field of ADDRESS_FIELDS) {
     const value = (values[field] ?? "").trim();
+    const digits = ADDRESS_DIGITS[field];
     if (value.length > ADDRESS_MAX) fieldErrors[field] = "too_long";
+    else if (digits && value && !new RegExp(`^\\d{${digits}}$`).test(value)) {
+      fieldErrors[field] = "format";
+    }
     body[ADDRESS_BACKEND_FIELDS[field]] = value;
   }
   return Object.keys(fieldErrors).length > 0 ? { ok: false, fieldErrors } : { ok: true, body };

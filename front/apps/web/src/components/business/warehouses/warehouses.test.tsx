@@ -198,43 +198,75 @@ describe("warehouse details", () => {
     expect(products).toContain("منتج واحد");
   });
 
-  it("lists the invoices with this warehouse's lines, or the empty / error states", () => {
+  it("lists the sales and purchase invoices with this warehouse's lines, each labelled", () => {
+    const okPage = <Row,>(rows: Row[]) => ({
+      state: "ok" as const,
+      rows,
+      total: rows.length,
+      page: 1,
+      lastPage: 1,
+    });
     const html = render(
       <WarehouseInvoices
         id={ID}
-        result={{
-          state: "ok",
-          rows: [
-            {
-              id: "i1",
-              number: "INV77",
-              date: "2026-12-01",
-              type: "simplified",
-              status: "paid",
-              client: "سالم",
-              total: 20,
-              items: [{ name: "شاي", quantity: 2 }],
-            },
-          ],
-          total: 1,
-          page: 1,
-          lastPage: 1,
-        }}
+        page={1}
+        ppage={1}
+        sales={okPage([
+          {
+            id: "i1",
+            number: "INV77",
+            date: "2026-12-01",
+            type: "simplified" as const,
+            status: "paid" as const,
+            client: "سالم",
+            total: 20,
+            items: [{ name: "شاي", quantity: 2 }],
+          },
+        ])}
+        purchases={okPage([
+          {
+            id: "p1",
+            number: "BIL000001",
+            invoiceNumber: "SUP-9",
+            date: "2026-11-20",
+            supplier: "مورد الشاي",
+            status: "approved" as const,
+            total: 57.5,
+            items: [{ name: "شاي", quantity: 20 }],
+          },
+        ])}
       />,
     );
-    for (const text of ["#INV77", "01/12/2026", "مبسطة", "مدفوعة", "سالم", "شاي × 2", "20"]) {
+    expect(html).toContain("فواتير المبيعات");
+    expect(html).toContain("فواتير المشتريات");
+    for (const text of ["#INV77", "01/12/2026", "مبسطة", "مدفوعة", "سالم", "شاي × 2"]) {
       expect(html).toContain(text);
     }
+    for (const text of [
+      "#BIL000001",
+      "SUP-9",
+      "20/11/2026",
+      "مورد الشاي",
+      "معتمدة",
+      "شاي × 20",
+      "57.5",
+    ]) {
+      expect(html).toContain(text);
+    }
+    expect(html).toContain('data-invoice-kind="purchases"');
     const empty = render(
       <WarehouseInvoices
         id={ID}
-        result={{ state: "ok", rows: [], total: 0, page: 1, lastPage: 1 }}
+        page={2}
+        ppage={1}
+        sales={okPage([])}
+        purchases={{ state: "error" }}
       />,
     );
-    expect(empty).toContain("لا توجد فواتير");
-    expect(render(<WarehouseInvoices id={ID} result={{ state: "error" }} />)).toContain(
-      "تعذّر تحميل فواتير المستودع.",
-    );
+    expect(empty).toContain("لا توجد فواتير مبيعات");
+    expect(empty).toContain("تعذّر تحميل فواتير المشتريات.");
+    // Retrying keeps both pages.
+    expect(empty).toContain(`href="/business/inventory/warehouses/${ID}?tab=invoices&amp;page=2"`);
   });
 
   it("renders in English", () => {

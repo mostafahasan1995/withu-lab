@@ -14,6 +14,7 @@ import {
   toggledWarehouseColumns,
   toWarehouseDetail,
   toWarehouseInvoice,
+  toWarehousePurchase,
   toWarehouseRecord,
   warehouseHref,
   warehousesListHref,
@@ -119,8 +120,12 @@ describe("warehouse list filters and URLs", () => {
     expect(parseWarehouseDialog({ edit: ID })).toEqual({ type: "edit", id: ID });
     expect(parseWarehouseDialog({ edit: "1 or 1" })).toBeNull();
     expect(parseWarehouseDialog({ add: "1" })).toEqual({ type: "add" });
-    expect(parseWarehouseTab({ tab: "invoices", page: "3" })).toEqual({ tab: "invoices", page: 3 });
-    expect(parseWarehouseTab({ tab: "nope" })).toEqual({ tab: "products", page: 1 });
+    expect(parseWarehouseTab({ tab: "invoices", page: "3", ppage: "2" })).toEqual({
+      tab: "invoices",
+      page: 3,
+      ppage: 2,
+    });
+    expect(parseWarehouseTab({ tab: "nope" })).toEqual({ tab: "products", page: 1, ppage: 1 });
   });
 
   it("builds hrefs and reads them back", () => {
@@ -223,6 +228,33 @@ describe("warehouse rows", () => {
     });
   });
 
+  it("maps a purchase invoice with its warehouse lines", () => {
+    expect(
+      toWarehousePurchase({
+        id: "p1",
+        unique_id: "BIL000001",
+        invoice_number: "SUP-9",
+        release_date: "2026-11-20",
+        supplier_name: "مورد الشاي",
+        status: "partially_paid",
+        total_balance: "57.50",
+        products: [{ product_name: "شاي", count: 20 }],
+      }),
+    ).toEqual({
+      id: "p1",
+      number: "BIL000001",
+      invoiceNumber: "SUP-9",
+      date: "2026-11-20",
+      supplier: "مورد الشاي",
+      status: "partially_paid",
+      total: 57.5,
+      items: [{ name: "شاي", quantity: 20 }],
+    });
+    expect(warehouseHref(ID, "invoices", 2, 3)).toBe(
+      `/business/inventory/warehouses/${ID}?tab=invoices&page=2&ppage=3`,
+    );
+  });
+
   it("lists cities by name, without duplicates or broken rows", () => {
     expect(
       cityOptionsOf(
@@ -320,8 +352,11 @@ describe("warehouse reads", () => {
   it("reads one page, the details, the invoices and the cities", async () => {
     backend.state.routes[`GET ${W}?page=1&per_page=10`] = page([backendWarehouse()]);
     backend.state.routes[`GET ${W}/${ID}`] = backendWarehouse();
-    backend.state.routes[`GET ${W}/${ID}/invoices?page=2&per_page=10`] = page([
+    backend.state.routes[`GET ${W}/${ID}/invoices?type=sales&page=2&per_page=10`] = page([
       { id: "i1", total_including_VAT: "5.00" },
+    ]);
+    backend.state.routes[`GET ${W}/${ID}/invoices?type=purchases&page=1&per_page=10`] = page([
+      { id: "p1", unique_id: "BIL000001", total_balance: "57.50", products: [] },
     ]);
     backend.state.routes["GET /api/v1/business/translatedConfig"] = {
       cities: [{ id: CITY, name: "الرياض" }],
@@ -332,6 +367,11 @@ describe("warehouse reads", () => {
     expect(one.state === "ok" && one.warehouse.record.id).toBe(ID);
     const invoices = await getWarehouseInvoices("ar", ID, 2);
     expect(invoices.state === "ok" && invoices.rows[0]?.total).toBe(5);
+    const purchases = await getWarehousePurchases("ar", ID, 1);
+    expect(purchases.state === "ok" && purchases.rows[0]).toMatchObject({
+      number: "BIL000001",
+      total: 57.5,
+    });
     expect(await getCityOptions("ar")).toEqual([{ id: CITY, name: "الرياض" }]);
   });
 

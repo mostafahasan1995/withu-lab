@@ -160,4 +160,8 @@ Changes to the old routes (additive, old clients unaffected):
 
 Not in the old API (listed apart from the inventory above). Business (`auth:api`) + localization, scoped to the current business user.
 
-- `GET /api/v1/business/ERP/Inventory/wareHouse/{id}/invoices` → 200 "The operation was successful.". Paginated (`page`, `per_page`, default 8) sales e-invoices of the user that have at least one line (not a returned line) whose product is stored in this warehouse, newest first. Each invoice is the e-invoice JSON with `products` = only the lines of this warehouse's products. A missing or deleted warehouse → 400 "The selected id is invalid."; another user's warehouse → 400 "The selected record does not belong to the authenticated user.".
+- `GET /api/v1/business/ERP/Inventory/wareHouse/{id}/invoices?type=sales|purchases` → 200 "The operation was successful.". Paginated (`page`, `per_page`, default 8), newest first, only invoices with at least one line whose product is stored in this warehouse; each invoice's `products` holds only those lines. `type=sales` (default, any other value too): the user's sales e-invoices (returned lines left out), e-invoice JSON. `type=purchases`: the user's purchase invoices (`accounting_invoices` of type purchase, not deleted), invoice JSON with `products` = its `product_invoices` lines plus `product_name`. A missing or deleted warehouse → 400 "The selected id is invalid."; another user's warehouse → 400 "The selected record does not belong to the authenticated user.".
+
+Changes to the old routes:
+
+- `POST wareHouse` / `PUT wareHouse/{id}`: the per-user unique `phone` and `email` ignore deleted warehouses (a deleted warehouse's phone and email can be used again).

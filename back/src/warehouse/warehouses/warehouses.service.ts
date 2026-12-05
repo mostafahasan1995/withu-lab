@@ -1,4 +1,8 @@
 import { Injectable } from '@nestjs/common';
+import {
+  presentInvoice,
+  presentProductLine,
+} from '../../accounting/invoices/invoice-presenter';
 import { ELECTRONIC_INVOICE_MORPH_TYPE } from '../../common/morph-types';
 import { normalizePhone } from '../../common/phone/normalize-phone';
 import { PageRequest, paginate } from '../../common/pagination/paginate';
@@ -19,6 +23,8 @@ const uniquePerUser = (path: string) =>
       fallback: `The ${path} must be unique for this user.`,
     },
   ]);
+
+export type WarehouseInvoiceType = 'sales' | 'purchases';
 
 type WarehouseRow = Prisma.WareHouseGetPayload<{
   include: { city: true; products: true };
@@ -99,17 +105,30 @@ export class WarehousesService {
   }
 
   /**
-   * Sales e-invoices of the owner with at least one line whose product is stored in this
-   * warehouse (newest first). Each invoice carries only those lines as `products`. 400 for a
+   * Invoices of the owner with at least one line whose product is stored in this warehouse,
+   * newest first; each invoice carries only those lines as `products`. `sales` (default): the
+   * sales e-invoices (returned lines left out). `purchases`: the purchase invoices
+   * (`accounting_invoices` of type purchase), each line with its `product_name`. 400 for a
    * missing or deleted warehouse, or one of another user.
    */
-  async invoices(userId: string, id: string, page: PageRequest) {
+  async invoices(
+    userId: string,
+    id: string,
+    page: PageRequest,
+    type: WarehouseInvoiceType = 'sales',
+  ) {
     assertOwned(
       idOrNull(id)
         ? await this.prisma.wareHouse.findUnique({ where: { id } })
         : null,
       userId,
     );
+    return type === 'purchases'
+      ? this.purchaseInvoices(userId, id, page)
+      : this.salesInvoices(userId, id, page);
+  }
+
+  private async salesInvoices(userId: string, id: string, page: PageRequest) {
     const lineWhere: Prisma.ElectronicInvoiceProductWhereInput = {
       invoiceableType: ELECTRONIC_INVOICE_MORPH_TYPE,
       electronicInvoiceId: null,
@@ -149,6 +168,59 @@ export class WarehousesService {
         );
       },
       () => this.prisma.electronicInvoice.count({ where }),
+      page,
+    );
+  }
+
+  private async purchaseInvoices(
+    userId: string,
+    id: string,
+    page: PageRequest,
+  ) {
+    const lineWhere: Prisma.ProductInvoiceWhereInput = {
+      deletedAt: null,
+      product: { wareHouseId: id },
+    };
+    const invoiceIds = (
+      await this.prisma.productInvoice.findMany({
+        where: lineWhere,
+        select: { invoiceId: true },
+        distinct: ['invoiceId'],
+      })
+    ).flatMap((line) => (line.invoiceId ? [line.invoiceId] : []));
+    const where: Prisma.AccountingInvoiceWhereInput = {
+      id: { in: invoiceIds },
+      userId,
+      type: 'purchase',
+      deletedAt: null,
+    };
+    return paginate(
+      async (skip, take) => {
+        const rows = await this.prisma.accountingInvoice.findMany({
+          where,
+          orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+          skip,
+          take,
+        });
+        const lines = await this.prisma.productInvoice.findMany({
+          where: {
+            ...lineWhere,
+            invoiceId: { in: rows.map((row) => row.id) },
+          },
+          include: { product: { select: { name: true } } },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        });
+        return rows.map((row) => ({
+          ...presentInvoice(row),
+          products: lines
+            .filter((line) => line.invoiceId === row.id)
+            .map(({ product, ...line }) => ({
+              ...presentProductLine(line),
+              product_name: product?.name ?? null,
+            })),
+        }));
+      },
+      () => this.prisma.accountingInvoice.count({ where }),
       page,
     );
   }
@@ -227,7 +299,10 @@ export class WarehousesService {
     }
   }
 
-  /** `UniquePerUser`: phone and email are unique among the user's warehouses. */
+  /**
+   * `UniquePerUser`: phone and email are unique among the user's warehouses. A deleted
+   * warehouse does not count: its phone and email can be used again (owner's rule, 2026-12-05).
+   */
   private async assertUnique(
     userId: string,
     fields: { phone?: string; email?: string },
@@ -240,6 +315,7 @@ export class WarehousesService {
       const taken = await this.prisma.wareHouse.findFirst({
         where: {
           userId,
+          deletedAt: null,
           [path]: value,
           id: { not: ignoreId },
         } as Prisma.WareHouseWhereInput,

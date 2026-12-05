@@ -9,13 +9,16 @@ import {
   listPageOf,
   toWarehouseDetail,
   toWarehouseInvoice,
+  toWarehousePurchase,
   toWarehouseRecord,
   warehousesQuery,
   type CityOption,
+  type InvoiceKind,
   type ListPage,
   type WarehouseDetail,
   type WarehouseFilters,
   type WarehouseInvoice,
+  type WarehousePurchase,
   type WarehousesResult,
 } from "./warehouses";
 
@@ -52,19 +55,37 @@ export const getWarehouse = cache(
 
 export type WarehouseInvoicesResult =
   ({ state: "ok" } & ListPage<WarehouseInvoice>) | { state: "error" };
+export type WarehousePurchasesResult =
+  ({ state: "ok" } & ListPage<WarehousePurchase>) | { state: "error" };
+
+async function invoicesOf<Row>(
+  locale: Locale,
+  id: string,
+  kind: InvoiceKind,
+  page: number,
+  toRow: (raw: unknown) => Row | null,
+): Promise<({ state: "ok" } & ListPage<Row>) | { state: "error" }> {
+  const client = await businessClient(locale);
+  if (!client || !isUuid(id)) return { state: "error" };
+  const result = await getData(client, `${WAREHOUSES}/${id}/invoices`, invoicesQuery(kind, page));
+  const list = result.ok ? listPageOf(result.data, toRow) : null;
+  return list ? { state: "ok", ...list } : { state: "error" };
+}
 
 /** The sales e-invoices that sold products of the warehouse, one page. */
-export async function getWarehouseInvoices(
+export const getWarehouseInvoices = (
   locale: Locale,
   id: string,
   page: number,
-): Promise<WarehouseInvoicesResult> {
-  const client = await businessClient(locale);
-  if (!client || !isUuid(id)) return { state: "error" };
-  const result = await getData(client, `${WAREHOUSES}/${id}/invoices`, invoicesQuery(page));
-  const list = result.ok ? listPageOf(result.data, toWarehouseInvoice) : null;
-  return list ? { state: "ok", ...list } : { state: "error" };
-}
+): Promise<WarehouseInvoicesResult> => invoicesOf(locale, id, "sales", page, toWarehouseInvoice);
+
+/** The purchase invoices that bought products of the warehouse, one page. */
+export const getWarehousePurchases = (
+  locale: Locale,
+  id: string,
+  page: number,
+): Promise<WarehousePurchasesResult> =>
+  invoicesOf(locale, id, "purchases", page, toWarehousePurchase);
 
 /** Cities for the city select (`translatedConfig`); empty when it fails. */
 export const getCityOptions = cache(async (locale: Locale): Promise<CityOption[]> => {

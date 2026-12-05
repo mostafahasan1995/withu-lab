@@ -1,10 +1,21 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsEmail, IsIn, IsString } from 'class-validator';
+import {
+  IsBoolean,
+  IsEmail,
+  IsIn,
+  IsString,
+  Matches,
+  ValidateIf,
+} from 'class-validator';
 import { Sometimes } from '../../common/validation/sometimes.decorator';
 import { Trimmed } from '../../common/validation/trimmed.decorator';
 
 // Laravel's `boolean` also accepts 1, 0, "1" and "0" (multipart sends strings).
+/** Present and not emptied: an empty value clears the field without the format check. */
+const Filled = () =>
+  ValidateIf((_object, value) => value !== undefined && value !== '');
+
 const toBoolean = ({ value }: { value: unknown }) =>
   value === 1 || value === '1'
     ? true
@@ -89,14 +100,20 @@ export class UpdateBusinessProfileDto {
   @IsString()
   national_address_street?: string;
 
-  @ApiPropertyOptional()
-  @Sometimes()
+  /** Saudi postal code: exactly 5 digits (owner's rule, 2026-12-05); empty clears it. */
+  @ApiPropertyOptional({ example: '12251' })
+  @Filled()
+  @Trimmed()
   @IsString()
+  @Matches(/^\d{5}$/)
   national_address_postal_code?: string;
 
-  @ApiPropertyOptional()
-  @Sometimes()
+  /** Building number: exactly 4 digits (owner's rule, 2026-12-05); empty clears it. */
+  @ApiPropertyOptional({ example: '1234' })
+  @Filled()
+  @Trimmed()
   @IsString()
+  @Matches(/^\d{4}$/)
   national_address_building_num?: string;
 
   @ApiPropertyOptional()

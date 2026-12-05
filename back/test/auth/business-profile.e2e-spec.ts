@@ -128,6 +128,45 @@ describe('Business profile and admin management (e2e)', () => {
       expect(after.seal).toBe(before.seal);
     });
 
+    it('national address: building number 4 digits, postal code 5 digits, empty clears', async () => {
+      const bad = await http()
+        .post('/api/v1/business/updateProfileBusiness')
+        .set('lang', 'en')
+        .set(auth)
+        .send({
+          national_address_building_num: '12',
+          national_address_postal_code: '1234',
+        })
+        .expect(400);
+      expect(bad.body.message).toContain('format is invalid');
+      const letters = await http()
+        .post('/api/v1/business/updateProfileBusiness')
+        .set('lang', 'en')
+        .set(auth)
+        .send({ national_address_postal_code: '12a45' })
+        .expect(400);
+      expect(letters.body.success).toBe(false);
+
+      const ok = await http()
+        .post('/api/v1/business/updateProfileBusiness')
+        .set(auth)
+        .send({
+          national_address_building_num: ' 1234 ',
+          national_address_postal_code: '12251',
+        })
+        .expect(200);
+      expect(ok.body.data).toMatchObject({
+        national_address_building_num: '1234',
+        national_address_postal_code: '12251',
+      });
+      const cleared = await http()
+        .post('/api/v1/business/updateProfileBusiness')
+        .set(auth)
+        .send({ national_address_building_num: '' })
+        .expect(200);
+      expect(cleared.body.data.national_address_building_num).toBe('');
+    });
+
     it('reports a taken email with the 400 message style (V400)', async () => {
       const res = await http()
         .post('/api/v1/business/updateProfileBusiness')
