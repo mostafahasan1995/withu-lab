@@ -92,6 +92,13 @@ export class ElectronicInvoicesController {
     return this.invoices.pay(user.id, id, dto);
   }
 
+  /** The owner's coupon with this code if it can be used now (400 otherwise): the add form's check. */
+  @Get('coupon/:code')
+  @ResponseMessage('ok')
+  coupon(@CurrentUser() user: User, @Param('code') code: string) {
+    return this.invoices.coupon(user.id, code);
+  }
+
   @Get('product/:productId')
   @ResponseMessage('ok')
   ofProduct(@CurrentUser() user: User, @Param('productId') productId: string) {

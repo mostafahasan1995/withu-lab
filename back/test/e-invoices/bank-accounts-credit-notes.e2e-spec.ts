@@ -176,6 +176,24 @@ describe('ERP bank accounts', () => {
     );
   });
 
+  it('offers bank accounts for transfers and settlement (mada / card) accounts for the network', async () => {
+    const codes = async (context: string) =>
+      (
+        await request(f.server())
+          .get(
+            `/api/v1/business/ERP/Accounting/COA/account-tree/add/available-accounts?context=${context}`,
+          )
+          .set(f.business.headers)
+          .expect(200)
+      ).body.data.map((row: { code: string }) => row.code);
+    const bank = await codes('bank_account');
+    const network = await codes('network_account');
+    expect(bank).toContain('01.02.02.01');
+    expect(bank).not.toContain('01.02.01.03');
+    expect(network).toContain('01.02.01.03');
+    expect(network).not.toContain('01.02.02.01');
+  });
+
   it('keeps businesses apart', async () => {
     const created = await request(f.server())
       .post(BANKS)

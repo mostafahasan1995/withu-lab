@@ -68,8 +68,8 @@ export function BankDialog({
 }: {
   /** The account being edited; null to add. */
   record: BankRecord | null;
-  /** Chart accounts for "اسم الحساب (تحويل / شبكة)". */
-  options: ChartOption[];
+  /** Chart accounts: bank accounts for "(تحويل)", card / mada settlement ones for "(شبكة)". */
+  options: { transfer: ChartOption[]; network: ChartOption[] };
   closeHref: string;
 }) {
   const t = useTranslations("web.business.bankAccounts.dialog");
@@ -111,11 +111,6 @@ export function BankDialog({
     <div className="flex min-w-0 flex-col gap-2">
       <label htmlFor={`bank-${name}`} className={labelClass}>
         {label}
-        {BANK_REQUIRED.includes(name) ? (
-          <span aria-hidden="true" className="text-destructive">
-            *
-          </span>
-        ) : null}
       </label>
       {control}
       <ErrorText id={`bank-${name}-error`} error={errors[name]} />
@@ -139,8 +134,9 @@ export function BankDialog({
 
   const account = (name: "transferAccount" | "networkAccount") => {
     const value = start[name] ?? "";
+    const list = name === "transferAccount" ? options.transfer : options.network;
     // A saved account the list no longer offers stays selectable, shown by its id.
-    const known = !value || options.some((option) => option.id === value);
+    const known = !value || list.some((option) => option.id === value);
     return (
       <div className="relative">
         <select
@@ -152,7 +148,7 @@ export function BankDialog({
         >
           <option value="">{t("placeholders.account")}</option>
           {known ? null : <option value={value}>{value}</option>}
-          {options.map((option) => (
+          {list.map((option) => (
             <option key={option.id} value={option.id}>
               {option.label}
             </option>

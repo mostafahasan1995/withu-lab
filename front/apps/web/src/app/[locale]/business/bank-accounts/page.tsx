@@ -48,11 +48,13 @@ export default async function BusinessBankAccountsPage({ params, searchParams }:
   const dialog = parseBankDialog(query);
   const t = await getTranslations("web.business.bankAccounts");
   const formOpen = dialog?.type === "add" || dialog?.type === "edit";
-  const [result, editing, options] = await Promise.all([
+  const [result, editing, transferOptions, networkOptions] = await Promise.all([
     getBankAccounts(locale, filters),
     dialog?.type === "edit" ? getBankAccount(locale, dialog.id) : null,
-    formOpen ? getChartOptions(locale) : [],
+    formOpen ? getChartOptions(locale, "bank_account") : [],
+    formOpen ? getChartOptions(locale, "network_account") : [],
   ]);
+  const options = { transfer: transferOptions, network: networkOptions };
 
   return (
     <div className="mx-auto flex max-w-[77.5rem] flex-col gap-6">

@@ -330,15 +330,20 @@ export function invoiceTotals(
   lines: readonly PricedLine[],
   discount: number,
   type: DiscountType | null,
+  coupon: InvoiceCoupon | null = null,
 ): InvoiceTotals {
   let taxable = 0;
   let vat = 0;
   let total = 0;
   let gross = 0;
+  let afterCoupon = 0;
+  const count = Math.max(lines.length, 1);
   for (const line of lines) {
-    const base = line.price * line.quantity;
+    const raw = line.price * line.quantity;
+    const base = couponedBase(raw, coupon, count);
     const rate = line.taxPercent / 100;
-    gross += base;
+    gross += raw;
+    afterCoupon += base;
     if (type === "fixed") {
       taxable += base;
       vat += base * rate;
@@ -350,19 +355,43 @@ export function invoiceTotals(
       total += net + net * rate;
     }
   }
-  const off =
+  const own =
     type === "fixed" && discount > 0
       ? discount
       : type === "percent" && discount > 0
-        ? (gross * discount) / 100
+        ? (afterCoupon * discount) / 100
         : 0;
   if (type === "fixed" && lines.length) total -= discount;
   return {
-    discount: round2(off),
+    discount: round2(gross - afterCoupon + own),
     taxable: round2(taxable),
     vat: round2(vat),
     total: round2(total),
   };
+}
+
+/** The owner's coupon checked by the backend (`electronicInvoices/coupon/:code`). */
+export type InvoiceCoupon = { code: string; type: DiscountType; value: number };
+
+/**
+ * A line's taxable amount after the coupon, as the backend (and the booking price engine) does
+ * it: a percent coupon comes off each line, a fixed one is split equally; never below 0.
+ */
+function couponedBase(base: number, coupon: InvoiceCoupon | null, count: number): number {
+  if (!coupon || coupon.value <= 0) return base;
+  const after =
+    coupon.type === "percent" ? base - (base * coupon.value) / 100 : base - coupon.value / count;
+  return Math.max(after, 0);
+}
+
+/** `electronicInvoices/coupon/:code` data -> the coupon, or null. */
+export function couponOf(data: unknown): InvoiceCoupon | null {
+  if (!isRow(data)) return null;
+  const code = str(data.code);
+  const value = num(data.value_coupon);
+  const type =
+    data.type_coupon === "fixed" || data.type_coupon === "percent" ? data.type_coupon : null;
+  return code && type && value !== null ? { code, type, value } : null;
 }
 
 /* ---------- The add form (design 1) ---------- */
@@ -413,6 +442,8 @@ export const INVOICE_FIELD_CODES = [
   "phone",
   "tax_number",
   "over",
+  "past_date",
+  "coupon",
 ] as const;
 export type InvoiceFieldCode = (typeof INVOICE_FIELD_CODES)[number];
 export type InvoiceFieldError = { code: InvoiceFieldCode } | { text: string };
@@ -482,6 +513,8 @@ export type CheckedInvoice =
 export function checkInvoice(
   values: InvoiceValues,
   customers: readonly CustomerChoice[],
+  /** `YYYY-MM-DD` in app time: the invoice date may not be before it. */
+  today: string,
 ): CheckedInvoice {
   const errors: Partial<Record<string, { code: InvoiceFieldCode }>> = {};
   const type = at(values, "type");
@@ -491,6 +524,8 @@ export function checkInvoice(
     if (!day) errors[key] = { code: "required" };
     else if (!toDay(day)) errors[key] = { code: "date" };
   }
+  const invoiceDate = at(values, "date");
+  if (!errors.date && invoiceDate < today) errors.date = { code: "past_date" };
   const customer = customers.find((c) => c.id === at(values, "customer"));
   if (!customer) errors.customer = { code: "required" };
   const phoneText = at(values, "phone");

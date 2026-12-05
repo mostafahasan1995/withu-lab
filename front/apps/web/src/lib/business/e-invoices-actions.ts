@@ -3,16 +3,18 @@
 import { defaultLocale, isLocale, type Locale } from "@withu/i18n";
 import { redirect } from "next/navigation";
 import { getCustomer } from "./customers-data";
-import { businessClient } from "./data";
+import { businessClient, getData, today } from "./data";
 import {
   checkInvoice,
   checkPay,
+  couponOf,
   filtersOfInvoiceHref,
   invoiceBackendFields,
   invoiceListHref,
   invoiceValuesOf,
   PAY_BACKEND_FIELDS,
   PAY_FIELDS,
+  type InvoiceCoupon,
   type InvoiceFieldError,
   type InvoiceFormState,
   type PayField,
@@ -60,7 +62,7 @@ export async function createInvoiceAction(
   const values = invoiceValuesOf(form.entries());
   const choices = await getInvoiceChoices(locale);
   if (choices.state !== "ok") return { error: "unavailable", values, seq };
-  const checked = checkInvoice(values, choices.customers);
+  const checked = checkInvoice(values, choices.customers, today());
   if (!checked.ok) return { error: "invalid", fieldErrors: checked.fieldErrors, values, seq };
   const client = await businessClient(locale);
   if (!client) return { error: "session", values, seq };
@@ -125,4 +127,21 @@ export async function customerEmailAction(
   if (!isUuid(accountId)) return null;
   const result = await getCustomer(localeOf(locale), accountId);
   return result.state === "ok" ? result.customer.email : null;
+}
+
+export type CouponCheck = { state: "ok"; coupon: InvoiceCoupon } | { state: "invalid" | "error" };
+
+/**
+ * The coupon field: is this one of the owner's coupons that can be used now (the booking rules:
+ * active, in its period, uses left)? Its discount then shows in the summary.
+ */
+export async function checkCouponAction(locale: string, code: string): Promise<CouponCheck> {
+  const text = code.trim();
+  if (!text || text.length > 100) return { state: "invalid" };
+  const client = await businessClient(localeOf(locale));
+  if (!client) return { state: "error" };
+  const result = await getData(client, `${E_INVOICES}/coupon/${encodeURIComponent(text)}`, "");
+  if (!result.ok) return { state: result.status === 400 ? "invalid" : "error" };
+  const coupon = couponOf(result.data);
+  return coupon ? { state: "ok", coupon } : { state: "error" };
 }

@@ -41,13 +41,18 @@ export const getBankAccount = cache(async (locale: Locale, id: string): Promise<
   return record ? { state: "ok", record } : { state: "not_found" };
 });
 
-/** The chart accounts for the two account fields (names in the page's language); empty on an error. */
-export const getChartOptions = cache(async (locale: Locale): Promise<ChartOption[]> => {
-  const client = await businessClient(locale);
-  if (!client) return [];
-  const result = await getData(client, CHART_OPTIONS, "context=bank_account");
-  return result.ok ? chartOptionsOf(result.data) : [];
-});
+/**
+ * The chart accounts of one account field (names in the page's language); empty on an error:
+ * `bank_account` for "(تحويل)", `network_account` (card / mada settlement) for "(شبكة)".
+ */
+export const getChartOptions = cache(
+  async (locale: Locale, context: "bank_account" | "network_account"): Promise<ChartOption[]> => {
+    const client = await businessClient(locale);
+    if (!client) return [];
+    const result = await getData(client, CHART_OPTIONS, `context=${context}`);
+    return result.ok ? chartOptionsOf(result.data) : [];
+  },
+);
 
 const TIMEOUT_MS = 8000;
 

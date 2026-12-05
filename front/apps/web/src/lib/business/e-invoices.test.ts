@@ -3,6 +3,7 @@ import {
   canPay,
   checkInvoice,
   checkPay,
+  couponOf,
   customerChoicesOf,
   filtersOfInvoiceHref,
   fixedPriceOf,
@@ -27,6 +28,8 @@ const ID = "8c0f8f2e-6b1d-4f53-9a43-2f0a4c8e9b11";
 const TENANT = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
 const PRODUCT = "5b7e1c3a-2d4f-4e6a-8b9c-0d1e2f3a4b5c";
 const TAX = "6c8f2d4b-3e5a-4f7b-9cad-1e2f3a4b5c6d";
+/** The form's "today" in these tests; the values' invoice date is that day. */
+const TODAY = "2026-11-24";
 
 const backendInvoice = (extra: Record<string, unknown> = {}) => ({
   id: ID,
@@ -205,9 +208,50 @@ const values = (extra: Partial<InvoiceValues> = {}): InvoiceValues => ({
   ...extra,
 });
 
+describe("invoice totals with the owner coupon (the backend's rule)", () => {
+  const lines = [
+    { price: 100, quantity: 2, taxPercent: 15 },
+    { price: 50, quantity: 1, taxPercent: 15 },
+  ];
+  it("a percent coupon comes off each line before VAT and counts in the discount", () => {
+    expect(invoiceTotals(lines, 0, null, { code: "C", type: "percent", value: 10 })).toEqual({
+      discount: 25,
+      taxable: 225,
+      vat: 33.75,
+      total: 258.75,
+    });
+  });
+  it("a fixed coupon is split over the lines (never below 0), then the percent discount", () => {
+    expect(invoiceTotals(lines, 10, "percent", { code: "C", type: "fixed", value: 120 })).toEqual({
+      discount: 124,
+      taxable: 126,
+      vat: 18.9,
+      total: 144.9,
+    });
+  });
+  it("reads the checked coupon", () => {
+    expect(couponOf({ code: "SUM10", type_coupon: "percent", value_coupon: "10.00" })).toEqual({
+      code: "SUM10",
+      type: "percent",
+      value: 10,
+    });
+    expect(couponOf({ code: "X", type_coupon: "other", value_coupon: "1" })).toBeNull();
+  });
+});
+
 describe("invoice form", () => {
+  it("refuses an invoice date before today (the supply date may be earlier)", () => {
+    const checked = checkInvoice(
+      values({ date: "2026-11-23", supplyDate: "2026-11-01" }),
+      customers,
+      TODAY,
+    );
+    expect(checked).toEqual({ ok: false, fieldErrors: { date: { code: "past_date" } } });
+    expect(checkInvoice(values({ date: "2026-12-01" }), customers, TODAY).ok).toBe(true);
+  });
+
   it("builds the body without payment lines", () => {
-    expect(checkInvoice(values(), customers)).toEqual({
+    expect(checkInvoice(values(), customers, TODAY)).toEqual({
       ok: true,
       body: {
         invoice_type: "simplified",
@@ -249,6 +293,7 @@ describe("invoice form", () => {
         lines: [{ ...line, tax: "" }],
       }),
       customers,
+      TODAY,
     );
     expect(checked.ok).toBe(true);
     if (!checked.ok) return;
@@ -267,6 +312,7 @@ describe("invoice form", () => {
     const off = checkInvoice(
       values({ hasDiscount: "0", discount: "x", hasCoupon: "0", coupon: "y" }),
       customers,
+      TODAY,
     );
     expect(off.ok && off.body).not.toHaveProperty("discount");
   });
@@ -289,6 +335,7 @@ describe("invoice form", () => {
         lines: [{ quantity: "0", price: "1.234" }],
       },
       customers,
+      TODAY,
     );
     expect(checked).toEqual({
       ok: false,

@@ -1758,7 +1758,9 @@
           "date": "Enter a valid date.",
           "phone": "Enter a valid mobile number.",
           "tax_number": "The tax number is 15 digits starting and ending with 3.",
-          "over": "The amount is more than the remaining balance."
+          "over": "The amount is more than the remaining balance.",
+          "past_date": "The invoice date is today or later.",
+          "coupon": "Invalid coupon."
         },
         "pay": {
           "title": "Record payment",
@@ -1807,10 +1809,8 @@
           "removeLine": "Remove item {number}",
           "foldLine": "Fold item {number}",
           "unfoldLine": "Open item {number}",
-          "fixedPrice": "The product's selling price is set in the inventory and cannot be changed here.",
           "noCustomers": "No customers yet. Add one on the customers page first.",
           "noProducts": "No products yet. Add one in the inventory first.",
-          "vatNote": "VAT is computed per item from the chosen tax. Switch it off to issue the invoice without VAT (0%).",
           "create": "Create invoice",
           "creating": "Creating…",
           "types": {
@@ -1845,7 +1845,7 @@
               "unit": "Unit",
               "price": "Price",
               "tax": "Tax",
-              "category": "Category"
+              "category": "Item name"
             }
           },
           "placeholders": {
@@ -1871,7 +1871,7 @@
               "unit": "Unit",
               "price": "Price",
               "tax": "Tax",
-              "category": "Category"
+              "category": "Item name"
             }
           },
           "clientCard": "Customer details",
@@ -1887,7 +1887,11 @@
             "taxable": "Total taxable",
             "vat": "Total VAT",
             "total": "Total incl. VAT"
-          }
+          },
+          "required": "(required)",
+          "couponApplied": "Coupon applied: {value} off.",
+          "couponInvalid": "Invalid coupon: unknown, inactive, outside its period or used up.",
+          "couponError": "The coupon could not be checked. Try again."
         }
       },
       "pricing": {

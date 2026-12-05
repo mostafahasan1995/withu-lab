@@ -23,7 +23,12 @@ import {
   type ProductChoice,
   type TaxChoice,
 } from "@/lib/business/e-invoices";
-import { createInvoiceAction, customerEmailAction } from "@/lib/business/e-invoices-actions";
+import {
+  checkCouponAction,
+  createInvoiceAction,
+  customerEmailAction,
+  type CouponCheck,
+} from "@/lib/business/e-invoices-actions";
 import { PlusIcon } from "@/components/business/icons";
 import {
   HashIcon,
@@ -145,11 +150,16 @@ function Fields({
   const [folded, setFolded] = useState<boolean[]>([]);
   const [changed, setChanged] = useState<Set<string>>(() => new Set());
   const [, startEmail] = useTransition();
+  // The coupon field's check (by the backend), for the code it was made for.
+  const [couponCheck, setCouponCheck] = useState<{ code: string; result: CouponCheck } | null>(
+    null,
+  );
+  const [, startCoupon] = useTransition();
 
   // A field's error from the last submit stays until that field is changed to a valid value;
   // the notes above the form go once nothing is left to fix (or, for a backend failure, once
   // the owner changes anything).
-  const live = checkInvoice({ ...head, lines }, customers);
+  const live = checkInvoice({ ...head, lines }, customers, today);
   const liveErrors = live.ok ? {} : live.fieldErrors;
   const errors = Object.fromEntries(
     Object.entries(state.fieldErrors ?? {}).filter(
@@ -228,10 +238,23 @@ function Fields({
       ? (head.discountType as DiscountType)
       : null;
   const discount = Number(head.discount);
+  const couponCode = (head.coupon ?? "").trim();
+  const checkedCoupon =
+    on("hasCoupon") && couponCheck?.code === couponCode ? couponCheck.result : null;
+  const coupon = checkedCoupon?.state === "ok" ? checkedCoupon.coupon : null;
+  const checkCoupon = () => {
+    const code = (head.coupon ?? "").trim();
+    if (!code || couponCheck?.code === code) return;
+    startCoupon(async () => {
+      const result = await checkCouponAction(locale, code);
+      setCouponCheck({ code, result });
+    });
+  };
   const totals = invoiceTotals(
     priced,
     discountType && Number.isFinite(discount) ? discount : 0,
     discountType,
+    coupon,
   );
   const sar = (value: number) => `${amountFormat.format(value)} ${tb("currency")}`;
 
@@ -241,11 +264,8 @@ function Fields({
     <div className="flex min-w-0 flex-col gap-2">
       <label htmlFor={key} className={labelClass}>
         {label}
-        {required ? (
-          <span aria-hidden="true" className="text-destructive">
-            *
-          </span>
-        ) : null}
+        {/* The design marks no field; screen readers still hear which ones are required. */}
+        {required ? <span className="sr-only"> {t("required")}</span> : null}
       </label>
       {control}
       <FieldError id={`${key}-error`} error={errors[key]} />
@@ -351,7 +371,12 @@ function Fields({
                 headInput("supplyDate", { type: "date" }),
                 true,
               )}
-              {field("date", t("fields.date"), headInput("date", { type: "date" }), true)}
+              {field(
+                "date",
+                t("fields.date"),
+                headInput("date", { type: "date", min: today }),
+                true,
+              )}
             </div>
           </section>
 
@@ -566,11 +591,6 @@ function Fields({
                         lineInput("category"),
                         true,
                       )}
-                      {fixed !== null ? (
-                        <p className="text-xs text-muted-foreground sm:col-span-3" data-fixed-price>
-                          {t("fixedPrice")}
-                        </p>
-                      ) : null}
                     </div>
                   </li>
                 );
@@ -625,10 +645,36 @@ function Fields({
                   true,
                 ),
               )}
-              {option("hasVat", <p className="text-xs text-muted-foreground">{t("vatNote")}</p>)}
+              {option("hasVat", null)}
               {option(
                 "hasCoupon",
-                field("coupon", t("fields.coupon"), headInput("coupon", { maxLength: 100 }), true),
+                <div className="flex flex-col gap-2">
+                  {field(
+                    "coupon",
+                    t("fields.coupon"),
+                    headInput("coupon", { maxLength: 100, onBlur: checkCoupon }),
+                    true,
+                  )}
+                  {checkedCoupon && !errors.coupon ? (
+                    checkedCoupon.state === "ok" ? (
+                      <p className="text-xs font-medium text-success" data-coupon="ok">
+                        {t("couponApplied", {
+                          value:
+                            checkedCoupon.coupon.type === "percent"
+                              ? `${checkedCoupon.coupon.value}%`
+                              : sar(checkedCoupon.coupon.value),
+                        })}
+                      </p>
+                    ) : (
+                      <p
+                        className="text-xs font-medium text-destructive"
+                        data-coupon={checkedCoupon.state}
+                      >
+                        {t(checkedCoupon.state === "invalid" ? "couponInvalid" : "couponError")}
+                      </p>
+                    )
+                  ) : null}
+                </div>,
               )}
             </div>
           </section>

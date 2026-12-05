@@ -102,7 +102,7 @@ describe("bank accounts page", () => {
     for (const head of ["المعرف", "اسم البنك", "اسم الحساب", "رقم الحساب", "الاجراء"]) {
       expect(html).toContain(head);
     }
-    expect(html).not.toContain("رقم الآيبان");
+    expect(html).not.toContain("رقم الأيبان");
     expect(html).toContain("#BN000010");
     expect(html).toContain("حسابان بنكيان");
     expect(html).toContain(`href="/business/bank-accounts?edit=${ID}"`);
@@ -120,7 +120,11 @@ describe("bank accounts page", () => {
   });
 
   it("renders the add and edit dialogs with the chart accounts", () => {
-    const options = [{ id: CHART, label: "01.02.02.01 – النقدية في البنك" }];
+    const NETWORK = "7d8f2d4b-3e5a-4f7b-9cad-1e2f3a4b5c6e";
+    const options = {
+      transfer: [{ id: CHART, label: "01.02.02.01 – النقدية في البنك" }],
+      network: [{ id: NETWORK, label: "01.02.01.03 – حساب الشبكة" }],
+    };
     const add = render(
       <BankDialog record={null} options={options} closeHref="/business/bank-accounts" />,
     );
@@ -138,6 +142,13 @@ describe("bank accounts page", () => {
     expect(add).toContain("(تحويل)");
     expect(add).toContain("(شبكة)");
     expect(add).toContain("01.02.02.01 – النقدية في البنك");
+    // "(شبكة)" lists the card / mada settlement accounts, not the bank accounts.
+    expect(add).toMatch(
+      /id="bank-networkAccount"[^>]*>(?:(?!<\/select>).)*01\.02\.01\.03 – حساب الشبكة/s,
+    );
+    expect(add).not.toMatch(/id="bank-transferAccount"[^>]*>(?:(?!<\/select>).)*01\.02\.01\.03/s);
+    // As in the design: no "*" after the labels.
+    expect(add).not.toContain(">*<");
     const edit = render(
       <BankDialog
         record={toBankRecord(bank(ID))}
@@ -279,6 +290,10 @@ describe("e-invoices page", () => {
       expect(html).toContain(`name="${name}"`);
     }
     expect(html).toContain('<input type="hidden" name="hasVat" value="1"/>');
+    // The design's second "اسم البند" of a line (the backend's category name).
+    expect(html).toMatch(/<label for="line\.0\.category"[^>]*>اسم البند/);
+    expect(html).toContain('min="2026-12-05"');
+    expect(html).not.toContain(">*<");
     expect(html).toContain('<input type="hidden" name="hasDiscount" value="0"/>');
     expect(html).toContain('value="2026-12-05"');
     expect(html).toContain("0.00 SAR");

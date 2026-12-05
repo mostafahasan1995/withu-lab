@@ -11,6 +11,13 @@ import { isUuid } from '../common/validation/is-uuid';
 import { ValidationFailedException } from '../common/validation/validation-failed.exception';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { BUSINESS_TENANT_TYPE } from '../accounting/bonds/bond-destinations';
+import { amountToWords } from '../common/words/number-to-words';
+import { PriceDataLoader } from '../pricing/calculator/price-data.loader';
+import {
+  PromotionUnavailableError,
+  PromotionUsageService,
+} from '../pricing/promotions/promotion-usage.service';
 import { ZatcaDocumentService } from '../zatca/documents/zatca-document.service';
 import type { PayInvoiceDto, StoreInvoiceDto } from './dto/invoice.dto';
 import { presentEInvoice } from './e-invoice-presenter';
@@ -76,6 +83,16 @@ export function invoiceFilterWhere(
 
 const NOT_OWNED = 'The attribute does not belong to the authenticated user';
 
+/**
+ * The customers' receivable (debtors) account: a payment is credited to it, so it cannot be the
+ * account that receives the money (the receipt would debit and credit the same account).
+ */
+const RECEIVABLE_KEY = 'debtors';
+
+/** Trimmed text, or the fallback when it is empty or not text. */
+const text = (value: unknown, fallback: string | null = null) =>
+  typeof value === 'string' && value.trim() ? value.trim() : fallback;
+
 /** A payment line amount as money; anything that is not a number counts as 0. */
 const toMoney = (value: unknown): string | number =>
   (typeof value === 'number' || typeof value === 'string') &&
@@ -96,7 +113,38 @@ export class ElectronicInvoicesService {
     private readonly lines: InvoiceLinesService,
     private readonly posting: JournalPostingService,
     private readonly zatca: ZatcaDocumentService,
+    private readonly coupons: PriceDataLoader,
+    private readonly promotions: PromotionUsageService,
   ) {}
+
+  /**
+   * The owner's coupon with this code that can be used now (the booking rules: active, today
+   * within its period, uses left), as the add-invoice form shows it; 400 otherwise.
+   */
+  async coupon(userId: string, code: string) {
+    const found = await this.usableCoupon(userId, code);
+    return {
+      id: found.id,
+      code: code.trim(),
+      type_coupon: found.type,
+      value_coupon: money(found.value).toFixed(2),
+    };
+  }
+
+  private async usableCoupon(userId: string, code: string) {
+    const trimmed = code.trim();
+    const found = trimmed
+      ? await this.coupons.usableCoupon(trimmed, userId)
+      : null;
+    if (!found) {
+      throw failure(
+        'coupon_code',
+        'exists',
+        'The selected coupon code is invalid.',
+      );
+    }
+    return found;
+  }
 
   async index(
     userId: string,
@@ -148,16 +196,34 @@ export class ElectronicInvoicesService {
           }))
         : dto.items;
     const discountType = (dto.discount_type ?? null) as DiscountType | null;
-    const priced = await this.lines.price(userId, items);
-    const totals = calculateInvoiceTotals(priced, dto.discount, discountType);
     const today = toDateOnly(toAppDateTime(new Date()));
+    // The invoice date is today or later (owner's rule); the supply date is free.
+    if (dto.date && toDateOnly(dto.date) < today) {
+      throw new ValidationFailedException([
+        {
+          path: 'date',
+          rule: 'after_or_equal',
+          args: { date: 'today' },
+          fallback: 'The date must be a date after or equal to today.',
+        },
+      ]);
+    }
+    // The owner's own coupon, by the booking rules; one use is taken with the invoice.
+    const coupon = text(dto.coupon_code, null)
+      ? await this.usableCoupon(userId, String(dto.coupon_code))
+      : null;
+    const priced = await this.lines.price(userId, items);
+    const totals = calculateInvoiceTotals(
+      priced,
+      dto.discount,
+      discountType,
+      coupon,
+    );
     // Paid now: the sent `partial_payment`, else the amounts of the payment lines.
     const paid = money(
       dto.partial_payment ?? sum(payments.map((line) => toMoney(line.amount))),
     );
     const remaining = Decimal.max(totals.totalIncludingVat.minus(paid), 0);
-    const text = (value: string | null | undefined, fallback: string | null) =>
-      typeof value === 'string' && value.trim() ? value.trim() : fallback;
 
     const { invoice, issued } = await this.prisma.$transaction(async (tx) => {
       const created = await tx.electronicInvoice.create({
@@ -170,7 +236,12 @@ export class ElectronicInvoicesService {
           remainingBalance: remaining,
           discount: dto.discount ?? 0,
           ...(discountType ? { discountType } : {}),
-          totalDiscount: invoiceDiscount(priced, dto.discount, discountType),
+          totalDiscount: invoiceDiscount(
+            priced,
+            dto.discount,
+            discountType,
+            coupon,
+          ),
           insuranceAmount: money(dto.insurance ?? 0),
           couponCode: text(dto.coupon_code, null),
           totalTaxable: totals.totalTaxable,
@@ -199,6 +270,7 @@ export class ElectronicInvoicesService {
         }),
       });
       await this.lines.decrementStock(tx, userId, items);
+      if (coupon) await this.takeCoupon(coupon.id, tx);
       await this.posting.postEInvoice(
         {
           userId,
@@ -261,6 +333,41 @@ export class ElectronicInvoicesService {
           remainingBalance: invoice.remainingBalance.minus(amount),
         },
       });
+      // A receipt voucher of the customer for the invoice, booked like any receipt voucher
+      // (Dr the receiving account, Cr debtors). Deleting it gives the amount back to the invoice.
+      const voucher = await tx.financialBond.create({
+        data: {
+          userId,
+          accountTreeId: dto.account_tree_id,
+          bondType: 'catch',
+          description:
+            text(dto.description) ??
+            `Payment of invoice ${invoice.uniqueId ?? ''}`.trim(),
+          date: toDateOnly(dto.date),
+          amount: amount.toString(),
+          amountWord: amountToWords(amount),
+          electronicInvoiceId: id,
+          ...(invoice.to
+            ? {
+                destinationId: invoice.to,
+                destinationType: BUSINESS_TENANT_TYPE,
+              }
+            : {}),
+          destinationName: invoice.clientName,
+        },
+      });
+      await this.posting.postFinancialBond(
+        {
+          userId,
+          sourceId: voucher.id,
+          date: voucher.date ?? new Date(),
+          description: voucher.description,
+          bondType: 'catch',
+          accountTreeId: voucher.accountTreeId,
+          amount: voucher.amount,
+        },
+        tx,
+      );
     });
     return true;
   }
@@ -310,6 +417,22 @@ export class ElectronicInvoicesService {
     );
   }
 
+  /** One use of the coupon, in the invoice's transaction (a coupon used up meanwhile: 400). */
+  private async takeCoupon(id: string, tx: Prisma.TransactionClient) {
+    try {
+      await this.promotions.reserve({ couponId: id }, tx);
+    } catch (error) {
+      if (error instanceof PromotionUnavailableError) {
+        throw failure(
+          'coupon_code',
+          'exists',
+          'The selected coupon code is invalid.',
+        );
+      }
+      throw error;
+    }
+  }
+
   /** Old rules `exists` + `VerifyOwnershipRule` on the route id. */
   private async ownInvoice(userId: string, id: string) {
     const invoice = isUuid(id)
@@ -334,6 +457,13 @@ export class ElectronicInvoicesService {
     if (account.userId !== userId) {
       throw failure('account_tree_id', 'custom', NOT_OWNED);
     }
+    if (account.accountKey === RECEIVABLE_KEY) {
+      throw failure(
+        'account_tree_id',
+        'exists',
+        'The selected account tree id is invalid.',
+      );
+    }
   }
 
   /**
@@ -350,6 +480,7 @@ export class ElectronicInvoicesService {
         nameEn: true,
         nameAr: true,
         canReceiveAndPay: true,
+        accountKey: true,
       },
     });
     const byId = new Map(accounts.map((account) => [account.id, account]));
@@ -369,6 +500,7 @@ export class ElectronicInvoicesService {
         (account) =>
           account.userId === userId &&
           account.canReceiveAndPay &&
+          account.accountKey !== RECEIVABLE_KEY &&
           below(account.parentId),
       )
       .map((account) => ({

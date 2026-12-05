@@ -10,6 +10,10 @@ import {
 
 const BASE = '/api/v1/business/ERP/electronicInvoices';
 
+/** `YYYY-MM-DD`, `days` from now (UTC; a margin of days keeps it on the right side of today). */
+const dayFromNow = (days: number) =>
+  new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+
 describe('Electronic invoices', () => {
   let f: EInvoiceFixture;
   const post = (body: object, headers = f.business.headers) =>
@@ -78,11 +82,11 @@ describe('Electronic invoices', () => {
       expect(partial.body.data.status).toBe('partiallyPaid');
     });
 
-    it('takes the form fields: dates, customer, no VAT, insurance, coupon, unpaid without payment lines', async () => {
+    it('takes the form fields: dates, customer, no VAT, insurance, unpaid without payment lines', async () => {
       const res = await post(
         invoiceBody(f, {
           invoice_type: 'tax',
-          date: '2026-11-20',
+          date: dayFromNow(3),
           supply_date: '2026-11-19',
           client_name: 'Typed Name',
           client_phone: '966500000001',
@@ -92,13 +96,12 @@ describe('Electronic invoices', () => {
           discount: 10,
           discount_type: 'percent',
           insurance: 75.5,
-          coupon_code: ' SUMMER10 ',
           payment_method: undefined,
         }),
       ).expect(201);
       expect(res.body.data).toMatchObject({
         status: 'unpaid',
-        date: '2026-11-20',
+        date: dayFromNow(3),
         supply_date: '2026-11-19',
         client_name: 'Typed Name',
         client_phone: '966500000001',
@@ -111,7 +114,7 @@ describe('Electronic invoices', () => {
         partial_payment: '0.00',
         remaining_balance: '180.00',
         insurance_amount: '75.50',
-        coupon_code: 'SUMMER10',
+        coupon_code: null,
         payment_methods: [],
       });
       const lines = await f.prisma.electronicInvoiceProduct.findMany({
@@ -247,6 +250,14 @@ describe('Electronic invoices', () => {
     it('checks the new optional fields', async () => {
       const date = await post(invoiceBody(f, { date: 'soon' })).expect(400);
       expect(date.body.message).toContain('date');
+      // The invoice date is today or later; the supply date may be earlier.
+      const past = await post(
+        invoiceBody(f, { date: dayFromNow(-3), supply_date: dayFromNow(-3) }),
+      ).expect(400);
+      expect(past.body.message).toContain('after or equal to');
+      await post(
+        invoiceBody(f, { date: dayFromNow(1), supply_date: dayFromNow(-3) }),
+      ).expect(201);
       const insurance = await post(invoiceBody(f, { insurance: -1 })).expect(
         400,
       );
@@ -419,6 +430,28 @@ describe('Electronic invoices', () => {
       });
       expect(row.status).toBe('partiallyPaid');
       expect(row.remainingBalance.toFixed(2)).toBe('150.00');
+      // A receipt voucher of the customer, booked: Dr the receiving account, Cr debtors.
+      const voucher = await f.prisma.financialBond.findFirstOrThrow({
+        where: { electronicInvoiceId: invoiceId },
+      });
+      expect(voucher).toMatchObject({
+        userId: f.business.id,
+        bondType: 'catch',
+        accountTreeId: account,
+        destinationId: f.tenantId,
+        destinationName: 'Customer Co',
+        deletedAt: null,
+      });
+      expect(voucher.amount?.toFixed(2)).toBe('50.00');
+      const [entry] = await entryOf(
+        f.prisma,
+        JOURNAL_SOURCE.FINANCIAL_BOND,
+        voucher.id,
+      );
+      expect(entry.debit.toFixed(2)).toBe('50.00');
+      expect(entry.credit.toFixed(2)).toBe('50.00');
+      expect(entry.lines.debtors).toBe('0.00/50.00');
+      expect(Object.values(entry.lines)).toContain('50.00/0.00');
       await pay(invoiceId, {
         account_tree_id: account,
         date: '2026-03-01',

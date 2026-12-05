@@ -53,6 +53,12 @@ const descriptionOf = (
 const flag = (value: boolean) => (value ? 1 : 0);
 
 /** Chart of accounts: the default tree plus each business' own accounts (old `AccountTreeService`). */
+/** `available-accounts?context=` -> the account type its postable accounts must have. */
+const LEAF_CONTEXTS: Record<string, string> = {
+  bank_account: 'Bank Account',
+  network_account: 'Payment Processing & Settlement Accounts',
+};
+
 @Injectable()
 export class AccountTreeService {
   constructor(
@@ -115,7 +121,10 @@ export class AccountTreeService {
     search?: string,
     context?: string,
   ) {
-    const bank = context === 'bank_account';
+    // `bank_account`: bank accounts; `network_account`: card / mada / merchant settlement
+    // accounts (the "شبكة" account of a bank account). Both: postable accounts only.
+    const typeName = LEAF_CONTEXTS[context ?? ''];
+    const bank = typeName !== undefined;
     const rows = await this.prisma.accountTree.findMany({
       where: {
         AND: [
@@ -125,7 +134,7 @@ export class AccountTreeService {
                 options: { path: ['add'], equals: false },
                 canReceiveAndPay: true,
                 types: {
-                  some: { accountTypeTree: { nameEn: 'Bank Account' } },
+                  some: { accountTypeTree: { nameEn: typeName } },
                 },
               }
             : { options: { path: ['add'], equals: true } },

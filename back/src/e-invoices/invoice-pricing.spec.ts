@@ -97,3 +97,34 @@ describe('invoiceDiscount', () => {
     );
   });
 });
+
+describe('the owner coupon on an invoice', () => {
+  const lines = [item(100, 2), item(50, 1)];
+
+  it('a percent coupon comes off each line before the discount and VAT', () => {
+    const coupon = { type: 'percent' as const, value: 10 };
+    const totals = calculateInvoiceTotals(lines, 0, null, coupon);
+    expect(totals.totalTaxable.toFixed(2)).toBe('225.00');
+    expect(totals.totalVat.toFixed(2)).toBe('33.75');
+    expect(totals.totalIncludingVat.toFixed(2)).toBe('258.75');
+    expect(invoiceDiscount(lines, 0, null, coupon).toFixed(2)).toBe('25.00');
+  });
+
+  it('a fixed coupon is split equally over the lines, never below 0, then the invoice discount', () => {
+    const coupon = { type: 'fixed' as const, value: 120 };
+    // lines 200 and 50: 60 off each -> 140 and 0 (not -10)
+    const totals = calculateInvoiceTotals(lines, 10, 'percent', coupon);
+    expect(totals.totalTaxable.toFixed(2)).toBe('126.00');
+    expect(totals.totalIncludingVat.toFixed(2)).toBe('144.90');
+    // coupon 110 (60 + 50) and 10% of the 140 left
+    expect(invoiceDiscount(lines, 10, 'percent', coupon).toFixed(2)).toBe(
+      '124.00',
+    );
+  });
+
+  it('changes nothing without a coupon', () => {
+    expect(calculateInvoiceTotals(lines, 0, null, null)).toEqual(
+      calculateInvoiceTotals(lines, 0, null),
+    );
+  });
+});

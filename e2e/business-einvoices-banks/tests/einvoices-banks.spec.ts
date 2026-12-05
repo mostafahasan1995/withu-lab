@@ -75,6 +75,13 @@ async function one(sql: string, params: unknown[] = []) {
   return found[0] as Json;
 }
 const money = (v: unknown) => Number(v).toFixed(2);
+/** `YYYY-MM-DD` in app time (Asia/Riyadh), `days` from today. */
+const riyadhDay = (days = 0) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(
+    new Date(Date.now() + days * 86_400_000),
+  );
+const TODAY = riyadhDay();
+const INVOICE_DAY = riyadhDay(3);
 const dateOf = (v: unknown) => {
   const d = v as Date;
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -137,12 +144,24 @@ test("bank accounts: add, checks, search, columns, edit, delete, other owner", a
     [ownerId],
   );
   const chartLabel = `${chart.code} – ${chart.name_ar}`;
+  // "(شبكة)": the card / mada settlement account of the chart (01.02.01.03), not a bank account.
+  const network = await one(
+    `SELECT id, code, name_ar FROM account_trees WHERE user_id = $1 AND code = '01.02.01.03' AND deleted_at IS NULL`,
+    [ownerId],
+  );
+  const networkLabel = `${network.code} – ${network.name_ar}`;
 
   // Add: every required field, then a bad IBAN.
   await page.locator('[data-add="bank-account"]').first().click();
   const dialog = page.locator('[data-dialog="bank-form"]');
   await expect(dialog.getByRole("heading", { name: "إنشاء حساب بنكي" })).toBeVisible();
   await expect(dialog.locator("#bank-transferAccount option", { hasText: chartLabel })).toHaveCount(1);
+  await expect(dialog.locator("#bank-transferAccount option", { hasText: networkLabel })).toHaveCount(0);
+  await expect(dialog.locator("#bank-networkAccount option", { hasText: networkLabel })).toHaveCount(1);
+  await expect(dialog.locator("#bank-networkAccount option", { hasText: chartLabel })).toHaveCount(0);
+  // The design's labels, without "*".
+  await expect(dialog.locator('label[for="bank-iban"]')).toHaveText("رقم الأيبان");
+  await expect(dialog.locator('label[for="bank-bankName"]')).toHaveText("اسم البنك");
   await dialog.locator("[data-save-bank]").click();
   for (const name of ["bankName", "accountName", "accountNumber", "iban"]) {
     await expect(dialog.locator(`#bank-${name}-error`)).toHaveText("هذا الحقل مطلوب.");
@@ -152,11 +171,11 @@ test("bank accounts: add, checks, search, columns, edit, delete, other owner", a
   await dialog.locator("#bank-accountNumber").fill("900375842030004");
   await dialog.locator("#bank-iban").fill("12345");
   await dialog.locator("[data-save-bank]").click();
-  await expect(dialog.locator("#bank-iban-error")).toContainText("رقم الآيبان غير صحيح");
+  await expect(dialog.locator("#bank-iban-error")).toContainText("رقم الأيبان غير صحيح");
   await expect(dialog.locator("#bank-bankName-error")).toHaveCount(0);
   await dialog.locator("#bank-iban").fill("sa90 0375 8420 3000 4000 0000");
   await dialog.locator("#bank-transferAccount").selectOption(String(chart.id));
-  await dialog.locator("#bank-networkAccount").selectOption(String(chart.id));
+  await dialog.locator("#bank-networkAccount").selectOption(String(network.id));
   // The fixed IBAN drops its error.
   await expect(dialog.locator("#bank-iban-error")).toHaveCount(0);
   await expect(dialog.locator("[data-field-error]")).toHaveCount(0);
@@ -170,7 +189,7 @@ test("bank accounts: add, checks, search, columns, edit, delete, other owner", a
     account_number: "900375842030004",
     iban_number: "SA9003758420300040000000",
     account_tree_bank: chart.id,
-    account_tree_network: chart.id,
+    account_tree_network: network.id,
     deleted_at: null,
   });
   const firstId = String(first.id);
@@ -222,7 +241,7 @@ test("bank accounts: add, checks, search, columns, edit, delete, other owner", a
   await expect(page.locator('th[data-col="iban"]')).toHaveCount(0);
   await page.locator('[data-dropdown="columns"] > summary').click();
   await page.locator('[data-column="iban"]').click();
-  await expect(page.locator('th[data-col="iban"]')).toHaveText("رقم الآيبان");
+  await expect(page.locator('th[data-col="iban"]')).toHaveText("رقم الأيبان");
   await expect(row(page, firstId).locator('td[data-col="iban"]')).toHaveText("SA9003758420300040000000");
   await page.locator('[data-dropdown="columns"] > summary').click();
   await page.locator('[data-column="iban"]').click();
@@ -290,6 +309,13 @@ test("e-invoices: add page, two invoices, search, columns, details, payments, ot
      VALUES (gen_random_uuid(), $1, 'خدمة تنظيف', $2, 10, false, 0, now()) RETURNING id`,
     [ownerId, `S${STAMP}`],
   );
+  // The owner's coupon (pricing coupons): fixed 50, active, in its period, 3 uses.
+  const COUPON = `INV${STAMP}`;
+  const coupon = await one(
+    `INSERT INTO coupons (id, name, code, num_usage, remaining_usage, status, type_coupon, value_coupon, "from", "to", user_id, updated_at)
+     VALUES (gen_random_uuid(), 'كوبون الفواتير', $1, 3, 0, 'active', 'fixed', 50, $2::date, $3::date, $4, now()) RETURNING id`,
+    [COUPON, riyadhDay(-1), riyadhDay(10), ownerId],
+  );
   const added = await api("POST", "business/CustomerList/add", {
     username: "تعميد",
     phone: `9665${STAMP}64`,
@@ -325,7 +351,12 @@ test("e-invoices: add page, two invoices, search, columns, details, payments, ot
   // Information and customer: the card fills from the customer.
   await form.locator("#type").selectOption("tax");
   await form.locator("#supplyDate").fill("2026-11-23");
-  await form.locator("#date").fill("2026-11-24");
+  // The invoice date: not before today.
+  await form.locator("#date").fill(riyadhDay(-2));
+  await form.locator("[data-create-invoice]").click();
+  await expect(form.locator('[id="date-error"]')).toHaveText("تاريخ الفاتورة اليوم أو بعده.");
+  await expect(form.locator("#date")).toHaveAttribute("min", TODAY);
+  await form.locator("#date").fill(INVOICE_DAY);
   await form.locator("#customer").selectOption(String(tenant.id));
   await expect(form.locator("#phone")).toHaveValue(`5${STAMP}64`);
   await expect(form.locator("#taxNumber")).toHaveValue("355555555555553");
@@ -372,12 +403,21 @@ test("e-invoices: add page, two invoices, search, columns, details, payments, ot
   await form.locator("#discount").fill("10");
   await form.locator("#hasInsurance").check();
   await form.locator("#insurance").fill("75.5");
-  await form.locator("#hasCoupon").check();
-  await form.locator("#coupon").fill("SUMMER10");
   await expect(form.locator('[data-sum="discount"]')).toHaveText("25.00 SAR");
-  await expect(form.locator('[data-sum="taxable"]')).toHaveText("225.00 SAR");
-  await expect(form.locator('[data-sum="vat"]')).toHaveText("33.75 SAR");
-  await expect(form.locator('[data-sum="total"]')).toHaveText("258.75 SAR");
+  await expect(form.locator('[data-sum="total"]')).toHaveText("207.00 SAR");
+  // The owner's coupon (pricing coupons): an unknown code is refused, a usable one is applied
+  // before the invoice discount and VAT (a fixed 50 is split over the two lines).
+  await form.locator("#hasCoupon").check();
+  await form.locator("#coupon").fill("NOPE-COUPON");
+  await form.locator("#coupon").blur();
+  await expect(form.locator('[data-coupon="invalid"]')).toBeVisible();
+  await form.locator("#coupon").fill(COUPON);
+  await form.locator("#coupon").blur();
+  await expect(form.locator('[data-coupon="ok"]')).toHaveText("تم تطبيق الكوبون: خصم 50 SAR.");
+  await expect(form.locator('[data-sum="discount"]')).toHaveText("70.00 SAR");
+  await expect(form.locator('[data-sum="taxable"]')).toHaveText("180.00 SAR");
+  await expect(form.locator('[data-sum="vat"]')).toHaveText("27.00 SAR");
+  await expect(form.locator('[data-sum="total"]')).toHaveText("207.00 SAR");
   // A wrong tax number is caught before sending.
   // Every field the first submit flagged is fixed: no note, no field error left.
   await expect(form.locator('[data-form-error="invalid"]')).toHaveCount(0);
@@ -403,17 +443,19 @@ test("e-invoices: add page, two invoices, search, columns, details, payments, ot
     client_phone: `9665${STAMP}64`,
     client_tax_number: "355555555555553",
     discount_type: "percent",
-    coupon_code: "SUMMER10",
+    coupon_code: COUPON,
     is_draft: false,
   });
-  expect(dateOf(invoice.date)).toBe("2026-11-24");
+  expect(dateOf(invoice.date)).toBe(INVOICE_DAY);
   expect(dateOf(invoice.supply_date)).toBe("2026-11-23");
-  expect(money(invoice.total_taxable)).toBe("225.00");
-  expect(money(invoice.total_VAT)).toBe("33.75");
-  expect(money(invoice.total_including_VAT)).toBe("258.75");
-  expect(money(invoice.total_discount)).toBe("25.00");
+  expect(money(invoice.total_taxable)).toBe("180.00");
+  expect(money(invoice.total_VAT)).toBe("27.00");
+  expect(money(invoice.total_including_VAT)).toBe("207.00");
+  expect(money(invoice.total_discount)).toBe("70.00");
   expect(money(invoice.partial_payment)).toBe("0.00");
-  expect(money(invoice.remaining_balance)).toBe("258.75");
+  expect(money(invoice.remaining_balance)).toBe("207.00");
+  // One use of the coupon was taken.
+  expect((await one(`SELECT remaining_usage FROM coupons WHERE id = $1`, [coupon.id])).remaining_usage).toBe(1);
   expect(money(invoice.insurance_amount)).toBe("75.50");
   const lines = await rows(
     `SELECT item_id, item_name, category_name, quantity, unit, price, tax_percent, tax_id FROM electronic_invoice_products WHERE invoiceable_id = $1 ORDER BY item_name`,
@@ -434,9 +476,9 @@ test("e-invoices: add page, two invoices, search, columns, details, payments, ot
   await expect(listRow).toContainText(`#${invoice.unique_id}`);
   await expect(listRow.locator('td[data-col="customer"]')).toHaveText("تعميد");
   await expect(listRow.locator('td[data-col="type"]')).toHaveText("ضريبية");
-  await expect(listRow.locator('td[data-col="date"]')).toHaveText("2026-11-24");
-  await expect(listRow.locator('td[data-col="total"]')).toHaveText("258.75 SAR");
-  await expect(listRow.locator('td[data-col="balance"]')).toHaveText("258.75 SAR");
+  await expect(listRow.locator('td[data-col="date"]')).toHaveText(INVOICE_DAY);
+  await expect(listRow.locator('td[data-col="total"]')).toHaveText("207.00 SAR");
+  await expect(listRow.locator('td[data-col="balance"]')).toHaveText("207.00 SAR");
   await expect(listRow.locator('td[data-col="partial"]')).toHaveText("0.00 SAR");
   await expect(listRow.locator('td[data-col="status"]')).toHaveText("غير مدفوعة");
 
@@ -502,8 +544,8 @@ test("e-invoices: add page, two invoices, search, columns, details, payments, ot
   await page.waitForURL(`**/ar/business/e-invoices/${invoiceId}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`فاتورة #${invoice.unique_id}`);
   await expect(page.locator("tr[data-line]")).toHaveCount(2);
-  await expect(page.locator("[data-summary]")).toContainText("258.75 SAR");
-  await expect(page.getByText("SUMMER10")).toBeVisible();
+  await expect(page.locator("[data-summary]")).toContainText("207.00 SAR");
+  await expect(page.getByText(COUPON)).toBeVisible();
   await snap(page, "invoices-details");
   await page.goto("/ar/business/e-invoices");
 
@@ -511,12 +553,15 @@ test("e-invoices: add page, two invoices, search, columns, details, payments, ot
   await openMenu(page, "invoice", invoiceId, "pay");
   const pay = page.locator('[data-dialog="pay-form"]');
   await expect(pay.getByRole("heading", { name: "تسجيل دفعة" })).toBeVisible();
-  await expect(pay.locator("[data-pay-balance]")).toHaveText("258.75 SAR");
-  await expect(pay.locator("#pay-amount")).toHaveValue("258.75");
-  const account = await pay.locator("#pay-account option").nth(1).getAttribute("value");
-  expect(account).toBeTruthy();
-  const owned = await one(`SELECT user_id FROM account_trees WHERE id = $1`, [account]);
-  expect(owned.user_id).toBe(ownerId);
+  await expect(pay.locator("[data-pay-balance]")).toHaveText("207.00 SAR");
+  await expect(pay.locator("#pay-amount")).toHaveValue("207.00");
+  // The owner's cash in treasury (01.02.01.01) is one of the receiving accounts offered.
+  const cash = await one(
+    `SELECT id FROM account_trees WHERE user_id = $1 AND code = '01.02.01.01' AND deleted_at IS NULL`,
+    [ownerId],
+  );
+  const account = String(cash.id);
+  await expect(pay.locator(`#pay-account option[value="${account}"]`)).toHaveCount(1);
   await pay.locator("#pay-account").selectOption(String(account));
   await pay.locator("#pay-amount").fill("300");
   await pay.locator("[data-save-pay]").click();
@@ -530,19 +575,45 @@ test("e-invoices: add page, two invoices, search, columns, details, payments, ot
   let paid = await one(`SELECT status, partial_payment, remaining_balance FROM electronic_invoices WHERE id = $1`, [invoiceId]);
   expect(paid.status).toBe("partiallyPaid");
   expect(money(paid.partial_payment)).toBe("100.00");
-  expect(money(paid.remaining_balance)).toBe("158.75");
+  expect(money(paid.remaining_balance)).toBe("107.00");
   await expect(listRow.locator('td[data-col="status"]')).toHaveText("مدفوعة جزئياً");
-  await expect(listRow.locator('td[data-col="balance"]')).toHaveText("158.75 SAR");
+  await expect(listRow.locator('td[data-col="balance"]')).toHaveText("107.00 SAR");
   await expect(listRow.locator('td[data-col="partial"]')).toHaveText("100.00 SAR");
+  // The payment is a receipt voucher of the customer, booked: Dr the receiving account, Cr debtors.
+  const voucher = await one(
+    `SELECT * FROM financial_bonds WHERE electronic_invoice_id = $1 AND deleted_at IS NULL`,
+    [invoiceId],
+  );
+  expect(voucher).toMatchObject({
+    user_id: ownerId,
+    bond_type: "catch",
+    account_tree_id: account,
+    destination_id: tenant.id,
+    destination_name: "تعميد",
+    description: "دفعة أولى",
+  });
+  expect(money(voucher.amount)).toBe("100.00");
+  const journal = await one(
+    `SELECT id FROM journals WHERE source_id = $1 AND deleted_at IS NULL`,
+    [voucher.id],
+  );
+  const entry = await rows(
+    `SELECT l.debit, l.credit, a.account_key, l.account_tree_id FROM account_tree_journal l JOIN account_trees a ON a.id = l.account_tree_id WHERE l.journal_id = $1`,
+    [journal.id],
+  );
+  expect(entry.map((l) => [l.account_tree_id === account ? "receiving" : l.account_key, money(l.debit), money(l.credit)]).sort()).toEqual([
+    ["debtors", "0.00", "100.00"],
+    ["receiving", "100.00", "0.00"],
+  ]);
 
   await openMenu(page, "invoice", invoiceId, "pay");
-  await expect(pay.locator("#pay-amount")).toHaveValue("158.75");
+  await expect(pay.locator("#pay-amount")).toHaveValue("107.00");
   await pay.locator("#pay-account").selectOption(String(account));
   await pay.locator("[data-save-pay]").click();
   await expect(page.locator('[data-notice="paid"]')).toBeVisible();
   paid = await one(`SELECT status, partial_payment, remaining_balance FROM electronic_invoices WHERE id = $1`, [invoiceId]);
   expect(paid.status).toBe("paid");
-  expect(money(paid.partial_payment)).toBe("258.75");
+  expect(money(paid.partial_payment)).toBe("207.00");
   expect(money(paid.remaining_balance)).toBe("0.00");
   await expect(listRow.locator('td[data-col="status"]')).toHaveText("مدفوعة");
   await page.locator(`[data-dropdown="invoice-${invoiceId}"] > summary`).click();
