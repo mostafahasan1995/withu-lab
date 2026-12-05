@@ -443,7 +443,8 @@ test("sidebar sections and manual journal entries: add with checks, list tools, 
 
   // ⋮ menu (design 00): print, Excel and copy of the shown columns.
   const excel = await checkExport(page, "المعرف,الوصف,مجموع الدائن/المدين", 10);
-  expect(excel).toContain(`#${number},النقدية في الخزينة,10.00 SAR`);
+  // Newest first: the page holds the eleven API entries' newest ten.
+  expect(excel[1]).toMatch(/^#\d+,قيد رقم 11,11\.00 SAR$/);
 
   await cooldown(page);
 
