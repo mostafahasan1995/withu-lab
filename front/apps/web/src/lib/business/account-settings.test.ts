@@ -189,9 +189,9 @@ describe("phone change", () => {
   it("confirms the code and comes back with a notice; a wrong code stays on the step", async () => {
     const sent = { step: "code" as const, phone: "966559876543", seq: 1 };
     backend.state.routes[`POST ${B}/updatePhone`] = { phone: "966559876543" };
-    await expect(phoneChangeAction(sent, formOf({ intent: "verify", code: "0000" }))).rejects.toThrow(
-      "redirect /ar/business/settings/security?notice=phone_updated",
-    );
+    await expect(
+      phoneChangeAction(sent, formOf({ intent: "verify", code: "0000" })),
+    ).rejects.toThrow("redirect /ar/business/settings/security?notice=phone_updated");
     expect(backend.state.calls.at(-1)?.body).toEqual({ confirmation_code: "0000" });
     backend.state.routes[`POST ${B}/updatePhone`] = 400;
     expect(await phoneChangeAction(sent, formOf({ intent: "verify", code: "1111" }))).toMatchObject(

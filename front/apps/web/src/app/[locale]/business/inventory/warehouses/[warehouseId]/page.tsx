@@ -46,10 +46,7 @@ export default async function BusinessWarehousePage({ params, searchParams }: Pr
       <ListHeader
         title={result.state === "ok" ? result.warehouse.record.name : t("details.title")}
         back={{ href: warehousesHref, label: t("details.back") }}
-        crumbs={[
-          { label: t("title"), href: warehousesHref },
-          { label: t("details.title") },
-        ]}
+        crumbs={[{ label: t("title"), href: warehousesHref }, { label: t("details.title") }]}
       />
       {result.state === "ok" ? (
         <>

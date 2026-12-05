@@ -66,7 +66,9 @@ export default async function BusinessWarehousesPage({ params, searchParams }: P
       {editing?.state === "ok" ? (
         <WarehouseDialog filters={filters} record={editing.warehouse.record} cities={cities} />
       ) : null}
-      {dialog?.type === "delete" ? <WarehouseDeleteDialog id={dialog.id} filters={filters} /> : null}
+      {dialog?.type === "delete" ? (
+        <WarehouseDeleteDialog id={dialog.id} filters={filters} />
+      ) : null}
     </div>
   );
 }

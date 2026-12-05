@@ -49,13 +49,7 @@ export function PhoneChangeForm({ current, back }: { current: string | null; bac
     ) : null;
 
   return (
-    <form
-      key={step}
-      action={action}
-      noValidate
-      className="flex flex-col"
-      data-phone-step={step}
-    >
+    <form key={step} action={action} noValidate className="flex flex-col" data-phone-step={step}>
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="intent" value={step === "code" ? "verify" : "send"} />
       <div className="flex flex-col gap-4 px-5 py-6 sm:px-6">

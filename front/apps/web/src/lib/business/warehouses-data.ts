@@ -23,13 +23,14 @@ import {
 
 export const WAREHOUSES = "/api/v1/business/ERP/Inventory/wareHouse";
 
-export async function getWarehouses(locale: Locale, f: WarehouseFilters): Promise<WarehousesResult> {
+export async function getWarehouses(
+  locale: Locale,
+  f: WarehouseFilters,
+): Promise<WarehousesResult> {
   const client = await businessClient(locale);
   if (!client) return { state: "error" };
   const result = await getData(client, WAREHOUSES, warehousesQuery(f));
-  const page = result.ok
-    ? listPageOf(result.data, (raw) => toWarehouseRecord(raw, locale))
-    : null;
+  const page = result.ok ? listPageOf(result.data, (raw) => toWarehouseRecord(raw, locale)) : null;
   return page ? { state: "ok", ...page } : { state: "error" };
 }
 
@@ -49,7 +50,8 @@ export const getWarehouse = cache(
   },
 );
 
-export type WarehouseInvoicesResult = ({ state: "ok" } & ListPage<WarehouseInvoice>) | { state: "error" };
+export type WarehouseInvoicesResult =
+  ({ state: "ok" } & ListPage<WarehouseInvoice>) | { state: "error" };
 
 /** The sales e-invoices that sold products of the warehouse, one page. */
 export async function getWarehouseInvoices(

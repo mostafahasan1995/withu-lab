@@ -70,7 +70,14 @@ describe("site info (design 01)", () => {
       />,
     );
     expect(html).toContain('src="/business/national-address.webp"');
-    for (const label of ["البلد", "الحي", "الشارع", "رقم المبنى", "الرمز البريدي", "الرقم الفرعي"]) {
+    for (const label of [
+      "البلد",
+      "الحي",
+      "الشارع",
+      "رقم المبنى",
+      "الرمز البريدي",
+      "الرقم الفرعي",
+    ]) {
       expect(html).toContain(label);
     }
     expect(html).toContain('value="الرياض، حي الورود"');

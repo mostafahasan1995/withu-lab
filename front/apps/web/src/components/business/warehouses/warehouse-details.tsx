@@ -52,10 +52,7 @@ function Info({
       <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
       <div className="flex min-w-0 flex-col gap-1">
         <span className="text-xs text-muted-foreground">{label}</span>
-        <span
-          className="truncate text-sm font-bold text-foreground"
-          dir={ltr ? "ltr" : undefined}
-        >
+        <span className="truncate text-sm font-bold text-foreground" dir={ltr ? "ltr" : undefined}>
           {value ?? "-"}
         </span>
       </div>
@@ -332,4 +329,3 @@ export function WarehouseInvoices({
     </ListCard>
   );
 }
-

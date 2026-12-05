@@ -154,20 +154,12 @@ export function WarehousesTable({
     email: (row) => <span dir="ltr">{row.email ?? "-"}</span>,
     productsCount: (row) => <span className="text-foreground">{row.productsCount}</span>,
     products: (row) => (
-      <Link
-        href={warehouseHref(row.id, "products")}
-        className={rowButton}
-        data-row-link="products"
-      >
+      <Link href={warehouseHref(row.id, "products")} className={rowButton} data-row-link="products">
         {t("columns.products")}
       </Link>
     ),
     invoices: (row) => (
-      <Link
-        href={warehouseHref(row.id, "invoices")}
-        className={rowButton}
-        data-row-link="invoices"
-      >
+      <Link href={warehouseHref(row.id, "invoices")} className={rowButton} data-row-link="invoices">
         {t("columns.invoices")}
       </Link>
     ),

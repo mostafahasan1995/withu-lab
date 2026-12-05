@@ -37,8 +37,13 @@ const EN_PHONE = `05${STAMP}66`;
 const stored = (phone: string) => `966${phone.slice(1)}`;
 const local = (phone: string) => phone.slice(1);
 
-const PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+// Solid-colour images big enough to be seen in the screenshots (stamp 96x96, logo 128x64).
+const SEAL_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+uBvAAAACXBIWXMAAAABAAAAAQBPJcTWAAAA2ElEQVR4nO3QQRHAIADAMMDYhGAOqVOw65M9EgW9zv2cwbd1O+DvDAoGBYOCQcGgYFAwKBgUDAoGBYOCQcGgYFAwKBgUDAoGBYOCQcGgYFAwKBgUDAoGBYOCQcGgYFAwKBgUDAoGBYOCQcGgYFAwKBgUDAoGBYOCQcGgYFAwKBgUDAoGBYOCQcGgYFAwKBgUDAoGBYOCQcGgYFAwKBgUDAoGBYOCQcGgYFAwKBgUDAoGBYOCQcGgYFAwKBgUDAoGBYOCQcGgYFAwKBgUDAoGBYOCQcGgYFB4AQWZAfqNxDGlAAAAAElFTkSuQmCC",
+  "base64",
+);
+const LOGO_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAIAAABdtOgoAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAjUlEQVR4nO3RMQ0AMAzAsHIZ9zHcPxg9YikAInnePVps1g/iAQDQDgCAdgAAtAMAoB0AAO0AAGgHAEA7AADaAQDQDgCAdgAAtAMAoB0AAO0AAGgHAEA7AADaAQDQDgCAdgAAtAMAoB0AAO0AAGgHAEA7AADaAQDQDgCAdgAAtAMAoB0AAO0AAGgHAEC7D9+BwzovQ5pOAAAAAElFTkSuQmCC",
   "base64",
 );
 
@@ -537,8 +542,8 @@ test("settings: phone change with OTP, national address, stamp and logo, notific
   await page.locator("#branding-logo").setInputFiles({ name: "logo.svg", mimeType: "image/svg+xml", buffer: Buffer.from("<svg/>") });
   await expect(page.locator("#branding-logo-error")).toHaveText("اختر صورة JPG أو PNG أو WebP.");
   await expect(page.locator("[data-save-branding]")).toBeDisabled();
-  await page.locator("#branding-seal").setInputFiles({ name: "seal.png", mimeType: "image/png", buffer: PNG });
-  await page.locator("#branding-logo").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: PNG });
+  await page.locator("#branding-seal").setInputFiles({ name: "seal.png", mimeType: "image/png", buffer: SEAL_PNG });
+  await page.locator("#branding-logo").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: LOGO_PNG });
   await expect(page.locator('[data-branding="seal"] img[data-branding-preview="new"]')).toBeVisible();
   await expect(page.locator('[data-branding="logo"] img[data-branding-preview="new"]')).toBeVisible();
   await snap(page, "branding-picked");

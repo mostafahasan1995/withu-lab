@@ -119,11 +119,7 @@ function Zone({
  * (printed on its invoices). Each zone takes one JPEG / PNG / WebP (picked or dropped); "حفظ"
  * uploads the picked ones with a server action (works without JavaScript).
  */
-export function BrandingForm({
-  current,
-}: {
-  current: Record<BrandingField, string | null>;
-}) {
+export function BrandingForm({ current }: { current: Record<BrandingField, string | null> }) {
   const t = useTranslations("web.business.accountSettings.branding");
   const tf = useTranslations("web.business.pricing.common.failure");
   const locale = useLocale();
@@ -134,9 +130,10 @@ export function BrandingForm({
   const seq = state.seq ?? 0;
   // React empties the file inputs after each answer of the action: the picks of an older
   // answer are dropped with them.
-  const [picks, setPicks] = useState<{ seq: number; files: Partial<Record<BrandingField, Picked>> }>(
-    { seq, files: {} },
-  );
+  const [picks, setPicks] = useState<{
+    seq: number;
+    files: Partial<Record<BrandingField, Picked>>;
+  }>({ seq, files: {} });
   const picked = picks.seq === seq ? picks.files : {};
   const failureRef = useRef<HTMLDivElement>(null);
   const failed = state.error && state.error !== "invalid";

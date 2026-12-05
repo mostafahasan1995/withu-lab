@@ -21,7 +21,12 @@ import {
   warehouseValues,
 } from "./warehouses";
 import { deleteWarehouseAction, saveWarehouseAction } from "./warehouses-actions";
-import { getCityOptions, getWarehouse, getWarehouseInvoices, getWarehouses } from "./warehouses-data";
+import {
+  getCityOptions,
+  getWarehouse,
+  getWarehouseInvoices,
+  getWarehouses,
+} from "./warehouses-data";
 
 /** Fake backend: `METHOD path?query` -> `data`, or an HTTP status (with an error body). */
 const backend = vi.hoisted(() => {
@@ -269,7 +274,13 @@ describe("warehouse form", () => {
       },
     });
     expect(
-      checkWarehouse({ ...valid, phone: "123", email: "x", cityId: "riyadh", country: "x".repeat(101) }),
+      checkWarehouse({
+        ...valid,
+        phone: "123",
+        email: "x",
+        cityId: "riyadh",
+        country: "x".repeat(101),
+      }),
     ).toEqual({
       ok: false,
       fieldErrors: {
@@ -404,6 +415,8 @@ describe("warehouse actions", () => {
     );
     backend.state.routes[`DELETE ${W}/${ID}`] = 500;
     await expect(deleteWarehouseAction(formOf({ id: ID }))).rejects.toThrow("notice=delete_failed");
-    await expect(deleteWarehouseAction(formOf({ id: "x" }))).rejects.toThrow("notice=delete_failed");
+    await expect(deleteWarehouseAction(formOf({ id: "x" }))).rejects.toThrow(
+      "notice=delete_failed",
+    );
   });
 });

@@ -168,7 +168,9 @@ const numberText = (v: unknown): string | null =>
 /** A city of the backend (`name` Arabic, `name_en` English) in the page's language. */
 export function cityName(city: unknown, locale: string): string | null {
   const row = obj(city);
-  return locale === "en" ? (str(row.name_en) ?? str(row.name)) : (str(row.name) ?? str(row.name_en));
+  return locale === "en"
+    ? (str(row.name_en) ?? str(row.name))
+    : (str(row.name) ?? str(row.name_en));
 }
 
 /** One warehouse of the owner. */
@@ -279,7 +281,10 @@ export function toWarehouseDetail(data: unknown, locale: string): WarehouseDetai
 /** Products per page of the details table (paged in memory: the backend returns them all). */
 export const WAREHOUSE_PRODUCTS_PER_PAGE = 10;
 
-export function productsPage(products: WarehouseProduct[], page: number): ListPage<WarehouseProduct> {
+export function productsPage(
+  products: WarehouseProduct[],
+  page: number,
+): ListPage<WarehouseProduct> {
   const lastPage = Math.max(1, Math.ceil(products.length / WAREHOUSE_PRODUCTS_PER_PAGE));
   const current = Math.min(Math.max(1, page), lastPage);
   const start = (current - 1) * WAREHOUSE_PRODUCTS_PER_PAGE;

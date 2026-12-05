@@ -95,7 +95,10 @@ describe("warehouses list (design 00)", () => {
 
   it("hides columns and shows the empty states", () => {
     const html = render(
-      <WarehousesCard list={list} filters={{ ...noWarehouseFilters, hide: ["phone", "invoices"] }} />,
+      <WarehousesCard
+        list={list}
+        filters={{ ...noWarehouseFilters, hide: ["phone", "invoices"] }}
+      />,
     );
     expect(html).not.toContain('data-col="phone"');
     expect(html).not.toContain('data-row-link="invoices"');
@@ -204,7 +207,7 @@ describe("warehouse details", () => {
           rows: [
             {
               id: "i1",
-              number: "000007",
+              number: "INV77",
               date: "2026-12-01",
               type: "simplified",
               status: "paid",
@@ -219,11 +222,14 @@ describe("warehouse details", () => {
         }}
       />,
     );
-    for (const text of ["#000007", "01/12/2026", "مبسطة", "مدفوعة", "سالم", "شاي × 2", "20"]) {
+    for (const text of ["#INV77", "01/12/2026", "مبسطة", "مدفوعة", "سالم", "شاي × 2", "20"]) {
       expect(html).toContain(text);
     }
     const empty = render(
-      <WarehouseInvoices id={ID} result={{ state: "ok", rows: [], total: 0, page: 1, lastPage: 1 }} />,
+      <WarehouseInvoices
+        id={ID}
+        result={{ state: "ok", rows: [], total: 0, page: 1, lastPage: 1 }}
+      />,
     );
     expect(empty).toContain("لا توجد فواتير");
     expect(render(<WarehouseInvoices id={ID} result={{ state: "error" }} />)).toContain(
