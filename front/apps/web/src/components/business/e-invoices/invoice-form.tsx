@@ -518,7 +518,6 @@ function Fields({
                       <div className="relative">
                         {lineInput("price", {
                           inputMode: "decimal",
-                          dir: "ltr",
                           readOnly: fixed !== null,
                           className: cn(inputClass, "pe-12"),
                         })}
@@ -690,7 +689,7 @@ function Fields({
                   dir="ltr"
                   data-sum={key}
                   className={cn(
-                    "text-sm font-bold text-foreground",
+                    "shrink-0 text-sm font-bold whitespace-nowrap text-foreground",
                     key === "total" && "text-base font-extrabold",
                   )}
                 >

@@ -29,6 +29,7 @@ const STAMP = String(Date.now()).slice(-6);
 const BANK_PHONE = `05${STAMP}61`;
 const INVOICE_PHONE = `05${STAMP}62`;
 const OTHER_PHONE = `05${STAMP}63`;
+const SMALL_PHONE = `05${STAMP}65`;
 
 let db: Client;
 let token = "";
@@ -538,7 +539,7 @@ test("e-invoices: add page, two invoices, search, columns, details, payments, ot
 /* ------------------------------------------------------------------ phone and English */
 
 test("phone width and English", async ({ page }) => {
-  await login(page, "/ar/business/e-invoices", INVOICE_PHONE);
+  await login(page, "/ar/business/e-invoices", SMALL_PHONE);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "الفواتير الالكترونية" })).toBeVisible();
