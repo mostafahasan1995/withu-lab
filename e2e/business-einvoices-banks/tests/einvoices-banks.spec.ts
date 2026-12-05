@@ -414,7 +414,7 @@ test("e-invoices: add page, two invoices, search, columns, details, payments, ot
   await expect(form.locator('[data-coupon="invalid"]')).toBeVisible();
   await form.locator("#coupon").fill(COUPON);
   await form.locator("#coupon").blur();
-  await expect(form.locator('[data-coupon="ok"]')).toHaveText("تم تطبيق الكوبون: خصم 50 SAR.");
+  await expect(form.locator('[data-coupon="ok"]')).toHaveText("تم تطبيق الكوبون: خصم 50.00 SAR.");
   await expect(form.locator('[data-sum="discount"]')).toHaveText("70.00 SAR");
   await expect(form.locator('[data-sum="taxable"]')).toHaveText("180.00 SAR");
   await expect(form.locator('[data-sum="vat"]')).toHaveText("27.00 SAR");
