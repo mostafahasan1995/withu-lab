@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import { BusinessAuth } from '../../auth/guards/auth.decorators';
 import { CurrentUser } from '../../auth/guards/current-user.decorator';
 import { ResponseMessage } from '../../common/http/response-message.decorator';
@@ -11,8 +20,9 @@ import { RecordsService } from './records.service';
 
 const LISTED = 'Data displayed successfully';
 const CREATED = 'Data created successfully';
+const DONE = 'The operation was successful.';
 
-/** Advances, attendance, end of service and payroll. */
+/** Advances (add, list, edit, delete), attendance, end of service and payroll. */
 @Controller('business/humanResourcesSection')
 @BusinessAuth()
 export class RecordsController {
@@ -35,6 +45,22 @@ export class RecordsController {
     @Query('search') search?: string,
   ) {
     return this.records.listAdvances(user.id, page, search || undefined);
+  }
+
+  @Put('advance/:id')
+  @ResponseMessage(DONE)
+  updateAdvance(
+    @CurrentUser() user: User,
+    @Param('id') id: string,
+    @Body() dto: AdvanceDto,
+  ) {
+    return this.records.updateAdvance(user.id, id, dto);
+  }
+
+  @Delete('advance/:id')
+  @ResponseMessage(DONE)
+  removeAdvance(@CurrentUser() user: User, @Param('id') id: string) {
+    return this.records.removeAdvance(user.id, id);
   }
 
   @Get('payroll')

@@ -136,6 +136,32 @@ describe('update wizard rules (updatePropertyAndUnitRequest)', () => {
   });
 });
 
+describe('furnished and hour price (add and update wizard)', () => {
+  it.each([
+    ['add', (body: object) => check(AddWizardDto, { num_step: 1, ...body })],
+    ['update', (body: object) => check(UpdateWizardDto, body)],
+  ])(
+    '%s accepts flags and an hour price, and null clears the hour price',
+    (_name, run) => {
+      for (const furnished of [true, false, 1, 0, '1', '0']) {
+        expect(run({ furnished })).toEqual([]);
+      }
+      for (const hour_price of [60, '60', 0, null, '']) {
+        expect(run({ hour_price })).toEqual([]);
+      }
+      expect(run({ furnished: 'yes', hour_price: 'x' })).toEqual([
+        'hour_price:integer',
+        'furnished:boolean',
+      ]);
+    },
+  );
+
+  it('casts furnished to a boolean', () => {
+    const dto = plainToInstance(AddWizardDto, { num_step: 1, furnished: '0' });
+    expect(dto.furnished).toBe(false);
+  });
+});
+
 describe('unit update rules', () => {
   it('accepts only the three admin-controlled statuses of a unit', () => {
     for (const status of ['active', 'inactive', 'refuse']) {

@@ -69,6 +69,17 @@ export class WarehousesController {
     return this.service.show(user.id, id);
   }
 
+  /** Sales e-invoices that sold products of this warehouse (paginated). */
+  @Get('wareHouse/:id/invoices')
+  @ResponseMessage(DONE)
+  invoices(
+    @CurrentUser() user: User,
+    @Param('id') id: string,
+    @Page() page: PageRequest,
+  ) {
+    return this.service.invoices(user.id, id, page);
+  }
+
   @Delete('wareHouse/:id')
   @ResponseMessage(DONE)
   remove(@CurrentUser() user: User, @Param('id') id: string) {

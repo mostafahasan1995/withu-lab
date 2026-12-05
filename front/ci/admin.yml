@@ -83,3 +83,24 @@ admin:build:
 #       #   pm2 restart "$PM2_APP" --update-env   # next start --port 4171
 #       #   curl --fail --retry 12 --retry-connrefused "$HEALTH_URL"
 #       echo "Not implemented yet."
+
+# Deploy admin -> newdashboard.withu.sa via Passenger (cPanel). Only on dev pushes.
+# The runner user needs ACL rwx on DOCROOT (see ci/deploy-passenger.sh header).
+admin:deploy:
+  stage: deploy
+  resource_group: withunew-admin-deploy
+  interruptible: false
+  timeout: 20m
+  environment:
+    name: admin-newdashboard
+    url: https://newdashboard.withu.sa
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev" && $CI_PIPELINE_SOURCE == "push"'
+  variables:
+    APP_DIR: apps/admin
+    DOCROOT: /home/withu/newdashboard.withu.sa
+    DOMAIN: newdashboard.withu.sa
+    NODE_BIN: /opt/alt/alt-nodejs24/root/usr/bin
+  script:
+    - pnpm exec turbo run build --filter="@withu/admin..."
+    - bash ci/deploy-passenger.sh

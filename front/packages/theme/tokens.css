@@ -124,13 +124,13 @@
   --font-body: var(--font-sans-ar);
 
   --radius: 0.75rem;
-  --radius-sm-token: calc(var(--radius) - 4px);
-  --radius-md-token: calc(var(--radius) - 2px);
+  --radius-sm-token: calc(var(--radius) - 0.25rem);
+  --radius-md-token: calc(var(--radius) - 0.125rem);
   --radius-lg-token: var(--radius);
-  --radius-xl-token: calc(var(--radius) + 4px);
+  --radius-xl-token: calc(var(--radius) + 0.25rem);
   /* Image cards (20px) and large promo blocks (30px). */
-  --radius-2xl-token: calc(var(--radius) + 8px);
-  --radius-3xl-token: calc(var(--radius) + 18px);
+  --radius-2xl-token: calc(var(--radius) + 0.5rem);
+  --radius-3xl-token: calc(var(--radius) + 1.125rem);
 
   --shadow-sm-token: 0 1px 2px 0 rgb(32 23 46 / 0.05);
   --shadow-md-token: 0 4px 6px -1px rgb(32 23 46 / 0.08), 0 2px 4px -2px rgb(32 23 46 / 0.08);

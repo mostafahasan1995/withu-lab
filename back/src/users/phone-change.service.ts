@@ -5,6 +5,7 @@ import {
   BUSINESS_MORPH_TYPE,
   ORDINARY_MORPH_TYPE,
 } from '../common/morph-types';
+import { normalizePhoneOrFail } from '../common/phone/normalize-phone';
 import { ruleFailure } from '../common/validation/rule-failure';
 import { toApiRow } from '../common/serialization/to-api-row';
 import { PrismaService } from '../prisma/prisma.service';
@@ -46,7 +47,13 @@ export class PhoneChangeService {
     if (dto.current_phone !== owner.phone) {
       throw new BadRequestException('auth.incorrect_number');
     }
-    if (await this.phoneTaken(actor, dto.new_phone, owner.id)) {
+    // Business accounts log in with the stored `9665...` form (`business/login` normalises the
+    // typed phone), so the new phone is stored the same way: `05...` / `5...` become `9665...`.
+    const newPhone =
+      actor === 'business'
+        ? normalizePhoneOrFail(dto.new_phone)
+        : dto.new_phone;
+    if (await this.phoneTaken(actor, newPhone, owner.id)) {
       throw ruleFailure('new_phone', 'unique');
     }
 
@@ -60,13 +67,13 @@ export class PhoneChangeService {
         data: {
           userId: owner.id,
           userType,
-          newPhone: dto.new_phone,
+          newPhone,
           confirmationCode: otp.hash,
           expiresAt: otp.expiresAt,
         },
       }),
     ]);
-    await this.messenger.sendSms(dto.new_phone, otp.code, dto.channel);
+    await this.messenger.sendSms(newPhone, otp.code, dto.channel);
 
     // The old response returned the row with its plain code; the hash stays private.
     return toApiRow(confirmation, [

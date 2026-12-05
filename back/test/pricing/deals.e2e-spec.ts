@@ -113,6 +113,48 @@ describe('Deals (e2e)', () => {
     );
   });
 
+  it('filters the units by the running deal (status), its number, and sorts them', async () => {
+    const units = async (query: string) =>
+      (
+        (
+          await request(server())
+            .get(api(`business/deal/units${query}`))
+            .set(world.OWNER)
+            .expect(200)
+        ).body.data.data as Body[]
+      ).map((u) => u.id as string);
+    expect(await units('?status=active')).toEqual([world.dayUnitId]);
+    expect(await units('?status=inactive')).toEqual([world.serviceUnitId]);
+    const deal = await ctx.prisma.deal.findUniqueOrThrow({
+      where: { id: dealId },
+    });
+    // Numbers are matched as text (part of the number), like the bookings search.
+    expect(await units(`?search=%23${deal.uniqueId ?? ''}`)).toContain(
+      world.dayUnitId,
+    );
+    const unit = await ctx.prisma.unit.findUniqueOrThrow({
+      where: { id: world.serviceUnitId },
+    });
+    expect(await units(`?search=${unit.uniqueId ?? ''}`)).toContain(
+      world.serviceUnitId,
+    );
+    expect(await units('?search=no-such-unit')).toEqual([]);
+    // The service unit was created after the day unit.
+    expect(await units('')).toEqual([world.serviceUnitId, world.dayUnitId]);
+    expect(await units('?sort=oldest')).toEqual([
+      world.dayUnitId,
+      world.serviceUnitId,
+    ]);
+    const first = await request(server())
+      .get(api('business/deal/units?status=active'))
+      .set(world.OWNER)
+      .expect(200);
+    expect(first.body.data.data[0]).toMatchObject({
+      unique_id: expect.any(String),
+      latest_deal: { id: dealId, unique_id: deal.uniqueId, status: 'active' },
+    });
+  });
+
   it('updates a deal by path id and refuses a missing or foreign id', async () => {
     const res = await request(server())
       .post(api(`business/deal/update/${dealId}`))

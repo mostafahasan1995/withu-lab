@@ -8,3 +8,9 @@ dist/
 .next/
 .turbo/
 coverage/
+
+# business warehouses and account settings e2e (Playwright)
+e2e/business-warehouses-settings/node_modules/
+e2e/business-warehouses-settings/shots/
+e2e/business-warehouses-settings/test-results/
+e2e/business-warehouses-settings/playwright-report/

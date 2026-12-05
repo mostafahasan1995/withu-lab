@@ -36,12 +36,14 @@
 | PUT | `/api/v1/business/humanResourcesSection/discount/{id}` | business (`auth:api`) + localization | `EmployeeDiscountController@update` | EmployeeDiscountRequest [V400] | 200 | key `The operation was successful.` | `data` = validated input. | api/apiBusiness.php:524 |
 | DELETE | `/api/v1/business/humanResourcesSection/discount/{id}` | business (`auth:api`) + localization | `EmployeeDiscountController@delete` | none | 200 | key `The operation was successful.` |  | api/apiBusiness.php:525 |
 
-## HR: advances, attendance, end of service, payroll (7)
+## HR: advances, attendance, end of service, payroll (9)
 
 | Method | Path | Actor + middleware | Controller@method | Request | Status | Success message | Notes | Source |
 |---|---|---|---|---|---|---|---|---|
 | POST | `/api/v1/business/humanResourcesSection/advance` | business (`auth:api`) + localization | `AdvanceController@store` | EmployeeAdvanceRequest [V400] | 201 | "Data created successfully" | Errors: 500 "Some problem please try again". | api/apiBusiness.php:533 |
 | GET | `/api/v1/business/humanResourcesSection/advance` | business (`auth:api`) + localization | `AdvanceController@index` | none | 200 | "Data displayed successfully" | `per_page` default 8. Errors: 500 "Some problem please try again". | api/apiBusiness.php:534 |
+| PUT | `/api/v1/business/humanResourcesSection/advance/{id}` | business (`auth:api`) + localization | new (no Laravel route) | EmployeeAdvanceRequest [V400] | 200 | key `The operation was successful.` | Added for the business HR pages: every field, same rules as store; an unknown id or another owner's advance is a 400 (`id`). | - |
+| DELETE | `/api/v1/business/humanResourcesSection/advance/{id}` | business (`auth:api`) + localization | new (no Laravel route) | none | 200 | key `The operation was successful.` | Added for the business HR pages. `data:true`; only the owner's advance is deleted. | - |
 | GET | `/api/v1/business/humanResourcesSection/payroll` | business (`auth:api`) + localization | `PayrollController@getPayRoll` | none | 200 | "Data displayed successfully" | `per_page` default 8. Filters `year`, `month`. Payroll computed from employees, rewards, discounts, advances, social insurance. Errors: 500 "Some problem please try again". | api/apiBusiness.php:538 |
 | POST | `/api/v1/business/humanResourcesSection/employeeAttendance` | business (`auth:api`) + localization | `EmployeeAttendanceController@store` | EmployeeAttendanceRequest [V400] | 201 | "Data created successfully" | Errors: 500 "Some problem please try again". | api/apiBusiness.php:542 |
 | GET | `/api/v1/business/humanResourcesSection/employeeAttendance` | business (`auth:api`) + localization | `EmployeeAttendanceController@index` | none | 200 | "Data displayed successfully" | `per_page` default 8. Errors: 500 "Some problem please try again". | api/apiBusiness.php:543 |
@@ -140,3 +142,22 @@
 | GET | `/api/v1/business/ERP/Inventory/stocking` | business (`auth:api`) + localization | `StockingController@index` | none | 200 | "ok" | `per_page` default 0 (0 = no pagination, plain array). Errors: 500 "Some problem please try again". | api/ERP/wareHouse.php:135 |
 | GET | `/api/v1/business/ERP/Inventory/stocking/{id}` | business (`auth:api`) + localization | `StockingController@show` | none | 200 | "ok" | Errors: 500 "Some problem please try again". | api/ERP/wareHouse.php:137 |
 | DELETE | `/api/v1/business/ERP/Inventory/stocking/{id}` | business (`auth:api`) + localization | `StockingController@delete` | none | 200 | "ok" | `data:null`. | api/ERP/wareHouse.php:139 |
+
+## New in the rewrite: web HR employees and settings pages
+
+Not in the old API (listed apart from the inventory above, which `test/warehouse-hr/routes.e2e-spec.ts` counts). All business (`auth:api`) + localization, scoped to the current business user.
+
+- `GET /api/v1/business/humanResourcesSection/settings` → 200 "Data displayed successfully". The latest HR settings (the row payroll reads): `{ id, data: [{ type: delay|extra, from_minute, to_minute, salary_percentage }], hr_manager, image, updated_at, files: [{ id, path, name, mime_type, size, created_at }] }`; `id: null` and empty lists before the first save.
+- `POST /api/v1/business/humanResourcesSection/settings/files` (multipart `files`, 1-10 files: jpg / png / gif / webp / pdf, 5120 KB each) → 201 "Data created successfully", `data` = the new file rows. Stored under `images/HR/Files/`. [V400]
+- `DELETE /api/v1/business/humanResourcesSection/settings/files/{id}` → 200 "Data deleted successfully", `data: true`; deletes the stored file. Unknown id → 400 "The selected id is invalid."; another user's file → 400 "The attribute does not belong to the authenticated user".
+
+Changes to the old routes (additive, old clients unaffected):
+
+- `POST settings`: when `hr_manager` or `image` is not sent, the new row keeps the previous row's values (the old code stored null).
+- `POST employee/add` and `employee/update/{id}`: `manager_id` must be an employee of the same user (400 "The selected record does not belong to the authenticated user."); optional fields may be sent as `null` to empty them; new optional `dashboard` (boolean): `false` removes the employee's login (`employee_name`, `password`) and all its permissions.
+
+## New in the rewrite: web warehouses page
+
+Not in the old API (listed apart from the inventory above). Business (`auth:api`) + localization, scoped to the current business user.
+
+- `GET /api/v1/business/ERP/Inventory/wareHouse/{id}/invoices` → 200 "The operation was successful.". Paginated (`page`, `per_page`, default 8) sales e-invoices of the user that have at least one line (not a returned line) whose product is stored in this warehouse, newest first. Each invoice is the e-invoice JSON with `products` = only the lines of this warehouse's products. A missing or deleted warehouse → 400 "The selected id is invalid."; another user's warehouse → 400 "The selected record does not belong to the authenticated user.".

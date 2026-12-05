@@ -148,13 +148,13 @@ export function SearchBar({
                 aria-selected={active}
                 onClick={() => setTab(key)}
                 className={cn(
-                  "flex h-[38px] items-center gap-2 rounded-full border px-4 text-sm font-bold transition-colors duration-(--duration-fast)",
+                  "flex h-[2.375rem] items-center gap-2 rounded-full border px-4 text-sm font-bold transition-colors duration-(--duration-fast)",
                   active
                     ? "border-card bg-card text-primary"
                     : "border-overlay-foreground/35 bg-scrim/45 text-overlay-foreground hover:bg-scrim/60",
                 )}
               >
-                <Icon className="size-[18px] text-highlight" strokeWidth={1.75} />
+                <Icon className="size-[1.125rem] text-highlight" strokeWidth={1.75} />
                 {t(key)}
               </button>
             );
@@ -167,7 +167,7 @@ export function SearchBar({
         aria-label={t(oneDate ? "experiencesLabel" : "label")}
         onSubmit={submit}
         className={cn(
-          "relative grid rounded-2xl bg-card p-2 text-card-foreground shadow-xl md:h-[66px] md:items-center md:px-3.5",
+          "relative grid rounded-2xl bg-card p-2 text-card-foreground shadow-xl md:h-[4.125rem] md:items-center md:px-3.5",
           oneDate
             ? "md:grid-cols-[1.45fr_1.45fr_1.1fr_auto]"
             : "md:grid-cols-[1.45fr_1fr_1fr_1fr_auto]",
@@ -193,10 +193,10 @@ export function SearchBar({
             aria-controls={`${id}-cities`}
             role="combobox"
             aria-autocomplete="list"
-            className="mt-1 w-full bg-transparent text-[11px] text-foreground placeholder:text-muted-foreground focus:outline-none"
+            className="mt-1 w-full bg-transparent text-[0.6875rem] text-foreground placeholder:text-muted-foreground focus:outline-none"
           />
           {panel === "city" ? (
-            <Popup className="w-full md:w-[307px]">
+            <Popup className="w-full md:w-[19.1875rem]">
               <p className="text-sm font-bold text-muted-foreground">{t("citiesTitle")}</p>
               <ul id={`${id}-cities`} role="listbox" className="mt-3 flex flex-col gap-1">
                 {matches.map((c) => (
@@ -209,13 +209,13 @@ export function SearchBar({
                       }}
                       className="flex w-full items-center gap-3.5 rounded-lg p-1 text-start text-base font-bold hover:bg-accent"
                     >
-                      <span className="relative size-[37px] shrink-0 overflow-hidden rounded-full bg-muted">
+                      <span className="relative size-[2.3125rem] shrink-0 overflow-hidden rounded-full bg-muted">
                         {c.image ? (
                           <Image
                             src={c.image}
                             alt=""
                             fill
-                            sizes="37px"
+                            sizes="(min-width: 1440px) 2.57vw, 37px"
                             className="absolute inset-0 size-full object-cover"
                           />
                         ) : null}
@@ -243,7 +243,7 @@ export function SearchBar({
           />
           {panel === "dates" ? (
             <Popup
-              className="w-full md:start-auto md:end-0 md:w-[625px]"
+              className="w-full md:start-auto md:end-0 md:w-[39.0625rem]"
               labelledBy={`${id}-dates-title`}
             >
               <PopupHeader
@@ -299,7 +299,7 @@ export function SearchBar({
           />
           {panel === "guests" ? (
             <Popup
-              className="w-full md:end-0 md:start-auto md:w-[360px]"
+              className="w-full md:end-0 md:start-auto md:w-[22.5rem]"
               labelledBy={`${id}-guests`}
             >
               <PopupHeader
@@ -317,7 +317,7 @@ export function SearchBar({
 
         <Button
           type="submit"
-          className="mt-2 h-12 gap-2.5 rounded-xl px-7 text-sm font-bold md:mt-0 md:h-[38px] md:w-[131px] md:rounded-lg"
+          className="mt-2 h-12 gap-2.5 rounded-xl px-7 text-sm font-bold md:mt-0 md:h-[2.375rem] md:w-[8.1875rem] md:rounded-lg"
         >
           <SearchIcon className="size-5!" strokeWidth={2} />
           {t("submit")}
@@ -375,7 +375,7 @@ function FieldButton({
       <span className="block text-sm font-bold">{label}</span>
       <span
         className={cn(
-          "mt-1 block truncate text-[11px]",
+          "mt-1 block truncate text-[0.6875rem]",
           value ? "font-medium text-foreground" : "text-muted-foreground",
         )}
       >
@@ -434,7 +434,7 @@ function PopupHeader({
         onClick={onClose}
         aria-label={closeLabel}
         title={closeLabel}
-        className="flex size-[34px] shrink-0 items-center justify-center rounded-lg bg-muted text-foreground transition-colors hover:bg-accent"
+        className="flex size-[2.125rem] shrink-0 items-center justify-center rounded-lg bg-muted text-foreground transition-colors hover:bg-accent"
       >
         <CloseIcon className="size-4" />
       </button>

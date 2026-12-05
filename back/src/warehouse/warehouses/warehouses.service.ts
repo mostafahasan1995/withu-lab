@@ -1,9 +1,11 @@
 import { Injectable } from '@nestjs/common';
+import { ELECTRONIC_INVOICE_MORPH_TYPE } from '../../common/morph-types';
 import { normalizePhone } from '../../common/phone/normalize-phone';
 import { PageRequest, paginate } from '../../common/pagination/paginate';
 import { ValidationFailedException } from '../../common/validation/validation-failed.exception';
 import { Prisma } from '../../generated/prisma/client';
 import { apiRow, idOrNull, missing } from '../../hr/hr-support';
+import { presentEInvoice } from '../../e-invoices/e-invoice-presenter';
 import { PrismaService } from '../../prisma/prisma.service';
 import { WarehouseDto, WarehouseUpdateDto } from '../lookups/lookup.dto';
 import { assertOwned } from '../warehouse-support';
@@ -94,6 +96,61 @@ export class WarehousesService {
         }),
       ),
     };
+  }
+
+  /**
+   * Sales e-invoices of the owner with at least one line whose product is stored in this
+   * warehouse (newest first). Each invoice carries only those lines as `products`. 400 for a
+   * missing or deleted warehouse, or one of another user.
+   */
+  async invoices(userId: string, id: string, page: PageRequest) {
+    assertOwned(
+      idOrNull(id)
+        ? await this.prisma.wareHouse.findUnique({ where: { id } })
+        : null,
+      userId,
+    );
+    const lineWhere: Prisma.ElectronicInvoiceProductWhereInput = {
+      invoiceableType: ELECTRONIC_INVOICE_MORPH_TYPE,
+      electronicInvoiceId: null,
+      item: { wareHouseId: id },
+    };
+    const invoiceIds = (
+      await this.prisma.electronicInvoiceProduct.findMany({
+        where: lineWhere,
+        select: { invoiceableId: true },
+        distinct: ['invoiceableId'],
+      })
+    ).flatMap((line) => (line.invoiceableId ? [line.invoiceableId] : []));
+    const where: Prisma.ElectronicInvoiceWhereInput = {
+      id: { in: invoiceIds },
+      from: userId,
+    };
+    return paginate(
+      async (skip, take) => {
+        const rows = await this.prisma.electronicInvoice.findMany({
+          where,
+          orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+          skip,
+          take,
+        });
+        const lines = await this.prisma.electronicInvoiceProduct.findMany({
+          where: {
+            ...lineWhere,
+            invoiceableId: { in: rows.map((row) => row.id) },
+          },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        });
+        return rows.map((row) =>
+          presentEInvoice(
+            row,
+            lines.filter((line) => line.invoiceableId === row.id),
+          ),
+        );
+      },
+      () => this.prisma.electronicInvoice.count({ where }),
+      page,
+    );
   }
 
   async create(userId: string, dto: WarehouseDto) {

@@ -48,6 +48,21 @@ export class PriceCalculator {
     owner: SnapshotOwner | null,
     now = new Date(),
   ): Promise<Record<string, unknown>> {
+    const details = await this.priceOf(dto, now);
+    const id = await this.snapshots.save(details, owner, now);
+    return { ...details, reservation_price_id: id };
+  }
+
+  /**
+   * The price of a booking request (the old response without a snapshot). `coupon` replaces the
+   * coupon lookup: an edited booking keeps the coupon it was booked with, even when that coupon
+   * has no uses left (this booking used one) or its period is over.
+   */
+  async priceOf(
+    dto: ReservationPriceDto,
+    now = new Date(),
+    coupon?: Discount | null,
+  ): Promise<Record<string, unknown>> {
     this.checkDates(dto);
     await this.checkIds(dto);
     const loaded = await this.loader.load(
@@ -56,7 +71,6 @@ export class PriceCalculator {
       dto.status,
       now,
     );
-    const coupon = await this.couponOf(dto, loaded.lessorId, now);
     const input: PriceInput = {
       rentType: dto.status,
       source: dto.reservation_source,
@@ -64,18 +78,18 @@ export class PriceCalculator {
       to: dto.to,
       taxRate: dto.tax_rate ?? false,
       units: loaded.units,
-      coupon,
+      coupon:
+        coupon === undefined
+          ? await this.couponOf(dto, loaded.lessorId, now)
+          : coupon,
       ownerDiscount: this.ownerDiscount(dto),
       insurance: dto.insurance ?? loaded.insurance,
     };
-    let details: Record<string, unknown>;
     try {
-      details = presentPrice(calculatePrice(input), dto.code_coupon ?? null);
+      return presentPrice(calculatePrice(input), dto.code_coupon ?? null);
     } catch (error) {
       throw error instanceof EmptyPeriodError ? problem() : error;
     }
-    const id = await this.snapshots.save(details, owner, now);
-    return { ...details, reservation_price_id: id };
   }
 
   /**
