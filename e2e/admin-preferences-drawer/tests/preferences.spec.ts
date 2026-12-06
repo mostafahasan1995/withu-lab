@@ -295,7 +295,8 @@ test("admin preferences drawer: language, light/dark and colours, saved across r
     await expect(option(page, "accent", accent.key)).toHaveAttribute("data-checked", "");
     await expect(drawer(page).locator('[data-preference="accent"] [data-checked]')).toHaveCount(1);
     // The check mark is on the chosen swatch only.
-    await expect(drawer(page).locator('[data-preference="accent"] svg')).toHaveCount(1);
+    await expect(drawer(page).locator('[data-preference="accent"] label svg')).toHaveCount(1);
+    await expect(option(page, "accent", accent.key).locator("svg")).toHaveCount(1);
     await expectAccent(page, accent.key, false);
     expect(await cookieOf(context, ACCENT_COOKIE)).toBe(accent.key);
     await snap(page, `drawer-accent-${accent.key}`, drawer(page));
