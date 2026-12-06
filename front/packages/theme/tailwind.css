@@ -75,7 +75,20 @@
     border-color: var(--border);
   }
 
+  /*
+   * Global scale for large screens. Every size in the apps is a rem (Tailwind spacing and type
+   * are rem, and the arbitrary values such as w-[20rem] were converted from the 1440px designs),
+   * so this one root font-size scales the whole UI. Add new sizes in rem, or they will not scale.
+   *
+   * Up to 1440px wide (the width the designs are drawn at) the root stays at 100% (16px, or the
+   * reader's browser setting). Wider than that it grows with the viewport, 16px x width / 1440
+   * (= 100vw / 90): 21.3px at 1920, 28.4px at 2560, capped at the 3840px (4K) value, 42.7px.
+   * Breakpoints are not affected: a rem in a media query resolves against the initial 16px, so
+   * lg:/xl: still describe the viewport. Hairlines are deliberately left in px (1px borders,
+   * focus outlines, blur and shadow radii).
+   */
   html {
+    font-size: clamp(100%, calc(100vw / 90), calc(3840px / 90));
     background-color: var(--background);
     color: var(--foreground);
     font-family: var(--font-body);

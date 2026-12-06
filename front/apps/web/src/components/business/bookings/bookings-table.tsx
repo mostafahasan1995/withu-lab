@@ -1,187 +1,11 @@
 import { cn } from "@withu/ui";
 import { useTranslations } from "next-intl";
-import { ArrowEndIcon, CalendarIcon } from "@/components/business/icons";
-import { Avatar, Panel, StatusPill } from "@/components/business/panel";
+import { CalendarIcon, PlusIcon } from "@/components/business/icons";
+import { Panel } from "@/components/business/panel";
 import { Link } from "@/i18n/navigation";
-import { formatDay, money, timeOf } from "@/lib/business/format";
 import { bookingsHref, hasFilters, noFilters, pageWindow } from "@/lib/business/query";
-import type { BookingFilters, BookingRow, BookingsList, Duration } from "@/lib/business/types";
-
-export function DurationText({ duration }: { duration: Duration | null }) {
-  const t = useTranslations("web.business.bookings.duration");
-  return duration ? <>{t(duration.unit, { count: duration.count })}</> : <>-</>;
-}
-
-function DayTime({ value }: { value: string | null }) {
-  const time = timeOf(value);
-  return (
-    <span className="flex flex-col">
-      <span>{formatDay(value)}</span>
-      {time ? <span className="text-[11px] text-muted-foreground">{time}</span> : null}
-    </span>
-  );
-}
-
-type Props = { list: BookingsList; filters: BookingFilters; selected: string | null };
-
-/**
- * The bookings table from md up (scrolls sideways if needed), a list on phones. A row opens the
- * details drawer through `?booking=` so the server renders it.
- */
-export function BookingsTable({ list, filters, selected }: Props) {
-  const t = useTranslations("web.business.bookings");
-  const currency = useTranslations("web.business")("currencyShort");
-  const head = "whitespace-nowrap px-3 py-3 text-start text-xs font-medium text-muted-foreground";
-  const cell = "whitespace-nowrap px-3 py-3 text-xs text-muted-foreground";
-  const open = (b: BookingRow) => bookingsHref(filters, { booking: b.id });
-  const first = (list.page - 1) * list.perPage + 1;
-
-  return (
-    <Panel
-      aria-labelledby="bookings-results"
-      className="flex flex-col gap-0 px-0 py-0 lg:px-0 lg:py-0"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4 lg:px-6">
-        <h2 id="bookings-results" className="text-sm font-bold text-foreground">
-          {t("results", { from: first, to: first + list.rows.length - 1, total: list.total })}
-        </h2>
-      </div>
-
-      {/* Phones: one block per booking instead of the wide table. */}
-      <ul className="flex flex-col border-t border-border md:hidden">
-        {list.rows.map((b) => (
-          <li
-            key={b.id}
-            data-booking={b.id}
-            className={cn(
-              "border-b border-border last:border-b-0",
-              selected === b.id && "bg-accent",
-            )}
-          >
-            <Link
-              href={open(b)}
-              scroll={false}
-              aria-label={t("view", { code: b.code })}
-              className="flex items-center gap-3 px-5 py-4"
-            >
-              <Avatar name={b.guest} />
-              <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="truncate text-sm font-bold text-foreground">{b.guest}</span>
-                <span className="truncate text-xs text-muted-foreground">{b.unit}</span>
-                <span className="text-xs text-muted-foreground">
-                  {formatDay(b.checkIn)} – {formatDay(b.checkOut)}
-                </span>
-                <span className="text-[11px] text-muted-foreground" dir="ltr">
-                  {b.code}
-                </span>
-              </span>
-              <span className="flex shrink-0 flex-col items-end gap-1">
-                <span className="text-sm font-bold text-foreground">
-                  {money(b.amount, currency)}
-                </span>
-                <StatusPill status={b.status} />
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-
-      <div className="hidden overflow-x-auto md:block">
-        <table className="w-full min-w-[760px] border-collapse">
-          <thead className="border-y border-border">
-            <tr>
-              <th scope="col" className={cn(head, "ps-5 lg:ps-6")}>
-                {t("columns.booking")}
-              </th>
-              <th scope="col" className={head}>
-                {t("columns.status")}
-              </th>
-              <th scope="col" className={head}>
-                {t("columns.checkIn")}
-              </th>
-              <th scope="col" className={head}>
-                {t("columns.checkOut")}
-              </th>
-              <th scope="col" className={head}>
-                {t("columns.unit")}
-              </th>
-              <th scope="col" className={head}>
-                {t("columns.amount")}
-              </th>
-              <th scope="col" className={cn(head, "pe-5 lg:pe-6")}>
-                <span className="sr-only">{t("columns.details")}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.rows.map((b) => (
-              <tr
-                key={b.id}
-                data-booking={b.id}
-                data-selected={selected === b.id ? "true" : undefined}
-                className={cn(
-                  "relative border-b border-border transition-colors last:border-b-0 hover:bg-muted",
-                  selected === b.id && "bg-accent hover:bg-accent",
-                )}
-              >
-                <td className={cn(cell, "ps-5 lg:ps-6")}>
-                  <div className="flex items-center gap-3">
-                    <Avatar name={b.guest} />
-                    <span className="flex min-w-0 flex-col">
-                      {/* The link covers the whole row (after:inset-0), so a click anywhere opens it. */}
-                      <Link
-                        href={open(b)}
-                        scroll={false}
-                        className="truncate text-sm font-bold text-foreground after:absolute after:inset-0 focus-visible:outline-none"
-                      >
-                        {b.guest}
-                      </Link>
-                      <span className="text-[11px] text-muted-foreground" dir="ltr">
-                        {b.code}
-                      </span>
-                    </span>
-                  </div>
-                </td>
-                <td className={cell}>
-                  <StatusPill status={b.status} />
-                </td>
-                <td className={cell}>
-                  <DayTime value={b.checkIn} />
-                </td>
-                <td className={cell}>
-                  <DayTime value={b.checkOut} />
-                </td>
-                <td className={cell}>
-                  <span className="flex flex-col">
-                    <span className="text-foreground">{b.unit}</span>
-                    {b.property && b.property !== b.unit ? (
-                      <span className="text-[11px]">{b.property}</span>
-                    ) : null}
-                  </span>
-                </td>
-                <td className={cn(cell, "font-bold text-foreground")}>
-                  {money(b.amount, currency)}
-                </td>
-                <td className={cn(cell, "pe-5 text-end lg:pe-6")}>
-                  <Link
-                    href={open(b)}
-                    scroll={false}
-                    aria-label={t("view", { code: b.code })}
-                    className="relative z-10 inline-flex size-9 items-center justify-center rounded-md border border-border bg-card text-foreground hover:bg-accent"
-                  >
-                    <ArrowEndIcon className="size-4 rtl:rotate-180" />
-                  </Link>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <Pagination list={list} filters={filters} />
-    </Panel>
-  );
-}
+import { newBookingHref } from "@/lib/business/routes";
+import type { BookingFilters, BookingsList } from "@/lib/business/types";
 
 const pageButton =
   "inline-flex h-9 min-w-9 items-center justify-center rounded-md border px-3 text-sm font-medium";
@@ -265,7 +89,7 @@ export function PageNav({
   );
 }
 
-/** Nothing to list: a first-time note, or a hint to change the filters. */
+/** Nothing to list: a first-time note with "add booking", or a hint to change the search. */
 export function BookingsEmpty({ filters }: { filters: BookingFilters }) {
   const t = useTranslations("web.business.bookings");
   const filtered = hasFilters(filters);
@@ -290,7 +114,15 @@ export function BookingsEmpty({ filters }: { filters: BookingFilters }) {
         >
           {t("filters.clear")}
         </Link>
-      ) : null}
+      ) : (
+        <Link
+          href={newBookingHref}
+          className="mt-2 inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-bold text-primary-foreground hover:bg-primary/90"
+        >
+          <PlusIcon className="size-4" />
+          {t("add")}
+        </Link>
+      )}
     </section>
   );
 }

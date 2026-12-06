@@ -7,6 +7,7 @@ import {
   IsOptional,
   IsString,
   Matches,
+  ValidateIf,
 } from 'class-validator';
 import { Sometimes } from '../../common/validation/sometimes.decorator';
 import { Trimmed } from '../../common/validation/trimmed.decorator';
@@ -14,10 +15,17 @@ import {
   IsBetween,
   IsLaravelBoolean,
   IsTimeHi,
+  LaravelBoolean,
   ToNumber,
 } from '../common/dto-helpers';
 
 const ONE = [1, '1', true];
+
+/** The other rules run only for a value: missing, null and "" pass (null and "" clear the column). */
+export const IfFilled = () =>
+  ValidateIf(
+    (_object, value) => value !== undefined && value !== null && value !== '',
+  );
 
 /** Fields the two wizard requests share. Loose fields are only whitelisted (the old code read them unvalidated). */
 class WizardFields {
@@ -29,6 +37,10 @@ class WizardFields {
   @Sometimes() @IsString() property_id?: string;
   @Sometimes() @ToNumber() @IsInt() price?: number;
   @Sometimes() @IsIn(['day', 'hour']) type?: string;
+  /** Hour price of a unit that also rents by the day (`price` + `type: day`); null clears it. */
+  @IfFilled() @ToNumber() @IsInt() hour_price?: number | null;
+  /** Furnished (1) or unfurnished (0). */
+  @Sometimes() @LaravelBoolean() furnished?: boolean;
   @Sometimes() @IsIn(ONE) is_complete_unit?: unknown;
   @Sometimes() @IsIn(ONE) is_complete_property?: unknown;
   @Sometimes() @IsTimeHi() access_time?: string;
@@ -92,6 +104,8 @@ export class UpdateUnitDto {
   @IsOptional() num_unit?: unknown;
   @IsOptional() num_person_guest?: unknown;
   @IsOptional() deposit?: unknown;
+  /** Furnished (1) or unfurnished (0). */
+  @Sometimes() @LaravelBoolean() furnished?: boolean;
   @IsOptional() access_time?: unknown;
   @IsOptional() leaving_time?: unknown;
   @IsOptional() availability_window?: unknown;

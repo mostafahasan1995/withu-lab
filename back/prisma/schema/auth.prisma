@@ -90,6 +90,7 @@ model User {
   // hr
   employees                Employee[]
   settingsHr               SettingsHr[]
+  hrSettingsFiles          HrSettingsFile[]
   employeeRewards          EmployeeReward[]
   socialInsurancePlans     SocialInsurancePlan[]
   employeeDiscounts        EmployeeDiscount[]

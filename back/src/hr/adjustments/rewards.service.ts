@@ -8,6 +8,7 @@ import {
   apiRow,
   idOrNull,
   likeDate,
+  likeEmployee,
   likeEnum,
   likeText,
   missing,
@@ -33,6 +34,8 @@ export class RewardsService {
         likeDate('date', search),
         likeEnum('type', REWARD_TYPES, search),
         likeText('description', search),
+        likeText('uniqueId', search),
+        likeEmployee(search),
       ]),
     };
     return paginate(

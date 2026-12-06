@@ -1,6 +1,7 @@
 import { userFilterWhere, type UserListFilters } from './user-list-filters';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { FILE_STORAGE } from '../common/storage/file-storage';
+import { assertImageUpload } from '../common/validation/uploaded-image';
 import type { FileStorage, UploadedFile } from '../common/storage/file-storage';
 import { toApiRow, toCamelCase } from '../common/serialization/to-api-row';
 import { isUuid } from '../common/validation/is-uuid';
@@ -101,6 +102,13 @@ export class BusinessUsersService {
       throw new NotFoundException('auth.user_not_found');
     }
     await this.assertUnique(dto, id);
+    // Photo, logo and seal are shown as images (the web proxies only image types).
+    for (const field of Object.keys(FOLDERS) as (keyof typeof FOLDERS)[]) {
+      const file = files[field];
+      if (file) {
+        assertImageUpload(file, field);
+      }
+    }
 
     const { status_by_admin, ...fields } = dto;
     const data: Prisma.UserUpdateInput = Object.fromEntries(

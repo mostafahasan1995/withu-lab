@@ -199,17 +199,44 @@ describe('Returned invoices and invoice Excel (e2e)', () => {
         .set(H)
         .expect(200);
       expect(show.body.data).toBeNull();
+      const found = await request(f.server())
+        .get(`${BASE}/accountingInvoice/returned`)
+        .query({ search: list.body.data[0].invoice_number })
+        .set(H)
+        .expect(200);
+      expect(found.body.data).toHaveLength(1);
+      const missing = await request(f.server())
+        .get(`${BASE}/accountingInvoice/returned`)
+        .query({ search: 'no-such-invoice' })
+        .set(H)
+        .expect(200);
+      expect(missing.body.data).toEqual([]);
       await request(f.server())
         .delete(`${BASE}/accountingInvoice/returned/${list.body.data[0].id}`)
         .set(H)
         .expect(404);
     });
 
-    it('deletes an unpaid purchase invoice and cancels its entry', async () => {
+    it('deletes an unpaid purchase invoice, takes its goods out of the stock and cancels its entry', async () => {
+      const stock = async () =>
+        (
+          await f.prisma.product.findUniqueOrThrow({
+            where: { id: product.id },
+          })
+        ).count;
+      let expected = await stock();
+      for (const line of await f.prisma.productInvoice.findMany({
+        where: { invoiceId: parentId, deletedAt: null },
+      })) {
+        if (line.productId === product.id && expected >= line.count) {
+          expected -= line.count;
+        }
+      }
       await request(f.server())
         .delete(`${BASE}/accountingInvoice/purchases/${parentId}`)
         .set(H)
         .expect(200);
+      expect(await stock()).toBe(expected);
       expect(
         await entryOf(f.prisma, JOURNAL_SOURCE.ACCOUNTING_INVOICE, parentId),
       ).toHaveLength(0);
