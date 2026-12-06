@@ -23,7 +23,7 @@ export function ExperiencesResults({
   const setView = (view: View) => go({ ...filters, view, page: 1 });
 
   return (
-    <section aria-labelledby="experiences-results" className="mt-10 md:mt-[50px]">
+    <section aria-labelledby="experiences-results" className="mt-10 md:mt-[3.125rem]">
       <div className="flex items-center justify-between gap-4">
         <h2 id="experiences-results" className="text-xl font-bold md:text-2xl">
           {t("resultsTitle")}
@@ -48,7 +48,7 @@ export function ExperiencesResults({
               title={t(`toolbar.${view}`)}
               onClick={() => setView(view)}
               className={cn(
-                "flex size-[34px] items-center justify-center rounded-lg transition-colors",
+                "flex size-[2.125rem] items-center justify-center rounded-lg transition-colors",
                 filters.view === view
                   ? "bg-accent-strong/70 text-primary"
                   : "text-muted-foreground hover:text-primary",
@@ -62,7 +62,7 @@ export function ExperiencesResults({
 
       <div
         aria-busy={pending}
-        className={cn("mt-6 transition-opacity md:mt-[30px]", pending && "opacity-60")}
+        className={cn("mt-6 transition-opacity md:mt-[1.875rem]", pending && "opacity-60")}
       >
         {results.experiences.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-border px-6 py-16 text-center">
@@ -76,7 +76,7 @@ export function ExperiencesResults({
             total={results.total}
           />
         ) : (
-          <ul className="grid gap-5 sm:grid-cols-2 sm:gap-[19px] lg:grid-cols-4 lg:gap-y-[22px]">
+          <ul className="grid gap-5 sm:grid-cols-2 sm:gap-[1.1875rem] lg:grid-cols-4 lg:gap-y-[1.375rem]">
             {results.experiences.map((experience) => (
               <li key={experience.id} className="flex">
                 <ExperienceCard experience={experience} className="w-full" />

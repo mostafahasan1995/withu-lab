@@ -27,6 +27,15 @@ describe("allow-list of stored photo paths", () => {
     );
   });
 
+  it("keeps the business logo and stamp, not the profile photo", () => {
+    expect(mediaPathOf("images/Business/Logo/logo_1.png")).toBe("images/Business/Logo/logo_1.png");
+    expect(mediaPathOf("images/Business/Seal/seal_1.webp")).toBe(
+      "images/Business/Seal/seal_1.webp",
+    );
+    expect(mediaPathOf("images/Business/Profile/me.jpg")).toBeNull();
+    expect(mediaPathOf("images/Business/Seal/seal.svg")).toBeNull();
+  });
+
   it("refuses other folders, other files and anything that could leave the storage", () => {
     for (const value of [
       null,

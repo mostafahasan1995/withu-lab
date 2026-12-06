@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { InMemoryJobQueue } from '../../src/infra/queue/in-memory-job-queue';
@@ -190,6 +191,31 @@ describe('Reviews and complaints (e2e)', () => {
         unit: { id: unitId, title: `${PREFIX}unit` },
         user_ordinary: { username: `${PREFIX}sara` },
       });
+      expect(owner.body.data.data[0].unit.property_id).toEqual(
+        expect.any(String),
+      );
+      // By readable number, and by unit (a unit of another owner gives nothing).
+      const sara = owner.body.data.data[0] as { unique_id: string };
+      const byNumber = await request(server())
+        .get('/api/v1/business/review/unitWithFiltersAndSearch')
+        .set(asLessor())
+        .query({ search: sara.unique_id })
+        .expect(200);
+      expect(
+        byNumber.body.data.data.map((row: { id: string }) => row.id),
+      ).toContain(owner.body.data.data[0].id);
+      const byUnit = await request(server())
+        .get('/api/v1/business/review/unitWithFiltersAndSearch')
+        .set(asLessor())
+        .query({ unit_id: unitId })
+        .expect(200);
+      expect(byUnit.body.data.total).toBe(2);
+      const otherUnit = await request(server())
+        .get('/api/v1/business/review/unitWithFiltersAndSearch')
+        .set(asLessor())
+        .query({ unit_id: randomUUID() })
+        .expect(200);
+      expect(otherUnit.body.data.total).toBe(0);
       const byRating = await request(server())
         .get('/api/v1/business/review/unitWithFiltersAndSearch')
         .set(asLessor())

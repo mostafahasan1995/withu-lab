@@ -50,6 +50,50 @@ model Page {
   @@map("pages")
 }
 
+/// The site's fixed content pages, edited in the admin settings (new, not in the old API).
+enum SitePageKey {
+  terms
+  privacy
+  contact
+}
+
+/// One row per fixed page (terms, privacy policy, contact us): its hero and, for the contact
+/// page, the contact details. Created on the first save; until then the API answers defaults.
+model SitePage {
+  id              String         @id @default(uuid()) @db.Uuid
+  key             SitePageKey    @unique
+  heroTitle       String?        @map("hero_title")
+  heroDescription String?        @map("hero_description")
+  heroBadge       String?        @map("hero_badge")
+  /// Hero background gradient, start and end colour (`#RRGGBB`); defaults are the design's.
+  heroColorFrom   String         @default("#281D3C") @map("hero_color_from")
+  heroColorTo     String         @default("#644896") @map("hero_color_to")
+  /// Contact details (used by the contact page).
+  email           String?
+  phone           String?
+  workingHours    String?        @map("working_hours")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+  items           SitePageItem[]
+
+  @@map("site_pages")
+}
+
+/// A numbered clause of the terms or privacy page, shown in `position` order (1, 2, ...).
+model SitePageItem {
+  id          String   @id @default(uuid()) @db.Uuid
+  sitePageId  String   @map("site_page_id") @db.Uuid
+  title       String
+  description String?
+  position    Int
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  sitePage    SitePage @relation(fields: [sitePageId], references: [id], onDelete: Cascade)
+
+  @@index([sitePageId, position])
+  @@map("site_page_items")
+}
+
 /// Site menu tree (one tree per `type`).
 model Menu {
   id                String     @id @default(uuid()) @db.Uuid

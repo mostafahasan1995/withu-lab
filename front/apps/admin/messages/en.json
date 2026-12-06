@@ -57,6 +57,105 @@
       "emptyTitle": "Under construction",
       "emptyBody": "This page is in the menu and will be built in a coming step."
     },
+    "sitePages": {
+      "pages": {
+        "terms": "Terms and conditions",
+        "privacy": "Privacy policy",
+        "contact": "Contact us"
+      },
+      "hero": {
+        "title": "Hero",
+        "fields": {
+          "title": "Title",
+          "description": "Description",
+          "badge": "Badge",
+          "color": "Hero colour"
+        },
+        "gradient": "Gradient",
+        "colorFrom": "Start colour",
+        "colorTo": "End colour"
+      },
+      "info": {
+        "title": "Information",
+        "fields": {
+          "email": "Email",
+          "phone": "Mobile number",
+          "workingHours": "Working hours"
+        }
+      },
+      "toolbar": {
+        "search": "Search by clause title",
+        "columns": "Columns",
+        "column": {
+          "number": "Number",
+          "description": "Description"
+        },
+        "add": "Add"
+      },
+      "items": {
+        "title": "Policy clauses",
+        "expandAll": "Expand all",
+        "collapseAll": "Collapse all",
+        "hint": "Drag the clauses to change their order.",
+        "searchStopsDrag": "Clear the search to change the order.",
+        "showDescription": "Show description",
+        "hideDescription": "Hide description",
+        "drag": "Drag to reorder “{title}” (or use the arrow keys)",
+        "edit": "Edit “{title}”",
+        "delete": "Delete “{title}”",
+        "emptyTitle": "No clauses yet",
+        "emptyBody": "Add the first one with “Add”.",
+        "noMatch": "No clause titled “{query}”."
+      },
+      "dialog": {
+        "addTitle": "Add clause",
+        "editTitle": "Edit clause",
+        "fields": {
+          "title": "Clause title",
+          "description": "Clause description"
+        },
+        "save": "Save",
+        "saving": "Saving…",
+        "cancel": "Cancel",
+        "close": "Close"
+      },
+      "delete": {
+        "title": "Delete this clause?",
+        "body": "“{title}” will be deleted for good and no longer shown on the site.",
+        "confirm": "Delete",
+        "cancel": "Cancel"
+      },
+      "saveBar": {
+        "dirty": "You have unsaved changes.",
+        "discard": "Discard",
+        "save": "Save changes",
+        "saving": "Saving…"
+      },
+      "notice": {
+        "saved": "Changes saved.",
+        "added": "Clause added.",
+        "updated": "Clause updated.",
+        "deleted": "Clause deleted.",
+        "reordered": "Order saved.",
+        "checkFields": "Check the highlighted fields.",
+        "invalid": "Some data is not valid.",
+        "notFound": "This clause no longer exists. Reload the page.",
+        "session": "Your session ended. Sign in again.",
+        "failed": "Could not save. Try again."
+      },
+      "errors": {
+        "required": "This field is required.",
+        "tooLong": "Use at most {max} characters.",
+        "email": "Enter a valid email address.",
+        "phone": "Enter a valid mobile number.",
+        "color": "Pick a valid colour."
+      },
+      "loadError": {
+        "title": "Could not load the page",
+        "body": "Check the connection and try again.",
+        "retry": "Try again"
+      }
+    },
     "dashboard": {
       "title": "Welcome to your workspace",
       "subtitle": "Here is a summary of stays, bookings and what needs your attention today.",

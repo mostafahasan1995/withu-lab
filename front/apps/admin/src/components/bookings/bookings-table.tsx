@@ -19,7 +19,7 @@ function DayTime({ value }: { value: string | null }) {
   return (
     <span className="flex flex-col">
       <span>{formatDay(value)}</span>
-      {time ? <span className="text-[11px] text-muted-foreground">{time}</span> : null}
+      {time ? <span className="text-[0.6875rem] text-muted-foreground">{time}</span> : null}
     </span>
   );
 }
@@ -85,7 +85,7 @@ export function BookingsTable({ list, filters, selected }: Props) {
                 <span className="truncate text-xs text-muted-foreground">
                   {b.unit} · {formatDay(b.checkIn)}
                 </span>
-                <span className="text-[11px] text-muted-foreground" dir="ltr">
+                <span className="text-[0.6875rem] text-muted-foreground" dir="ltr">
                   {b.code}
                 </span>
               </span>
@@ -101,7 +101,7 @@ export function BookingsTable({ list, filters, selected }: Props) {
       </ul>
 
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full min-w-[860px] border-collapse">
+        <table className="w-full min-w-[53.75rem] border-collapse">
           <thead className="border-y border-border">
             <tr>
               <th scope="col" className={cn(head, "ps-5 lg:ps-6")}>
@@ -153,7 +153,7 @@ export function BookingsTable({ list, filters, selected }: Props) {
                       >
                         {b.guest}
                       </Link>
-                      <span className="text-[11px] text-muted-foreground" dir="ltr">
+                      <span className="text-[0.6875rem] text-muted-foreground" dir="ltr">
                         {b.code}
                       </span>
                     </span>
@@ -163,7 +163,7 @@ export function BookingsTable({ list, filters, selected }: Props) {
                   <span className="flex flex-col">
                     <span className="text-foreground">{b.unit}</span>
                     {b.property && b.property !== b.unit ? (
-                      <span className="text-[11px]">{b.property}</span>
+                      <span className="text-[0.6875rem]">{b.property}</span>
                     ) : null}
                   </span>
                 </td>

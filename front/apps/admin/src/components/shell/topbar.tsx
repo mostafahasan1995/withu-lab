@@ -57,7 +57,7 @@ export function Topbar({
   );
 
   return (
-    <header className="sticky top-0 z-30 flex h-[72px] items-center gap-3 border-b border-border bg-card px-4 lg:px-6">
+    <header className="sticky top-0 z-30 flex h-[4.5rem] items-center gap-3 border-b border-border bg-card px-4 lg:px-6">
       <nav aria-label={t("breadcrumb")} className="min-w-0 flex-1">
         <ol className="flex items-center gap-2 text-sm">
           <li className="truncate font-bold text-foreground" aria-current="page">
@@ -90,7 +90,7 @@ export function Topbar({
           placeholder={t("searchPlaceholder")}
           className="h-11 w-full rounded-lg border border-border bg-card pe-16 ps-9 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
-        <kbd className="pointer-events-none absolute end-2.5 rounded-sm border border-border bg-muted px-1.5 py-0.5 font-sans text-[10px] text-muted-foreground">
+        <kbd className="pointer-events-none absolute end-2.5 rounded-sm border border-border bg-muted px-1.5 py-0.5 font-sans text-[0.625rem] text-muted-foreground">
           {t("searchShortcut")}
         </kbd>
       </form>

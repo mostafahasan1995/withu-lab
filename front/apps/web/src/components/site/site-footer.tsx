@@ -26,11 +26,11 @@ export async function SiteFooter() {
 
   return (
     <footer className="bg-footer text-xs text-footer-muted">
-      <div className={cn(siteContainer, "pt-16 lg:pt-[72px]")}>
+      <div className={cn(siteContainer, "pt-16 lg:pt-[4.5rem]")}>
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[570fr_458fr_456fr_236fr] lg:gap-0">
           <div className="sm:col-span-2 lg:col-span-1">
             <Logo title={tc("appName")} />
-            <p className="mt-4 max-w-[245px] leading-[22px]">{t("description")}</p>
+            <p className="mt-4 max-w-[15.3125rem] leading-[1.375rem]">{t("description")}</p>
           </div>
           {footerColumns.map((column) => (
             <nav key={column.title} aria-labelledby={`footer-${column.title}`}>
@@ -40,7 +40,7 @@ export async function SiteFooter() {
               >
                 {t(column.title)}
               </h2>
-              <ul className="mt-3 flex flex-col gap-1.5 leading-[19px]">
+              <ul className="mt-3 flex flex-col gap-1.5 leading-[1.1875rem]">
                 {column.links.map((link) => (
                   <li key={link.key}>
                     <Link href={link.href} className={linkClass}>
@@ -53,7 +53,7 @@ export async function SiteFooter() {
           ))}
         </div>
 
-        <div className="mt-12 flex flex-col items-center gap-4 border-t border-footer-border py-5 text-[10px] md:grid md:grid-cols-3 md:gap-6">
+        <div className="mt-12 flex flex-col items-center gap-4 border-t border-footer-border py-5 text-[0.625rem] md:grid md:grid-cols-3 md:gap-6">
           <p className="md:justify-self-start">{t("tagline")}</p>
           <p className="text-center">
             {t.rich("copyright", {

@@ -8,3 +8,9 @@ dist/
 .next/
 .turbo/
 coverage/
+
+# admin settings pages (terms, privacy, contact-us) e2e (Playwright)
+e2e/admin-settings-pages/node_modules/
+e2e/admin-settings-pages/shots/
+e2e/admin-settings-pages/test-results/
+e2e/admin-settings-pages/playwright-report/

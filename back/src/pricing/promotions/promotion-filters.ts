@@ -16,6 +16,10 @@ export const intFilter = (
   return text !== undefined && /^-?\d+$/.test(text) ? Number(text) : undefined;
 };
 
+/** `sort=oldest` lists the oldest first; anything else keeps the newest first. */
+export const createdOrder = (query: Record<string, unknown>): 'asc' | 'desc' =>
+  textFilter(query, 'sort') === 'oldest' ? 'asc' : 'desc';
+
 /** `from` and `to` filters as date column bounds (invalid dates are ignored). */
 export const dateFilter = (
   query: Record<string, unknown>,

@@ -334,6 +334,7 @@ describe('Properties, prices and blocked dates (e2e)', () => {
         title: 'E2E price unit',
         type: 'day',
         unit_price: '80',
+        hour_price: null,
         long_time_prices: [],
         less_time_reservation: 0,
       });
@@ -399,6 +400,47 @@ describe('Properties, prices and blocked dates (e2e)', () => {
       ).toBe(0);
     });
 
+    it('keeps an hour price next to the day price, and clears it with null', async () => {
+      const save = (body: object) =>
+        request(server())
+          .post(api(`business/PriceInterfaceSection/updateUnitPrice/${priced}`))
+          .set(OWNER)
+          .send({
+            type: 'day',
+            price: 80,
+            less_time_reservation: 0,
+            more_time_reservation: 3,
+            ...body,
+          });
+      await save({ hour_price: 15 }).expect(200);
+      const shown = await request(server())
+        .get(api(`business/PriceInterfaceSection/showUnitPrice/${priced}`))
+        .set(OWNER)
+        .expect(200);
+      expect(shown.body.data).toMatchObject({
+        type: 'day',
+        unit_price: '80',
+        hour_price: '15',
+      });
+
+      // Not sent: kept. Null: cleared. Not a number: rejected.
+      await save({}).expect(200);
+      const kept = await ctx.prisma.price.findUniqueOrThrow({
+        where: { unitId: priced },
+      });
+      expect(Number(kept.hourPrice)).toBe(15);
+      await save({ hour_price: null }).expect(200);
+      const cleared = await ctx.prisma.price.findUniqueOrThrow({
+        where: { unitId: priced },
+      });
+      expect(cleared.hourPrice).toBeNull();
+      const invalid = await save({ hour_price: 'cheap' }).expect(400);
+      expect(invalid.body.message).toContain('hour price');
+
+      // Back to the hour price the next tests expect.
+      await save({ type: 'hour', price: 12.5 }).expect(200);
+    });
+
     it('validates the price request', async () => {
       const res = await request(server())
         .post(api(`business/PriceInterfaceSection/updateUnitPrice/${priced}`))
@@ -422,6 +464,34 @@ describe('Properties, prices and blocked dates (e2e)', () => {
       expect(limits.body.message).toBe(
         'The more time reservation must be greater than 5.',
       );
+    });
+
+    it('saves 0 and 0 as "no booking limits"', async () => {
+      await request(server())
+        .post(api(`business/PriceInterfaceSection/updateUnitPrice/${priced}`))
+        .set(OWNER)
+        .send({
+          type: 'hour',
+          less_time_reservation: 0,
+          more_time_reservation: 0,
+        })
+        .expect(200);
+      const unit = await ctx.prisma.unit.findUniqueOrThrow({
+        where: { id: priced },
+      });
+      expect(unit).toMatchObject({
+        lessTimeReservation: 0,
+        moreTimeReservation: 0,
+      });
+      await request(server())
+        .post(api(`business/PriceInterfaceSection/updateUnitPrice/${priced}`))
+        .set(OWNER)
+        .send({
+          type: 'hour',
+          less_time_reservation: 2,
+          more_time_reservation: 0,
+        })
+        .expect(400);
     });
 
     it("answers 404 for another owner's unit prices and keeps them", async () => {
@@ -458,8 +528,73 @@ describe('Properties, prices and blocked dates (e2e)', () => {
       expect(row).toMatchObject({
         title: 'E2E price unit',
         translated_data: null,
+        status: 'wait',
         price: { type: 'hour' },
       });
+
+      // Search by property name, newest or oldest first; units carry their status and
+      // long-stay rows their days.
+      const listTag = `E2E list ${fx.tag}`;
+      const older = await ctx.prisma.property.create({
+        data: {
+          userId: ownerId,
+          name: `${listTag} A`,
+          isComplete: true,
+          createdAt: new Date(Date.now() - 60_000),
+        },
+      });
+      await ctx.prisma.property.create({
+        data: { userId: ownerId, name: `${listTag} B`, isComplete: true },
+      });
+      const shown = (
+        await ctx.prisma.unit.create({
+          data: {
+            propertyId: older.id,
+            title: 'E2E shown unit',
+            status: 'active',
+            isComplete: true,
+            reservationType: 'auto',
+            price: { create: { price: 300, type: 'day' } },
+            longTimePrices: {
+              create: { longPriceId: fx.longPriceId, price: 10 },
+            },
+          },
+        })
+      ).id;
+      const list = async (query: Record<string, string>, as = OWNER) =>
+        (
+          await request(server())
+            .get(api('business/PriceInterfaceSection/displayAllUnitsWithPrice'))
+            .query(query)
+            .set(as)
+            .expect(200)
+        ).body.data.data as {
+          name: string;
+          units: { id: string; status: string; long_time_prices: object[] }[];
+        }[];
+      const found = await list({ search: `${listTag} a` });
+      expect(found.map((p) => p.name)).toEqual([`${listTag} A`]);
+      expect(found[0].units).toEqual([
+        expect.objectContaining({
+          id: shown,
+          status: 'active',
+          long_time_prices: [
+            expect.objectContaining({
+              id: fx.longPriceId,
+              num_day: 7,
+              price: 10,
+            }),
+          ],
+        }),
+      ]);
+      expect((await list({ search: listTag })).map((p) => p.name)).toEqual([
+        `${listTag} B`,
+        `${listTag} A`,
+      ]);
+      expect(
+        (await list({ search: listTag, sort: 'oldest' })).map((p) => p.name),
+      ).toEqual([`${listTag} A`, `${listTag} B`]);
+      expect(await list({ search: listTag }, STRANGER)).toEqual([]);
 
       const all = await request(server())
         .get(api('admin/PriceInterfaceSection/indexUnitPrices'))
