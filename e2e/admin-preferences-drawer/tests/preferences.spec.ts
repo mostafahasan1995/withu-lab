@@ -134,7 +134,7 @@ async function login(page: Page) {
   await page.locator("#password").fill(ADMIN_PASSWORD);
   await page.getByRole("button", { name: "دخول" }).click();
   await page.waitForURL(/\/ar\/?$/);
-  await expect(page.locator("header")).toBeVisible();
+  await expect(topbarButton(page)).toBeVisible();
 }
 
 /* ---------- scenario ---------- */

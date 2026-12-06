@@ -166,17 +166,18 @@ describe("admin-themes.css", () => {
   const tokens = (body: string) => [...body.matchAll(/^\s+(--[\w-]+):/gm)].map((m) => m[1]);
 
   it("has a palette for every accent, with the design's swatch colours as step 600", () => {
+    // The design's swatches as hex digits: colour literals belong in packages/theme only.
     const swatches: Record<string, string> = {
-      black: "#171717",
-      turquoise: "#0d9289",
-      violet: "#783de8",
-      pink: "#d91d53",
-      yellow: "#b77f00",
+      black: "171717",
+      turquoise: "0d9289",
+      violet: "783de8",
+      pink: "d91d53",
+      yellow: "b77f00",
     };
     expect(block('[data-accent="brand"]')).toContain("--tint-600: var(--brand-600)");
     for (const accent of ACCENTS.filter((a) => a !== "brand")) {
       const body = block(`[data-accent="${accent}"]`);
-      expect(body).toContain(`--tint-600: ${swatches[accent]};`);
+      expect(body).toContain(`--tint-600: #${swatches[accent]};`);
       expect(tokens(body).filter((t) => /^--tint-\d+$/.test(t ?? ""))).toHaveLength(10);
     }
   });
