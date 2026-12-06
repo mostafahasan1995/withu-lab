@@ -111,7 +111,12 @@ export function SocialDialog({
         {social ? <input type="hidden" name="id" value={social.id} /> : null}
 
         <div className="flex flex-col gap-4 px-5 py-5 sm:px-6">
-          <FailureBox error={state.error} message={state.message} seq={seq} />
+          {/* Field errors show next to their fields; this box is for the other failures. */}
+          <FailureBox
+            error={state.error === "invalid" ? undefined : state.error}
+            message={state.message}
+            seq={seq}
+          />
           <div className="grid gap-4 sm:grid-cols-2">
             <div className={fieldClass()}>
               <label htmlFor={FIRST_FIELD} className={labelClass}>
