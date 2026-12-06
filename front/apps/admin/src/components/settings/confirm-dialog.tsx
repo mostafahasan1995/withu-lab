@@ -52,7 +52,10 @@ export function ConfirmDeleteDialog({
       >
         <CloseIcon className="size-4" />
       </Link>
-      <form action={formAction} className="flex flex-col items-center gap-3 px-5 pb-5 pt-6 text-center">
+      <form
+        action={formAction}
+        className="flex flex-col items-center gap-3 px-5 pb-5 pt-6 text-center"
+      >
         <input type="hidden" name="locale" value={locale} />
         {Object.entries(fields).map(([key, value]) => (
           <input key={key} type="hidden" name={key} value={value} />

@@ -48,7 +48,11 @@ export function SocialList({ socials }: { socials: SocialLink[] }) {
             >
               {social.icon ? (
                 // eslint-disable-next-line @next/next/no-img-element -- same-origin /media URL
-                <img src={social.icon} alt="" className="size-7 shrink-0 rounded-md object-contain" />
+                <img
+                  src={social.icon}
+                  alt=""
+                  className="size-7 shrink-0 rounded-md object-contain"
+                />
               ) : (
                 <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
                   <LinkIcon className="size-4" />

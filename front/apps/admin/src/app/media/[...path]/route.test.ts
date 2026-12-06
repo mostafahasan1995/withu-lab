@@ -54,10 +54,7 @@ describe("GET /media/[...path]", () => {
       ["images", "Banner", "logo.svg"],
       ["evil.example", "images", "Banner", "a.jpg"],
     ]) {
-      expect([segments.join("/"), (await get(segments)).status]).toEqual([
-        segments.join("/"),
-        404,
-      ]);
+      expect([segments.join("/"), (await get(segments)).status]).toEqual([segments.join("/"), 404]);
     }
     expect(fetchMock).not.toHaveBeenCalled();
   });

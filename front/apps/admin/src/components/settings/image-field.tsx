@@ -48,9 +48,12 @@ export function ImageField({
   // Object URL of the picked file, made when it is picked and freed when it is replaced.
   const [picked, setPicked] = useState<{ file: File; url: string } | null>(null);
   const pickedUrl = useRef<string | null>(null);
-  useEffect(() => () => {
-    if (pickedUrl.current) URL.revokeObjectURL(pickedUrl.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (pickedUrl.current) URL.revokeObjectURL(pickedUrl.current);
+    },
+    [],
+  );
 
   const take = (file: File | undefined) => {
     if (!file) return;
@@ -70,11 +73,7 @@ export function ImageField({
   };
 
   const src =
-    choice.file && picked?.file === choice.file
-      ? picked.url
-      : choice.keepCurrent
-        ? current
-        : null;
+    choice.file && picked?.file === choice.file ? picked.url : choice.keepCurrent ? current : null;
 
   const fileInput = (
     <input

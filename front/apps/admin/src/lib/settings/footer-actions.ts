@@ -4,13 +4,7 @@ import { defaultLocale, isLocale, type Locale } from "@withu/i18n";
 import { redirect } from "next/navigation";
 import { failureOf, send, settingsClient, type Failure } from "./backend";
 import { imageError, isUuid, type FieldError } from "./banners";
-import {
-  checkSocial,
-  footerHref,
-  LOGO_TYPES,
-  type FooterNotice,
-  type SocialField,
-} from "./footer";
+import { checkSocial, footerHref, LOGO_TYPES, type FooterNotice, type SocialField } from "./footer";
 
 /**
  * Server actions of the footer page. All go to POST admin/settings/footer/crud (admin token);

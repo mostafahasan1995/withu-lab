@@ -41,10 +41,7 @@ export function BannerDialog({ banner, closeHref }: { banner: Banner | null; clo
   const ts = useTranslations("admin.settings.dialog");
   const locale = useLocale();
   const editing = banner !== null;
-  const [state, action, pending] = useActionState<BannerFormState, FormData>(
-    saveBannerAction,
-    {},
-  );
+  const [state, action, pending] = useActionState<BannerFormState, FormData>(saveBannerAction, {});
   const [values, setValues] = useState<BannerValues>(
     banner ? bannerValues(banner) : emptyBannerValues(),
   );
@@ -166,7 +163,7 @@ export function BannerDialog({ banner, closeHref }: { banner: Banner | null; clo
                 onChange={(event) => set("description")(event.target.value)}
                 placeholder={t("placeholders.description")}
                 maxLength={DESCRIPTION_MAX}
-                className={`${inputClass} h-auto min-h-[4.25rem] resize-y py-3`}
+                className={`${inputClass} h-auto min-h-[4.25rem] resize-none py-3`}
                 {...described("description")}
               />
               <FieldErrorText id="banner-description-error" error={errors.description} />

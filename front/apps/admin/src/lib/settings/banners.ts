@@ -60,7 +60,11 @@ export function toBanner(row: unknown): Banner | null {
 
 /** Rows of a Laravel page (`{ data: [...], total }`) or of a plain list. */
 export function bannersOf(data: unknown): { rows: Banner[]; total: number } {
-  const list = Array.isArray(data) ? data : isRow(data) && Array.isArray(data.data) ? data.data : [];
+  const list = Array.isArray(data)
+    ? data
+    : isRow(data) && Array.isArray(data.data)
+      ? data.data
+      : [];
   const rows = list.map(toBanner).filter((b): b is Banner => b !== null);
   const total = isRow(data) && typeof data.total === "number" ? data.total : rows.length;
   return { rows, total };
@@ -87,10 +91,7 @@ export const sameOrder = (a: readonly string[], b: readonly string[]) =>
 export type SearchParams = Record<string, string | string[] | undefined>;
 
 export type BannerDialog =
-  | { kind: "add" }
-  | { kind: "edit"; id: string }
-  | { kind: "delete"; id: string }
-  | null;
+  { kind: "add" } | { kind: "edit"; id: string } | { kind: "delete"; id: string } | null;
 
 export const BANNER_NOTICES = ["added", "saved", "deleted"] as const;
 export type BannerNotice = (typeof BANNER_NOTICES)[number];
@@ -152,13 +153,7 @@ export type BannerField = "slider" | "title" | "description" | "buttonText" | "l
 export type BannerValues = Record<Exclude<BannerField, "image">, string>;
 
 export type FieldError =
-  | "required"
-  | "tooLong"
-  | "url"
-  | "slider"
-  | "imageType"
-  | "imageSize"
-  | "imageRequired";
+  "required" | "tooLong" | "url" | "slider" | "imageType" | "imageSize" | "imageRequired";
 
 /** What the form knows about the image: a new file, the current one, or none. */
 export type ImageState = { file: { type: string; size: number } | null; hasCurrent: boolean };

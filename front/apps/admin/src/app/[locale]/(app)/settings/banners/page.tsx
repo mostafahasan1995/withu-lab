@@ -45,7 +45,11 @@ export default async function BannersPage({ params, searchParams }: Props) {
       <SettingsPageHeader page="banners" />
 
       {notice ? (
-        <SettingsNotice text={t(`notice.${notice}`)} closeHref={listHref} closeLabel={ts("close")} />
+        <SettingsNotice
+          text={t(`notice.${notice}`)}
+          closeHref={listHref}
+          closeLabel={ts("close")}
+        />
       ) : null}
 
       <div className="flex flex-wrap items-center gap-3">
@@ -85,7 +89,9 @@ export default async function BannersPage({ params, searchParams }: Props) {
         <BannersList rows={result.rows} total={result.total} q={q} />
       )}
 
-      {dialog?.kind === "add" ? <BannerDialog key="add" banner={null} closeHref={listHref} /> : null}
+      {dialog?.kind === "add" ? (
+        <BannerDialog key="add" banner={null} closeHref={listHref} />
+      ) : null}
       {editing ? <BannerDialog key={editing.id} banner={editing} closeHref={listHref} /> : null}
       {dialog?.kind === "delete" ? (
         <ConfirmDeleteDialog

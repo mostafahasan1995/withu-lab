@@ -142,8 +142,9 @@ describe("banner form rules (the backend's)", () => {
       link: "url",
       image: "imageType",
     });
-    expect(checkBanner({ ...filled, link: "javascript:alert(1)" }, { file: jpg, hasCurrent: false }))
-      .toEqual({ link: "url" });
+    expect(
+      checkBanner({ ...filled, link: "javascript:alert(1)" }, { file: jpg, hasCurrent: false }),
+    ).toEqual({ link: "url" });
     expect(imageError({ type: "image/png", size: MAX_IMAGE_BYTES })).toBeNull();
     expect(imageError({ type: "image/png", size: MAX_IMAGE_BYTES + 1 })).toBe("imageSize");
     expect(imageError({ type: "image/webp", size: 1 })).toBeNull();
@@ -203,7 +204,10 @@ describe("footer", () => {
       dialog: { kind: "deleteLogo" },
       notice: "logo",
     });
-    expect(parseFooterQuery({ social: "x", notice: "nope" })).toEqual({ dialog: null, notice: null });
+    expect(parseFooterQuery({ social: "x", notice: "nope" })).toEqual({
+      dialog: null,
+      notice: null,
+    });
     expect(footerHref()).toBe("/settings/footer");
     expect(footerHref({ social: "new" })).toBe("/settings/footer?social=new");
     expect(footerHref({ notice: "socialDeleted" })).toBe("/settings/footer?notice=socialDeleted");

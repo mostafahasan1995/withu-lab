@@ -6,13 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState, useTransition } from "react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { rankBannersAction } from "@/lib/settings/banners-actions";
-import {
-  bannersHref,
-  moveId,
-  orderLabel,
-  sameOrder,
-  type Banner,
-} from "@/lib/settings/banners";
+import { bannersHref, moveId, orderLabel, sameOrder, type Banner } from "@/lib/settings/banners";
 import { GripIcon, ImageIcon, PencilIcon, TrashIcon } from "./settings-icons";
 
 type Status = "idle" | "saving" | "saved" | "failed";
@@ -37,17 +31,21 @@ export function BannersList({ rows, total, q }: { rows: Banner[]; total: number;
   const [drag, setDrag] = useState<{ id: string; start: readonly string[] } | null>(null);
   const [status, setStatus] = useState<Status>("idle");
   const [announce, setAnnounce] = useState("");
+  // True from a saved order until the refreshed rows arrive: no new drag meanwhile, so the
+  // refresh cannot reset a row that is being dragged.
+  const [refreshing, setRefreshing] = useState(false);
   const [, startSaving] = useTransition();
 
   // New rows from the server (after a save or a search): start from their order.
   if (shown !== rows) {
     setShown(rows);
     setOrder(rows.map((row) => row.id));
+    setRefreshing(false);
   }
 
   const byId = new Map(rows.map((row) => [row.id, row]));
   const ordered = order.map((id) => byId.get(id)).filter((row): row is Banner => Boolean(row));
-  const canReorder = !q && rows.length > 1 && status !== "saving";
+  const canReorder = !q && rows.length > 1 && status !== "saving" && !refreshing;
 
   const save = (next: readonly string[], previous: readonly string[]) => {
     setStatus("saving");
@@ -55,6 +53,7 @@ export function BannersList({ rows, total, q }: { rows: Banner[]; total: number;
       const result = await rankBannersAction(locale, [...next]);
       if (result.ok) {
         setStatus("saved");
+        setRefreshing(true);
         router.refresh();
       } else {
         setOrder(previous);
@@ -148,10 +147,7 @@ export function BannersList({ rows, total, q }: { rows: Banner[]; total: number;
         <div className="flex flex-col items-center gap-2 px-6 py-14 text-center" data-banners-empty>
           <p className="font-bold text-foreground">{q ? t("noMatch") : t("empty")}</p>
           {q ? (
-            <Link
-              href={bannersHref("")}
-              className="text-sm font-bold text-primary hover:underline"
-            >
+            <Link href={bannersHref("")} className="text-sm font-bold text-primary hover:underline">
               {t("clearSearch")}
             </Link>
           ) : (
@@ -191,7 +187,9 @@ export function BannersList({ rows, total, q }: { rows: Banner[]; total: number;
                     onKeyDown={(event) => onKeyDown(event, banner.id)}
                     className={cn(
                       "flex size-6 touch-none items-center justify-center rounded text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      canReorder ? "cursor-grab hover:bg-muted active:cursor-grabbing" : "opacity-50",
+                      canReorder
+                        ? "cursor-grab hover:bg-muted active:cursor-grabbing"
+                        : "opacity-50",
                     )}
                   >
                     <GripIcon className="size-4" />

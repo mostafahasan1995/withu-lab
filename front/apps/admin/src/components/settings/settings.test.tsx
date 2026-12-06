@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Banner } from "@/lib/settings/banners";
 import type { FooterInfo } from "@/lib/settings/footer";
-import { countOf, linkTag, render } from "@/test/render";
+import { countOf, render } from "@/test/render";
 import { BannerDialog } from "./banner-dialog";
 import { BannersList } from "./banners-list";
 import { ConfirmDeleteDialog } from "./confirm-dialog";
@@ -38,6 +38,14 @@ const banner = (id: string, title: string, slider: number): Banner => ({
   slider,
 });
 const rows = [banner(A, "لحظات", 1), banner(B, "بحر", 1), banner(C, "جبل", 2)];
+
+/** The opening tag of the first <a> whose href is exactly `href` (`&` written as `&amp;`). */
+function linkTag(html: string, href: string): string {
+  const at = html.indexOf(`href="${href.replaceAll("&", "&amp;")}"`);
+  if (at === -1) return "";
+  const start = html.lastIndexOf("<a", at);
+  return html.slice(start, html.indexOf(">", at) + 1);
+}
 
 describe("banners list (design banners-s)", () => {
   const html = render(<BannersList rows={rows} total={3} q="" />);

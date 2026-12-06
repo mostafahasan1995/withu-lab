@@ -212,8 +212,13 @@ async function dropFile(page: Page, target: Locator, name: string, mime: string,
   await target.dispatchEvent("drop", { dataTransfer: transfer });
 }
 
+/** Waits until rows can be moved again (the last order is saved and the rows refreshed). */
+const reorderReady = (page: Page) =>
+  expect(page.locator("[data-drag-handle][aria-disabled]")).toHaveCount(0);
+
 /** Drags a row by its handle until the pointer is over `to`'s lower or upper half. */
 async function dragRow(page: Page, id: string, to: string, half: "upper" | "lower") {
+  await reorderReady(page);
   const handle = page.locator(`[data-drag-handle="${id}"]`);
   const from = (await handle.boundingBox())!;
   const target = (await rowOf(page, to).boundingBox())!;
@@ -498,6 +503,7 @@ test.describe.serial("admin settings: banners and footer", () => {
     expect(await activeIds()).toEqual([first, dunes, sea]);
 
     // Keyboard on the handle: ArrowDown moves the row one place.
+    await reorderReady(page);
     await page.locator(`[data-drag-handle="${first}"]`).focus();
     await page.keyboard.press("ArrowDown");
     await expect.poll(() => dbOrder()).toEqual([dunes, first, sea]);

@@ -92,4 +92,5 @@ export function DialogFooter({
 export const cancelClass =
   "inline-flex h-[2.625rem] items-center justify-center rounded-lg border border-border bg-card px-4 text-sm font-bold text-foreground hover:bg-accent";
 
-export const fieldClass = (wide?: boolean) => cn("flex min-w-0 flex-col gap-2", wide && "sm:col-span-2");
+export const fieldClass = (wide?: boolean) =>
+  cn("flex min-w-0 flex-col gap-2", wide && "sm:col-span-2");

@@ -52,7 +52,11 @@ export default async function FooterPage({ params, searchParams }: Props) {
       <SettingsPageHeader page="footer" />
 
       {notice ? (
-        <SettingsNotice text={t(`notice.${notice}`)} closeHref={pageHref} closeLabel={ts("close")} />
+        <SettingsNotice
+          text={t(`notice.${notice}`)}
+          closeHref={pageHref}
+          closeLabel={ts("close")}
+        />
       ) : null}
 
       <FooterInfoCard footer={footer} />

@@ -67,7 +67,10 @@ export function FooterInfoCard({ footer }: { footer: FooterInfo }) {
       className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:p-5"
       data-footer-info="true"
     >
-      <h2 id="footer-info-title" className="flex items-center gap-2 text-base font-bold text-foreground">
+      <h2
+        id="footer-info-title"
+        className="flex items-center gap-2 text-base font-bold text-foreground"
+      >
         <InfoIcon className="size-4 text-primary" />
         {t("title")}
       </h2>

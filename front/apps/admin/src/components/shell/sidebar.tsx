@@ -149,7 +149,9 @@ function NavParent({
         <summary
           className={cn(
             "relative flex h-11 cursor-pointer list-none items-center gap-3 rounded-lg px-3 text-sm transition-colors duration-(--duration-fast) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden",
-            open ? "bg-accent font-bold text-primary" : "font-medium text-foreground hover:bg-muted",
+            open
+              ? "bg-accent font-bold text-primary"
+              : "font-medium text-foreground hover:bg-muted",
           )}
         >
           {open ? activeBar : null}
@@ -169,7 +171,9 @@ function NavParent({
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "flex h-11 items-center rounded-lg ps-11 pe-3 text-sm transition-colors duration-(--duration-fast)",
-                    active ? "font-bold text-primary" : "font-medium text-foreground hover:bg-muted",
+                    active
+                      ? "font-bold text-primary"
+                      : "font-medium text-foreground hover:bg-muted",
                   )}
                 >
                   <span className="truncate">{t(child.key)}</span>
