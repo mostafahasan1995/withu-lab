@@ -370,6 +370,8 @@ test("admin preferences drawer: language, light/dark and colours, saved across r
   const sidebar = page.locator("#admin-drawer");
   await expect(sidebar).toBeVisible();
   await expect(sidebar).toContainText("تسجيل الخروج");
+  // The account block is at the bottom of the sidebar: show it in the picture.
+  await sidebar.getByRole("button", { name: "الإعدادات" }).scrollIntoViewIfNeeded();
   await snap(page, "phone-sidebar-account", "overlay");
   await sidebar.getByRole("button", { name: "الإعدادات" }).click();
   await expect(sidebar).toBeHidden();
