@@ -56,13 +56,18 @@ async function dbItems(key: string) {
   );
 }
 
+/** A short stop so each step can be seen in the video (it checks nothing). */
+const pause = (page: Page, ms = 1200) => page.waitForTimeout(ms);
+
 let shot = 0;
-async function snap(page: Page, name: string) {
+/** A full-page shot; dialogs use the viewport (`full = false`), so the whole screen is dimmed. */
+async function snap(page: Page, name: string, full = true) {
   shot += 1;
   await page.screenshot({
     path: path.join(SHOTS, `${String(shot).padStart(2, "0")}-${name}.png`),
-    fullPage: true,
+    fullPage: full,
   });
+  await pause(page);
 }
 
 async function login(page: Page, email: string, next: string) {
@@ -102,6 +107,7 @@ async function addItem(page: Page, title: string, description: string) {
   await withNotice(page, "تمت إضافة البند.", () => dialog.locator("[data-item-submit]").click());
   await expect(dialog).toHaveCount(0);
   await expect(rowTitled(page, title)).toBeVisible();
+  await pause(page, 800);
 }
 
 async function columnsMenu(page: Page) {
@@ -123,9 +129,11 @@ async function policyScenario(page: Page, key: "terms" | "privacy", route: strin
   // ---------- hero: discard, then save ----------
   await page.locator("#hero-title").fill("عنوان مؤقت");
   await expect(page.locator(`[data-save-bar="${key}"]`)).toBeVisible();
+  await pause(page, 800);
   await page.getByRole("button", { name: "تراجع" }).click();
   await expect(page.locator("#hero-title")).toHaveValue("");
   await expect(page.locator("[data-save-bar]")).toHaveCount(0);
+  await pause(page, 800);
 
   await page.locator("#hero-title").fill(texts.heroTitle);
   await page.locator("#hero-description").fill(texts.heroDescription);
@@ -144,6 +152,7 @@ async function policyScenario(page: Page, key: "terms" | "privacy", route: strin
     page.locator(`[data-save-bar="${key}"] [data-save]`).click(),
   );
   await expect(page.locator("[data-save-bar]")).toHaveCount(0);
+  await pause(page);
 
   const [row] = await rows(`SELECT * FROM site_pages WHERE key = $1`, [key]);
   expect(row).toMatchObject({
@@ -168,7 +177,7 @@ async function policyScenario(page: Page, key: "terms" | "privacy", route: strin
   await expect(dialog.getByRole("heading", { name: "إضافة بند" })).toBeVisible();
   await dialog.locator("[data-item-submit]").click();
   await expect(dialog.locator('[data-field-error="item-title"]')).toHaveText("هذا الحقل مطلوب.");
-  await snap(page, `${key}-add-required`);
+  await snap(page, `${key}-add-required`, false);
   await dialog.getByRole("button", { name: "إلغاء" }).click();
   await expect(dialog).toHaveCount(0);
   expect(await dbItems(key)).toHaveLength(0);
@@ -199,9 +208,10 @@ async function policyScenario(page: Page, key: "terms" | "privacy", route: strin
   await expect(dialog.locator("#item-description")).toHaveValue(DESCRIPTION);
   await dialog.locator("#item-title").fill(edited);
   await dialog.locator("#item-description").fill(`${DESCRIPTION} (معدّل)`);
-  await snap(page, `${key}-edit-dialog`);
+  await snap(page, `${key}-edit-dialog`, false);
   await withNotice(page, "تم تعديل البند.", () => dialog.locator("[data-item-submit]").click());
   await expect(rowTitled(page, edited)).toBeVisible();
+  await pause(page);
   const afterEdit = await dbItems(key);
   expect(afterEdit[1]).toMatchObject({
     title: edited,
@@ -249,6 +259,7 @@ async function policyScenario(page: Page, key: "terms" | "privacy", route: strin
   await expect(menu).toHaveCount(0);
   await expect(page.locator("[data-item-number]")).toHaveCount(3);
   await expect(page.locator("[data-item-description]")).toHaveCount(3);
+  await pause(page, 800);
 
   // ---------- search by clause title ----------
   const search = page.locator("#items-search");
@@ -261,6 +272,7 @@ async function policyScenario(page: Page, key: "terms" | "privacy", route: strin
   await snap(page, `${key}-search`);
   await search.fill("لا يوجد بند بهذا الاسم");
   await expect(page.locator("[data-items-no-match]")).toBeVisible();
+  await pause(page, 800);
   await search.fill("");
   await expect(rowsOf(page)).toHaveCount(3);
 
@@ -289,20 +301,27 @@ async function policyScenario(page: Page, key: "terms" | "privacy", route: strin
   await page.locator(`[data-drag-handle="${ids[third]}"]`).focus();
   await withNotice(page, "تم حفظ الترتيب.", () => page.keyboard.press("ArrowDown"));
   expect(await uiTitles(page)).toEqual([first, third, edited]);
+  await pause(page);
   expect((await dbItems(key)).map((r) => r.title)).toEqual([first, third, edited]);
 
   // ---------- delete (cancel, then confirm) ----------
   await rowTitled(page, third).locator('[data-action="delete"]').click();
   const confirm = page.locator('[data-dialog="item-delete"]');
-  await expect(confirm.getByRole("alertdialog")).toBeVisible();
-  await expect(confirm).toContainText(`سيُحذف البند «${third}» نهائيًا`);
-  await snap(page, `${key}-delete-dialog`);
+  const alert = confirm.getByRole("alertdialog");
+  await expect(alert).toBeVisible();
+  await expect(alert.getByRole("heading")).toHaveText("هل أنت متأكد من حذف البند؟");
+  await expect(alert.locator("#item-delete-body")).toHaveText("لا يمكنك استعادة البند بعد حذفه!");
+  await expect(alert).toHaveAccessibleDescription("لا يمكنك استعادة البند بعد حذفه!");
+  await expect(confirm.locator("[data-confirm-delete]")).toHaveText("تأكيد");
+  await expect(confirm.locator("#item-delete-cancel")).toHaveText("إلغاء");
+  await snap(page, `${key}-delete-dialog`, false);
   await confirm.getByRole("button", { name: "إلغاء" }).click();
   await expect(confirm).toHaveCount(0);
   expect(await dbItems(key)).toHaveLength(3);
   await rowTitled(page, third).locator('[data-action="delete"]').click();
   await withNotice(page, "تم حذف البند.", () => confirm.locator("[data-confirm-delete]").click());
   await expect(rowsOf(page)).toHaveCount(2);
+  await pause(page);
   expect((await dbItems(key)).map((r) => [r.title, r.position])).toEqual([
     [first, 1],
     [edited, 2],
@@ -315,6 +334,7 @@ async function policyScenario(page: Page, key: "terms" | "privacy", route: strin
   // ---------- everything is still there after a reload ----------
   await page.reload();
   await expect(page.locator("#hero-title")).toHaveValue(texts.heroTitle);
+  await pause(page);
   await expect(page.locator("#hero-description")).toHaveValue(texts.heroDescription);
   expect(await uiTitles(page)).toEqual([first, edited]);
   await addItem(page, third, DESCRIPTION);
@@ -430,9 +450,11 @@ test("contact us: hero and contact details", async ({ page }) => {
   );
   const [after] = await rows(`SELECT * FROM site_pages WHERE key = 'contact'`);
   expect(after).toMatchObject({ hero_badge: null, phone: "+966 55 111 2222", email: "Withu@info.sa" });
+  await pause(page);
   await page.reload();
   await expect(page.locator("#info-phone")).toHaveValue("+966 55 111 2222");
   await expect(page.locator("#hero-badge")).toHaveValue("");
+  await pause(page, 1500);
 });
 
 test("English and phone width", async ({ page }) => {

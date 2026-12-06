@@ -148,7 +148,6 @@ export function PolicyEditor({ initial }: { initial: SitePage }) {
       ) : null}
       {dialog?.type === "delete" ? (
         <DeleteItemDialog
-          item={dialog.item}
           pending={pending}
           onConfirm={() => deleteItem(dialog.item)}
           onClose={closeDialog}

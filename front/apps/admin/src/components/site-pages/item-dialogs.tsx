@@ -118,19 +118,22 @@ export function ItemDialog({
   );
 }
 
-/** "حذف البند؟": the business delete-confirm pattern (danger icon, confirm + cancel). */
+/**
+ * "هل أنت متأكد من حذف البند؟": the delete pattern of this batch's designs (admin-banners
+ * banners-s-2, admin-bookings-v2 s-1): red trash box, title, "can't restore" line, تأكيد + إلغاء.
+ */
 export function DeleteItemDialog({
-  item,
   pending,
   onConfirm,
   onClose,
 }: {
-  item: SiteItem;
   pending: boolean;
   onConfirm: () => void;
   onClose: () => void;
 }) {
   const t = useTranslations(`${NS}.delete`);
+  const small =
+    "inline-flex h-8 flex-1 items-center justify-center rounded-lg px-4 text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60";
   return (
     <Modal
       id="item-delete"
@@ -138,30 +141,39 @@ export function DeleteItemDialog({
       title={
         <span className="flex flex-col items-center gap-3">
           <span className="flex size-12 items-center justify-center rounded-lg border border-destructive/20 bg-destructive/10 text-destructive">
-            <TrashIcon className="size-6" />
+            <TrashIcon className="size-5" />
           </span>
           {t("title")}
         </span>
       }
+      titleClassName="text-base"
+      describedBy="item-delete-body"
       onClose={onClose}
       focusId="item-delete-cancel"
-      className="max-w-sm items-center text-center"
+      className="max-w-[19rem] items-center gap-3 p-5 text-center"
     >
-      <p className="text-sm text-muted-foreground">{t("body", { title: item.title })}</p>
-      <div className="mt-2 flex w-full flex-col gap-2 sm:flex-row">
+      <p id="item-delete-body" className="text-xs text-muted-foreground">
+        {t("body")}
+      </p>
+      <div className="mt-2 flex w-full gap-2">
         <button
           type="button"
           onClick={onConfirm}
           disabled={pending}
           data-confirm-delete
           className={cn(
-            dialogButton,
+            small,
             "bg-destructive text-destructive-foreground hover:bg-destructive/90",
           )}
         >
           {t("confirm")}
         </button>
-        <button id="item-delete-cancel" type="button" onClick={onClose} className={cancelButton}>
+        <button
+          id="item-delete-cancel"
+          type="button"
+          onClick={onClose}
+          className={cn(small, "border border-border bg-card text-foreground hover:bg-accent")}
+        >
           {t("cancel")}
         </button>
       </div>

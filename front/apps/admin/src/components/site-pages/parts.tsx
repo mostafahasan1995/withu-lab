@@ -152,6 +152,8 @@ export function Modal({
   alert,
   children,
   className,
+  titleClassName,
+  describedBy,
 }: {
   id: string;
   title: ReactNode;
@@ -160,6 +162,9 @@ export function Modal({
   alert?: boolean;
   children: ReactNode;
   className?: string;
+  titleClassName?: string;
+  /** Id of the text that explains the dialog (alert dialogs). */
+  describedBy?: string;
 }) {
   const t = useTranslations(`${NS}.dialog`);
   useDialogKeys(onClose, focusId);
@@ -176,6 +181,7 @@ export function Modal({
         role={alert ? "alertdialog" : "dialog"}
         aria-modal="true"
         aria-labelledby={`${id}-card-title`}
+        aria-describedby={describedBy}
         className={cn(
           "relative flex max-h-[90vh] w-full flex-col gap-4 overflow-y-auto rounded-xl bg-card p-6 text-card-foreground shadow-xl",
           className,
@@ -189,7 +195,10 @@ export function Modal({
         >
           <CloseIcon className="size-4" />
         </button>
-        <h2 id={`${id}-card-title`} className="text-lg font-bold text-foreground">
+        <h2
+          id={`${id}-card-title`}
+          className={cn("text-lg font-bold text-foreground", titleClassName)}
+        >
           {title}
         </h2>
         {children}

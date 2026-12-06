@@ -120,9 +120,9 @@
         "close": "Close"
       },
       "delete": {
-        "title": "Delete this clause?",
-        "body": "“{title}” will be deleted for good and no longer shown on the site.",
-        "confirm": "Delete",
+        "title": "Are you sure you want to delete this clause?",
+        "body": "You can't restore the clause after deleting it!",
+        "confirm": "Confirm",
         "cancel": "Cancel"
       },
       "saveBar": {

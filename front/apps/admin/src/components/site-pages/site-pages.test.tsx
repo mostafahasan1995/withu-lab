@@ -167,16 +167,28 @@ describe("dialogs", () => {
     expect(edit).toContain('aria-invalid="true"');
   });
 
-  it("confirms a delete like the business pages", () => {
-    const item = page("terms").items[0];
-    if (!item) throw new Error("no item");
+  it("confirms a delete like the banners and bookings designs", () => {
     const html = render(
-      <DeleteItemDialog item={item} pending={false} onConfirm={() => {}} onClose={() => {}} />,
+      <DeleteItemDialog pending={false} onConfirm={() => {}} onClose={() => {}} />,
     );
     expect(html).toContain('role="alertdialog"');
-    expect(html).toContain(">حذف البند؟<");
-    expect(html).toContain("سيُحذف البند «استخدام المعلومات» نهائيًا");
-    expect(html).toContain("data-confirm-delete");
+    expect(html).toContain('aria-describedby="item-delete-body"');
+    expect(html).toContain("هل أنت متأكد من حذف البند؟");
+    expect(html).toContain(
+      'id="item-delete-body" class="text-xs text-muted-foreground">لا يمكنك استعادة البند بعد حذفه!<',
+    );
+    expect(html).toMatch(/data-confirm-delete="true"[^>]*>تأكيد</);
+    expect(html).toMatch(/id="item-delete-cancel"[^>]*>إلغاء</);
+    expect(html).toContain('aria-label="إغلاق"');
+
+    const en = render(
+      <DeleteItemDialog pending={false} onConfirm={() => {}} onClose={() => {}} />,
+      "en",
+    );
+    expect(en).toContain("Are you sure you want to delete this clause?");
+    expect(en).toContain("You can&#x27;t restore the clause after deleting it!");
+    expect(en).toMatch(/data-confirm-delete="true"[^>]*>Confirm</);
+    expect(en).toMatch(/id="item-delete-cancel"[^>]*>Cancel</);
   });
 });
 
