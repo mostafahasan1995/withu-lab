@@ -40,15 +40,21 @@ describe('Admin reservations: search, order, details, cancel and delete (e2e)', 
       where: { id: saved.id },
       data: { username: null },
     });
-    await w.prisma.businessTenant.create({
-      data: {
-        userId: w.world.ownerId,
-        userOrdinaryId: saved.id,
-        username: 'Saved Guest Name',
-        nationality: 'Saudi',
-        identityResidence: '1234567890',
-      },
+    // The booking already put the guest in the lessor's customer list: that record gets the name.
+    const record = {
+      username: 'Saved Guest Name',
+      nationality: 'Saudi',
+      identityResidence: '1234567890',
+    };
+    const { count } = await w.prisma.businessTenant.updateMany({
+      where: { userId: w.world.ownerId, userOrdinaryId: saved.id },
+      data: record,
     });
+    if (count === 0) {
+      await w.prisma.businessTenant.create({
+        data: { userId: w.world.ownerId, userOrdinaryId: saved.id, ...record },
+      });
+    }
     const first = await w.prisma.reservation.findUniqueOrThrow({
       where: { id: firstId },
       include: { userOrdinary: true },
