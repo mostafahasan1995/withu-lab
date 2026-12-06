@@ -228,7 +228,11 @@ async function dragRow(page: Page, id: string, to: string, half: "upper" | "lowe
   await page.mouse.move(x, from.y + from.height / 2);
   await page.mouse.down();
   const y = target.y + target.height * (half === "upper" ? 0.2 : 0.8);
-  await page.mouse.move(x, y, { steps: 15 });
+  // In eight slowed moves, so the video shows the row travelling.
+  const startY = from.y + from.height / 2;
+  for (let i = 1; i <= 8; i++) {
+    await page.mouse.move(x, startY + ((y - startY) * i) / 8, { steps: 3 });
+  }
   await page.mouse.up();
 }
 

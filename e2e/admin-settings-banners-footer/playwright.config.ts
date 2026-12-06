@@ -19,7 +19,7 @@ export default defineConfig({
     // One continuous recording per scenario, at the viewport's size, slowed a little so
     // every step can be followed.
     video: { mode: "on", size: { width: 1440, height: 900 } },
-    launchOptions: { slowMo: 250 },
+    launchOptions: { slowMo: 500 },
     trace: "on",
     screenshot: "on",
     actionTimeout: 20_000,
