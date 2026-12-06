@@ -380,6 +380,9 @@ test("admin preferences drawer: language, light/dark and colours, saved across r
   await pickTheme(page, "light");
   await pickAccent(page, "brand");
   expect(await htmlState(page)).toMatchObject({ dark: false, accent: null, primary: "#5a409b" });
+  // Colours fade (120 ms): the old choice (dark yellow) is plain again, light brand soft shade.
+  await expect(option(page, "accent", "yellow")).toHaveCSS("border-top-color", rgb("#eeeaf2"));
+  await expect(option(page, "language", "ar")).toHaveCSS("background-color", rgb("#f4f0fa"));
   await snap(page, "phone-drawer", "overlay");
   await page.keyboard.press("Escape");
   await expect(drawer(page)).toBeHidden();
