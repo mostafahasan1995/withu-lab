@@ -119,7 +119,7 @@ async function seed() {
     .toBeGreaterThan(1);
   await db.query(
     `UPDATE users SET username = 'وائل الديري', commercial_registration_no = '11111111', tax_number = '741',
-       national_address_street = 'الورود', national_address_neighborhood = 'حي الورود', city = 'الرياض',
+       national_address_street = 'الورود', national_address_neighborhood = 'حي الورود',
        national_address_country = 'السعودية' WHERE id = $1`,
     [ownerId],
   );
