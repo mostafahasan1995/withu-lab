@@ -14,7 +14,7 @@ and code changes can be built and tested on GitHub Actions without waiting on th
 | Folder   | GitLab project (gitlab.diriw.com)    | Id | Branch    | Commit                                     |
 | -------- | ------------------------------------ | -- | --------- | ------------------------------------------ |
 | `back/`  | `withu-new/withunew-back` (NestJS)   | 70 | `feature/admin-bookings-v2` | `66f18c7` (from `develop` 8fb8b6c3) |
-| `front/` | `withu-new/withunew-front` (Next.js) | 71 | `feature/admin-bookings-v2` | `b438c1c` (from `dev` 6520fa72) |
+| `front/` | `withu-new/withunew-front` (Next.js) | 71 | `feature/admin-bookings-v2` | `3bb3362` (from `dev` 6520fa72) |
 
 The backend default branch (`main`) holds only a README; `develop` is the active branch.
 

@@ -81,16 +81,28 @@ async function snap(page: Page, name: string, fullPage = true) {
   });
 }
 
+/**
+ * Ids of this run's bookings only, in their order: a failed test restarts the worker and
+ * `beforeAll` seeds another lessor, whose bookings must not change the checks.
+ */
+const ours = (ids: (string | null)[]) => {
+  const seeded = new Set(Object.values(bookings).map((b) => b.id));
+  return ids.filter((id): id is string => id !== null && seeded.has(id));
+};
 const card = (page: Page, id: string) => page.locator(`li[data-booking="${id}"]`);
-const cardIds = (page: Page) =>
-  page.locator("li[data-booking]").evaluateAll((items) => items.map((li) => li.getAttribute("data-booking")));
+const cardIds = async (page: Page) =>
+  ours(
+    await page
+      .locator("li[data-booking]")
+      .evaluateAll((items) => items.map((li) => li.getAttribute("data-booking"))),
+  );
 
 /** The admin list through the API, for the checks. */
 async function adminList(query: string) {
-  const res = await api("GET", `admin/reservation?${query}`, adminToken);
+  const res = await api("GET", `admin/reservation?per_page=100&${query}`, adminToken);
   expect(res.status).toBe(200);
   const page = res.body?.data as { total: number; data: Json[] };
-  return { total: page.total, ids: page.data.map((row) => String(row.id)) };
+  return { total: page.total, ids: ours(page.data.map((row) => String(row.id))) };
 }
 
 async function login(page: Page, nextPath: string) {
@@ -274,7 +286,8 @@ test("list: cards, search by number and tenant, order, an expanded card", async 
     expect((await adminList("sort=oldest")).ids).toEqual([first.id, second.id, third.id]);
     await snap(page, "bookings-sort-oldest");
     await page.locator("select[data-sort]").selectOption("latest");
-    await page.waitForURL((url) => !url.searchParams.has("sort"));
+    // The GET form sends every field: `?q=&sort=latest`.
+    await page.waitForURL((url) => url.searchParams.get("sort") === "latest");
     await expect.poll(() => cardIds(page)).toEqual([third.id, second.id, first.id]);
     expect((await adminList("")).ids).toEqual([third.id, second.id, first.id]);
   });

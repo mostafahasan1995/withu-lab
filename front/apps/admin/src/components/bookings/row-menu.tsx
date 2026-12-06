@@ -163,7 +163,7 @@ export function ConfirmDialog({
         type="button"
         onClick={() => dialog.current?.close()}
         aria-label={t("close")}
-        className="absolute start-3 top-3 flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent"
+        className="absolute end-3 top-3 flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent"
       >
         <XIcon className="size-4" />
       </button>

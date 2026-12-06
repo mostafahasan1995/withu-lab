@@ -25,7 +25,8 @@ export function StatusStrip({ status }: { status: BookingStatus }) {
     <span
       data-status={status}
       className={cn(
-        "flex w-8 shrink-0 items-center justify-center py-3 text-xs font-bold sm:w-9",
+        // Rounded itself: the card cannot clip its children (the ⋮ menu opens over the next card).
+        "flex w-8 shrink-0 items-center justify-center rounded-s-xl py-3 text-xs font-bold sm:w-9",
         stripTone[status],
       )}
     >
@@ -94,7 +95,7 @@ export function BookingsCards({ list, filters, expanded, details }: Props) {
             <li key={b.id} data-booking={b.id} data-expanded={open ? "true" : undefined}>
               <article
                 aria-labelledby={`booking-${b.id}`}
-                className="flex overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-sm"
+                className="flex rounded-xl border border-border bg-card text-card-foreground shadow-sm"
               >
                 <StatusStrip status={b.status} />
                 <div className="flex min-w-0 flex-1 flex-col">
