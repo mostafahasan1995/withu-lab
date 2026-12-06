@@ -137,6 +137,18 @@ async function expectAccent(page: Page, key: AccentKey, dark: boolean) {
   );
 }
 
+/**
+ * The bookings list with its rows (not the error state). The API allows 60 calls a minute per
+ * account and every admin page makes several, so before a list screenshot that follows many
+ * reloads, let the minute pass (`rested`).
+ */
+async function bookingsWithRows(page: Page, rested = true) {
+  if (rested) await page.waitForTimeout(61_000);
+  await page.goto("/ar/bookings");
+  await expect(page.locator("tbody tr[data-booking]").first()).toBeVisible();
+  await expect(page.locator('[data-state="error"]')).toHaveCount(0);
+}
+
 async function login(page: Page) {
   await page.goto("/ar/login");
   await page.locator("#identifier").fill(ADMIN_EMAIL);
@@ -172,8 +184,7 @@ test("admin preferences drawer: language, light/dark and colours, saved across r
   expect(await cookieOf(context, THEME_COOKIE)).toBeUndefined();
   expect(await cookieOf(context, ACCENT_COOKIE)).toBeUndefined();
   await snap(page, "dashboard-light");
-  await page.goto("/ar/bookings");
-  await expect(page.locator("main")).toBeVisible();
+  await bookingsWithRows(page, false);
   await snap(page, "bookings-light");
   await page.goto("/ar");
 
@@ -282,7 +293,7 @@ test("admin preferences drawer: language, light/dark and colours, saved across r
   state = await htmlState(page);
   expect(state.dark).toBe(true);
   expect(state.body).toBe(DARK_BACKGROUND);
-  await page.goto("/ar/bookings");
+  await bookingsWithRows(page);
   expect((await htmlState(page)).dark).toBe(true);
   await snap(page, "bookings-dark");
   await openDrawer(page);
@@ -317,7 +328,7 @@ test("admin preferences drawer: language, light/dark and colours, saved across r
     else expect(tag).toContain(`data-accent="${accent.key}"`);
     if (accent.key === "turquoise" || accent.key === "pink") {
       await snap(page, `dashboard-${accent.key}`);
-      await page.goto("/ar/bookings");
+      await bookingsWithRows(page);
       await expectAccent(page, accent.key, false);
       await snap(page, `bookings-${accent.key}`);
       await page.goto("/ar");

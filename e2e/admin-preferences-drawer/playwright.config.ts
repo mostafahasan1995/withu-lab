@@ -3,7 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 /** One browser, one worker: the scenarios share the admin's cookies. */
 export default defineConfig({
   testDir: "./tests",
-  timeout: 300_000,
+  // Long: the scenario waits out the API rate limit (60 calls a minute) before list screenshots.
+  timeout: 900_000,
   expect: { timeout: 20_000 },
   workers: 1,
   fullyParallel: false,
