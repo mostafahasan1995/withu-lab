@@ -13,8 +13,8 @@ and code changes can be built and tested on GitHub Actions without waiting on th
 
 | Folder   | GitLab project (gitlab.diriw.com)    | Id | Branch    | Commit                                     |
 | -------- | ------------------------------------ | -- | --------- | ------------------------------------------ |
-| `back/`  | `withu-new/withunew-back` (NestJS)   | 70 | `develop` | `cd08d51e8477fc156470c56d2ba6a28b1d05dd0d` |
-| `front/` | `withu-new/withunew-front` (Next.js) | 71 | `dev`     | `7406b9a1163a466a7098bf8fe8de5f6dae8b69cf` |
+| `back/`  | `withu-new/withunew-back` (NestJS)   | 70 | `feature/admin-settings-banners-footer` | `bb41268` (from `develop` 8fb8b6c3) |
+| `front/` | `withu-new/withunew-front` (Next.js) | 71 | `feature/admin-settings-banners-footer` | `1ae66ca` (from `dev` 6520fa72) |
 
 The backend default branch (`main`) holds only a README; `develop` is the active branch.
 
@@ -25,6 +25,7 @@ The backend default branch (`main`) holds only a README; `develop` is the active
 | `back.yml`  | `back/**`          | typecheck, lint, format check, unit tests, build (as `back/.gitlab-ci.yml`); smoke job: Postgres + Redis, `db:setup`, seed, boot the API, OTP login with code `0000`; e2e job: `npm run test:e2e` on Postgres |
 | `front.yml` | `front/**`         | for `web` and `admin`: format, lint, typecheck, unit, build (as `front/ci/web.yml` and `front/ci/admin.yml`) |
 | `e2e.yml`   | both               | backend + both Next.js apps (standalone) pointed at it; API smoke + page checks |
+| `admin-settings-banners-footer-e2e.yml` | `back/**`, `front/**`, `e2e/admin-settings-banners-footer/**` | backend (seeded, admin `admin@withu.test`) and the admin app with `STORAGE_URL`; Playwright (`e2e/admin-settings-banners-footer/`, Arabic) signs in as admins, adds a banner with a dropped image (field checks), edits it with a new image, searches, deletes, drags the order (mouse and keyboard; `banners.sort` and the public `Banner/active` checked), saves the footer description, uploads / replaces / deletes the logo (SVG and PNG) and adds, edits and deletes social links (database, API and stored files checked); artifacts `admin-settings-banners-footer-screenshots`, `admin-settings-banners-footer-playwright-report` |
 | `images.yml` | `back/**`, `front/**`, `deploy/preview/**` (main) | builds the preview images and pushes them to GHCR: `ghcr.io/mostafahasan1995/withu-lab-{back,web,admin}:preview` and `:<sha>` |
 
 The first three also run on pull requests; all run by hand (`workflow_dispatch`).

@@ -39,6 +39,11 @@
       "payments": "Payments",
       "invoices": "Invoices & vouchers",
       "settings": "Settings",
+      "banners": "Banners",
+      "privacy": "Privacy policy",
+      "terms": "Terms and conditions",
+      "contactUs": "Contact us",
+      "footer": "Footer",
       "badge": "{count} awaiting action"
     },
     "topbar": {
@@ -247,6 +252,162 @@
           "remaining": "Remaining",
           "createdAt": "Created on"
         }
+      }
+    },
+    "settings": {
+      "dialog": {
+        "close": "Close",
+        "cancel": "Cancel",
+        "confirm": "Confirm",
+        "add": "Add",
+        "save": "Save changes",
+        "saving": "Saving...",
+        "deleting": "Deleting...",
+        "savedAfterConfirm": "Changes are saved after you confirm"
+      },
+      "image": {
+        "choose": "Choose an image",
+        "drop": "Drag the image here or choose it from your device",
+        "change": "Change image",
+        "remove": "Remove image",
+        "preview": "Chosen image"
+      },
+      "errors": {
+        "required": "This field is required",
+        "tooLong": "The text is too long",
+        "url": "Enter a valid link starting with https://",
+        "slider": "Choose the banner number",
+        "imageType": "This image type is not supported",
+        "imageSize": "The image is larger than 10 MB",
+        "imageRequired": "The image is required"
+      },
+      "failure": {
+        "invalid": "Check the highlighted fields",
+        "session": "Your session ended, sign in again",
+        "rate_limited": "Too many requests, try again in a minute",
+        "backend": "The server refused the request",
+        "unavailable": "Could not reach the server, try again",
+        "not_found": "Not found, it may have been deleted"
+      },
+      "loadError": "Could not load the data. Refresh the page or try later.",
+      "retry": "Try again"
+    },
+    "banners": {
+      "title": "Banners",
+      "search": {
+        "label": "Search banners",
+        "placeholder": "Search by title",
+        "submit": "Search"
+      },
+      "add": "Add",
+      "list": {
+        "title": "Banners",
+        "count": "{count, plural, =0 {No banners} one {# banner} other {# banners}}",
+        "dragHint": "Drag the items to change the order they show in",
+        "searchHint": "Clear the search to change the order",
+        "showing": "Showing {shown} of {total, plural, one {# banner} other {# banners}}",
+        "slider": "Banner {number}",
+        "handle": "Drag to reorder {title}, or use the arrow keys",
+        "order": "Order {order}",
+        "edit": "Edit {title}",
+        "delete": "Delete {title}",
+        "saving": "Saving the order...",
+        "saved": "Order saved",
+        "moved": "{title} is now at position {position}",
+        "rankFailed": "Could not save the order; the previous order is back",
+        "empty": "No banners yet",
+        "emptyBody": "Add the first banner to show it on the site and the app.",
+        "noMatch": "No banners match the search",
+        "clearSearch": "Clear search"
+      },
+      "notice": {
+        "added": "Banner added",
+        "saved": "Banner changes saved",
+        "deleted": "Banner deleted"
+      },
+      "form": {
+        "addTitle": "Add banner",
+        "addBody": "Add the banner's details",
+        "editTitle": "Edit",
+        "editBody": "Edit the banner's details",
+        "fields": {
+          "slider": "Banner number",
+          "title": "Title",
+          "description": "Description",
+          "buttonText": "Button text",
+          "link": "Button link",
+          "image": "Image"
+        },
+        "placeholders": {
+          "title": "Enter the title",
+          "description": "Enter the description",
+          "buttonText": "Enter the button text",
+          "link": "Enter the link"
+        },
+        "dropTitle": "Add the banner image",
+        "imageHint": "JPG, PNG, WEBP · 10 MB"
+      },
+      "delete": {
+        "title": "Are you sure you want to delete the banner?",
+        "body": "You cannot restore the banner after deleting it!"
+      }
+    },
+    "footer": {
+      "title": "Footer",
+      "info": {
+        "title": "Information",
+        "description": "Description",
+        "descriptionPlaceholder": "Enter the footer description",
+        "save": "Save",
+        "cancel": "Cancel",
+        "logo": "Logo",
+        "logoHint": "PNG / JPG / SVG",
+        "noLogo": "No logo",
+        "changeLogo": "Change image",
+        "chooseLogo": "Choose an image",
+        "uploading": "Uploading...",
+        "deleteLogo": "Delete logo"
+      },
+      "social": {
+        "title": "Social media",
+        "add": "Add",
+        "edit": "Edit {name}",
+        "delete": "Delete {name}",
+        "open": "Open {name} in a new window",
+        "empty": "No social links yet"
+      },
+      "socialForm": {
+        "addTitle": "Add social link",
+        "addBody": "Add the social link's details",
+        "editTitle": "Edit",
+        "editBody": "Edit the social link's details",
+        "fields": {
+          "name": "Name",
+          "url": "Link",
+          "icon": "Icon"
+        },
+        "placeholders": {
+          "name": "e.g. Facebook",
+          "url": "Enter the link"
+        },
+        "dropTitle": "Add the social link's icon",
+        "iconHint": "PNG, JPG, SVG, WEBP · 10 MB"
+      },
+      "notice": {
+        "description": "Description saved",
+        "logo": "Logo updated",
+        "logoDeleted": "Logo deleted",
+        "socialAdded": "Social link added",
+        "socialSaved": "Social link changes saved",
+        "socialDeleted": "Social link deleted"
+      },
+      "deleteLogo": {
+        "title": "Are you sure you want to delete the logo?",
+        "body": "The logo disappears from the site's footer."
+      },
+      "deleteSocial": {
+        "title": "Are you sure you want to delete the social link?",
+        "body": "You cannot restore {name} after deleting it!"
       }
     }
   }

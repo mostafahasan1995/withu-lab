@@ -22,12 +22,15 @@ model Banner {
   image             String
   status            ActiveStatus @default(active)
   numSlider         Int          @default(0) @map("num_slider")
+  /// Display order set by the admin (drag and drop); lower first, ties by creation time.
+  sort              Int          @default(0)
   /// JSON file with the machine translations of this row.
   translateFilePath String?      @map("translate_file_path")
   createdAt         DateTime     @default(now()) @map("created_at")
   updatedAt         DateTime     @updatedAt @map("updated_at")
 
   @@index([status, numSlider])
+  @@index([sort])
   @@map("banners")
 }
 
@@ -121,6 +124,8 @@ model SocialMedia {
   footerId  String   @map("footer_id") @db.Uuid
   icon      String
   url       String?
+  /// Name shown next to the icon (e.g. "Facebook"); optional for rows made before it existed.
+  name      String?
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
   footer    Footer   @relation(fields: [footerId], references: [id], onDelete: Cascade)

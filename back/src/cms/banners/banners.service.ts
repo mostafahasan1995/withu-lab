@@ -5,6 +5,7 @@ import {
   paginateOrAll,
 } from '../../common/pagination/paginate';
 import type { Banner, Prisma } from '../../generated/prisma/client';
+import { ruleFailure } from '../../common/validation/rule-failure';
 import { isId, notFoundData } from '../../infra/http/problems';
 import {
   FILE_STORAGE,
@@ -19,15 +20,25 @@ import {
 import { TranslationSources } from '../../infra/translation/translation-sources';
 import { PrismaService } from '../../prisma/prisma.service';
 import { checkImage } from '../support/image-upload';
+import { closeBannerGap, rankedIds } from '../support/reorder';
 import { translatedData } from '../support/translated-data';
-import { AddBannerDto, UpdateBannerDto } from './banner.dto';
+import { AddBannerDto, BannerRankingDto, UpdateBannerDto } from './banner.dto';
 
 export const BANNER_FOLDER = 'images/Banner';
 const KEY = 'Banners';
 const IMAGE = {
   extensions: ['jpeg', 'png', 'jpg', 'gif', 'webp'],
-  maxKb: 2048,
+  // The admin design allows images of up to 10 MB (the upload limit of the route).
+  maxKb: 10 * 1024,
 };
+/** Display order: the admin's drag and drop (`sort`), then the old order (oldest first). */
+const DISPLAY_ORDER: Prisma.BannerOrderByWithRelationInput[] = [
+  { sort: 'asc' },
+  { createdAt: 'asc' },
+  { id: 'asc' },
+];
+/** Not part of the public list: its shape stays as the site and the app know it. */
+const PUBLIC_HIDDEN = ['createdAt', 'updatedAt', 'sort'];
 
 @Injectable()
 export class BannersService implements OnModuleInit {
@@ -74,7 +85,7 @@ export class BannersService implements OnModuleInit {
         this.present(
           await this.prisma.banner.findMany({
             where,
-            orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+            orderBy: DISPLAY_ORDER,
             skip,
             take,
           }),
@@ -84,18 +95,22 @@ export class BannersService implements OnModuleInit {
     );
   }
 
+  /** Public list of the site and the app, in the display order the admin set. */
   async active() {
-    return this.present(
-      await this.prisma.banner.findMany({
-        where: { status: 'active' },
-        orderBy: { createdAt: 'asc' },
-      }),
+    const banners = await this.prisma.banner.findMany({
+      where: { status: 'active' },
+      orderBy: DISPLAY_ORDER,
+    });
+    return Promise.all(
+      banners.map((banner) => this.presentRow(banner, PUBLIC_HIDDEN)),
     );
   }
 
   async add(dto: AddBannerDto, image?: UploadedFile) {
     checkImage(image, 'image', { ...IMAGE, required: true });
     const path = await this.storage.save(image as UploadedFile, BANNER_FOLDER);
+    // A new banner goes last in the display order.
+    const last = await this.prisma.banner.aggregate({ _max: { sort: true } });
     const banner = await this.prisma.banner.create({
       data: {
         title: dto.title,
@@ -104,6 +119,7 @@ export class BannersService implements OnModuleInit {
         link: dto.link,
         numSlider: dto.num_slider,
         image: path,
+        sort: (last._max.sort ?? 0) + 1,
       },
     });
     await this.translation.content(KEY, banner.id);
@@ -135,9 +151,49 @@ export class BannersService implements OnModuleInit {
 
   async remove(id: string) {
     const banner = await this.find(id);
-    await this.prisma.banner.delete({ where: { id } });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.banner.delete({ where: { id } });
+      await closeBannerGap(tx, banner);
+    });
     await this.storage.delete(banner.image);
     return this.presentRow(banner);
+  }
+
+  /**
+   * Saves the display order of a drag and drop: `ids` get positions 1, 2, … in that order and
+   * any banner the list did not have (added meanwhile) follows them. Answers the whole list in
+   * the new order.
+   */
+  async rank(dto: BannerRankingDto) {
+    if (new Set(dto.ids).size !== dto.ids.length) {
+      throw ruleFailure('ids', 'in');
+    }
+    const ids = dto.ids.filter(isId);
+    const found = await this.prisma.banner.count({
+      where: { id: { in: ids } },
+    });
+    if (ids.length !== dto.ids.length || found !== ids.length) {
+      throw ruleFailure('ids', 'exists');
+    }
+    const current = await this.prisma.banner.findMany({
+      orderBy: DISPLAY_ORDER,
+      select: { id: true },
+    });
+    const order = rankedIds(
+      current.map((row) => row.id),
+      ids,
+    );
+    await this.prisma.$transaction(
+      order.map((id, index) =>
+        this.prisma.banner.update({
+          where: { id },
+          data: { sort: index + 1 },
+        }),
+      ),
+    );
+    return this.present(
+      await this.prisma.banner.findMany({ orderBy: DISPLAY_ORDER }),
+    );
   }
 
   private async find(id: string): Promise<Banner> {
@@ -154,9 +210,12 @@ export class BannersService implements OnModuleInit {
     return Promise.all(banners.map((banner) => this.presentRow(banner)));
   }
 
-  private async presentRow(banner: Banner) {
+  private async presentRow(
+    banner: Banner,
+    hidden: string[] = ['createdAt', 'updatedAt'],
+  ) {
     return {
-      ...toApiRow(banner, ['createdAt', 'updatedAt']),
+      ...toApiRow(banner, hidden),
       translated_data: await translatedData(
         this.files,
         banner.translateFilePath,

@@ -39,6 +39,11 @@
       "payments": "المدفوعات",
       "invoices": "الفواتير والسندات",
       "settings": "الإعدادات",
+      "banners": "البنرات",
+      "privacy": "سياسة الخصوصية",
+      "terms": "الشروط والاحكام",
+      "contactUs": "تواصل معنا",
+      "footer": "الفوتر",
       "badge": "{count} بانتظار الإجراء"
     },
     "topbar": {
@@ -247,6 +252,162 @@
           "remaining": "المتبقي",
           "createdAt": "تاريخ الإنشاء"
         }
+      }
+    },
+    "settings": {
+      "dialog": {
+        "close": "إغلاق",
+        "cancel": "إلغاء",
+        "confirm": "تأكيد",
+        "add": "اضافة",
+        "save": "حفظ التغييرات",
+        "saving": "جارٍ الحفظ...",
+        "deleting": "جارٍ الحذف...",
+        "savedAfterConfirm": "تُحفظ التعديلات بعد التأكيد"
+      },
+      "image": {
+        "choose": "اختيار صورة",
+        "drop": "اسحب الصورة هنا أو اخترها من جهازك",
+        "change": "تغيير الصورة",
+        "remove": "حذف الصورة",
+        "preview": "الصورة المختارة"
+      },
+      "errors": {
+        "required": "هذا الحقل مطلوب",
+        "tooLong": "النص أطول من المسموح",
+        "url": "أدخل رابطًا صحيحًا يبدأ بـ https://",
+        "slider": "اختر رقم البنر",
+        "imageType": "نوع الصورة غير مدعوم",
+        "imageSize": "حجم الصورة أكبر من 10 MB",
+        "imageRequired": "الصورة مطلوبة"
+      },
+      "failure": {
+        "invalid": "راجع الحقول المظللة",
+        "session": "انتهت الجلسة، سجّل الدخول من جديد",
+        "rate_limited": "طلبات كثيرة، حاول بعد دقيقة",
+        "backend": "رفض الخادم الطلب",
+        "unavailable": "تعذّر الاتصال بالخادم، حاول مرة أخرى",
+        "not_found": "العنصر غير موجود، ربما حُذف"
+      },
+      "loadError": "تعذّر تحميل البيانات. حدّث الصفحة أو حاول لاحقًا.",
+      "retry": "إعادة المحاولة"
+    },
+    "banners": {
+      "title": "البنرات",
+      "search": {
+        "label": "بحث في البنرات",
+        "placeholder": "بحث بالعنوان الاول",
+        "submit": "بحث"
+      },
+      "add": "اضافة",
+      "list": {
+        "title": "البنرات",
+        "count": "{count, plural, zero {لا بنرات} one {بنر واحد} two {بنران} few {# بنرات} many {# بنرًا} other {# بنر}}",
+        "dragHint": "اسحب العناصر لتغيير ترتيب ظهورها",
+        "searchHint": "امسح البحث لتغيير ترتيب الظهور",
+        "showing": "عرض {shown} من أصل {total, plural, zero {# بنر} one {# بنر} two {# بنر} few {# بنرات} many {# بنرًا} other {# بنر}}",
+        "slider": "البنر {number}",
+        "handle": "اسحب لتغيير ترتيب {title}، أو استخدم الأسهم",
+        "order": "الترتيب {order}",
+        "edit": "تعديل {title}",
+        "delete": "حذف {title}",
+        "saving": "جارٍ حفظ الترتيب...",
+        "saved": "تم حفظ الترتيب",
+        "moved": "{title} الآن في المركز {position}",
+        "rankFailed": "تعذّر حفظ الترتيب، أُعيد الترتيب السابق",
+        "empty": "لا توجد بنرات بعد",
+        "emptyBody": "أضف أول بنر ليظهر في الموقع والتطبيق.",
+        "noMatch": "لا توجد بنرات تطابق البحث",
+        "clearSearch": "مسح البحث"
+      },
+      "notice": {
+        "added": "تمت إضافة البنر",
+        "saved": "تم حفظ تعديلات البنر",
+        "deleted": "تم حذف البنر"
+      },
+      "form": {
+        "addTitle": "اضافة بنر",
+        "addBody": "اضافة بيانات البنر",
+        "editTitle": "تعديل",
+        "editBody": "تعديل بيانات البنر",
+        "fields": {
+          "slider": "رقم البنر",
+          "title": "العنوان",
+          "description": "الوصف",
+          "buttonText": "نص الزر",
+          "link": "رابط الزر",
+          "image": "صورة"
+        },
+        "placeholders": {
+          "title": "ادخل العنوان",
+          "description": "ادخل الوصف",
+          "buttonText": "ادخل نص الزر",
+          "link": "ادخل الرابط"
+        },
+        "dropTitle": "أضف صورة البنر",
+        "imageHint": "JPG, PNG, WEBP · 10 MB"
+      },
+      "delete": {
+        "title": "هل أنت متأكد من حذف البنر؟",
+        "body": "لا يمكنك استعادة البنر بعد حذفه!"
+      }
+    },
+    "footer": {
+      "title": "الفوتر",
+      "info": {
+        "title": "المعلومات",
+        "description": "وصف",
+        "descriptionPlaceholder": "ادخل وصف الفوتر",
+        "save": "حفظ",
+        "cancel": "إلغاء",
+        "logo": "اللوغو",
+        "logoHint": "PNG / JPG / SVG",
+        "noLogo": "لا يوجد لوغو",
+        "changeLogo": "تغيير الصورة",
+        "chooseLogo": "اختيار صورة",
+        "uploading": "جارٍ الرفع...",
+        "deleteLogo": "حذف اللوغو"
+      },
+      "social": {
+        "title": "وسائل التواصل الاجتماعي",
+        "add": "اضافة",
+        "edit": "تعديل {name}",
+        "delete": "حذف {name}",
+        "open": "فتح {name} في نافذة جديدة",
+        "empty": "لا توجد وسائل تواصل بعد"
+      },
+      "socialForm": {
+        "addTitle": "اضافة وسيلة تواصل",
+        "addBody": "اضافة بيانات وسيلة التواصل",
+        "editTitle": "تعديل",
+        "editBody": "تعديل بيانات وسيلة التواصل",
+        "fields": {
+          "name": "الاسم",
+          "url": "الرابط",
+          "icon": "الأيقونة"
+        },
+        "placeholders": {
+          "name": "مثال: Facebook",
+          "url": "ادخل الرابط"
+        },
+        "dropTitle": "أضف أيقونة وسيلة التواصل",
+        "iconHint": "PNG, JPG, SVG, WEBP · 10 MB"
+      },
+      "notice": {
+        "description": "تم حفظ الوصف",
+        "logo": "تم تحديث اللوغو",
+        "logoDeleted": "تم حذف اللوغو",
+        "socialAdded": "تمت إضافة وسيلة التواصل",
+        "socialSaved": "تم حفظ تعديلات وسيلة التواصل",
+        "socialDeleted": "تم حذف وسيلة التواصل"
+      },
+      "deleteLogo": {
+        "title": "هل أنت متأكد من حذف اللوغو؟",
+        "body": "سيختفي اللوغو من فوتر الموقع."
+      },
+      "deleteSocial": {
+        "title": "هل أنت متأكد من حذف وسيلة التواصل؟",
+        "body": "لا يمكنك استعادة {name} بعد حذفها!"
       }
     }
   }

@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-/** One browser, one worker: the scenarios share the seeded tax and the owners' data. */
+/** One browser, one worker: the scenarios share the banners and the footer. */
 export default defineConfig({
   testDir: "./tests",
   timeout: 300_000,
@@ -13,7 +13,7 @@ export default defineConfig({
   outputDir: "test-results",
   use: {
     ...devices["Desktop Chrome"],
-    baseURL: process.env.WEB_URL ?? "http://localhost:3000",
+    baseURL: process.env.ADMIN_URL ?? "http://localhost:3001",
     viewport: { width: 1440, height: 900 },
     locale: "ar-SA",
     video: "on",

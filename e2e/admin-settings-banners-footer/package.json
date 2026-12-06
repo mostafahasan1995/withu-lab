@@ -1,7 +1,7 @@
 {
-  "name": "withu-lab-business-warehouses-settings-e2e",
+  "name": "withu-lab-admin-settings-banners-footer-e2e",
   "private": true,
-  "description": "Browser end-to-end test of the business warehouses and account settings pages (web + real backend).",
+  "description": "Browser end-to-end test of the admin banners and footer settings pages (admin app + real backend).",
   "scripts": {
     "test": "playwright test"
   },

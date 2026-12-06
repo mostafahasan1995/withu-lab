@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Param,
   Post,
   Put,
@@ -17,7 +18,7 @@ import { ResponseMessage } from '../../common/http/response-message.decorator';
 import { Page } from '../../common/pagination/page-request.decorator';
 import type { PageRequest } from '../../common/pagination/paginate';
 import type { UploadedFile as Upload } from '../../infra/storage/storage.types';
-import { AddBannerDto, UpdateBannerDto } from './banner.dto';
+import { AddBannerDto, BannerRankingDto, UpdateBannerDto } from './banner.dto';
 import { BannersService } from './banners.service';
 
 const IMAGE_FIELD = FileInterceptor('image', {
@@ -60,6 +61,15 @@ export class BannersController {
     @UploadedFile() image?: Upload,
   ) {
     return this.service.update(id, dto, image);
+  }
+
+  /** Display order of the drag and drop list: `{ ids: [...] }`, first shown first. */
+  @Post('admin/Banner/updateRanking')
+  @HttpCode(200)
+  @AdminAuth()
+  @ResponseMessage('Update data successfully')
+  updateRanking(@Body() dto: BannerRankingDto) {
+    return this.service.rank(dto);
   }
 
   @Delete('admin/Banner/delete/:idBanner')
