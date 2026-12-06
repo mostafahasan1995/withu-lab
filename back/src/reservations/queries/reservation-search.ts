@@ -7,8 +7,9 @@ export const SEARCH_MAX = 100;
 
 /**
  * `search` of a reservation list: part of the booking number (a leading `#` is ignored), of the
- * guest's account name or company, or (for a lessor) of the name the lessor saved for that guest
- * in the customer list. Case-insensitive. Null when there is nothing to search for.
+ * guest's account name or company, or of the name a lessor saved for that guest in the customer
+ * list (a lessor: their own list; the admin: any lessor's list, as reception guests are often
+ * named only there). Case-insensitive. Null when there is nothing to search for.
  */
 export function searchWhere(
   scope: ReservationScope,
@@ -19,22 +20,18 @@ export function searchWhere(
     return null;
   }
   const like = { contains: text, mode: 'insensitive' as const };
+  const saved: Prisma.BusinessTenantWhereInput = {
+    deletedAt: null,
+    OR: [{ username: like }, { companyName: like }],
+  };
   const names: Prisma.UserOrdinaryWhereInput[] = [
     { username: like },
     { companyName: like },
     ...(scope.kind === 'business'
-      ? [
-          {
-            lessorCustomers: {
-              some: {
-                userId: scope.id,
-                deletedAt: null,
-                OR: [{ username: like }, { companyName: like }],
-              },
-            },
-          },
-        ]
-      : []),
+      ? [{ lessorCustomers: { some: { userId: scope.id, ...saved } } }]
+      : scope.kind === 'admin'
+        ? [{ lessorCustomers: { some: saved } }]
+        : []),
   ];
   return [{ uniqueId: like }, { userOrdinary: { is: { OR: names } } }];
 }

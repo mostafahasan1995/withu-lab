@@ -33,9 +33,30 @@ describe('searchWhere', () => {
     ]);
   });
 
-  it("looks at the lessor's customer list only for a lessor", () => {
-    const where = searchWhere({ kind: 'admin' }, 'Sara');
-    expect(JSON.stringify(where)).not.toContain('lessorCustomers');
+  it("looks at the lessor's own customer list for a lessor, at every list for the admin", () => {
+    expect(searchWhere({ kind: 'admin' }, 'Sara')?.[1]).toEqual({
+      userOrdinary: {
+        is: {
+          OR: [
+            { username: like('Sara') },
+            { companyName: like('Sara') },
+            {
+              lessorCustomers: {
+                some: {
+                  deletedAt: null,
+                  OR: [
+                    { username: like('Sara') },
+                    { companyName: like('Sara') },
+                  ],
+                },
+              },
+            },
+          ],
+        },
+      },
+    });
+    const tenant = searchWhere({ kind: 'ordinary', id: 't-1' }, 'Sara');
+    expect(JSON.stringify(tenant)).not.toContain('lessorCustomers');
   });
 
   it('ignores an empty search and cuts a long one', () => {

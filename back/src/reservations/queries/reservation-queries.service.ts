@@ -59,6 +59,12 @@ const TENANT_BRIEF = {
   },
 } as const;
 
+/** A guest of one lessor: `lessorId:tenantId`. */
+const guestKey = (row: {
+  userId: string | null;
+  userOrdinaryId: string | null;
+}) => `${row.userId ?? ''}:${row.userOrdinaryId ?? ''}`;
+
 const pivot = (item: {
   id: string;
   reservationId: string | null;
@@ -112,6 +118,8 @@ export class ReservationQueries {
           take,
         });
         const today = localToday();
+        const saved =
+          scope.kind === 'admin' ? await this.savedGuests(rows) : null;
         return Promise.all(
           rows.map(async (row) => {
             const key = row.userId ?? '';
@@ -135,6 +143,8 @@ export class ReservationQueries {
                   (await this.presenter.location(row.property.location)),
               },
               units: await this.units(row.reservedUnits),
+              // Admin: the guest as their lessor saved them (reception guests are named there).
+              ...(saved && { customer: saved.get(guestKey(row)) ?? null }),
               can_cancel: canCancel(
                 row.status,
                 row.from ? (dbDateTime(row.from)?.slice(0, 10) ?? null) : null,
@@ -233,11 +243,18 @@ export class ReservationQueries {
           where: { userId: lessor.id },
         })
       : null;
+    // The lessor's own record of the guest: the caller's for a lessor, the booking's for the admin.
+    const lessorId =
+      scope.kind === 'business'
+        ? scope.id
+        : scope.kind === 'admin'
+          ? row.userId
+          : null;
     const customer =
-      scope.kind === 'business' && row.userOrdinaryId
+      lessorId && row.userOrdinaryId
         ? await this.prisma.businessTenant.findFirst({
             where: {
-              userId: scope.id,
+              userId: lessorId,
               userOrdinaryId: row.userOrdinaryId,
               deletedAt: null,
             },
@@ -251,7 +268,7 @@ export class ReservationQueries {
       payment_lines: paymentLinesOf(invoice?.paymentMethods, payments),
       notes: notes.map((note) => ({ id: note.id, note: note.note })),
       // The guest as the lessor saved them in the customer list (reception guests).
-      ...(scope.kind === 'business' && {
+      ...(scope.kind !== 'ordinary' && {
         customer: customer && toApiRow(customer, ['updatedAt']),
       }),
       property:
@@ -342,6 +359,48 @@ export class ReservationQueries {
           : [],
       ),
     );
+  }
+
+  /**
+   * The lessors' own records of the guests of these reservations (`business_tenants`, oldest
+   * first), by `guestKey`: id and names only.
+   */
+  private async savedGuests(
+    rows: { userId: string | null; userOrdinaryId: string | null }[],
+  ) {
+    const pairs = rows.flatMap((row) =>
+      row.userId && row.userOrdinaryId
+        ? [{ userId: row.userId, userOrdinaryId: row.userOrdinaryId }]
+        : [],
+    );
+    const found = pairs.length
+      ? await this.prisma.businessTenant.findMany({
+          where: { deletedAt: null, OR: pairs },
+          select: {
+            id: true,
+            userId: true,
+            userOrdinaryId: true,
+            username: true,
+            companyName: true,
+          },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        })
+      : [];
+    const byGuest = new Map<
+      string,
+      { id: string; username: string | null; company_name: string | null }
+    >();
+    for (const row of found) {
+      const key = guestKey(row);
+      if (!byGuest.has(key)) {
+        byGuest.set(key, {
+          id: row.id,
+          username: row.username,
+          company_name: row.companyName,
+        });
+      }
+    }
+    return byGuest;
   }
 
   private termsOf(userId: string | null) {

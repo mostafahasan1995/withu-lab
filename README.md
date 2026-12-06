@@ -13,7 +13,7 @@ and code changes can be built and tested on GitHub Actions without waiting on th
 
 | Folder   | GitLab project (gitlab.diriw.com)    | Id | Branch    | Commit                                     |
 | -------- | ------------------------------------ | -- | --------- | ------------------------------------------ |
-| `back/`  | `withu-new/withunew-back` (NestJS)   | 70 | `develop` | `cd08d51e8477fc156470c56d2ba6a28b1d05dd0d` |
+| `back/`  | `withu-new/withunew-back` (NestJS)   | 70 | `feature/admin-bookings-v2` | `4bcc7c1` (from `develop` 8fb8b6c3) |
 | `front/` | `withu-new/withunew-front` (Next.js) | 71 | `dev`     | `7406b9a1163a466a7098bf8fe8de5f6dae8b69cf` |
 
 The backend default branch (`main`) holds only a README; `develop` is the active branch.
@@ -25,6 +25,7 @@ The backend default branch (`main`) holds only a README; `develop` is the active
 | `back.yml`  | `back/**`          | typecheck, lint, format check, unit tests, build (as `back/.gitlab-ci.yml`); smoke job: Postgres + Redis, `db:setup`, seed, boot the API, OTP login with code `0000`; e2e job: `npm run test:e2e` on Postgres |
 | `front.yml` | `front/**`         | for `web` and `admin`: format, lint, typecheck, unit, build (as `front/ci/web.yml` and `front/ci/admin.yml`) |
 | `e2e.yml`   | both               | backend + both Next.js apps (standalone) pointed at it; API smoke + page checks |
+| `admin-bookings-v2-e2e.yml` | `back/**`, `front/**`, `e2e/admin-bookings-v2/**` | backend (seeded, admin `admin@withu.test`) and the admin app; Playwright (`e2e/admin-bookings-v2/`, Arabic) seeds a lessor with a property, a unit, features, terms, three customers and three desk bookings, signs in as the admin, checks the cards (status strip, total or "not shown"), searches by booking number and tenant name, orders newest/oldest, expands a card (four boxes, map, enlarge), cancels and deletes a booking from the ⋮ menu (database + admin API checked), opens the booking page and prints it (print media, PDF, the print button); artifacts `admin-bookings-v2-screenshots`, `admin-bookings-v2-playwright-report` |
 | `images.yml` | `back/**`, `front/**`, `deploy/preview/**` (main) | builds the preview images and pushes them to GHCR: `ghcr.io/mostafahasan1995/withu-lab-{back,web,admin}:preview` and `:<sha>` |
 
 The first three also run on pull requests; all run by hand (`workflow_dispatch`).
