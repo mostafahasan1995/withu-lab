@@ -164,6 +164,8 @@ async function seedBanner(title: string, image: Buffer, slider = 1) {
 
 let shot = 0;
 async function snap(page: Page, name: string, target?: Locator) {
+  // A short pause on each state, so the video shows it.
+  await page.waitForTimeout(700);
   shot += 1;
   const out = path.join(SHOTS, `${String(shot).padStart(2, "0")}-${name}.png`);
   if (target) await target.screenshot({ path: out });
