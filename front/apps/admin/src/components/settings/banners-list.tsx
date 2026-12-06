@@ -28,7 +28,12 @@ export function BannersList({ rows, total, q }: { rows: Banner[]; total: number;
   const list = useRef<HTMLOListElement>(null);
   const [order, setOrder] = useState<readonly string[]>(() => rows.map((row) => row.id));
   const [shown, setShown] = useState(rows);
-  const [drag, setDrag] = useState<{ id: string; start: readonly string[] } | null>(null);
+  // The row being dragged (for its look) and, for the handlers, the drag itself and the
+  // order it has reached.
+  const [dragId, setDragId] = useState<string | null>(null);
+  const drag = useRef<{ id: string; start: readonly string[]; order: readonly string[] } | null>(
+    null,
+  );
   const [status, setStatus] = useState<Status>("idle");
   const [announce, setAnnounce] = useState("");
   // True from a saved order until the refreshed rows arrive: no new drag meanwhile, so the
@@ -73,25 +78,33 @@ export function BannersList({ rows, total, q }: { rows: Banner[]; total: number;
     return index;
   };
 
+  // The pointer is captured by the list, not by the handle: React moves the dragged row's
+  // node when the order changes, and a moved node loses its pointer capture.
   const onPointerDown = (event: React.PointerEvent<HTMLButtonElement>, id: string) => {
-    if (!canReorder || event.button !== 0) return;
+    if (!canReorder || event.button !== 0 || !list.current) return;
     event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
-    setDrag({ id, start: order });
+    list.current.setPointerCapture(event.pointerId);
+    drag.current = { id, start: order, order };
+    setDragId(id);
   };
-  const onPointerMove = (event: React.PointerEvent<HTMLButtonElement>) => {
-    if (!drag) return;
-    const next = moveId(order, drag.id, targetIndex(drag.id, event.clientY));
-    if (next !== order) setOrder(next);
+  const onPointerMove = (event: React.PointerEvent<HTMLOListElement>) => {
+    const current = drag.current;
+    if (!current) return;
+    const next = moveId(current.order, current.id, targetIndex(current.id, event.clientY));
+    if (next === current.order) return;
+    current.order = next;
+    setOrder(next);
   };
   const onPointerEnd = () => {
-    if (!drag) return;
-    const { id, start } = drag;
-    setDrag(null);
-    if (sameOrder(order, start)) return;
+    const current = drag.current;
+    if (!current) return;
+    drag.current = null;
+    setDragId(null);
+    const { id, start, order: next } = current;
+    if (sameOrder(next, start)) return;
     const banner = byId.get(id);
-    setAnnounce(t("moved", { title: banner?.title ?? "", position: order.indexOf(id) + 1 }));
-    save(order, start);
+    setAnnounce(t("moved", { title: banner?.title ?? "", position: next.indexOf(id) + 1 }));
+    save(next, start);
   };
   const onKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, id: string) => {
     if (!canReorder || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
@@ -155,9 +168,16 @@ export function BannersList({ rows, total, q }: { rows: Banner[]; total: number;
           )}
         </div>
       ) : (
-        <ol ref={list} className={cn("flex flex-col", drag && "select-none")}>
+        <ol
+          ref={list}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerEnd}
+          onPointerCancel={onPointerEnd}
+          onLostPointerCapture={onPointerEnd}
+          className={cn("flex flex-col", dragId && "select-none")}
+        >
           {ordered.map((banner, index) => {
-            const dragging = drag?.id === banner.id;
+            const dragging = dragId === banner.id;
             return (
               <li
                 key={banner.id}
@@ -181,9 +201,6 @@ export function BannersList({ rows, total, q }: { rows: Banner[]; total: number;
                     aria-disabled={!canReorder || undefined}
                     data-drag-handle={banner.id}
                     onPointerDown={(event) => onPointerDown(event, banner.id)}
-                    onPointerMove={onPointerMove}
-                    onPointerUp={onPointerEnd}
-                    onPointerCancel={onPointerEnd}
                     onKeyDown={(event) => onKeyDown(event, banner.id)}
                     className={cn(
                       "flex size-6 touch-none items-center justify-center rounded text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
