@@ -47,10 +47,12 @@ const rgb = (hex: string) => {
 /* ---------- page helpers ---------- */
 
 let shot = 0;
-async function snap(page: Page, name: string, target?: Locator) {
+/** Whole page; with `overlay` (an open drawer) only the viewport, which the drawer covers. */
+async function snap(page: Page, name: string, target?: Locator | "overlay") {
   shot += 1;
   const file = path.join(SHOTS, `${String(shot).padStart(2, "0")}-${name}.png`);
-  if (target) await target.screenshot({ path: file });
+  if (target === "overlay") await page.screenshot({ path: file });
+  else if (target) await target.screenshot({ path: file });
   else await page.screenshot({ path: file, fullPage: true });
 }
 
@@ -90,14 +92,21 @@ async function serverHtmlTag(page: Page, route: string) {
   return tag;
 }
 
-async function openDrawer(page: Page) {
-  await topbarButton(page).click();
+/** Waits for the slide-in to end, before measuring the drawer or taking a picture. */
+async function slidIn(page: Page) {
   await expect(drawer(page)).toBeVisible();
-  await expect(topbarButton(page)).toHaveAttribute("aria-expanded", "true");
-  // Wait for the slide-in to end before measuring or taking a picture.
   await expect
     .poll(async () => drawer(page).evaluate((d) => getComputedStyle(d).translate))
     .toMatch(/^(none|0px)$/);
+}
+
+async function openDrawer(page: Page) {
+  await topbarButton(page).click();
+  await expect(topbarButton(page)).toHaveAttribute("aria-expanded", "true");
+  await slidIn(page);
+  // The pointer stays where ☰ was, over the close button: move it to the drawer body.
+  const box = (await drawer(page).boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height - 120);
 }
 
 async function closeWithX(page: Page) {
@@ -205,7 +214,7 @@ test("admin preferences drawer: language, light/dark and colours, saved across r
   }
   // There is no save button: changes apply at once.
   await expect(drawer(page).getByRole("button")).toHaveCount(1); // only the close X
-  await snap(page, "drawer-light");
+  await snap(page, "drawer-light", "overlay");
   await snap(page, "drawer-light-panel", drawer(page));
 
   // Close: X, Escape, the backdrop. Focus returns to ☰.
@@ -237,7 +246,7 @@ test("admin preferences drawer: language, light/dark and colours, saved across r
   await expect(drawer(page)).toContainText("Appearance");
   await expect(drawer(page)).toContainText("Changes apply instantly");
   await expect(option(page, "language", "ar")).toContainText("العربية");
-  await snap(page, "drawer-english");
+  await snap(page, "drawer-english", "overlay");
   await option(page, "language", "ar").click();
   await page.waitForURL(/\/ar\/?$/);
   await expect.poll(async () => (await htmlState(page)).lang).toBe("ar");
@@ -264,7 +273,7 @@ test("admin preferences drawer: language, light/dark and colours, saved across r
   expect(await cookieOf(context, THEME_COOKIE)).toBe("dark");
   await expect(drawer(page)).toBeVisible(); // stays open: choices apply without closing
   await expect(drawer(page)).toHaveCSS("background-color", "rgb(33, 31, 39)"); // night-850 card
-  await snap(page, "drawer-dark");
+  await snap(page, "drawer-dark", "overlay");
   await snap(page, "drawer-dark-panel", drawer(page));
   await closeWithX(page);
   await snap(page, "dashboard-dark");
@@ -350,17 +359,17 @@ test("admin preferences drawer: language, light/dark and colours, saved across r
   const sidebar = page.locator("#admin-drawer");
   await expect(sidebar).toBeVisible();
   await expect(sidebar).toContainText("تسجيل الخروج");
-  await snap(page, "phone-sidebar-account");
+  await snap(page, "phone-sidebar-account", "overlay");
   await sidebar.getByRole("button", { name: "الإعدادات" }).click();
   await expect(sidebar).toBeHidden();
-  await expect(drawer(page)).toBeVisible();
+  await slidIn(page);
   const phoneBox = (await drawer(page).boundingBox())!;
   expect(Math.round(phoneBox.x)).toBe(0);
   expect(Math.round(phoneBox.width)).toBe(300);
   await pickTheme(page, "light");
   await pickAccent(page, "brand");
   expect(await htmlState(page)).toMatchObject({ dark: false, accent: null, primary: "#5a409b" });
-  await snap(page, "phone-drawer");
+  await snap(page, "phone-drawer", "overlay");
   await page.keyboard.press("Escape");
   await expect(drawer(page)).toBeHidden();
 
