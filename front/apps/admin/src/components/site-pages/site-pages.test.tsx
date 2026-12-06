@@ -77,6 +77,14 @@ describe("terms / privacy editor", () => {
     expect(countOf(html, ">عرض الوصف<")).toBe(2);
   });
 
+  it("never repeats an element id", () => {
+    for (const markup of [html, render(<ContactEditor initial={page("contact")} />)]) {
+      const ids = [...markup.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+      expect(ids.length).toBeGreaterThan(5);
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+  });
+
   it("has no save bar until a field changes", () => {
     expect(html).not.toContain("data-save-bar");
   });

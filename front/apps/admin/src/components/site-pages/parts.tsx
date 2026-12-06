@@ -36,12 +36,12 @@ export function SectionCard({
 }) {
   return (
     <section
-      aria-labelledby={`${id}-title`}
+      aria-labelledby={`${id}-card-title`}
       data-card={id}
       className="rounded-xl border border-border bg-card p-4 text-card-foreground shadow-sm lg:p-5"
     >
       <h2
-        id={`${id}-title`}
+        id={`${id}-card-title`}
         className="mb-4 flex items-center gap-2 text-base font-bold text-foreground"
       >
         <span className="text-primary">{icon}</span>
@@ -175,7 +175,7 @@ export function Modal({
       <div
         role={alert ? "alertdialog" : "dialog"}
         aria-modal="true"
-        aria-labelledby={`${id}-title`}
+        aria-labelledby={`${id}-card-title`}
         className={cn(
           "relative flex max-h-[90vh] w-full flex-col gap-4 overflow-y-auto rounded-xl bg-card p-6 text-card-foreground shadow-xl",
           className,
@@ -189,7 +189,7 @@ export function Modal({
         >
           <CloseIcon className="size-4" />
         </button>
-        <h2 id={`${id}-title`} className="text-lg font-bold text-foreground">
+        <h2 id={`${id}-card-title`} className="text-lg font-bold text-foreground">
           {title}
         </h2>
         {children}
