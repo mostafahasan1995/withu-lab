@@ -1,0 +1,14 @@
+{
+  "name": "withu-lab-admin-bookings-v2-e2e",
+  "private": true,
+  "description": "Browser end-to-end test of the admin bookings pages (admin app + real backend).",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55.0",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.15.0",
+    "pg": "^8.16.0"
+  }
+}
