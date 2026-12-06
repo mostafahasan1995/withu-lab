@@ -322,7 +322,7 @@ async function crudScenario(
   // Columns: hide one, then show it again; at least one stays.
   const column = extra ? "symbol" : "number";
   await page.locator('[data-dropdown="columns"] > summary').click();
-  await expect(page.locator("[data-column]")).toHaveText(
+  await expect(page.locator("[data-column] > span.whitespace-nowrap")).toHaveText(
     extra ? ["المعرف", "الاسم", "الاسم المختصر"] : ["المعرف", "الاسم"],
   );
   await snap(page, `${kind}-columns-menu`);
@@ -535,7 +535,7 @@ test("brands: add with an image, search, columns, replace and remove the image, 
 
   // Columns: hide the image and the description, then show them again.
   await page.locator('[data-dropdown="columns"] > summary').click();
-  await expect(page.locator("[data-column]")).toHaveText(["المعرف", "صورة", "الاسم", "الوصف"]);
+  await expect(page.locator("[data-column] > span.whitespace-nowrap")).toHaveText(["المعرف", "صورة", "الاسم", "الوصف"]);
   await page.locator('[data-column="image"]').click();
   await expect(page).toHaveURL(/hide=image/);
   await page.locator('[data-dropdown="columns"] > summary').click();
