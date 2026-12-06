@@ -1,0 +1,12 @@
+{
+  "name": "withu-lab-admin-preferences-drawer-e2e",
+  "private": true,
+  "description": "Browser end-to-end test of the admin preferences drawer (language, light or dark, accent colour) against the real backend and admin app.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55.0",
+    "@types/node": "^24.0.0"
+  }
+}

@@ -49,9 +49,28 @@
       "notifications": "Notifications",
       "alerts": "Alerts",
       "openMenu": "Open menu",
-      "closeMenu": "Close menu",
-      "accountMenu": "Account menu",
-      "switchLanguage": "العربية"
+      "closeMenu": "Close menu"
+    },
+    "preferences": {
+      "open": "Settings",
+      "title": "Settings",
+      "close": "Close settings",
+      "language": "Languages",
+      "appearance": "Appearance",
+      "themes": {
+        "light": "Light",
+        "dark": "Dark"
+      },
+      "colors": "Colors",
+      "accents": {
+        "brand": "Brand",
+        "black": "Black",
+        "turquoise": "Turquoise",
+        "violet": "Violet",
+        "pink": "Pink",
+        "yellow": "Yellow"
+      },
+      "appliesInstantly": "Changes apply instantly"
     },
     "pages": {
       "emptyTitle": "Under construction",

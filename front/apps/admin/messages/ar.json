@@ -49,9 +49,28 @@
       "notifications": "الإشعارات",
       "alerts": "التنبيهات",
       "openMenu": "فتح القائمة",
-      "closeMenu": "إغلاق القائمة",
-      "accountMenu": "قائمة الحساب",
-      "switchLanguage": "English"
+      "closeMenu": "إغلاق القائمة"
+    },
+    "preferences": {
+      "open": "الإعدادات",
+      "title": "الإعدادات",
+      "close": "إغلاق الإعدادات",
+      "language": "اللغات",
+      "appearance": "المظهر",
+      "themes": {
+        "light": "فاتح",
+        "dark": "داكن"
+      },
+      "colors": "الألوان",
+      "accents": {
+        "brand": "الهوية",
+        "black": "أسود",
+        "turquoise": "فيروزي",
+        "violet": "بنفسجي",
+        "pink": "وردي",
+        "yellow": "أصفر"
+      },
+      "appliesInstantly": "تُطبق التغييرات مباشرة"
     },
     "pages": {
       "emptyTitle": "قيد البناء",
