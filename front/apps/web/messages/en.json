@@ -414,6 +414,7 @@
         "inventorySection": "Inventory",
         "inventory": "Inventory",
         "warehouses": "Warehouses",
+        "products": "Product settings",
         "accountSettingsSection": "Account settings",
         "security": "Login & security",
         "location": "Site information",
@@ -3821,6 +3822,155 @@
             }
           },
           "smsNote": "By subscribing to text messages, you agree to receive automated marketing messages from With U at <phone></phone>. To receive messages on a different number, update your phone number settings on the personal information page."
+        }
+      },
+      "productSettings": {
+        "title": "Product settings",
+        "crumb": "Product settings",
+        "filtersLabel": "Search and columns",
+        "add": "Add",
+        "actionsOf": "Actions of {name}",
+        "edit": "Edit",
+        "delete": "Delete",
+        "close": "Close",
+        "confirm": "Confirm",
+        "cancel": "Cancel",
+        "imageOf": "Image of {name}",
+        "noImage": "No image",
+        "columns": {
+          "number": "ID",
+          "name": "Name",
+          "symbol": "Short name",
+          "image": "Image",
+          "description": "Description",
+          "actions": "Action"
+        },
+        "empty": {
+          "filteredTitle": "Nothing matches the search",
+          "filteredBody": "Try another name or number, or clear the search.",
+          "clear": "Clear search"
+        },
+        "kinds": {
+          "units": {
+            "title": "Units",
+            "count": "{count, plural, =0 {No units} one {# unit} other {# units}}",
+            "shown": "Showing {count} of {total, plural, one {# unit} other {# units}}",
+            "error": "Units could not be loaded",
+            "empty": {
+              "title": "No units yet",
+              "body": "Add units of measure (piece, box…) to pick them on your products."
+            },
+            "notice": {
+              "created": "The unit was added.",
+              "updated": "The unit's changes were saved.",
+              "deleted": "The unit was deleted."
+            },
+            "form": {
+              "addTitle": "Add unit",
+              "addBody": "Fill in the following to add a unit to the system.",
+              "editTitle": "Edit unit",
+              "editBody": "Edit the unit's data"
+            },
+            "delete": {
+              "title": "Are you sure you want to delete the unit?",
+              "body": "You cannot restore the unit after deleting it!"
+            }
+          },
+          "categories": {
+            "title": "Categories",
+            "count": "{count, plural, =0 {No categories} one {# category} other {# categories}}",
+            "shown": "Showing {count} of {total, plural, one {# category} other {# categories}}",
+            "error": "Categories could not be loaded",
+            "empty": {
+              "title": "No categories yet",
+              "body": "Add categories to group your products."
+            },
+            "notice": {
+              "created": "The category was added.",
+              "updated": "The category's changes were saved.",
+              "deleted": "The category was deleted."
+            },
+            "form": {
+              "addTitle": "Add category",
+              "addBody": "Fill in the following to add a category to the system.",
+              "editTitle": "Edit category",
+              "editBody": "Edit the category's data"
+            },
+            "delete": {
+              "title": "Are you sure you want to delete the category?",
+              "body": "You cannot restore the category after deleting it!"
+            }
+          },
+          "brands": {
+            "title": "Brands",
+            "count": "{count, plural, =0 {No brands} one {# brand} other {# brands}}",
+            "shown": "Showing {count} of {total, plural, one {# brand} other {# brands}}",
+            "error": "Brands could not be loaded",
+            "empty": {
+              "title": "No brands yet",
+              "body": "Add your products' brands, each with its image."
+            },
+            "notice": {
+              "created": "The brand was added.",
+              "updated": "The brand's changes were saved.",
+              "deleted": "The brand was deleted."
+            },
+            "form": {
+              "addTitle": "Add brand",
+              "addBody": "Fill in the following to add a brand to the system.",
+              "editTitle": "Edit brand",
+              "editBody": "Edit the brand's data"
+            },
+            "delete": {
+              "title": "Are you sure you want to delete the brand?",
+              "body": "You cannot restore the brand after deleting it!"
+            }
+          }
+        },
+        "form": {
+          "save": "Save",
+          "saving": "Saving…",
+          "cancel": "Cancel",
+          "fields": {
+            "name": "Name",
+            "symbol": "Short name",
+            "description": "Description"
+          },
+          "placeholders": {
+            "name": "Name",
+            "symbol": "Short name",
+            "description": "Enter the description"
+          },
+          "image": {
+            "label": "Image",
+            "choose": "Choose the file from your device",
+            "browse": "Browse files",
+            "change": "Change the image",
+            "remove": "Remove the image",
+            "preview": "Image preview"
+          },
+          "errors": {
+            "required": "This field is required.",
+            "tooLong": "The text is longer than {max} characters.",
+            "file_type": "Choose a JPG, PNG or WebP image.",
+            "file_size": "The image is larger than {max} MB."
+          },
+          "failure": {
+            "invalid": "Check the marked fields and try again.",
+            "backend": "The server did not accept the data.",
+            "not_found": "The record was not found. It may have been deleted.",
+            "unavailable": "The server could not be reached. Try again.",
+            "rate_limited": "Too many requests. Wait a moment and try again.",
+            "session": "Your session ended. Sign in again."
+          }
+        },
+        "deleteFailure": {
+          "invalid": "The record could not be deleted.",
+          "backend": "The server refused the delete.",
+          "not_found": "The record was not found. It may have been deleted.",
+          "unavailable": "The server could not be reached. Try again.",
+          "rate_limited": "Too many requests. Wait a moment and try again.",
+          "session": "Your session ended. Sign in again."
         }
       }
     }
