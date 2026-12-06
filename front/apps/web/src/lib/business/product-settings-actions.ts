@@ -13,6 +13,7 @@ import {
   isLookupKind,
   lookupBody,
   lookupHref,
+  pickedImage,
   type BrandImageProblem,
   type LookupErrors,
   type LookupKind,
@@ -95,9 +96,7 @@ export async function saveLookupAction(
   const values: LookupValues = { name: "", symbol: "", description: "" };
   for (const field of LOOKUP_FIELDS[kind]) values[field] = text(form, field);
   const errors = checkLookup(kind, values, editing);
-  const file = form.get("image");
-  const image =
-    kind === "brands" && file instanceof File && (file.size > 0 || file.name !== "") ? file : null;
+  const image = kind === "brands" ? pickedImage(form.get("image")) : null;
   const problem = image ? brandImageProblem(image) : null;
   if (Object.keys(errors).length || problem) {
     return { error: "invalid", errors, ...(problem ? { image: problem } : {}), values, seq };

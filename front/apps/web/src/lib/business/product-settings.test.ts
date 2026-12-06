@@ -18,6 +18,7 @@ import {
   parseLookupDialog,
   parseLookupFilters,
   parseLookupNotice,
+  pickedImage,
   toLookupRow,
   toggledLookupColumns,
 } from "./product-settings";
@@ -155,6 +156,17 @@ describe("product settings dialogs", () => {
     expect(brandBody(values, null, true, true).get("remove_image")).toBe("1");
     expect(brandBody(values, file, true, true).has("remove_image")).toBe(false);
     expect(brandBody(values, null, true, false).has("remove_image")).toBe(false);
+  });
+
+  it("counts only a file with content as a picked image", () => {
+    const empty = new File([], "", { type: "application/octet-stream" });
+    const named = new File([], "undefined", { type: "application/octet-stream" });
+    const real = new File([new Uint8Array([1])], "a.png", { type: "image/png" });
+    expect(pickedImage(null)).toBeNull();
+    expect(pickedImage("text")).toBeNull();
+    expect(pickedImage(empty)).toBeNull();
+    expect(pickedImage(named)).toBeNull();
+    expect(pickedImage(real)).toBe(real);
   });
 
   it("checks the brand image type and size", () => {

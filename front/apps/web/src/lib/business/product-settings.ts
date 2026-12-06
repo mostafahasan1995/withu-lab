@@ -251,6 +251,14 @@ export function brandImageProblem(file: { type: string; size: number }): BrandIm
 }
 
 /**
+ * The brand image of a posted form, or null when none was picked: an empty file input still
+ * posts a part (its name and type vary), so only a file with content counts.
+ */
+export function pickedImage(value: FormDataEntryValue | null): File | null {
+  return value instanceof File && value.size > 0 ? value : null;
+}
+
+/**
  * The multipart body of a brand: `name`, `description`, the picked `image`, and on an edit
  * `remove_image=1` when the saved image was removed and no new one was picked.
  */

@@ -443,10 +443,13 @@ describe('Warehouse lookups: categories, brands, units, suppliers (e2e)', () => 
       ).toEqual([]);
     });
 
+    // The second account owns the rows of the next two tests: the first one is near the API's
+    // limit of 60 calls a minute by now.
     it('replaces, then removes, the image of a brand (old files deleted)', async () => {
+      const OWNER = world.otherHeaders;
       const created = await request(server())
         .post(`${inventory}/productBrand`)
-        .set(world.headers)
+        .set(OWNER)
         .field('name', 'Almarai')
         .field('description', 'Milk')
         .attach('image', PNG, { filename: 'a.png', contentType: 'image/png' })
@@ -458,7 +461,7 @@ describe('Warehouse lookups: categories, brands, units, suppliers (e2e)', () => 
       // A new image replaces the old one, even with remove_image.
       const replaced = await request(server())
         .put(`${inventory}/productBrand/${id}`)
-        .set(world.headers)
+        .set(OWNER)
         .field('name', 'Almarai')
         .field('remove_image', '1')
         .attach('image', PNG, { filename: 'n.png', contentType: 'image/png' })
@@ -471,7 +474,7 @@ describe('Warehouse lookups: categories, brands, units, suppliers (e2e)', () => 
       // Without remove_image the image stays.
       const kept = await request(server())
         .put(`${inventory}/productBrand/${id}`)
-        .set(world.headers)
+        .set(OWNER)
         .field('description', 'Fresh milk')
         .expect(200);
       expect(kept.body.data).toMatchObject({
@@ -481,23 +484,23 @@ describe('Warehouse lookups: categories, brands, units, suppliers (e2e)', () => 
 
       const bad = await request(server())
         .put(`${inventory}/productBrand/${id}`)
-        .set(world.headers)
+        .set(OWNER)
         .send({ remove_image: 'maybe' })
         .expect(400);
       expect(bad.body.message).toBe(
         'The remove image field must be true or false.',
       );
 
-      // Another owner cannot remove it.
+      // The first account cannot remove it.
       await request(server())
         .put(`${inventory}/productBrand/${id}`)
-        .set(world.otherHeaders)
+        .set(world.headers)
         .send({ remove_image: true })
         .expect(400);
 
       const removed = await request(server())
         .put(`${inventory}/productBrand/${id}`)
-        .set(world.headers)
+        .set(OWNER)
         .field('remove_image', 'true')
         .expect(200);
       expect(removed.body.data).toMatchObject({ name: 'Almarai', image: null });
@@ -510,18 +513,18 @@ describe('Warehouse lookups: categories, brands, units, suppliers (e2e)', () => 
     it('deletes a category, brand or unit that a product still uses (soft delete; the product keeps it)', async () => {
       const [category, brand, unit] = await Promise.all([
         world.prisma.productCategory.create({
-          data: { userId: world.userId, name: 'Used category' },
+          data: { userId: world.otherUserId, name: 'Used category' },
         }),
         world.prisma.productBrand.create({
-          data: { userId: world.userId, name: 'Used brand' },
+          data: { userId: world.otherUserId, name: 'Used brand' },
         }),
         world.prisma.productUnit.create({
-          data: { userId: world.userId, name: 'Used unit', symbol: 'uu' },
+          data: { userId: world.otherUserId, name: 'Used unit', symbol: 'uu' },
         }),
       ]);
       const product = await world.prisma.product.create({
         data: {
-          userId: world.userId,
+          userId: world.otherUserId,
           name: 'Milk 1L',
           code: `P-${randomUUID().slice(0, 6)}`,
           productCategoryId: category.id,
@@ -537,7 +540,7 @@ describe('Warehouse lookups: categories, brands, units, suppliers (e2e)', () => 
       ]) {
         await request(server())
           .delete(`${inventory}/${kind}/${id}`)
-          .set(world.headers)
+          .set(world.otherHeaders)
           .expect(200);
       }
       const [c, b, u] = await Promise.all([
