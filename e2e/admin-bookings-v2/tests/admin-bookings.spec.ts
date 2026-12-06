@@ -293,6 +293,7 @@ test("list: cards, search by number and tenant, order, an expanded card", async 
   });
 
   await test.step("expand a card: tenant, unit, payment and location boxes, the map", async () => {
+    await freshMinute(page);
     const firstCard = card(page, first.id);
     await firstCard.locator(`a[data-expand="${first.id}"]`).click();
     await page.waitForURL((url) => url.searchParams.get("booking") === first.id);
@@ -325,6 +326,15 @@ test("list: cards, search by number and tenant, order, an expanded card", async 
   });
 });
 
+/**
+ * The backend allows 60 requests a minute per account (ThrottlerModule). Every admin page render
+ * makes about 7 (the sidebar badge counts, the list, the lookups) and these checks use the same
+ * admin account, so a busy test is followed by a fresh minute.
+ */
+async function freshMinute(page: Page) {
+  await page.waitForTimeout(61_000);
+}
+
 /** Opens the ⋮ menu of a card. */
 async function openMenu(page: Page, id: string): Promise<Locator> {
   await card(page, id).locator('button[aria-haspopup="menu"]').click();
@@ -334,6 +344,7 @@ async function openMenu(page: Page, id: string): Promise<Locator> {
 }
 
 test("the ⋮ menu: cancel and delete a booking, checked in the database and the API", async ({ page }) => {
+  await freshMinute(page);
   await login(page, "/ar/bookings");
   const { second } = bookings;
   const invoiceId = (await one<{ invoice_id: string }>("SELECT invoice_id FROM reservations WHERE id = $1", [second.id]))
@@ -417,6 +428,7 @@ test("the ⋮ menu: cancel and delete a booking, checked in the database and the
 
 test("the booking page and its print", async ({ page }) => {
   const { first } = bookings;
+  await freshMinute(page);
   await login(page, "/ar/bookings");
 
   await test.step("open it from the ⋮ menu", async () => {
