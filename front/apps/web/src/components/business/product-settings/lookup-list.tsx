@@ -48,7 +48,9 @@ export function LookupToolbar({ kind, filters }: { kind: LookupKind; filters: Lo
       aria-label={t("filtersLabel")}
       className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
     >
+      {/* Keyed by the search: its input is uncontrolled, so "مسح البحث" must empty it too. */}
       <SearchBox
+        key={filters.search ?? ""}
         id={`${kind}-search`}
         action={lookupPath(kind)}
         value={filters.search}

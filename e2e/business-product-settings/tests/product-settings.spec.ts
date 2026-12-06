@@ -318,6 +318,7 @@ async function crudScenario(
   await expect(page.locator('[data-state="empty"]')).toContainText("لا توجد نتائج مطابقة للبحث");
   await page.getByRole("link", { name: "مسح البحث" }).click();
   await expect(tableRows(page)).toHaveCount(3);
+  await expect(page.locator(`#${kind}-search`)).toHaveValue("");
 
   // Columns: hide one, then show it again; at least one stays.
   const column = extra ? "symbol" : "number";
@@ -532,6 +533,7 @@ test("brands: add with an image, search, columns, replace and remove the image, 
   await expect(page.locator('[data-state="empty"]')).toContainText("لا توجد نتائج مطابقة للبحث");
   await page.getByRole("link", { name: "مسح البحث" }).click();
   await expect(tableRows(page)).toHaveCount(3);
+  await expect(page.locator(`#${kind}-search`)).toHaveValue("");
 
   // Columns: hide the image and the description, then show them again.
   await page.locator('[data-dropdown="columns"] > summary').click();
