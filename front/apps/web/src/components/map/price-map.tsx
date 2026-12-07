@@ -41,8 +41,8 @@ function paintPin(el: HTMLButtonElement, active: boolean) {
 }
 
 /**
- * Design pixels to CSS pixels: the root font-size grows above 1440px wide (packages/theme
- * tailwind.css), and so do the pins, so pixel options given to MapLibre grow with it.
+ * Design pixels to CSS pixels: the pins are sized in rem, so pixel options given to MapLibre
+ * follow the root font-size (16px unless the reader changed the browser's text size).
  */
 function scaled(px: number): number {
   return (px * parseFloat(getComputedStyle(document.documentElement).fontSize)) / 16;
