@@ -1,0 +1,313 @@
+import { describe, expect, it, vi } from "vitest";
+import { emptyDraft, type BookingFormData } from "@/lib/business/booking-form";
+import { toBookingFull } from "@/lib/business/map";
+import { noFilters } from "@/lib/business/query";
+import type { BookingRow, BookingsList } from "@/lib/business/types";
+import { BOOKING_ID, reservationRow } from "@/test/business-bookings";
+import { countOf, render } from "@/test/render";
+import { BookingDetailsPage } from "./booking-details";
+import { DrawerFrame } from "./booking-drawer";
+import { BookingExpanded, ExpandedBody } from "./booking-expanded";
+import { BookingsCards } from "./bookings-list";
+import { BookingsEmpty, BookingsError } from "./bookings-table";
+import { BookingsToolbar } from "./bookings-toolbar";
+import { BookingForm } from "./new/booking-form";
+import { BookingSummary } from "./new/booking-summary";
+import { EditBooking } from "./edit-booking";
+import { RefundFields } from "./refund-fields";
+import { RowMenu } from "./row-menu";
+
+vi.mock("@/i18n/navigation", () => import("@/test/navigation-mock"));
+// next/form needs the App Router; a plain form is enough for markup tests.
+vi.mock("next/form", () => ({
+  default: (props: React.ComponentProps<"form">) => <form {...props} />,
+}));
+// The map is client-only (MapLibre); its place is enough here.
+vi.mock("./location-block", () => ({
+  LocationBlock: ({ label }: { label: string }) => <div data-map="true" aria-label={label} />,
+}));
+vi.mock("@/lib/business/bookings-actions", () => ({
+  cancelBookingAction: vi.fn(),
+  refundOptionsAction: vi.fn(async () => ({ methods: null, methodsProblem: null, banks: [] })),
+  updateBookingAction: vi.fn(),
+  deleteBookingAction: vi.fn(),
+  quoteBookingAction: vi.fn(),
+  createBookingAction: vi.fn(),
+  searchCustomersAction: vi.fn(),
+  addCustomerAction: vi.fn(),
+}));
+
+const full = toBookingFull(reservationRow, "ar")!;
+const row = (id: string, status: BookingRow["status"]): BookingRow => ({ ...full, id, status });
+const list: BookingsList = {
+  rows: [row(BOOKING_ID, "accept"), row("b2", "pending"), row("b3", "cancel")],
+  total: 13,
+  page: 1,
+  lastPage: 2,
+  perPage: 10,
+};
+
+describe("bookings toolbar", () => {
+  it("searches by booking number or guest, orders and links to the add form", () => {
+    const html = render(
+      <BookingsToolbar filters={{ ...noFilters, search: "BN10", sort: "oldest" }} />,
+    );
+    expect(html).toContain('action="/ar/business/bookings"');
+    expect(html).toContain('name="q"');
+    expect(html).toContain('value="BN10"');
+    expect(html).toContain("البحث برقم الحجز أو اسم المستأجر");
+    expect(html).toMatch(/<option value="oldest" selected="">الأقدم أولاً<\/option>/);
+    expect(html).toContain("الأحدث أولاً");
+    expect(html).toContain('href="/business/bookings/new"');
+    expect(html).toContain("اضافة حجز");
+    expect(html).not.toContain("data-filter-chip");
+  });
+
+  it("keeps the overview's status filter as a chip that clears it", () => {
+    const html = render(<BookingsToolbar filters={{ ...noFilters, status: "pending" }} />);
+    expect(html).toContain('<input type="hidden" name="status" value="pending"/>');
+    expect(html).toContain('data-filter-chip="true"');
+    expect(html).toContain("بالانتظار");
+  });
+});
+
+describe("bookings cards", () => {
+  it("shows number, guest, unit, day, amount, status strip, menu and expand link", () => {
+    const html = render(
+      <BookingsCards list={list} filters={noFilters} expanded={null} details={null} />,
+    );
+    expect(countOf(html, "data-booking=")).toBe(3);
+    expect(html).toContain("#BN000010");
+    expect(html).toContain("سالم السالم");
+    expect(html).toContain("شقة غير مفروشة");
+    expect(html).toContain("2026-11-23");
+    expect(html).toContain("655.5 ر.س");
+    expect(html).toMatch(/data-status="accept"[^>]*><span[^>]*>مقبول/);
+    expect(html).toMatch(/data-status="pending"[^>]*><span[^>]*>بالانتظار/);
+    expect(html).toContain(`href="/business/bookings?booking=${BOOKING_ID}"`);
+    expect(countOf(html, 'aria-haspopup="menu"')).toBe(3);
+    expect(html).toMatch(/href="\/business\/bookings\?page=2"/);
+    expect(html).not.toContain("style=");
+  });
+
+  it("expands one card with its details and a link that closes it", () => {
+    const html = render(
+      <BookingsCards
+        list={list}
+        filters={{ ...noFilters, search: "سالم" }}
+        expanded={BOOKING_ID}
+        details={<ExpandedBody result={{ state: "ok", booking: full }} />}
+      />,
+    );
+    expect(html).toContain('data-expanded="true"');
+    expect(html).toContain('aria-expanded="true"');
+    expect(html).toContain('href="/business/bookings?q=%D8%B3%D8%A7%D9%84%D9%85"');
+    expect(html).toContain(`data-expanded-body="${BOOKING_ID}"`);
+  });
+
+  it("has the menu closed until it is opened", () => {
+    const html = render(<RowMenu id={BOOKING_ID} code="BN000010" status="accept" received={200} />);
+    expect(html).toContain('aria-label="خيارات الحجز BN000010"');
+    expect(html).not.toContain('role="menu"');
+  });
+
+  it("has empty (with add booking) and error states", () => {
+    const empty = render(<BookingsEmpty filters={noFilters} />);
+    expect(empty).toContain("لا توجد حجوزات بعد.");
+    expect(empty).toContain('href="/business/bookings/new"');
+    const filtered = render(<BookingsEmpty filters={{ ...noFilters, search: "zz" }} />);
+    expect(filtered).toContain("لا توجد حجوزات مطابقة.");
+    expect(filtered).toContain('href="/business/bookings"');
+    const error = render(<BookingsError filters={{ ...noFilters, page: 2 }} />);
+    expect(error).toContain('role="alert"');
+    expect(error).toContain('href="/business/bookings?page=2"');
+  });
+});
+
+describe("expanded booking", () => {
+  it("shows the guest, unit, payment and location boxes", () => {
+    const html = render(<BookingExpanded booking={full} />);
+    for (const text of [
+      "معلومات المستأجر",
+      "معلومات الوحدة",
+      "معلومات الدفع",
+      "معلومات موقع العقار",
+      "باليوم",
+      "1234567890",
+      "سعودي",
+      "عقار سكني",
+      "3 ليالٍ",
+      "2026-11-26",
+      "2026-11-29",
+      "نقدي، تحويل بنكي",
+      "حجز استقبال",
+      "85.5 ر.س",
+      "200 ر.س",
+      "455.5 ر.س",
+      "الطابق 3",
+      "12251",
+    ]) {
+      expect(html).toContain(text);
+    }
+    expect(html).toContain('data-map="true"');
+    expect(html).not.toContain("style=");
+  });
+
+  it("says when the booking is gone or failed, in English too", () => {
+    expect(render(<ExpandedBody result={{ state: "not_found" }} />)).toContain(
+      "لم يتم العثور على هذا الحجز.",
+    );
+    const en = render(<BookingExpanded booking={toBookingFull(reservationRow, "en")!} />, "en");
+    expect(en).toContain("Guest information");
+    expect(en).toContain("Cash, Bank transfer");
+  });
+});
+
+describe("booking page", () => {
+  it("shows parties, unit, period, features, rent table, money and terms", () => {
+    const html = render(<BookingDetailsPage booking={full} />);
+    for (const text of [
+      "#BN000010",
+      "وائل الديري",
+      "11111111",
+      "741",
+      "سالم السالم",
+      "1234567890",
+      "رقم الوحدة",
+      "مصعد خاص",
+      "الخميس",
+      "الأيام الأخرى",
+      "تقديم وجبات",
+      "400 ر.س",
+      "الضريبة 15%",
+      "655.5",
+      "سياسة الإلغاء للعقارات المؤجرة",
+      "الحفاظ على أثاث العقار.",
+      "عقد إيجار للاختبار",
+    ]) {
+      expect(html).toContain(text);
+    }
+    expect(countOf(html, "<tr")).toBe(4); // header + 3 lines
+    // Terms and contract as formatted HTML.
+    expect(html).toContain('data-rich-html="cancel-policy"');
+    expect(html).toContain("<p>سياسة الإلغاء للعقارات المؤجرة</p>");
+    expect(html).toContain('aria-label="رمز QR للحجز BN000010"');
+    expect(html).toMatch(/<path d="M\d/);
+    expect(html).not.toContain("style=");
+  });
+});
+
+describe("edit and refund", () => {
+  it("shows the edit button of the booking page and the notes", () => {
+    const html = render(
+      <EditBooking
+        id={BOOKING_ID}
+        start={{ from: "2026-11-26", to: "2026-11-29", note: "" }}
+        hourly={false}
+        datesAllowed
+      />,
+    );
+    expect(html).toContain('data-edit-booking="true"');
+    expect(html).toContain("تعديل");
+    expect(html).not.toContain("<dialog");
+    const page = render(<BookingDetailsPage booking={{ ...full, notes: ["وصول متأخر"] }} />);
+    expect(page).toContain("ملاحظات");
+    expect(page).toContain("وصول متأخر");
+  });
+
+  it("asks how much of the received amount is paid back", () => {
+    const html = render(
+      <RefundFields
+        received={200}
+        value={{ methodId: "", bankId: "", amount: "200" }}
+        onChange={() => undefined}
+      />,
+    );
+    expect(html).toContain("المبلغ المقبوض 200 ر.س");
+    expect(html).toContain('id="refund-amount"');
+    expect(html).toContain('value="200"');
+    expect(html).toContain('id="refund-method"');
+  });
+});
+
+describe("add booking form", () => {
+  const data: BookingFormData = {
+    units: [
+      {
+        id: "0b6c1c9e-0000-4000-8000-0000000000a1",
+        title: "شقة سكنية",
+        propertyId: "p1",
+        propertyName: "عقار سكني",
+        rentType: "day",
+        price: 300,
+        guests: 2,
+        services: [],
+      },
+    ],
+    contracts: [],
+    methods: [{ id: "m1", name: "Cash" }],
+    methodsProblem: null,
+    banks: [],
+  };
+
+  it("opens on the first of three steps with the summary beside it", () => {
+    const html = render(<BookingForm data={data} />);
+    expect(countOf(html, "data-step-tab=")).toBe(3);
+    expect(html).toMatch(/aria-current="step"[^>]*data-step-tab="booking"/);
+    for (const text of [
+      "الحجز والعميل",
+      "العقد والتسعير",
+      "معلومات الدفع",
+      "نوع الحجز",
+      "استقبال",
+      "عقار سكني",
+      "ملخص الحجز",
+      "متابعة",
+    ]) {
+      expect(html).toContain(text);
+    }
+    expect(html).toContain("أكمل الحجز والعميل لعرض السعر.");
+    expect(html).not.toContain("style=");
+  });
+
+  it("sums the payments against the quote in the summary", () => {
+    const html = render(
+      <BookingSummary
+        draft={{
+          ...emptyDraft(),
+          unitIds: ["0b6c1c9e-0000-4000-8000-0000000000a1"],
+          payments: [{ methodId: "m1", amount: "100", bankId: "" }],
+        }}
+        data={data}
+        quote={{
+          state: "ok",
+          quote: {
+            lines: [],
+            total: 300,
+            discount: 0,
+            tax: 45,
+            taxRate: 15,
+            insurance: 0,
+            final: 345,
+          },
+        }}
+      />,
+    );
+    expect(html).toContain("345 ر.س");
+    expect(html).toContain("100 ر.س");
+    expect(html).toContain("245 ر.س");
+    expect(html).toContain("مبلغ الضريبة 15%");
+  });
+});
+
+describe("drawer frame (properties)", () => {
+  it("still frames the unit drawer of the property page", () => {
+    const html = render(
+      <DrawerFrame closeHref="/business/properties/p1" title="الوحدة">
+        <p>unit</p>
+      </DrawerFrame>,
+    );
+    expect(html).toContain('role="dialog"');
+    expect(countOf(html, 'href="/business/properties/p1"')).toBe(2);
+  });
+});

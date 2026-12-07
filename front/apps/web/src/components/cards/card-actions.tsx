@@ -36,7 +36,7 @@ export function ShareButton({ path, title }: { path: string; title: string }) {
       title={copied ? t("copied") : t("share")}
       className={roundButton}
     >
-      <ShareIcon className="size-[18px]" strokeWidth={1.75} />
+      <ShareIcon className="size-[1.125rem]" strokeWidth={1.75} />
     </button>
   );
 }
@@ -58,7 +58,7 @@ export function FavouriteButton() {
       className={cn(roundButton, saved && "text-primary")}
     >
       <HeartIcon
-        className="size-[18px]"
+        className="size-[1.125rem]"
         strokeWidth={1.75}
         fill={saved ? "currentColor" : "none"}
       />

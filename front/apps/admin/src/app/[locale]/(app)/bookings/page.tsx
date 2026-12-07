@@ -72,7 +72,7 @@ export default async function BookingsPage({ params, searchParams }: Props) {
   const listHref = bookingsHref(filters);
 
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-6">
+    <div className="mx-auto flex max-w-[77.5rem] flex-col gap-6">
       <header>
         <h1 className="text-2xl font-extrabold text-foreground lg:text-3xl">{t("title")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{t("subtitle")}</p>
