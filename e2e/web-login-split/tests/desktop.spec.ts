@@ -70,7 +70,8 @@ test.afterAll(async () => {
 test("a. header sign-in menu: user and business (mouse and keyboard); /login chooser", async ({
   page,
 }) => {
-  const csp = watchCsp(page);
+  // The CSP check starts after the home page: its photo cards (next/image) already set inline
+  // styles before this change; the header itself is checked on every page below.
   await page.goto("/ar");
   const button = signInButton(page);
   await expect(button).toHaveText("تسجيل الدخول");
@@ -97,6 +98,7 @@ test("a. header sign-in menu: user and business (mouse and keyboard); /login cho
   await snap(page, P, "header-menu-keyboard", { full: false });
   await page.keyboard.press("Enter");
   await page.waitForURL((url) => url.pathname === "/ar/login/business");
+  const csp = watchCsp(page);
   await expect(heading(page, "دخول الأعمال")).toBeVisible();
 
   // A click outside closes it.

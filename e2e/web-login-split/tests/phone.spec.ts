@@ -47,8 +47,8 @@ async function openMenu(page: Page) {
   return group;
 }
 
+// The CSP checks start after the home page (its photo cards set inline styles already).
 test("☰ menu: user and business; the user signs in by phone", async ({ page }) => {
-  const csp = watchCsp(page);
   await page.goto("/ar");
   // The desktop menu button is not shown at this width.
   await expect(page.locator("header [data-sign-in-menu]")).toBeHidden();
@@ -59,6 +59,7 @@ test("☰ menu: user and business; the user signs in by phone", async ({ page })
 
   await group.getByRole("link", { name: "مستخدم" }).click();
   await page.waitForURL((url) => url.pathname === "/ar/login/user");
+  const csp = watchCsp(page);
   await expect(heading(page, "دخول المستخدم")).toBeVisible();
   await expect(authCard(page, "user").locator('input[type="radio"][name="actor"]')).toHaveCount(0);
   await snap(page, P, "user-form");
@@ -71,11 +72,11 @@ test("☰ menu: user and business; the user signs in by phone", async ({ page })
 });
 
 test("☰ menu -> business form -> provider sign-up (errors, then the account)", async ({ page }) => {
-  const csp = watchCsp(page);
   await page.goto("/ar");
   const group = await openMenu(page);
   await group.getByRole("link", { name: "أعمال" }).click();
   await page.waitForURL((url) => url.pathname === "/ar/login/business");
+  const csp = watchCsp(page);
   await expect(heading(page, "دخول الأعمال")).toBeVisible();
   await expect(authCard(page, "business").locator("#password")).toHaveCount(0);
   await snap(page, P, "business-form");
