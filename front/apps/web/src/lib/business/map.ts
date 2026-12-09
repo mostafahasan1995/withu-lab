@@ -177,6 +177,17 @@ const GROUP_ORDER = [
   "other_days",
 ];
 
+const WEEKDAY_KEYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+
+/**
+ * The kind of a night group: a night with its own price (business calendar) is a group keyed by
+ * its date (`2027-01-06`); it shows as its weekday.
+ */
+export const nightKindOf = (key: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(key)
+    ? (WEEKDAY_KEYS[new Date(`${key}T00:00:00Z`).getUTCDay()] ?? key)
+    : key;
+
 /**
  * Rent lines of a quote (`price_calculation_details` of a reservation, or the answer of
  * `CalculateTheReservationPrice`): per unit, its night groups (or its hours), then its services.
@@ -186,10 +197,12 @@ export function rentLinesOf(details: unknown, locale: Locale): RentLine[] {
   return units.flatMap((unit) => {
     const title = localized(unit, "title", locale);
     const days = obj(unit.days);
+    const rank = (key: string) => GROUP_ORDER.indexOf(nightKindOf(key));
     const nights = Object.keys(days)
-      .sort((a, b) => GROUP_ORDER.indexOf(a) - GROUP_ORDER.indexOf(b))
-      .flatMap((kind): RentLine[] => {
-        const group = obj(days[kind]);
+      .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
+      .flatMap((key): RentLine[] => {
+        const kind = nightKindOf(key);
+        const group = obj(days[key]);
         const count = num(group.count) ?? 0;
         return count > 0
           ? [

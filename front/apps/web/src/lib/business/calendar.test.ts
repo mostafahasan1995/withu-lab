@@ -18,6 +18,7 @@ import {
   windowProblem,
   type CalendarDay,
 } from "./calendar";
+import { nightKindOf, rentLinesOf } from "./map";
 
 const UNIT = "1b4f0d3e-6c1f-4a7e-9a59-5d1c0e0f0a01";
 const DISCOUNT = "3b4f0d3e-6c1f-4a7e-9a59-5d1c0e0f0a03";
@@ -227,5 +228,33 @@ describe("values of the edit boxes", () => {
     expect(nightsProblem("max", "3", 3)).toBe("maxAfterMin");
     expect(nightsProblem("min", "6", 5)).toBe("maxAfterMin");
     expect(nightsProblem("max", "-1", 0)).toBe("integer");
+  });
+});
+
+describe("quotes with a day price", () => {
+  it("shows a night priced by its date as its weekday, after the weekday groups' order", () => {
+    // 2027-01-06 is a Wednesday.
+    expect(nightKindOf("2027-01-06")).toBe("wednesday");
+    expect(nightKindOf("other_days")).toBe("other_days");
+    const lines = rentLinesOf(
+      {
+        details_unit_prices: [
+          {
+            title: "الوحدة 1",
+            days: {
+              other_days: { count: 3, afterPrice: 102, total_price_after: 306 },
+              "2027-01-06": { count: 1, afterPrice: 85, total_price_after: 85 },
+              thursday: { count: 1, afterPrice: 127.5, total_price_after: 127.5 },
+            },
+          },
+        ],
+      },
+      "ar",
+    );
+    expect(lines.map((l) => [l.kind, l.count, l.price])).toEqual([
+      ["wednesday", 1, 85],
+      ["thursday", 1, 127.5],
+      ["other_days", 3, 102],
+    ]);
   });
 });
