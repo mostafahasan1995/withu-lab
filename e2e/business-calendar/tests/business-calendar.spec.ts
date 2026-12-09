@@ -1,10 +1,10 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import {
   addDays,
   api,
   businessToken,
   closeDb,
-  freshMinute,
+  freshBudget,
   localToday,
   mobile,
   monthTitle,
@@ -17,6 +17,8 @@ import {
   signIn,
   snap,
   snapOf,
+  test,
+  VIDEOS,
   weekdayOf,
   type Json,
 } from "./helpers";
@@ -304,7 +306,6 @@ test("1. the page: sidebar entry, unit picker, month grid, past days, months and
 });
 
 test("2. settings: nights, availability window, base price and the discounts (DB)", async ({ page }) => {
-  await freshMinute(page);
   await signIn(page, OWNER, PAGE);
   await openMonth(page, NEXT);
   const s = settings(page);
@@ -414,7 +415,6 @@ test("2. settings: nights, availability window, base price and the discounts (DB
 });
 
 test("3. days: one day's price, block and free a day, a range of 3 days, a range across a booking", async ({ page }) => {
-  await freshMinute(page);
   await signIn(page, OWNER, PAGE);
   await openMonth(page, NEXT);
 
@@ -481,7 +481,6 @@ test("3. days: one day's price, block and free a day, a range of 3 days, a range
 });
 
 test("4. a booked day: guest and number, opens the booking, cannot be changed", async ({ page }) => {
-  await freshMinute(page);
   await signIn(page, OWNER, PAGE);
   await openMonth(page, NEXT);
   for (const day of BOOKED) {
@@ -520,7 +519,6 @@ test("4. a booked day: guest and number, opens the booking, cannot be changed", 
 test("5. the public quote uses the day price, the weekend and base prices, the discount on top; a blocked day is not bookable", async ({
   page,
 }) => {
-  await freshMinute(page);
   // A Thursday price, so the stay has a day-price night, a weekend night and base nights.
   await rows(
     `INSERT INTO price_last_weeks (id, day, price, unit_id, updated_at) VALUES (gen_random_uuid(), 'thursday', 150, $1, now())`,
@@ -587,8 +585,8 @@ test("5. the public quote uses the day price, the weekend and base prices, the d
   expect(num((await one("SELECT count(*) AS n FROM reserved_units WHERE unit_id = $1", [ids.unit1])).n)).toBe(1);
 });
 
-test("6. another business can neither read nor change the calendar", async ({ page, browser }) => {
-  await freshMinute(page);
+test("6. another business can neither read nor change the calendar", async ({ browser }) => {
+  await freshBudget();
   const month = NEXT;
   const read = await api(other.token, "GET", `business/calendar/${ids.unit1}?month=${month}`);
   expect(read.status).toBe(404);
@@ -612,7 +610,12 @@ test("6. another business can neither read nor change the calendar", async ({ pa
   expect(num((await dbUnit()).less_time_reservation)).toBe(2);
 
   // In the browser: the other owner's calendar is empty, and this unit's page is a 404.
-  const context = await browser.newContext({ locale: "ar-SA", timezoneId: "Asia/Riyadh", viewport: { width: 1440, height: 900 } });
+  const context = await browser.newContext({
+    locale: "ar-SA",
+    timezoneId: "Asia/Riyadh",
+    viewport: { width: 1440, height: 900 },
+    recordVideo: { dir: `${VIDEOS}/scenario-6-other-business`, size: { width: 1440, height: 900 } },
+  });
   const theirs = await context.newPage();
   await signIn(theirs, OTHER, PAGE);
   await expect(theirs.locator('[data-calendar-state="empty"]')).toContainText("لا توجد وحدات بعد");
@@ -624,16 +627,16 @@ test("6. another business can neither read nor change the calendar", async ({ pa
 });
 
 test("7. phone width 390 px, and English", async ({ browser }) => {
+  await freshBudget();
   const context = await browser.newContext({
     locale: "ar-SA",
     timezoneId: "Asia/Riyadh",
     viewport: { width: 390, height: 844 },
     isMobile: true,
     hasTouch: true,
-    recordVideo: { dir: "test-results/phone-video", size: { width: 390, height: 844 } },
+    recordVideo: { dir: `${VIDEOS}/scenario-7-phone`, size: { width: 390, height: 844 } },
   });
   const page = await context.newPage();
-  await freshMinute(page);
   await signIn(page, OWNER, PAGE);
   await openMonth(page, NEXT);
   // No page-wide horizontal scroll at 390 px.

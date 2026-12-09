@@ -17,7 +17,9 @@ export default defineConfig({
     viewport: { width: 1440, height: 900 },
     locale: "ar-SA",
     timezoneId: "Asia/Riyadh",
-    video: { mode: "on", size: { width: 1440, height: 900 } },
+    // Each scenario records its own video (tests/helpers.ts `test`), slowed so it can be followed.
+    video: "off",
+    launchOptions: { slowMo: 250 },
     trace: "on",
     screenshot: "on",
     actionTimeout: 20_000,

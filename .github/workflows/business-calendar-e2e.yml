@@ -120,6 +120,7 @@ jobs:
           name: business-calendar-screenshots
           path: |
             e2e/business-calendar/shots/
+            e2e/business-calendar/videos/
           if-no-files-found: warn
       - name: upload - playwright report, videos and traces
         if: always()

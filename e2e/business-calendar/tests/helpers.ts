@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { test as base, expect, type Locator, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { Client } from "pg";
@@ -186,3 +186,29 @@ export async function ordinaryToken(phone: string): Promise<string> {
   expect(access, JSON.stringify(checked.body)).toBeTruthy();
   return String(access);
 }
+
+/** Videos of the scenarios (one per test, recorded after the API budget wait). */
+export const VIDEOS = path.resolve(__dirname, "..", "videos");
+
+/** The backend allows 60 requests a minute per account: wait for a fresh minute (no page yet). */
+export const freshBudget = () => new Promise((resolve) => setTimeout(resolve, 61_000));
+
+/**
+ * `page` in a context that records its own video: scenarios after the first wait for a fresh
+ * API minute before the page opens, so the video starts with the scenario, not with the wait.
+ */
+export const test = base.extend<{ page: Page }>({
+  page: async ({ browser }, use, testInfo) => {
+    if (!/^1\./.test(testInfo.title)) await freshBudget();
+    const name = testInfo.title.slice(0, 2).replace(/\W/g, "") || "scenario";
+    const context = await browser.newContext({
+      locale: "ar-SA",
+      timezoneId: "Asia/Riyadh",
+      viewport: { width: 1440, height: 900 },
+      recordVideo: { dir: path.join(VIDEOS, `scenario-${name}`), size: { width: 1440, height: 900 } },
+    });
+    const page = await context.newPage();
+    await use(page);
+    await context.close();
+  },
+});
