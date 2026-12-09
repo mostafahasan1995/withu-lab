@@ -47,7 +47,9 @@ PassengerStartupFile $APP_DIR/server.js
 EOF
 
 # Publish into the docroot. Preserve server-managed env files and the restart dir.
-rsync -rlt --delete --omit-dir-times --no-perms --no-owner --no-group \
+# --omit-link-times: the runner may not set times on symlinks it does not own (the pnpm
+# node_modules links), which made rsync exit 23 and stopped the restart below.
+rsync -rlt --delete --omit-dir-times --omit-link-times --no-perms --no-owner --no-group \
   --exclude=tmp/ --exclude=.env --exclude=.env.* \
   "$SA/" "$DOCROOT/"
 

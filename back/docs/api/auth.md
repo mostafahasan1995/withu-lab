@@ -92,13 +92,14 @@ No employee login route exists: the `api_employees` guard is configured in `conf
 | GET | `/api/v1/admin/userOrdinary/profile/{id?}` | admin (`auth:api_admin`) + localization | `UserController@showProfileUserOrdinary` | none | 200 | "Data displayed successfully" | Without `{id}` returns the current user. Errors: 500 "Some problem please try again". | api/apiAdmin.php:454 |
 | POST | `/api/v1/admin/userOrdinary/updateProfile/{id}` | admin (`auth:api_admin`) + localization | `UserController@updateProfileUser` | UpdateProfileRequest [V400] | 200 | "Update data successfully" | Without `{id}` updates the current ordinary user; admin routes pass `{id}`. Errors: 500 "Some problem please try again". | api/apiAdmin.php:456 |
 
-## New routes in the rewrite (1)
+## New routes in the rewrite (2)
 
-Not in the old API; added because the rewrite adds employee permissions.
+Not in the old API: the employee login (the rewrite adds employee permissions) and the web provider sign-up.
 
 | Method | Path | Actor + middleware | Request | Status | Success message | Notes |
 |---|---|---|---|---|---|---|
 | POST | `/api/v1/employees/login` | public | `employee_name`, `password` [V400] | 200 | key `operation completed successfully` | Looks up `employees.employee_name` (unique) and checks the bcrypt `password`. `data` = employee (no password) + `access_token`, `token_type`, `expires_in`. The token only opens routes that accept employees (`@BusinessOrEmployeeAuth()` + `@RequirePermission('<name>')`). Errors: 401 key `Unauthorized User`. |
+| POST | `/api/v1/business/register` | public + localization | `phone`, `code`, `username`, `company_name`, `email`, `city_id`, `commercial_registration_no` (optional) [V422] | 201 | key `auth.registered` | Web "service provider" sign-up; a provider is a business account (`users`). The code is the one `business/login` sent and is checked like `business/checkCode` (wrong / expired / locked → 401 `Please request the code again`). Then saves `username` (full name), `company_name` (establishment), `email`, `city_id` (a city of `public/cities`) and `commercial_registration_no`, and answers like `checkCode`: `data` = user + `access_token`, `token_type`, `expires_in`; the code is used up. The account works at once. Errors (the code stays usable): 409 key `auth.account_exists` when the phone's account already has any of these fields (nothing is changed; the client should send the user to the login); 422 `unique` for an `email` or `commercial_registration_no` another business account has (the profile page's rule), 422 `exists` for an unknown `city_id`; 403 for a deactivated account. |
 
 ## Changes for the web account settings pages
 
@@ -107,3 +108,10 @@ Additive; old clients keep working.
 - `POST business/sendConfirmPhone`: the business `new_phone` is normalised like `business/login` (`05…` / `5…` / `9665…` → `9665…`), so the new phone can log in; any other number is 400 `incorrect your number phone`. Ordinary accounts are unchanged.
 - `POST business/updateProfileBusiness` (and the admin `business/updateProfile/{id}`): `image`, `logo` and `seal` must be images (jpeg, png, bmp, gif, svg, webp); anything else is 400 "The `<field>` must be an image." and the stored file is kept.
 - `POST business/updateProfileBusiness` (and admin `business/updateProfile/{id}`): `national_address_building_num` must be exactly 4 digits and `national_address_postal_code` exactly 5 digits (400 "The … format is invalid."); an empty value clears the field.
+
+## Changes for the web provider sign-up
+
+Additive; old clients (the apps) keep working.
+
+- New `POST business/register` (above). `business/login` and `business/checkCode` are unchanged.
+- New nullable column `users.city_id` (→ `cities`), filled by the sign-up; the business user JSON now also has `city_id`.

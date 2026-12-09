@@ -3,8 +3,9 @@
 import { Logo } from "@withu/theme/logo";
 import { cn } from "@withu/ui";
 import { useTranslations } from "next-intl";
+import { ChevronEndIcon } from "@/components/icons";
 import { Link, usePathname } from "@/i18n/navigation";
-import { adminNav, isActive, routes, type NavBadges } from "./nav";
+import { adminNav, hasActiveChild, isActive, routes, type NavBadges, type NavItem } from "./nav";
 import { WorkspaceSwitcher, type Workspace } from "./workspace-switcher";
 
 type Props = {
@@ -63,6 +64,16 @@ export function SidebarContent({
             ) : null}
             <ul className="flex flex-col gap-1">
               {group.items.map((entry) => {
+                if (entry.children) {
+                  return (
+                    <NavParent
+                      key={entry.key}
+                      entry={entry}
+                      pathname={pathname}
+                      onNavigate={onNavigate}
+                    />
+                  );
+                }
                 const active = isActive(pathname, entry.href);
                 const badge = badges[entry.key];
                 const Icon = entry.icon;
@@ -105,5 +116,73 @@ export function SidebarContent({
       </nav>
       {footer ? <div className="mt-auto">{footer}</div> : null}
     </div>
+  );
+}
+
+/** Active-page bar at the start edge of a nav row. */
+const activeBar = (
+  <span
+    aria-hidden="true"
+    className="absolute inset-y-1.5 -start-1 w-[0.1875rem] rounded-full bg-primary"
+  />
+);
+
+/**
+ * An item with pages under it ("الإعدادات"): a <details> that works without JavaScript, open
+ * while one of its pages is shown. Its pages are listed under it without icons, like the design.
+ */
+function NavParent({
+  entry,
+  pathname,
+  onNavigate,
+}: {
+  entry: NavItem;
+  pathname: string;
+  onNavigate?: () => void;
+}) {
+  const t = useTranslations("admin.nav");
+  const open = hasActiveChild(pathname, entry) || isActive(pathname, entry.href);
+  const Icon = entry.icon;
+  return (
+    <li className="relative">
+      <details open={open} data-nav-parent={entry.key}>
+        <summary
+          className={cn(
+            "relative flex h-11 cursor-pointer list-none items-center gap-3 rounded-lg px-3 text-sm transition-colors duration-(--duration-fast) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden",
+            open
+              ? "bg-accent font-bold text-primary"
+              : "font-medium text-foreground hover:bg-muted",
+          )}
+        >
+          {open ? activeBar : null}
+          <Icon className="size-5 shrink-0" />
+          <span className="flex-1 truncate">{t(entry.key)}</span>
+          {/* Pointing down open or closed, like the design. */}
+          <ChevronEndIcon className="size-4 shrink-0 rotate-90 text-muted-foreground" />
+        </summary>
+        <ul className="mt-1 flex flex-col gap-1">
+          {entry.children?.map((child) => {
+            const active = isActive(pathname, child.href);
+            return (
+              <li key={child.key}>
+                <Link
+                  href={child.href}
+                  onClick={onNavigate}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex h-11 items-center rounded-lg ps-11 pe-3 text-sm transition-colors duration-(--duration-fast)",
+                    active
+                      ? "font-bold text-primary"
+                      : "font-medium text-foreground hover:bg-muted",
+                  )}
+                >
+                  <span className="truncate">{t(child.key)}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </details>
+    </li>
   );
 }

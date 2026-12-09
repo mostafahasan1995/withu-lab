@@ -92,12 +92,9 @@
     },
     "login": {
       "title": "Sign in",
-      "subtitle": "Sign in with your mobile number or email.",
+      "subtitle": "Choose your account type to continue.",
       "methodPhone": "Mobile number",
       "methodEmail": "Email",
-      "accountType": "Account type",
-      "business": "Business account",
-      "ordinary": "User",
       "phone": "Mobile number",
       "channel": "Send the code by",
       "sms": "SMS",
@@ -110,7 +107,94 @@
       "email": "Email",
       "password": "Password",
       "submit": "Sign in",
-      "emailNote": "Email sign-in is for user accounts only."
+      "emailNote": "Email sign-in is for user accounts only.",
+      "methodLabel": "Sign-in method",
+      "chooser": {
+        "user": {
+          "title": "User",
+          "description": "Book stays and experiences and follow your bookings."
+        },
+        "business": {
+          "title": "Business",
+          "description": "For service providers: manage your properties, bookings and accounts."
+        }
+      },
+      "user": {
+        "title": "User sign in",
+        "subtitle": "Sign in with your mobile number or email.",
+        "switch": "Have a business account?",
+        "switchLink": "Business sign in"
+      },
+      "businessForm": {
+        "title": "Business sign in",
+        "subtitle": "Sign in with the mobile number of your business account.",
+        "noAccount": "No account yet?",
+        "signUp": "Sign up as a service provider",
+        "switch": "Not a service provider?",
+        "switchLink": "User sign in"
+      }
+    },
+    "providerSignup": {
+      "title": "Sign up as a service provider",
+      "subtitle": "Create a business account to list your stays and manage your bookings. The account works right after sign-up.",
+      "fullName": "Full name",
+      "establishment": "Establishment name",
+      "phone": "Mobile number",
+      "email": "Email",
+      "city": "City",
+      "cityPlaceholder": "Choose the city",
+      "cr": "Commercial registration number",
+      "optional": "(optional)",
+      "channel": "Send the verification code by",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp",
+      "sendCode": "Send verification code",
+      "code": "Verification code",
+      "codeSentTo": "We sent a 4-digit code to {phone}.",
+      "register": "Verify and create account",
+      "resend": "Send the code again",
+      "edit": "Edit details",
+      "haveAccount": "Already have a business account?",
+      "signIn": "Sign in",
+      "noCities": "No cities are available right now. Try again later.",
+      "errors": {
+        "fullName": {
+          "required": "Enter your full name.",
+          "tooLong": "The name is longer than 255 characters."
+        },
+        "establishment": {
+          "required": "Enter the establishment name.",
+          "tooLong": "The establishment name is longer than 255 characters."
+        },
+        "phone": {
+          "required": "Enter your mobile number.",
+          "invalid": "Enter a valid mobile number, like 05XXXXXXXX."
+        },
+        "email": {
+          "required": "Enter your email.",
+          "invalid": "Enter a valid email, like name@example.com.",
+          "taken": "This email is used by another account.",
+          "tooLong": "The email is longer than 255 characters."
+        },
+        "city": {
+          "required": "Choose the city.",
+          "invalid": "Choose a city from the list."
+        },
+        "cr": {
+          "taken": "This commercial registration number is used by another account.",
+          "tooLong": "The registration number is longer than 255 characters."
+        },
+        "code": {
+          "required": "Enter the 4-digit code."
+        },
+        "fields": "Check the highlighted fields.",
+        "invalid_code": "The code is wrong or expired. Request a new code.",
+        "account_exists": "This number already has an account.",
+        "account_exists_link": "Sign in to your business account",
+        "deactivated": "This account is deactivated.",
+        "rate_limited": "Too many attempts. Wait a moment and try again.",
+        "unavailable": "The service is unavailable right now. Try again later."
+      }
     },
     "account": {
       "title": "My account",
@@ -125,7 +209,10 @@
       "mainLabel": "Main menu",
       "openMenu": "Open menu",
       "closeMenu": "Close menu",
-      "switchLanguage": "العربية"
+      "switchLanguage": "العربية",
+      "signInMenu": "Choose the account type",
+      "signInUser": "User",
+      "signInBusiness": "Business"
     },
     "footer": {
       "description": "Discover the place that feels like you. WithU brings stay options together in one easy experience.",

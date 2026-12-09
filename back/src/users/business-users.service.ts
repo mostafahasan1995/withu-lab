@@ -31,6 +31,7 @@ const UNIQUE_FIELDS = [
   'tax_number',
   'commercial_registration_no',
 ] as const;
+type UniqueField = (typeof UNIQUE_FIELDS)[number];
 
 /** Business user profile and account management (the user's own and the admin's). */
 @Injectable()
@@ -220,10 +221,14 @@ export class BusinessUsersService {
     return user;
   }
 
-  private async assertUnique(dto: UpdateBusinessProfileDto, ignoreId: string) {
-    const taken: string[] = [];
+  /** The given fields another business user already has (old `Rule::unique`). */
+  async takenFields(
+    fields: Partial<Record<UniqueField, string>>,
+    ignoreId: string,
+  ): Promise<UniqueField[]> {
+    const taken: UniqueField[] = [];
     for (const field of UNIQUE_FIELDS) {
-      const value = dto[field];
+      const value = fields[field];
       if (!value) {
         continue;
       }
@@ -234,6 +239,11 @@ export class BusinessUsersService {
         taken.push(field);
       }
     }
+    return taken;
+  }
+
+  private async assertUnique(dto: UpdateBusinessProfileDto, ignoreId: string) {
+    const taken = await this.takenFields(dto, ignoreId);
     if (taken.length > 0) {
       throw ruleFailure(taken, 'unique');
     }

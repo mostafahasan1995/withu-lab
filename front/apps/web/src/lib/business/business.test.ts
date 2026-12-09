@@ -26,7 +26,9 @@ const UUID = "0b6c1c9e-0000-4000-8000-000000000001";
 
 describe("business guards", () => {
   it("sends guests to login and back to the business area afterwards", () => {
-    expect(businessRedirect(null, "ar", "/ar/business")).toBe("/ar/login?next=%2Far%2Fbusiness");
+    expect(businessRedirect(null, "ar", "/ar/business")).toBe(
+      "/ar/login/business?next=%2Far%2Fbusiness",
+    );
   });
 
   it("sends ordinary users to their account page and lets business accounts in", () => {

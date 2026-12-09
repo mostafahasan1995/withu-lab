@@ -64,7 +64,8 @@ describe("loginAction phone login", () => {
     const state = await loginAction({}, form(send));
     // The code step of login-form.tsx posts `state.phone` in its hidden `phone` input.
     const verify = form({ ...send, intent: "verify", phone: state.phone ?? "", code: "0000" });
-    await expect(loginAction(state, verify)).rejects.toThrow("redirect /ar/account");
+    // A business account lands on its dashboard.
+    await expect(loginAction(state, verify)).rejects.toThrow("redirect /ar/business");
     expect(auth.checkPhoneCode).toHaveBeenCalledWith(expect.anything(), "business", {
       phone: typed,
       code: "0000",
@@ -82,5 +83,17 @@ describe("loginAction phone login", () => {
     auth.requestPhoneCode.mockResolvedValue({ ok: true, data: { phone: typed } });
     const state = await loginAction({}, form({ ...send, actor: "ordinary" }));
     expect(state).toEqual({ ...codeSent, actor: "ordinary", sentTo: typed });
+  });
+
+  it("an ordinary user lands on the account page, or on `next`", async () => {
+    auth.checkPhoneCode.mockResolvedValue({
+      ok: true,
+      data: { actor: "ordinary", accountId: "o1", accessToken: "jwt", expiresInMinutes: 60 },
+    });
+    const verify = { ...send, actor: "ordinary", intent: "verify", code: "0000" };
+    await expect(loginAction({}, form(verify))).rejects.toThrow("redirect /ar/account");
+    await expect(loginAction({}, form({ ...verify, next: "/ar/stays?city=1" }))).rejects.toThrow(
+      "redirect /ar/stays?city=1",
+    );
   });
 });

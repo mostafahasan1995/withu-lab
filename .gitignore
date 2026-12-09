@@ -8,13 +8,8 @@ dist/
 .next/
 .turbo/
 coverage/
-# business e-invoices and bank accounts e2e (Playwright)
-e2e/business-einvoices-banks/node_modules/
-e2e/business-einvoices-banks/shots/
-e2e/business-einvoices-banks/test-results/
-e2e/business-einvoices-banks/playwright-report/
-# business warehouses and account settings e2e (Playwright)
-e2e/business-warehouses-settings/node_modules/
-e2e/business-warehouses-settings/shots/
-e2e/business-warehouses-settings/test-results/
-e2e/business-warehouses-settings/playwright-report/
+# web sign-in split and provider sign-up e2e (Playwright)
+e2e/web-login-split/node_modules/
+e2e/web-login-split/shots/
+e2e/web-login-split/test-results/
+e2e/web-login-split/playwright-report/

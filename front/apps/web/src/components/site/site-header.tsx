@@ -9,6 +9,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { siteContainer } from "./container";
 import { CloseIcon, GlobeIcon, MenuIcon } from "./icons";
 import { isActive, mainNav, routes } from "./nav";
+import { SignInMenu, signInChoices } from "./sign-in-menu";
 
 type Props = {
   /** Shows "My account" instead of "Sign in". */
@@ -20,7 +21,10 @@ type Props = {
   overlay?: boolean;
 };
 
-/** Public site header: logo, main navigation, provider sign-up, sign-in and language switch. */
+/**
+ * Public site header: logo, main navigation, provider sign-up, sign-in (a menu with the user and
+ * business forms; "My account" once signed in) and language switch.
+ */
 export function SiteHeader({ signedIn, overlay: overlayProp }: Props) {
   const t = useTranslations("web.nav");
   const tc = useTranslations("common");
@@ -40,10 +44,6 @@ export function SiteHeader({ signedIn, overlay: overlayProp }: Props) {
           ? "text-primary"
           : "text-foreground hover:text-primary",
     );
-
-  const account = signedIn
-    ? { href: routes.account, label: t("account") }
-    : { href: routes.login, label: tc("auth.signIn") };
 
   const providerButton = (className?: string) => (
     <Button
@@ -113,9 +113,13 @@ export function SiteHeader({ signedIn, overlay: overlayProp }: Props) {
         <div className="ms-auto flex items-center gap-6 lg:ms-0 lg:justify-self-end">
           <div className="hidden items-center gap-6 lg:flex">
             {providerButton()}
-            <Link href={account.href} className={cn(navLink(account.href), "text-sm")}>
-              {account.label}
-            </Link>
+            {signedIn ? (
+              <Link href={routes.account} className={cn(navLink(routes.account), "text-sm")}>
+                {t("account")}
+              </Link>
+            ) : (
+              <SignInMenu buttonClassName={navLink(routes.login)} />
+            )}
           </div>
           {languageLink}
           <button
@@ -157,13 +161,36 @@ export function SiteHeader({ signedIn, overlay: overlayProp }: Props) {
                 {t(item.key)}
               </Link>
             ))}
-            <Link
-              href={account.href}
-              onClick={close}
-              className="rounded-md px-3 py-2.5 text-base font-semibold text-foreground hover:bg-accent"
-            >
-              {account.label}
-            </Link>
+            {signedIn ? (
+              <Link
+                href={routes.account}
+                onClick={close}
+                className="rounded-md px-3 py-2.5 text-base font-semibold text-foreground hover:bg-accent"
+              >
+                {t("account")}
+              </Link>
+            ) : (
+              <div role="group" aria-labelledby="site-mobile-sign-in" data-mobile-sign-in>
+                <p
+                  id="site-mobile-sign-in"
+                  className="px-3 pt-2.5 pb-1 text-sm font-medium text-muted-foreground"
+                >
+                  {tc("auth.signIn")}
+                </p>
+                {signInChoices.map(({ key, href, Icon, kind }) => (
+                  <Link
+                    key={key}
+                    href={href}
+                    onClick={close}
+                    data-sign-in={kind}
+                    className="flex items-center gap-3 rounded-md px-3 py-2.5 text-base font-semibold text-foreground hover:bg-accent"
+                  >
+                    <Icon className="size-5 text-primary" />
+                    {t(key)}
+                  </Link>
+                ))}
+              </div>
+            )}
             {providerButton("mt-2 w-full border-border-strong bg-card")}
           </nav>
         </div>

@@ -2,10 +2,11 @@
 
 import { cn } from "@withu/ui";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import { BellIcon, ChevronEndIcon, MenuIcon, SearchIcon } from "@/components/icons";
+import { PREFERENCES_ID } from "@/components/preferences/preferences-drawer";
 import { usePathname } from "@/i18n/navigation";
-import { currentPage } from "./nav";
+import { breadcrumbOf } from "./nav";
 
 type Props = {
   /** Title of the current workspace, shown after the page in the breadcrumb. */
@@ -13,11 +14,9 @@ type Props = {
   /** Opens the sidebar drawer (below lg). */
   onOpenDrawer: () => void;
   drawerOpen: boolean;
-  /** Toggles the account menu (lg and up). */
-  onToggleAccount: () => void;
-  accountOpen: boolean;
-  /** The account menu panel, placed under the menu button. */
-  accountMenu: React.ReactNode;
+  /** Opens the preferences drawer (lg and up; below lg it is in the sidebar drawer). */
+  onOpenPreferences: () => void;
+  preferencesOpen: boolean;
 };
 
 const iconButton =
@@ -28,14 +27,15 @@ export function Topbar({
   workspaceTitle,
   onOpenDrawer,
   drawerOpen,
-  onToggleAccount,
-  accountOpen,
-  accountMenu,
+  onOpenPreferences,
+  preferencesOpen,
 }: Props) {
   const t = useTranslations("admin.topbar");
   const tn = useTranslations("admin.nav");
+  const tp = useTranslations("admin.preferences");
   const pathname = usePathname();
-  const page = currentPage(pathname);
+  // The page, then the item it sits under ("البنرات › الإعدادات"), then the workspace.
+  const [page = "dashboard", ...parents] = breadcrumbOf(pathname);
   const search = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -61,8 +61,16 @@ export function Topbar({
       <nav aria-label={t("breadcrumb")} className="min-w-0 flex-1">
         <ol className="flex items-center gap-2 text-sm">
           <li className="truncate font-bold text-foreground" aria-current="page">
-            {tn(page?.key ?? "dashboard")}
+            {tn(page)}
           </li>
+          {parents.map((parent) => (
+            <Fragment key={parent}>
+              <li aria-hidden="true">
+                <ChevronEndIcon className="size-4 text-muted-foreground rtl:rotate-180" />
+              </li>
+              <li className="truncate text-muted-foreground">{tn(parent)}</li>
+            </Fragment>
+          ))}
           <li aria-hidden="true">
             <ChevronEndIcon className="size-4 text-muted-foreground rtl:rotate-180" />
           </li>
@@ -114,26 +122,17 @@ export function Topbar({
       >
         <MenuIcon className="size-5" />
       </button>
-      <div className="relative hidden lg:block">
-        <button
-          type="button"
-          className={iconButton}
-          aria-label={t("accountMenu")}
-          aria-expanded={accountOpen}
-          aria-controls="admin-account-menu"
-          onClick={onToggleAccount}
-        >
-          <MenuIcon className="size-5" />
-        </button>
-        {accountOpen ? (
-          <div
-            id="admin-account-menu"
-            className="absolute end-0 top-full z-40 mt-2 w-64 rounded-lg border border-border bg-popover p-2 shadow-lg"
-          >
-            {accountMenu}
-          </div>
-        ) : null}
-      </div>
+      <button
+        type="button"
+        className={cn(iconButton, "hidden lg:flex")}
+        aria-label={tp("open")}
+        aria-haspopup="dialog"
+        aria-expanded={preferencesOpen}
+        aria-controls={PREFERENCES_ID}
+        onClick={onOpenPreferences}
+      >
+        <MenuIcon className="size-5" />
+      </button>
     </header>
   );
 }

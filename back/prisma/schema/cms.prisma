@@ -22,12 +22,15 @@ model Banner {
   image             String
   status            ActiveStatus @default(active)
   numSlider         Int          @default(0) @map("num_slider")
+  /// Display order set by the admin (drag and drop); lower first, ties by creation time.
+  sort              Int          @default(0)
   /// JSON file with the machine translations of this row.
   translateFilePath String?      @map("translate_file_path")
   createdAt         DateTime     @default(now()) @map("created_at")
   updatedAt         DateTime     @updatedAt @map("updated_at")
 
   @@index([status, numSlider])
+  @@index([sort])
   @@map("banners")
 }
 
@@ -48,6 +51,50 @@ model Page {
   items           Item[]
 
   @@map("pages")
+}
+
+/// The site's fixed content pages, edited in the admin settings (new, not in the old API).
+enum SitePageKey {
+  terms
+  privacy
+  contact
+}
+
+/// One row per fixed page (terms, privacy policy, contact us): its hero and, for the contact
+/// page, the contact details. Created on the first save; until then the API answers defaults.
+model SitePage {
+  id              String         @id @default(uuid()) @db.Uuid
+  key             SitePageKey    @unique
+  heroTitle       String?        @map("hero_title")
+  heroDescription String?        @map("hero_description")
+  heroBadge       String?        @map("hero_badge")
+  /// Hero background gradient, start and end colour (`#RRGGBB`); defaults are the design's.
+  heroColorFrom   String         @default("#281D3C") @map("hero_color_from")
+  heroColorTo     String         @default("#644896") @map("hero_color_to")
+  /// Contact details (used by the contact page).
+  email           String?
+  phone           String?
+  workingHours    String?        @map("working_hours")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+  items           SitePageItem[]
+
+  @@map("site_pages")
+}
+
+/// A numbered clause of the terms or privacy page, shown in `position` order (1, 2, ...).
+model SitePageItem {
+  id          String   @id @default(uuid()) @db.Uuid
+  sitePageId  String   @map("site_page_id") @db.Uuid
+  title       String
+  description String?
+  position    Int
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  sitePage    SitePage @relation(fields: [sitePageId], references: [id], onDelete: Cascade)
+
+  @@index([sitePageId, position])
+  @@map("site_page_items")
 }
 
 /// Site menu tree (one tree per `type`).
@@ -121,6 +168,8 @@ model SocialMedia {
   footerId  String   @map("footer_id") @db.Uuid
   icon      String
   url       String?
+  /// Name shown next to the icon (e.g. "Facebook"); optional for rows made before it existed.
+  name      String?
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
   footer    Footer   @relation(fields: [footerId], references: [id], onDelete: Cascade)
@@ -171,6 +220,7 @@ model City {
   createdAt          DateTime    @default(now()) @map("created_at")
   updatedAt          DateTime    @updatedAt @map("updated_at")
   wareHouses         WareHouse[]
+  users              User[]
 
   @@index([sortNumber])
   @@map("cities")
