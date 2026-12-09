@@ -36,6 +36,8 @@ const OTHER_PHONE = `05${STAMP}22`;
 const STOP_PHONE = `05${STAMP}33`;
 const NEW_PHONE = `05${STAMP}44`;
 const LESSOR_PHONE = `05${STAMP}55`;
+// The settings pages use their own account (phone changes to NEW_PHONE).
+const PROFILE_PHONE = `05${STAMP}66`;
 const EMAIL = `salem${STAMP}@example.com`;
 const OTHER_EMAIL = `other${STAMP}@example.com`;
 const PROPERTY = `فيلا الورود ${STAMP}`;
@@ -47,6 +49,7 @@ type Json = Record<string, unknown>;
 let db: Client;
 const ids = {
   user: "",
+  profile: "",
   other: "",
   lessor: "",
   property: "",
@@ -243,7 +246,10 @@ async function seedReview(tenant: string, unitId: string, reason: string, scores
   );
 }
 
-const userRow = () => one(`SELECT * FROM user_ordinaries WHERE id = $1`, [ids.user]);
+const profileRow = () => one(`SELECT * FROM user_ordinaries WHERE id = $1`, [ids.profile]);
+
+/** The API allows 60 calls a minute per account: let the user's budget fill up again. */
+const freshBudget = (page: Page) => page.waitForTimeout(61_000);
 
 test.describe.configure({ mode: "serial" });
 
@@ -502,10 +508,16 @@ test("تقييماتي: own reviews only, columns, search", async ({ page }) => 
 });
 
 test("معلومات شخصية: view, edit checks, save, a taken e-mail", async ({ page }) => {
-  await login(page, USER_PHONE, `${A}/settings/personal`);
+  await login(page, PROFILE_PHONE, `${A}/settings/personal`);
+  ids.profile = String(
+    (await one(`SELECT id FROM user_ordinaries WHERE phone = $1`, [PROFILE_PHONE])).id,
+  );
+  await expect(page.locator('[data-personal-info] [data-field="name"]')).toHaveText("-");
+  await db.query(`UPDATE user_ordinaries SET username = $2 WHERE id = $1`, [ids.profile, "سالم السالم"]);
+  await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "معلومات شخصية" })).toBeVisible();
   await expect(page.locator('[data-personal-info] [data-field="name"]')).toHaveText("سالم السالم");
-  await expect(page.locator('[data-personal-info] [data-field="phone"]')).toContainText(USER_PHONE);
+  await expect(page.locator('[data-personal-info] [data-field="phone"]')).toContainText(PROFILE_PHONE);
 
   await page.locator('[data-action="edit-profile"]').click();
   const dialog = page.locator('[data-dialog="edit-profile"]');
@@ -513,7 +525,7 @@ test("معلومات شخصية: view, edit checks, save, a taken e-mail", async
   await expect(dialog).toContainText("تعديل بيانات الملف الشخصي");
   await expect(dialog.locator("#profile-name")).toHaveValue("سالم السالم");
   await expect(dialog.locator("#profile-phone")).toBeDisabled();
-  await expect(dialog.locator("#profile-phone")).toHaveValue(USER_PHONE);
+  await expect(dialog.locator("#profile-phone")).toHaveValue(PROFILE_PHONE);
   await snap(page, "design-personal-edit");
 
   // Checks: the name is needed; e-mail format.
@@ -533,7 +545,7 @@ test("معلومات شخصية: view, edit checks, save, a taken e-mail", async
   );
   await expect(dialog.locator("#profile-email")).toHaveValue(OTHER_EMAIL);
   await snap(page, "personal-edit-email-taken");
-  expect((await userRow()).email).toBeNull();
+  expect((await profileRow()).email).toBeNull();
 
   // Save everything.
   await dialog.locator("#profile-name").fill("سالم عبدالله السالم");
@@ -554,7 +566,7 @@ test("معلومات شخصية: view, edit checks, save, a taken e-mail", async
   await expect(info.locator('[data-field="identityNumber"]')).toContainText(`11${STAMP}`);
   await expect(info.locator('[data-field="birthDate"]')).toContainText("10/05/1995");
   await expect(info.locator('[data-field="nationality"]')).toContainText("سعودي");
-  const saved = await userRow();
+  const saved = await profileRow();
   expect(saved).toMatchObject({
     username: "سالم عبدالله السالم",
     email: EMAIL,
@@ -562,7 +574,7 @@ test("معلومات شخصية: view, edit checks, save, a taken e-mail", async
     identity_type: "identity",
     identity_residence: `11${STAMP}`,
     nationality: "سعودي",
-    phone: USER_PHONE,
+    phone: PROFILE_PHONE,
   });
   expect(new Date(saved.date_of_birth as string).toISOString().slice(0, 10)).toMatch(/1995-05-(09|10)/);
   await snap(page, "design-personal-info");
@@ -570,10 +582,10 @@ test("معلومات شخصية: view, edit checks, save, a taken e-mail", async
 
 test("تسجيل الدخول والامان: password (old empty, wrong, right) and phone change with a code", async ({ page }) => {
   test.setTimeout(400_000);
-  await login(page, USER_PHONE, `${A}/settings/security`);
+  await login(page, PROFILE_PHONE, `${A}/settings/security`);
   await expect(page.getByRole("heading", { level: 1, name: "تسجيل الدخول والامان" })).toBeVisible();
   await expect(page.locator('[data-security="password"]')).toContainText("لم تُعيَّن كلمة مرور بعد");
-  await expect(page.locator("[data-current-phone]")).toHaveAttribute("data-current-phone", USER_PHONE);
+  await expect(page.locator("[data-current-phone]")).toHaveAttribute("data-current-phone", PROFILE_PHONE);
   await snap(page, "security-before");
 
   // Password dialog (design 00): checks, then set with the old one left empty.
@@ -594,7 +606,7 @@ test("تسجيل الدخول والامان: password (old empty, wrong, right)
   await pw.locator("[data-save-password]").click();
   await page.waitForURL((url) => url.searchParams.get("notice") === "password_updated");
   await expect(page.locator('[data-notice="password_updated"]')).toHaveText("تم تحديث كلمة المرور.");
-  let row = await userRow();
+  let row = await profileRow();
   expect(row.password).toBeTruthy();
   expect(row.last_update_password).not.toBeNull();
   const day = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Riyadh", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date());
@@ -624,12 +636,12 @@ test("تسجيل الدخول والامان: password (old empty, wrong, right)
   await page.locator('[data-action="update-phone"]').click();
   const ph = page.locator('[data-dialog="phone"]');
   await expect(ph.getByRole("heading", { name: "تعديل رقم الجوال" })).toBeVisible();
-  await expect(ph).toContainText(USER_PHONE);
+  await expect(ph).toContainText(PROFILE_PHONE);
   await snap(page, "design-security-phone-dialog");
   await ph.locator("#settings-phone").fill("12");
   await ph.locator('[data-phone-submit="phone"]').click();
   await expect(ph.locator("#settings-phone-error")).toHaveText("أدخل رقم جوال صحيح (من 9 إلى 15 رقمًا).");
-  await ph.locator("#settings-phone").fill(USER_PHONE);
+  await ph.locator("#settings-phone").fill(PROFILE_PHONE);
   await ph.locator('[data-phone-submit="phone"]').click();
   await expect(ph.locator("#settings-phone-error")).toHaveText("هذا هو رقمك الحالي.");
   await ph.locator("#settings-phone").fill(NEW_PHONE);
@@ -637,25 +649,25 @@ test("تسجيل الدخول والامان: password (old empty, wrong, right)
   await expect(ph.locator(`[data-code-sent="${NEW_PHONE}"]`)).toBeVisible();
   const pending = await one(
     `SELECT new_phone FROM phone_confirmations WHERE user_id = $1`,
-    [ids.user],
+    [ids.profile],
   );
   expect(pending.new_phone).toBe(NEW_PHONE);
   await snap(page, "security-phone-code");
   await ph.locator("#settings-code").fill(WRONG_CODE);
   await ph.locator('[data-phone-submit="code"]').click();
   await expect(ph.locator("#settings-code-error")).toHaveText("رمز التحقق غير صحيح أو منتهي الصلاحية.");
-  expect((await userRow()).phone).toBe(USER_PHONE);
+  expect((await profileRow()).phone).toBe(PROFILE_PHONE);
   await ph.locator("#settings-code").fill(OTP);
   await ph.locator('[data-phone-submit="code"]').click();
   await page.waitForURL((url) => url.searchParams.get("notice") === "phone_updated");
   await expect(page.locator('[data-notice="phone_updated"]')).toContainText("تم تحديث رقم الجوال");
   await expect(page.locator("[data-current-phone]")).toHaveAttribute("data-current-phone", NEW_PHONE);
-  row = await userRow();
+  row = await profileRow();
   expect(row.phone).toBe(NEW_PHONE);
   expect(row.last_update_phone).not.toBeNull();
   await snap(page, "security-phone-updated");
   // The new phone logs in to the same account.
-  expect(subOf(await ordinaryToken(NEW_PHONE))).toBe(ids.user);
+  expect(subOf(await ordinaryToken(NEW_PHONE))).toBe(ids.profile);
 });
 
 test("معلومات الموقع and اشعارات", async ({ page }) => {
@@ -674,13 +686,13 @@ test("معلومات الموقع and اشعارات", async ({ page }) => {
   for (const [name, value] of Object.entries(values)) await page.locator(`#location-${name}`).fill(value);
   await page.locator("[data-save-location]").click();
   await expect(page.locator("#location-buildingNum-error")).toHaveText("رقم المبنى 4 أرقام بالضبط.");
-  expect((await userRow()).national_address_country).toBeNull();
+  expect((await profileRow()).national_address_country).toBeNull();
   await page.locator("#location-buildingNum").fill("1234");
   await page.locator("[data-save-location]").click();
   await page.waitForURL((url) => url.searchParams.get("notice") === "saved");
   await expect(page.locator('[data-notice="saved"]')).toBeVisible();
   await expect(page.locator("#location-street")).toHaveValue("الرياض، حي الورود");
-  expect(await userRow()).toMatchObject({
+  expect(await profileRow()).toMatchObject({
     national_address_country: "السعودية",
     national_address_neighborhood: "الورود",
     national_address_street: "الرياض، حي الورود",
@@ -752,7 +764,9 @@ test.describe("phone width (390 px)", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test("bookings, menu drawer, details, reviews and settings pages", async ({ page }) => {
-    await login(page, NEW_PHONE);
+    test.setTimeout(400_000);
+    await freshBudget(page);
+    await login(page, USER_PHONE);
     await expect(cards(page)).toHaveCount(5);
     await snap(page, "mobile-bookings");
     await page.getByRole("button", { name: "فتح القائمة" }).click();
@@ -788,7 +802,7 @@ test.describe("phone width (390 px)", () => {
 });
 
 test("English", async ({ page }) => {
-  await login(page, NEW_PHONE);
+  await login(page, USER_PHONE);
   await page.goto("/en/account/bookings");
   await expect(page.getByRole("heading", { level: 1, name: "My bookings" })).toBeVisible();
   await expect(page.locator("header").first()).toContainText("Dashboard");
