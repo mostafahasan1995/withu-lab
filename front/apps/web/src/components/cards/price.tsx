@@ -24,12 +24,12 @@ export function Price({
   return (
     <span className={cn("inline-flex items-baseline gap-1 whitespace-nowrap", className)}>
       <span className="inline-flex items-baseline gap-1 font-bold text-primary">
-        <span className={size === "lg" ? "text-xs" : "text-[11px]"}>{currency}</span>
+        <span className={size === "lg" ? "text-xs" : "text-[0.6875rem]"}>{currency}</span>
         <span className={size === "lg" ? "text-xl" : "text-[1.0625rem]"}>
           {formatNumber(amount)}
         </span>
       </span>
-      {unit ? <span className="text-[11px] text-muted-foreground">/ {unit}</span> : null}
+      {unit ? <span className="text-[0.6875rem] text-muted-foreground">/ {unit}</span> : null}
     </span>
   );
 }

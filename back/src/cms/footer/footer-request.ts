@@ -22,6 +22,8 @@ export interface SocialMediaInput {
   id?: string;
   icon?: UploadedFile;
   url?: string;
+  /** Name shown next to the icon; absent stays untouched, `null` clears it. */
+  name?: string | null;
 }
 
 export interface ItemInput {
@@ -41,10 +43,15 @@ export interface GroupInput {
   items?: ItemInput[];
 }
 
-/** Old FooterRequest. A text field that is absent stays untouched, `null` clears it. */
+/**
+ * Old FooterRequest. A text field that is absent stays untouched, `null` clears it.
+ * Without `id` the call edits the newest footer (the one the site shows), or creates the first.
+ */
 export interface FooterInput {
-  id: string;
+  id?: string;
   logo?: UploadedFile;
+  /** True removes the current logo (a new `logo` file wins over it). */
+  remove_logo?: boolean;
   introduction?: string | null;
   copyright?: string | null;
   social_media?: SocialMediaInput[];
@@ -57,6 +64,17 @@ const isFile = (value: unknown): value is UploadedFile =>
   typeof value === 'object' && value !== null && 'buffer' in value;
 // Laravel turns empty strings into null before validating.
 const clean = (value: unknown) => (value === '' ? null : value);
+// Laravel `boolean`: true, false, 1, 0, "1", "0" (plus "true" / "false" from forms).
+const BOOLEANS = new Map<unknown, boolean>([
+  [true, true],
+  [false, false],
+  [1, true],
+  [0, false],
+  ['1', true],
+  ['0', false],
+  ['true', true],
+  ['false', false],
+]);
 const isObject = (value: unknown): value is Raw =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const asList = (value: unknown): unknown[] =>
@@ -81,6 +99,13 @@ class Issues {
     const v = clean(value);
     if (v === undefined || (v === null && nullable)) return;
     if (typeof v !== 'string') this.add(path, 'string');
+  }
+
+  boolean(path: string, value: unknown): boolean | undefined {
+    const v = clean(value);
+    if (v === undefined || v === null) return undefined;
+    if (!BOOLEANS.has(v)) this.add(path, 'boolean');
+    return BOOLEANS.get(v);
   }
 
   url(path: string, value: unknown) {
@@ -120,11 +145,15 @@ class Issues {
  */
 export function parseFooterRequest(raw: Raw): FooterInput {
   const issues = new Issues();
-  const input: FooterInput = { id: asText(raw.id) };
+  const input: FooterInput = {};
 
-  issues.required('id', raw.id);
+  if (clean(raw.id) !== undefined && clean(raw.id) !== null) {
+    input.id = asText(raw.id);
+  }
   issues.image('logo', raw.logo);
   if (isFile(raw.logo)) input.logo = raw.logo;
+  const removeLogo = issues.boolean('remove_logo', raw.remove_logo);
+  if (removeLogo !== undefined) input.remove_logo = removeLogo;
   for (const name of ['introduction', 'copyright'] as const) {
     issues.text(name, raw[name], true);
     if (raw[name] !== undefined)
@@ -164,11 +193,15 @@ function parseSocial(
   }
   issues.image(`${path}.icon`, row.icon);
   issues.url(`${path}.url`, row.url);
+  issues.text(`${path}.name`, row.name, true);
   return {
     operation: operation ?? 'create',
     id: row.id ? asText(row.id) : undefined,
     icon: isFile(row.icon) ? row.icon : undefined,
     url: typeof row.url === 'string' ? row.url : undefined,
+    ...(row.name !== undefined
+      ? { name: typeof row.name === 'string' && row.name ? row.name : null }
+      : {}),
   };
 }
 

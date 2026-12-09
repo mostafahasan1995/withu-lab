@@ -35,7 +35,8 @@ async function Results({
   const result = await getBookings(locale, filters);
   if (result.state === "error") return <BookingsError filters={filters} />;
   return (
-    <div data-source={result.source}>
+    // Mounted afresh for each status tab (the Suspense below is keyed by the list URL): fades in.
+    <div data-source={result.source} className="tab-panel" data-tab-panel>
       {result.rows.length === 0 ? (
         <BookingsEmpty filters={filters} />
       ) : (
@@ -72,7 +73,7 @@ export default async function BookingsPage({ params, searchParams }: Props) {
   const listHref = bookingsHref(filters);
 
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-6">
+    <div className="mx-auto flex max-w-[77.5rem] flex-col gap-6">
       <header>
         <h1 className="text-2xl font-extrabold text-foreground lg:text-3xl">{t("title")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{t("subtitle")}</p>

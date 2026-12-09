@@ -15,6 +15,7 @@
   "max_numeric": "The {attribute} may not be greater than {max}.",
   "min_string": "The {attribute} must be at least {min} characters.",
   "max_string": "The {attribute} may not be greater than {max} characters.",
+  "terms_text_max": "The {attribute} may not be longer than {max} characters (formatting does not count).",
   "min_array": "The {attribute} must have at least {min} items.",
   "max_array": "The {attribute} may not have more than {max} items.",
   "between_numeric": "The {attribute} must be between {min} and {max}.",

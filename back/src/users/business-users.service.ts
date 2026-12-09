@@ -1,6 +1,7 @@
 import { userFilterWhere, type UserListFilters } from './user-list-filters';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { FILE_STORAGE } from '../common/storage/file-storage';
+import { assertImageUpload } from '../common/validation/uploaded-image';
 import type { FileStorage, UploadedFile } from '../common/storage/file-storage';
 import { toApiRow, toCamelCase } from '../common/serialization/to-api-row';
 import { isUuid } from '../common/validation/is-uuid';
@@ -30,6 +31,7 @@ const UNIQUE_FIELDS = [
   'tax_number',
   'commercial_registration_no',
 ] as const;
+type UniqueField = (typeof UNIQUE_FIELDS)[number];
 
 /** Business user profile and account management (the user's own and the admin's). */
 @Injectable()
@@ -101,6 +103,13 @@ export class BusinessUsersService {
       throw new NotFoundException('auth.user_not_found');
     }
     await this.assertUnique(dto, id);
+    // Photo, logo and seal are shown as images (the web proxies only image types).
+    for (const field of Object.keys(FOLDERS) as (keyof typeof FOLDERS)[]) {
+      const file = files[field];
+      if (file) {
+        assertImageUpload(file, field);
+      }
+    }
 
     const { status_by_admin, ...fields } = dto;
     const data: Prisma.UserUpdateInput = Object.fromEntries(
@@ -212,10 +221,14 @@ export class BusinessUsersService {
     return user;
   }
 
-  private async assertUnique(dto: UpdateBusinessProfileDto, ignoreId: string) {
-    const taken: string[] = [];
+  /** The given fields another business user already has (old `Rule::unique`). */
+  async takenFields(
+    fields: Partial<Record<UniqueField, string>>,
+    ignoreId: string,
+  ): Promise<UniqueField[]> {
+    const taken: UniqueField[] = [];
     for (const field of UNIQUE_FIELDS) {
-      const value = dto[field];
+      const value = fields[field];
       if (!value) {
         continue;
       }
@@ -226,6 +239,11 @@ export class BusinessUsersService {
         taken.push(field);
       }
     }
+    return taken;
+  }
+
+  private async assertUnique(dto: UpdateBusinessProfileDto, ignoreId: string) {
+    const taken = await this.takenFields(dto, ignoreId);
     if (taken.length > 0) {
       throw ruleFailure(taken, 'unique');
     }

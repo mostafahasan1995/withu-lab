@@ -3,14 +3,24 @@
 import { Button, Input, Label } from "@withu/ui";
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
-import { loginAction, type LoginState } from "@/lib/auth-actions";
+import { loginAction, type LoginState, type PhoneActor } from "@/lib/auth-actions";
 
-type Props = { locale: string; next?: string; method: "phone" | "email" };
+type Props = {
+  locale: string;
+  next?: string;
+  /** Which sign-in form this is: users (ordinary) or business accounts. */
+  actor: PhoneActor;
+  /** Email + password is for users only. */
+  method: "phone" | "email";
+};
 
 const radio = "size-4 accent-primary";
 
-/** Phone OTP (business or ordinary) or email + password (ordinary). Works without JavaScript. */
-export function LoginForm({ locale, next, method }: Props) {
+/**
+ * One of the two sign-in forms: phone OTP for users and business accounts, or email + password
+ * for users. Works without JavaScript.
+ */
+export function LoginForm({ locale, next, actor, method }: Props) {
   const t = useTranslations("web.login");
   const te = useTranslations("common.auth.errors");
   const [state, formAction, pending] = useActionState<LoginState, FormData>(loginAction, {});
@@ -28,7 +38,7 @@ export function LoginForm({ locale, next, method }: Props) {
   ) : null;
   const invalid = state.error ? true : undefined;
 
-  if (method === "email") {
+  if (method === "email" && actor === "ordinary") {
     return (
       <form action={formAction} className="flex flex-col gap-4" noValidate>
         {hidden}
@@ -107,23 +117,7 @@ export function LoginForm({ locale, next, method }: Props) {
     <form action={formAction} className="flex flex-col gap-4" noValidate>
       {hidden}
       <input type="hidden" name="intent" value="send" />
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium">{t("accountType")}</legend>
-        <div className="flex gap-6">
-          {(["ordinary", "business"] as const).map((actor) => (
-            <label key={actor} className="flex items-center gap-2 text-sm">
-              <input
-                type="radio"
-                name="actor"
-                value={actor}
-                defaultChecked={(state.actor ?? "ordinary") === actor}
-                className={radio}
-              />
-              {t(actor)}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <input type="hidden" name="actor" value={actor} />
       <div className="flex flex-col gap-2">
         <Label htmlFor="phone">{t("phone")}</Label>
         <Input

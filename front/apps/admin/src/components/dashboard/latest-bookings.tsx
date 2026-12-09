@@ -87,7 +87,7 @@ export function LatestBookings({ bookings }: { bookings: DashboardBooking[] }) {
             ))}
           </ul>
           <div className="hidden overflow-x-auto md:block">
-            <table className="w-full min-w-[640px] border-collapse">
+            <table className="w-full min-w-[40rem] border-collapse">
               <thead className="border-y border-border">
                 <tr>
                   <th scope="col" className={cn(head, "ps-5 lg:ps-6")}>
@@ -122,7 +122,7 @@ export function LatestBookings({ bookings }: { bookings: DashboardBooking[] }) {
                           <span className="truncate text-sm font-bold text-foreground">
                             {b.guest}
                           </span>
-                          <span className="text-[11px] text-muted-foreground" dir="ltr">
+                          <span className="text-[0.6875rem] text-muted-foreground" dir="ltr">
                             {b.code}
                           </span>
                         </span>

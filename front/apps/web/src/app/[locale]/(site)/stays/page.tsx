@@ -39,7 +39,7 @@ export default async function StaysPage({ params, searchParams }: Props) {
   ]);
 
   return (
-    <main className={cn(siteContainer, "flex-1 pb-20 lg:pb-[120px]")}>
+    <main className={cn(siteContainer, "flex-1 pb-20 lg:pb-[7.5rem]")}>
       <CatalogIntro
         namespace="web.stays"
         search={<StaysSearch cities={cities} initial={search} filters={filters} />}
