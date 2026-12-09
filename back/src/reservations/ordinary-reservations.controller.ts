@@ -40,6 +40,8 @@ const filtersOf = (query: Record<string, unknown>): ReservationFilters => ({
   to_date: filterText(query.to_date),
   unit_id: filterText(query.unit_id),
   payment_status: filterText(query.payment_status),
+  search: filterText(query.search),
+  sort: filterText(query.sort),
 });
 
 /** Reservations of the logged-in tenant (`ordinaries/reservation`). Fixed paths come before `:id`. */

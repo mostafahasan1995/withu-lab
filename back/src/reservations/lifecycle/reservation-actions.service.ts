@@ -42,6 +42,8 @@ import type {
 type Db = Prisma.TransactionClient;
 
 const NOT_OWNED = 'The attribute does not belong to the authenticated user';
+export const DELETE_NOT_CANCELLED =
+  'Only a cancelled reservation can be deleted. Cancel it first.';
 
 export interface Canceller {
   actor: 'business' | 'ordinary';
@@ -72,6 +74,30 @@ export class ReservationActions {
         })
       : { count: 0 };
     return found.count > 0 ? true : null;
+  }
+
+  /**
+   * The lessor's delete (business route): only a cancelled booking can be deleted (soft delete).
+   * Null when it is not the lessor's; a booking that is not cancelled is refused.
+   */
+  async removeCancelled(lessorId: string, id: string): Promise<true | null> {
+    const found = isUuid(id)
+      ? await this.prisma.reservation.findFirst({
+          where: { id, userId: lessorId, deletedAt: null },
+          select: { status: true },
+        })
+      : null;
+    if (!found) {
+      return null;
+    }
+    if (found.status !== 'cancel') {
+      throw fail('id', DELETE_NOT_CANCELLED);
+    }
+    const { count } = await this.prisma.reservation.updateMany({
+      where: { id, userId: lessorId, deletedAt: null, status: 'cancel' },
+      data: { deletedAt: new Date() },
+    });
+    return count > 0 ? true : null;
   }
 
   /** The lessor accepts a request: the tenant can now pay (old `accept`). */

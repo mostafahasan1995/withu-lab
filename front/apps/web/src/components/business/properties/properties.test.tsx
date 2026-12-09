@@ -73,7 +73,7 @@ describe("properties list", () => {
     expect(html).toMatch(/data-unit-state="active"[^>]*>نشطة/);
     expect(html).toMatch(/data-unit-state="wait"[^>]*>بانتظار الموافقة/);
     expect(html).toContain(`href="${unitHref}"`);
-    expect(html).toContain(`href="/business/properties/${PROPERTY_ID}/units/new"`);
+    expect(html).toContain(`href="/business/properties/add?property=${PROPERTY_ID}"`);
     expect(html).toContain(`href="/business/properties/${PROPERTY_ID}/edit"`);
     expect(html).not.toContain("صفحات العقارات"); // one page: no page links
     expect(html).not.toContain("style=");
@@ -104,7 +104,7 @@ describe("properties list", () => {
   it("has empty, error and saved states", () => {
     const empty = render(<PropertiesEmpty filters={noPropertyFilters} />);
     expect(empty).toContain("لا توجد عقارات بعد.");
-    expect(empty).toContain('href="/business/properties/new"');
+    expect(empty).toContain('href="/business/properties/add"');
     const filtered = render(<PropertiesEmpty filters={{ ...noPropertyFilters, search: "x" }} />);
     expect(filtered).toContain("لا توجد عقارات مطابقة.");
     expect(filtered).toContain('href="/business/properties"');
@@ -183,7 +183,7 @@ describe("unit drawer", () => {
       "6 ضيوف",
       "Bedrooms",
       "650 ر.س",
-      "200 ر.س",
+      "20%",
       "حجز فوري",
       "يومي (لليلة)",
       "16:00",

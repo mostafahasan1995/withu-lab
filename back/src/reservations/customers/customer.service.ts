@@ -36,6 +36,32 @@ export interface CustomerSearch {
   type?: string;
   tax_number?: string;
   type_account?: string;
+  /** Part of the name, company or phone (the lessor's own customers, `type=1`, only). */
+  q?: string;
+}
+
+/** Longest `q` looked at. */
+const QUERY_MAX = 100;
+
+/**
+ * The list's free text search: part of the name, company, phone, identity number or the
+ * readable number (a leading `#` is ignored). Nothing to look for gives no condition.
+ */
+export function customerTextWhere(
+  q: string | undefined,
+): Prisma.BusinessTenantWhereInput {
+  const text = (q ?? '').trim().slice(0, QUERY_MAX).replace(/^#/, '').trim();
+  if (!text) return {};
+  const like = { contains: text, mode: 'insensitive' as const };
+  return {
+    OR: [
+      { username: like },
+      { companyName: like },
+      { phone: like },
+      { identityResidence: like },
+      { uniqueId: like },
+    ],
+  };
 }
 
 /** The customer list of a lessor (`business_tenants`). */
@@ -73,11 +99,18 @@ export class CustomerService {
     return present(row);
   }
 
-  filtered(lessorId: string, type: string | undefined, page: PageRequest) {
+  /** The lessor's customers, newest first; `type` and the text search `q` narrow them. */
+  filtered(
+    lessorId: string,
+    type: string | undefined,
+    page: PageRequest,
+    q?: string,
+  ) {
     const where: Prisma.BusinessTenantWhereInput = {
       userId: lessorId,
       deletedAt: null,
       ...(type && (isType(type) ? { type } : NO_MATCH)),
+      ...customerTextWhere(q),
     };
     return paginateOrAll(
       async (skip, take) =>
@@ -95,8 +128,8 @@ export class CustomerService {
   }
 
   /**
-   * Looks a tenant up by phone, tax number or type among the lessor's customers (`type=1`)
-   * or among all active tenant accounts.
+   * Looks a tenant up by phone, tax number or type among the lessor's customers (`type=1`, also
+   * by part of the name or phone with `q`) or among all active tenant accounts.
    */
   search(lessorId: string, search: CustomerSearch, page: PageRequest) {
     const kind = search.type_account;
@@ -106,10 +139,15 @@ export class CustomerService {
       ...typeFilter,
     };
     if (search.type === '1') {
+      const text = (search.q ?? '').trim().slice(0, QUERY_MAX);
+      const like = { contains: text, mode: 'insensitive' as const };
       const where: Prisma.BusinessTenantWhereInput = {
         ...common,
         userId: lessorId,
         deletedAt: null,
+        ...(text && {
+          OR: [{ username: like }, { companyName: like }, { phone: like }],
+        }),
       };
       return paginateOrAll(
         async (skip, take) =>
@@ -182,6 +220,7 @@ export class CustomerService {
     if (!customer?.userOrdinary) {
       return null;
     }
+    const { userOrdinary, ...record } = customer;
     const rows = await this.prisma.reservation.findMany({
       where: { userId: lessorId, userOrdinaryId: ordinaryId, deletedAt: null },
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
@@ -193,13 +232,16 @@ export class CustomerService {
       },
     });
     return {
-      customer: presentOrdinary(customer.userOrdinary),
+      customer: presentOrdinary(userOrdinary),
+      /** The lessor's own record of the customer (what the list shows and the edit changes). */
+      business_customer: present(record),
       The_total_amount: sum(rows.map((row) => row.totalPrice)).toFixed(2),
       num_reservations: rows.length,
       last_reservation: rows[0] ? toLaravelTimestamp(rows[0].createdAt) : null,
       reservations: await Promise.all(
         rows.map(async (row) => ({
           id: row.id,
+          unique_id: row.uniqueId,
           total_price: trimDecimal(row.totalPrice),
           created_at: toLaravelTimestamp(row.createdAt),
           property_id: row.propertyId,

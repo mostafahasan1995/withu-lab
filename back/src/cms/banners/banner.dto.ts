@@ -1,9 +1,20 @@
-import { IsIn, IsNotEmpty, IsString, IsUrl, MaxLength } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayNotEmpty,
+  IsArray,
+  IsIn,
+  IsNotEmpty,
+  IsString,
+  IsUrl,
+  MaxLength,
+} from 'class-validator';
 import { Sometimes } from '../../common/validation/sometimes.decorator';
 import { Trimmed } from '../../common/validation/trimmed.decorator';
 import { ToNumber } from '../support/transforms';
 
 const URL_OPTIONS = { require_protocol: true, require_tld: false };
+/** Most banners one drag and drop may order (far more than the sliders show). */
+export const MAX_RANKED_BANNERS = 500;
 
 /** Old `Banner\AddRequest`. The `image` file is checked separately. */
 export class AddBannerDto {
@@ -63,4 +74,13 @@ export class UpdateBannerDto {
   @ToNumber()
   @IsIn([1, 2])
   num_slider?: number;
+}
+
+/** The banner ids in their new display order (drag and drop of the admin list). */
+export class BannerRankingDto {
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayMaxSize(MAX_RANKED_BANNERS)
+  @IsString({ each: true })
+  ids: string[];
 }

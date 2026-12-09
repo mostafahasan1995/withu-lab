@@ -235,6 +235,10 @@ export function propertiesHref(f: PropertyFilters, extra: { saved?: SavedKind } 
 const base = businessRoutes.properties;
 
 export const newPropertyHref = `${base}/new`;
+/** The add wizard (full page, no sidebar); with a property it starts as "add a unit to it". */
+export const addWizardPath = `${base}/add`;
+export const addWizardHref = (propertyId?: string) =>
+  propertyId ? `${addWizardPath}?property=${propertyId}` : addWizardPath;
 /** The property page, optionally with a unit's drawer open. */
 export const propertyHref = (id: string, extra: { unit?: string | null } = {}) =>
   extra.unit ? `${base}/${id}?unit=${extra.unit}` : `${base}/${id}`;

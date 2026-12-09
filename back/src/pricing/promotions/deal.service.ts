@@ -11,7 +11,7 @@ import type { Prisma } from '../../generated/prisma/client';
 import { dbDateTime } from '../../infra/http/resource-format';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { AddDealDto, UpdateDealDto } from './deal.dto';
-import { textFilter } from './promotion-filters';
+import { createdOrder, textFilter } from './promotion-filters';
 
 const APP_OFFSET_MS = 3 * 3_600_000;
 const NOON_HOUR = 12;
@@ -142,14 +142,48 @@ export class DealService {
     });
   }
 
-  /** Active, complete, day-rented units with no booking running now, that can get a deal. */
+  /**
+   * Active, complete, day-rented units with no booking running now, that can get a deal, each
+   * with its running deal (`latest_deal`). Query (all optional):
+   * - `search`: part of the unit title, the unit number or the running deal's number (`#` ignored)
+   * - `status=active`: units whose running deal is on; `status=inactive`: the others
+   * - `sort=oldest`: oldest units first (default newest)
+   */
   async units(
     page: PageRequest,
     query: Record<string, unknown>,
     userId: string,
     now = new Date(),
   ) {
-    const search = textFilter(query, 'search');
+    const search = textFilter(query, 'search')?.replace(/^#/, '').trim();
+    const status = textFilter(query, 'status');
+    const running = {
+      expireAt: { gte: now },
+      deletedAt: null,
+    } satisfies Prisma.DealWhereInput;
+    const onDeal = {
+      deals: { some: { ...running, status: 'active' } },
+    } as const;
+    const filters: Prisma.UnitWhereInput[] = [];
+    if (search) {
+      filters.push({
+        OR: [
+          { title: { contains: search, mode: 'insensitive' } },
+          { uniqueId: { contains: search, mode: 'insensitive' } },
+          {
+            deals: {
+              some: {
+                ...running,
+                uniqueId: { contains: search, mode: 'insensitive' },
+              },
+            },
+          },
+        ],
+      });
+    }
+    if (status === 'active') filters.push(onDeal);
+    if (status === 'inactive') filters.push({ NOT: onDeal });
+    const order = createdOrder(query);
     const where: Prisma.UnitWhereInput = {
       deletedAt: null,
       status: 'active',
@@ -163,7 +197,7 @@ export class DealService {
           reservation: { is: { deletedAt: null } },
         },
       },
-      ...(search && { title: { contains: search, mode: 'insensitive' } }),
+      ...(filters.length && { AND: filters }),
     };
     return paginate(
       async (skip, take) => {
@@ -172,17 +206,18 @@ export class DealService {
           include: {
             price: true,
             deals: {
-              where: { expireAt: { gte: now }, deletedAt: null },
+              where: running,
               orderBy: { createdAt: 'desc' },
               take: 1,
             },
           },
-          orderBy: { createdAt: 'desc' },
+          orderBy: [{ createdAt: order }, { id: order }],
           skip,
           take,
         });
         return rows.map((unit) => ({
           id: unit.id,
+          unique_id: unit.uniqueId,
           title: unit.title,
           is_complete: flag(unit.isComplete),
           price: unit.price && presentPrice(unit.price),

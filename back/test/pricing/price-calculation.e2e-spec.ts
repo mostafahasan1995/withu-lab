@@ -173,6 +173,49 @@ describe('Price calculation and availability (e2e)', () => {
     });
   });
 
+  it('prices hour bookings of a day unit with its hour price, and the deposit as a percent', async () => {
+    const hours = {
+      reservation_source: 'with_u',
+      status: 'hour',
+      unit_ids: [world.dayUnitId],
+      from: '2030-01-07 10:00:00',
+      to: '2030-01-07 13:00:00',
+    };
+    // Without an hour price an hour costs the base price, as before.
+    const before = await calculate(hours).expect(200);
+    expect(before.body.data).toMatchObject({ total_price: 300 });
+
+    await ctx.prisma.price.update({
+      where: { unitId: world.dayUnitId },
+      data: { hourPrice: 40 },
+    });
+    try {
+      const res = await calculate(hours).expect(200);
+      // 3 hours x 40 = 120; tenant commission 2% = 2.4; VAT 15% of 122.4 = 18.36.
+      // Deposit 20% of (120 + VAT 18) = 27.6, plus commission and its VAT: 27.6 + 2.4 + 0.36.
+      expect(res.body.data).toMatchObject({
+        rent_type: 'hour',
+        total_price: 120,
+        final_price: 140.76,
+        partial_amount: 30.36,
+        balance: 110.4,
+      });
+      expect(res.body.data.details_unit_prices[0]).toMatchObject({
+        deposit: 20,
+        num_hours: 3,
+        hours: { beforePrice: 40, afterPrice: 40 },
+      });
+      // Day bookings keep the day price.
+      const days = await calculate(dayBody()).expect(200);
+      expect(days.body.data).toMatchObject({ total_price: 300 });
+    } finally {
+      await ctx.prisma.price.update({
+        where: { unitId: world.dayUnitId },
+        data: { hourPrice: null },
+      });
+    }
+  });
+
   it('reports invalid input as one message', async () => {
     const res = await calculate({ status: 'day', unit_ids: [] }).expect(400);
     expect(res.body.success).toBe(false);

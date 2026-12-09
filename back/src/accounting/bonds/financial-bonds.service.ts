@@ -14,6 +14,9 @@ import type {
 import { PageRequest, paginateOrAll } from '../../common/pagination/paginate';
 import { isUuid } from '../../common/validation/is-uuid';
 import { ruleFailure } from '../../common/validation/rule-failure';
+import { ValidationFailedException } from '../../common/validation/validation-failed.exception';
+import Decimal from 'decimal.js';
+import { money } from '../../common/money';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccountLookup } from '../common/account-lookup';
 import { Db, inTransaction } from '../common/db';
@@ -136,6 +139,13 @@ export class FinancialBondsService {
     const path = file && (await this.storage.save(file, FILE_FOLDER));
     try {
       const bond = await this.prisma.$transaction(async (tx) => {
+        if (dto.amount != null) {
+          await this.moveInvoicePayment(
+            tx,
+            current,
+            money(dto.amount).minus(money(current.amount)),
+          );
+        }
         const updated = await tx.financialBond.update({
           where: { id },
           data: {
@@ -174,8 +184,54 @@ export class FinancialBondsService {
         data: { deletedAt: new Date() },
       });
       await this.posting.removeEntry(JOURNAL_SOURCE.FINANCIAL_BOND, id, tx);
+      // A receipt voucher of a sales invoice payment gives its amount back to the invoice.
+      await this.moveInvoicePayment(tx, bond, money(bond.amount).negated());
     });
     if (bond.file) await this.storage.delete(bond.file);
+  }
+
+  /**
+   * Keeps a sales invoice in step with the receipt voucher that paid it (the e-invoice "record a
+   * payment"): `delta` more paid (a negative one gives the amount back). The balance can never
+   * go below 0; the status follows the paid part.
+   */
+  private async moveInvoicePayment(
+    db: Db,
+    bond: Prisma.FinancialBondGetPayload<object>,
+    delta: Decimal,
+  ): Promise<void> {
+    const invoiceId = bond.electronicInvoiceId;
+    if (!invoiceId || bond.bondType !== 'catch' || delta.isZero()) return;
+    await db.$queryRaw`SELECT id FROM electronic_invoices WHERE id = ${invoiceId}::uuid FOR UPDATE`;
+    const invoice = await db.electronicInvoice.findUnique({
+      where: { id: invoiceId },
+    });
+    if (!invoice) return;
+    const remaining = invoice.remainingBalance.minus(delta);
+    if (remaining.lt(0)) {
+      throw new ValidationFailedException([
+        {
+          path: 'amount',
+          rule: 'custom',
+          args: {},
+          fallback:
+            'The amount cannot exceed the remaining balance of the invoice.',
+        },
+      ]);
+    }
+    const paid = Decimal.max(invoice.partialPayment.plus(delta), 0);
+    await db.electronicInvoice.update({
+      where: { id: invoiceId },
+      data: {
+        partialPayment: paid,
+        remainingBalance: remaining,
+        status: remaining.isZero()
+          ? 'paid'
+          : paid.gt(0)
+            ? 'partiallyPaid'
+            : 'unpaid',
+      },
+    });
   }
 
   private post(bond: Prisma.FinancialBondGetPayload<object>, db: Db) {

@@ -99,3 +99,18 @@ Not in the old API; added because the rewrite adds employee permissions.
 | Method | Path | Actor + middleware | Request | Status | Success message | Notes |
 |---|---|---|---|---|---|---|
 | POST | `/api/v1/employees/login` | public | `employee_name`, `password` [V400] | 200 | key `operation completed successfully` | Looks up `employees.employee_name` (unique) and checks the bcrypt `password`. `data` = employee (no password) + `access_token`, `token_type`, `expires_in`. The token only opens routes that accept employees (`@BusinessOrEmployeeAuth()` + `@RequirePermission('<name>')`). Errors: 401 key `Unauthorized User`. |
+
+## Changes for the web account settings pages
+
+Additive; old clients keep working.
+
+- `POST business/sendConfirmPhone`: the business `new_phone` is normalised like `business/login` (`05…` / `5…` / `9665…` → `9665…`), so the new phone can log in; any other number is 400 `incorrect your number phone`. Ordinary accounts are unchanged.
+- `POST business/updateProfileBusiness` (and the admin `business/updateProfile/{id}`): `image`, `logo` and `seal` must be images (jpeg, png, bmp, gif, svg, webp); anything else is 400 "The `<field>` must be an image." and the stored file is kept.
+- `POST business/updateProfileBusiness` (and admin `business/updateProfile/{id}`): `national_address_building_num` must be exactly 4 digits and `national_address_postal_code` exactly 5 digits (400 "The … format is invalid."); an empty value clears the field.
+
+## Changes for the web user dashboard
+
+Additive; old clients (the mobile app included) keep working.
+
+- `POST ordinaries/updatePassword`: `old_password` may be left out or empty when the account has no password yet (an account that signed up by phone). An account with a password still gets 400 `Incorrect password.` when it is missing, empty or wrong.
+- `GET ordinaries/showProfileUserOrdinary` (and the admin `userOrdinary/profile/{id}`): new `last_update_password_at`, the ISO date of the last password change (`null` when never set), next to the old human-readable `last_update_password`.

@@ -3,19 +3,29 @@ import { requiredFailure } from '../accounting/common/failures';
 import { toDateOnly } from '../accounting/common/validators';
 import { JournalPostingService } from '../accounting/posting/journal-posting.service';
 import { ELECTRONIC_INVOICE_MORPH_TYPE } from '../common/morph-types';
-import { money } from '../common/money';
+import Decimal from 'decimal.js';
+import { money, sum } from '../common/money';
 import { paginateOrAll, type PageRequest } from '../common/pagination/paginate';
 import { toAppDateTime } from '../common/serialization/app-time';
 import { isUuid } from '../common/validation/is-uuid';
 import { ValidationFailedException } from '../common/validation/validation-failed.exception';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { BUSINESS_TENANT_TYPE } from '../accounting/bonds/bond-destinations';
+import { amountToWords } from '../common/words/number-to-words';
+import { PriceDataLoader } from '../pricing/calculator/price-data.loader';
+import {
+  PromotionUnavailableError,
+  PromotionUsageService,
+} from '../pricing/promotions/promotion-usage.service';
 import { ZatcaDocumentService } from '../zatca/documents/zatca-document.service';
 import type { PayInvoiceDto, StoreInvoiceDto } from './dto/invoice.dto';
 import { presentEInvoice } from './e-invoice-presenter';
+import { searchWhere } from './search-where';
 import { InvoiceLinesService } from './invoice-lines.service';
 import {
   calculateInvoiceTotals,
+  invoiceDiscount,
   paymentStatus,
   type DiscountType,
 } from './invoice-pricing';
@@ -27,6 +37,8 @@ export interface InvoiceListFilters {
   invoice_type?: string;
   from_date?: string;
   to_date?: string;
+  /** Part of the customer name, phone, tax number or readable number; `#<number>`: that invoice. */
+  search?: string;
 }
 
 const INVOICE_STATUSES = [
@@ -61,10 +73,33 @@ export function invoiceFilterWhere(
         ...(to && { lte: toDateOnly(to) }),
       },
     }),
+    ...(searchWhere(filters.search, [
+      'clientName',
+      'clientPhone',
+      'clientTaxNumber',
+    ]) as Prisma.ElectronicInvoiceWhereInput),
   };
 }
 
 const NOT_OWNED = 'The attribute does not belong to the authenticated user';
+
+/**
+ * The customers' receivable (debtors) account: a payment is credited to it, so it cannot be the
+ * account that receives the money (the receipt would debit and credit the same account).
+ */
+const RECEIVABLE_KEY = 'debtors';
+
+/** Trimmed text, or the fallback when it is empty or not text. */
+const text = (value: unknown, fallback: string | null = null) =>
+  typeof value === 'string' && value.trim() ? value.trim() : fallback;
+
+/** A payment line amount as money; anything that is not a number counts as 0. */
+const toMoney = (value: unknown): string | number =>
+  (typeof value === 'number' || typeof value === 'string') &&
+  String(value).trim() !== '' &&
+  Number.isFinite(Number(value))
+    ? value
+    : 0;
 
 const failure = (path: string, rule: string, fallback: string) =>
   new ValidationFailedException([{ path, rule, args: {}, fallback }]);
@@ -78,7 +113,38 @@ export class ElectronicInvoicesService {
     private readonly lines: InvoiceLinesService,
     private readonly posting: JournalPostingService,
     private readonly zatca: ZatcaDocumentService,
+    private readonly coupons: PriceDataLoader,
+    private readonly promotions: PromotionUsageService,
   ) {}
+
+  /**
+   * The owner's coupon with this code that can be used now (the booking rules: active, today
+   * within its period, uses left), as the add-invoice form shows it; 400 otherwise.
+   */
+  async coupon(userId: string, code: string) {
+    const found = await this.usableCoupon(userId, code);
+    return {
+      id: found.id,
+      code: code.trim(),
+      type_coupon: found.type,
+      value_coupon: money(found.value).toFixed(2),
+    };
+  }
+
+  private async usableCoupon(userId: string, code: string) {
+    const trimmed = code.trim();
+    const found = trimmed
+      ? await this.coupons.usableCoupon(trimmed, userId)
+      : null;
+    if (!found) {
+      throw failure(
+        'coupon_code',
+        'exists',
+        'The selected coupon code is invalid.',
+      );
+    }
+    return found;
+  }
 
   async index(
     userId: string,
@@ -113,35 +179,81 @@ export class ElectronicInvoicesService {
 
   async store(userId: string, dto: StoreInvoiceDto) {
     const { lines: payments, tenant } = await this.checks.store(userId, dto);
-    if (!dto.items?.length || !dto.payment_method || !tenant) {
+    if (!dto.items?.length || !tenant) {
       throw new InternalServerErrorException('infra.some_problem');
     }
+    // An invoice without VAT: every line at 0% (no tax), whatever tax it names.
+    const items =
+      dto.has_vat === false
+        ? dto.items.map((item) => ({
+            product_id: item.product_id,
+            item_name: item.item_name,
+            category_name: item.category_name,
+            quantity: item.quantity,
+            unit: item.unit,
+            price: item.price,
+            tax_id: null,
+          }))
+        : dto.items;
     const discountType = (dto.discount_type ?? null) as DiscountType | null;
+    const today = toDateOnly(toAppDateTime(new Date()));
+    // The invoice date is today or later (owner's rule); the supply date is free.
+    if (dto.date && toDateOnly(dto.date) < today) {
+      throw new ValidationFailedException([
+        {
+          path: 'date',
+          rule: 'after_or_equal',
+          args: { date: 'today' },
+          fallback: 'The date must be a date after or equal to today.',
+        },
+      ]);
+    }
+    // The owner's own coupon, by the booking rules; one use is taken with the invoice.
+    const coupon = text(dto.coupon_code, null)
+      ? await this.usableCoupon(userId, String(dto.coupon_code))
+      : null;
+    const priced = await this.lines.price(userId, items);
     const totals = calculateInvoiceTotals(
-      await this.lines.price(userId, dto.items),
+      priced,
       dto.discount,
       discountType,
+      coupon,
     );
-    const today = toDateOnly(toAppDateTime(new Date()));
+    // Paid now: the sent `partial_payment`, else the amounts of the payment lines.
+    const paid = money(
+      dto.partial_payment ?? sum(payments.map((line) => toMoney(line.amount))),
+    );
+    const remaining = Decimal.max(totals.totalIncludingVat.minus(paid), 0);
 
     const { invoice, issued } = await this.prisma.$transaction(async (tx) => {
       const created = await tx.electronicInvoice.create({
         data: {
           invoiceType: dto.invoice_type,
-          supplyDate: today,
-          date: today,
+          supplyDate: dto.supply_date ? toDateOnly(dto.supply_date) : today,
+          date: dto.date ? toDateOnly(dto.date) : today,
           status: paymentStatus(payments, totals.totalIncludingVat),
-          partialPayment: dto.partial_payment ?? 0,
+          partialPayment: paid,
+          remainingBalance: remaining,
           discount: dto.discount ?? 0,
           ...(discountType ? { discountType } : {}),
+          totalDiscount: invoiceDiscount(
+            priced,
+            dto.discount,
+            discountType,
+            coupon,
+          ),
+          insuranceAmount: money(dto.insurance ?? 0),
+          couponCode: text(dto.coupon_code, null),
           totalTaxable: totals.totalTaxable,
           totalVat: totals.totalVat,
           totalIncludingVat: totals.totalIncludingVat,
           from: userId,
           to: tenant.id,
-          clientName: tenant.username,
-          clientTaxNumber: tenant.taxNumber,
-          clientPhone: tenant.phone,
+          // What the form sent for the customer wins over the saved customer record.
+          clientName: text(dto.client_name, tenant.username),
+          clientTaxNumber: text(dto.client_tax_number, tenant.taxNumber),
+          clientPhone: text(dto.client_phone, tenant.phone),
+          clientEmail: text(dto.client_email, null),
           isDraft: !isEmpty(dto.is_draft) && dto.is_draft !== 'false',
           paymentMethods: payments.map(({ id, amount, bank_id, name }) => ({
             id,
@@ -152,12 +264,13 @@ export class ElectronicInvoicesService {
         },
       });
       await tx.electronicInvoiceProduct.createMany({
-        data: await this.lines.rows(dto.items ?? [], {
+        data: await this.lines.rows(items, {
           type: ELECTRONIC_INVOICE_MORPH_TYPE,
           id: created.id,
         }),
       });
-      await this.lines.decrementStock(tx, userId, dto.items ?? []);
+      await this.lines.decrementStock(tx, userId, items);
+      if (coupon) await this.takeCoupon(coupon.id, tx);
       await this.posting.postEInvoice(
         {
           userId,
@@ -220,6 +333,41 @@ export class ElectronicInvoicesService {
           remainingBalance: invoice.remainingBalance.minus(amount),
         },
       });
+      // A receipt voucher of the customer for the invoice, booked like any receipt voucher
+      // (Dr the receiving account, Cr debtors). Deleting it gives the amount back to the invoice.
+      const voucher = await tx.financialBond.create({
+        data: {
+          userId,
+          accountTreeId: dto.account_tree_id,
+          bondType: 'catch',
+          description:
+            text(dto.description) ??
+            `Payment of invoice ${invoice.uniqueId ?? ''}`.trim(),
+          date: toDateOnly(dto.date),
+          amount: amount.toString(),
+          amountWord: amountToWords(amount),
+          electronicInvoiceId: id,
+          ...(invoice.to
+            ? {
+                destinationId: invoice.to,
+                destinationType: BUSINESS_TENANT_TYPE,
+              }
+            : {}),
+          destinationName: invoice.clientName,
+        },
+      });
+      await this.posting.postFinancialBond(
+        {
+          userId,
+          sourceId: voucher.id,
+          date: voucher.date ?? new Date(),
+          description: voucher.description,
+          bondType: 'catch',
+          accountTreeId: voucher.accountTreeId,
+          amount: voucher.amount,
+        },
+        tx,
+      );
     });
     return true;
   }
@@ -269,6 +417,22 @@ export class ElectronicInvoicesService {
     );
   }
 
+  /** One use of the coupon, in the invoice's transaction (a coupon used up meanwhile: 400). */
+  private async takeCoupon(id: string, tx: Prisma.TransactionClient) {
+    try {
+      await this.promotions.reserve({ couponId: id }, tx);
+    } catch (error) {
+      if (error instanceof PromotionUnavailableError) {
+        throw failure(
+          'coupon_code',
+          'exists',
+          'The selected coupon code is invalid.',
+        );
+      }
+      throw error;
+    }
+  }
+
   /** Old rules `exists` + `VerifyOwnershipRule` on the route id. */
   private async ownInvoice(userId: string, id: string) {
     const invoice = isUuid(id)
@@ -293,6 +457,13 @@ export class ElectronicInvoicesService {
     if (account.userId !== userId) {
       throw failure('account_tree_id', 'custom', NOT_OWNED);
     }
+    if (account.accountKey === RECEIVABLE_KEY) {
+      throw failure(
+        'account_tree_id',
+        'exists',
+        'The selected account tree id is invalid.',
+      );
+    }
   }
 
   /**
@@ -309,6 +480,7 @@ export class ElectronicInvoicesService {
         nameEn: true,
         nameAr: true,
         canReceiveAndPay: true,
+        accountKey: true,
       },
     });
     const byId = new Map(accounts.map((account) => [account.id, account]));
@@ -328,6 +500,7 @@ export class ElectronicInvoicesService {
         (account) =>
           account.userId === userId &&
           account.canReceiveAndPay &&
+          account.accountKey !== RECEIVABLE_KEY &&
           below(account.parentId),
       )
       .map((account) => ({

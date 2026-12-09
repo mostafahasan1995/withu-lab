@@ -1,6 +1,7 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsNotEmpty,
+  IsOptional,
   IsString,
   Matches,
   MaxLength,
@@ -42,11 +43,15 @@ export class UpdatePhoneDto {
   confirmation_code: string;
 }
 
-/** Old `UpdatePasswordRequest`. */
+/**
+ * Old `UpdatePasswordRequest`. `old_password` may be left out (or empty) by an account that has
+ * no password yet; an account with a password must send the right one.
+ */
 export class UpdatePasswordDto {
-  @ApiProperty()
-  @IsNotEmpty()
-  old_password: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  old_password?: string;
 
   @ApiProperty({ minLength: 8 })
   @IsNotEmpty()
