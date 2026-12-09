@@ -3,6 +3,8 @@ import { NotificationsModule } from '../notifications/notifications.module';
 import { PricingModule } from '../pricing/pricing.module';
 import { BlockedDateService } from './blocked-dates/blocked-date.service';
 import { BlockedDatesController } from './blocked-dates/blocked-dates.controller';
+import { BusinessCalendarController } from './calendar/business-calendar.controller';
+import { BusinessCalendarService } from './calendar/business-calendar.service';
 import { CatalogTranslation } from './common/catalog-translation';
 import { MediaService } from './common/media.service';
 import { OptionalOrdinary } from './common/optional-ordinary.service';
@@ -72,6 +74,8 @@ import { UnitReadService } from './units/unit-read.service';
     BusinessPricesController,
     AdminPricesController,
     BlockedDatesController,
+    // Business calendar
+    BusinessCalendarController,
   ],
   providers: [
     CatalogTranslation,
@@ -90,6 +94,7 @@ import { UnitReadService } from './units/unit-read.service';
     PropertyService,
     PriceService,
     BlockedDateService,
+    BusinessCalendarService,
     SortService,
     CategoryService,
     TypeService,

@@ -4,19 +4,27 @@ import {
   BusinessProfileController,
   PublicBusinessProfileController,
 } from './business-profile.controller';
+import { BusinessRegisterController } from './business-register.controller';
+import { BusinessRegisterService } from './business-register.service';
 import { BusinessUsersService } from './business-users.service';
 import { OrdinaryProfileController } from './ordinary-profile.controller';
 import { OrdinaryUsersService } from './ordinary-users.service';
 import { PhoneChangeService } from './phone-change.service';
 
-/** Profiles, phone change and admin management of business and ordinary users. */
+/** Profiles, provider sign-up, phone change and admin management of business and ordinary users. */
 @Module({
   controllers: [
     PublicBusinessProfileController,
     BusinessProfileController,
+    BusinessRegisterController,
     OrdinaryProfileController,
     AdminUsersController,
   ],
-  providers: [BusinessUsersService, OrdinaryUsersService, PhoneChangeService],
+  providers: [
+    BusinessUsersService,
+    BusinessRegisterService,
+    OrdinaryUsersService,
+    PhoneChangeService,
+  ],
 })
 export class UsersModule {}

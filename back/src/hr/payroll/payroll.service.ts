@@ -87,6 +87,10 @@ export class PayrollService {
         employee: {
           id: employee.id,
           name: employee.employeeName,
+          // New (additive): the names and job title the dashboard shows.
+          first_name: employee.firstName,
+          last_name: employee.lastName,
+          job_title: employee.jobTitle,
           salary: fixed(employee.salary),
           transportation_allowance: fixed(employee.transportationAllowance),
           housing_allowance: fixed(employee.housingAllowance),

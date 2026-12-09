@@ -102,10 +102,16 @@ export class PhoneLoginService {
     return phone;
   }
 
+  /**
+   * `beforeLogin` (the business sign-up) runs once the code is right, with the account id; it
+   * may refuse by throwing, and then the code stays usable. The answer shows the account as
+   * `beforeLogin` left it.
+   */
   async checkCode(
     actor: PhoneActor,
     rawPhone: string,
     code: string,
+    beforeLogin?: (accountId: string) => Promise<void>,
   ): Promise<Record<string, unknown> & IssuedToken> {
     // A phone that cannot be normalised has no code, so it fails like a wrong one.
     const phone = actor === 'business' ? normalizePhone(rawPhone) : rawPhone;
@@ -114,10 +120,14 @@ export class PhoneLoginService {
     }
 
     const accounts = this.accounts[actor];
-    const account =
+    let account =
       (await accounts.find(phone)) ?? (await accounts.create(phone));
     if (account.deleted) {
       throw new ForbiddenException('auth.user_deactivated');
+    }
+    if (beforeLogin) {
+      await beforeLogin(account.id);
+      account = (await accounts.find(phone)) ?? account;
     }
 
     const token = await this.tokens.issue(actor, account.id);

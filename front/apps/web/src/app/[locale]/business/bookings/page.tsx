@@ -3,20 +3,16 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
-import {
-  BookingDrawerBody,
-  DrawerFrame,
-  DrawerSkeleton,
-} from "@/components/business/bookings/booking-drawer";
-import { BookingsFilters } from "@/components/business/bookings/bookings-filters";
+import { ExpandedBody, ExpandedSkeleton } from "@/components/business/bookings/booking-expanded";
+import { BookingsCards } from "@/components/business/bookings/bookings-list";
 import {
   BookingsEmpty,
   BookingsError,
   BookingsSkeleton,
-  BookingsTable,
 } from "@/components/business/bookings/bookings-table";
-import { SampleBadge } from "@/components/business/panel";
-import { getBooking, getBookings } from "@/lib/business/data";
+import { BookingsToolbar } from "@/components/business/bookings/bookings-toolbar";
+import { PageHeading } from "@/components/business/bookings/page-heading";
+import { getBookingFull, getBookings } from "@/lib/business/data";
 import { bookingsHref, parseFilters, parseSelected, type SearchParams } from "@/lib/business/query";
 import type { BookingFilters } from "@/lib/business/types";
 
@@ -29,48 +25,42 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
   return { title: t("bookings"), robots: { index: false } };
 }
 
+async function Expanded({ locale, id }: { locale: Locale; id: string }) {
+  return <ExpandedBody result={await getBookingFull(locale, id)} />;
+}
+
 async function Results({
   locale,
   filters,
-  selected,
+  expanded,
 }: {
   locale: Locale;
   filters: BookingFilters;
-  selected: string | null;
+  expanded: string | null;
 }) {
   const result = await getBookings(locale, filters);
   if (result.state === "error") return <BookingsError filters={filters} />;
+  if (result.rows.length === 0) return <BookingsEmpty filters={filters} />;
   return (
-    <div data-source={result.source} className="flex flex-col gap-3">
-      {result.source === "mock" ? (
-        <div className="flex">
-          <SampleBadge />
-        </div>
-      ) : null}
-      {result.rows.length === 0 ? (
-        <BookingsEmpty filters={filters} />
-      ) : (
-        <BookingsTable list={result} filters={filters} selected={selected} />
-      )}
-    </div>
+    <BookingsCards
+      list={result}
+      filters={filters}
+      expanded={expanded}
+      details={
+        expanded ? (
+          <Suspense key={expanded} fallback={<ExpandedSkeleton />}>
+            <Expanded locale={locale} id={expanded} />
+          </Suspense>
+        ) : null
+      }
+    />
   );
 }
 
-async function Details({
-  locale,
-  id,
-  retryHref,
-}: {
-  locale: Locale;
-  id: string;
-  retryHref: string;
-}) {
-  return <BookingDrawerBody result={await getBooking(locale, id)} retryHref={retryHref} />;
-}
-
 /**
- * The owner's bookings: status and date filters, pages, and a details drawer. View only.
- * Every filter is a URL search param, so the list renders on the server. Guarded by ../layout.tsx.
+ * The owner's bookings (design 00/01): search, order, cards with a status strip, a row menu
+ * (details, cancel, delete) and a card that expands (`?booking=`). Every filter is a URL search
+ * param, so the list renders on the server. Guarded by ../layout.tsx.
  */
 export default async function BusinessBookingsPage({ params, searchParams }: Props) {
   const { locale } = await params;
@@ -78,35 +68,17 @@ export default async function BusinessBookingsPage({ params, searchParams }: Pro
   setRequestLocale(locale);
   const query = await searchParams;
   const filters = parseFilters(query);
-  const selected = parseSelected(query);
+  const expanded = parseSelected(query);
   const t = await getTranslations("web.business.bookings");
-  const listHref = bookingsHref(filters);
 
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-6">
-      <header>
-        <h1 className="text-2xl font-extrabold text-foreground lg:text-3xl">{t("title")}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{t("subtitle")}</p>
-      </header>
-
-      <BookingsFilters filters={filters} />
-
-      {/* A new filter shows the skeleton; opening a booking keeps the list on screen. */}
-      <Suspense key={listHref} fallback={<BookingsSkeleton />}>
-        <Results locale={locale} filters={filters} selected={selected} />
+    <div className="mx-auto flex max-w-[77.5rem] flex-col gap-6">
+      <PageHeading title={t("title")} trail={[{ label: t("title") }]} />
+      <BookingsToolbar filters={filters} />
+      {/* A new search shows the skeleton; expanding a card keeps the list on screen. */}
+      <Suspense key={bookingsHref(filters)} fallback={<BookingsSkeleton />}>
+        <Results locale={locale} filters={filters} expanded={expanded} />
       </Suspense>
-
-      {selected ? (
-        <DrawerFrame closeHref={listHref}>
-          <Suspense key={selected} fallback={<DrawerSkeleton />}>
-            <Details
-              locale={locale}
-              id={selected}
-              retryHref={bookingsHref(filters, { booking: selected })}
-            />
-          </Suspense>
-        </DrawerFrame>
-      ) : null}
     </div>
   );
 }

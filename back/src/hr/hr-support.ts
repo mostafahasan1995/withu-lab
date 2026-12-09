@@ -98,6 +98,24 @@ export const likeText = (column: string, search?: string): Clause => ({
   [column]: { contains: search, mode: 'insensitive' },
 });
 
+/**
+ * Case-insensitive `like` on the row's employee: name (login, first or last), job title or
+ * mobile number. For the business HR lists, where the owner searches by employee.
+ */
+export const likeEmployee = (search?: string): Clause => ({
+  employee: {
+    is: {
+      OR: [
+        'employeeName',
+        'firstName',
+        'lastName',
+        'jobTitle',
+        'mobileNumber',
+      ].map((column) => likeText(column, search)),
+    },
+  },
+});
+
 /** `like` on an enum column: the values that contain the text. */
 export const likeEnum = (
   column: string,

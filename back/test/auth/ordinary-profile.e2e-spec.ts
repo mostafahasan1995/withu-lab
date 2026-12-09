@@ -149,6 +149,62 @@ describe('Ordinary profile and admin management (e2e)', () => {
         .expect({ success: false, message: 'Incorrect password.' });
     });
 
+    it('an account with a password must send it: missing or empty old password is 400', async () => {
+      for (const body of [
+        { new_password: 'new-pass-1' },
+        { old_password: '', new_password: 'new-pass-1' },
+      ]) {
+        await http()
+          .post('/api/v1/ordinaries/updatePassword')
+          .set('lang', 'en')
+          .set(auth)
+          .send(body)
+          .expect(400)
+          .expect({ success: false, message: 'Incorrect password.' });
+      }
+    });
+
+    it('an account without a password sets one with the old password left out or empty', async () => {
+      const tokens = ctx.app.get(TokenService);
+      const fresh = await prisma.userOrdinary.create({
+        data: { phone: randomMobile().local, username: 'No password' },
+      });
+      try {
+        const freshAuth = {
+          Authorization: `Bearer ${(await tokens.issue('ordinary', fresh.id)).access_token}`,
+        };
+        const before = await http()
+          .get('/api/v1/ordinaries/showProfileUserOrdinary')
+          .set(freshAuth)
+          .expect(200);
+        expect(before.body.data.last_update_password_at).toBeNull();
+        await http()
+          .post('/api/v1/ordinaries/updatePassword')
+          .set(freshAuth)
+          .send({ old_password: '', new_password: 'first-pass-1' })
+          .expect(200);
+        // Now it has one: the next change needs it.
+        await http()
+          .post('/api/v1/ordinaries/updatePassword')
+          .set('lang', 'en')
+          .set(freshAuth)
+          .send({ new_password: 'second-pass-1' })
+          .expect(400);
+        await http()
+          .post('/api/v1/ordinaries/updatePassword')
+          .set(freshAuth)
+          .send({ old_password: 'first-pass-1', new_password: 'second-pass-1' })
+          .expect(200);
+        const saved = await prisma.userOrdinary.findUniqueOrThrow({
+          where: { id: fresh.id },
+        });
+        expect(saved.password).toBeTruthy();
+        expect(saved.lastUpdatePassword).not.toBeNull();
+      } finally {
+        await prisma.userOrdinary.delete({ where: { id: fresh.id } });
+      }
+    });
+
     it('a short new password is a validation error', async () => {
       const res = await http()
         .post('/api/v1/ordinaries/updatePassword')
@@ -170,6 +226,13 @@ describe('Ordinary profile and admin management (e2e)', () => {
         .expect(200);
 
       expect(res.body.data.last_update_password).toMatch(/second/);
+      const profile = await http()
+        .get('/api/v1/ordinaries/showProfileUserOrdinary')
+        .set(auth)
+        .expect(200);
+      expect(
+        Date.parse(profile.body.data.last_update_password_at),
+      ).toBeGreaterThan(Date.now() - 60_000);
       const info = await http()
         .get('/api/v1/ordinaries/info_token')
         .set(auth)

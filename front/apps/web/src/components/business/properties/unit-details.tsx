@@ -4,7 +4,7 @@ import { Item, Section } from "@/components/business/bookings/booking-drawer";
 import { PencilIcon } from "@/components/business/icons";
 import { tones } from "@/components/business/panel";
 import { Link } from "@/i18n/navigation";
-import { formatNumber, money } from "@/lib/business/format";
+import { formatNumber } from "@/lib/business/format";
 import {
   editUnitHref,
   type FeatureGroup,
@@ -63,7 +63,7 @@ function Photos({ unit: u }: { unit: UnitDetails }) {
         src={first}
         width={432}
         height={240}
-        sizes="(min-width: 640px) 432px, 100vw"
+        sizes="(min-width: 1440px) 30vw, (min-width: 640px) 432px, 100vw"
         alt={u.title}
         className="aspect-[9/5] h-auto w-full"
       />
@@ -105,7 +105,6 @@ export function UnitDetailsView({
   const t = useTranslations("web.business.properties");
   const f = useTranslations("web.business.properties.unit.fields");
   const s = useTranslations("web.business.properties.unit.sections");
-  const currency = useTranslations("web.business")("currencyShort");
 
   return (
     <div className="flex flex-col gap-6" data-unit-details={u.id}>
@@ -152,7 +151,10 @@ export function UnitDetailsView({
         <Item label={f("reservationType")}>
           {u.reservationType ? t(`reservationType.${u.reservationType}`) : null}
         </Item>
-        <Item label={f("deposit")}>{u.deposit !== null ? money(u.deposit, currency) : null}</Item>
+        {/* `units.deposit` is a percent of the booking total (the backend price engine). */}
+        <Item label={f("deposit")} ltr>
+          {u.deposit !== null ? `${u.deposit}%` : null}
+        </Item>
       </Section>
 
       <Section title={s("times")}>

@@ -11,8 +11,15 @@ export function isBookingStatus(value: unknown): value is BookingStatus {
 /** Where a block of data came from. "mock" blocks show the "sample data" badge. */
 export type Source = "api" | "mock";
 
-/** Filters of the bookings list, read from the URL (`?status=&from=&to=&page=`). */
+/** Order of the bookings list (by creation): newest first (the default) or oldest first. */
+export const BOOKING_SORTS = ["latest", "oldest"] as const;
+export type BookingSort = (typeof BOOKING_SORTS)[number];
+
+/** Filters of the bookings list, read from the URL (`?q=&sort=&status=&from=&to=&page=`). */
 export type BookingFilters = {
+  /** Part of the booking number or of the guest's name. */
+  search?: string | null;
+  sort?: BookingSort;
   status: BookingStatus | null;
   /** Check-in on or after this day, `YYYY-MM-DD`. */
   from: string | null;
@@ -44,6 +51,10 @@ export type BookingRow = {
   amount: number | null;
   status: BookingStatus;
   source: BookingSource | null;
+  /** When the booking was made (ISO timestamp). */
+  createdAt: string | null;
+  /** Amount received so far in SAR (what a cancel can pay back). */
+  received?: number | null;
 };
 
 /** Everything the details drawer shows. */
@@ -63,8 +74,6 @@ export type BookingDetails = BookingRow & {
     received: number | null;
     remaining: number | null;
   };
-  /** ISO timestamp. */
-  createdAt: string | null;
 };
 
 export type BookingsList = {
@@ -94,3 +103,58 @@ export type OverviewData =
       sources: Record<StatKey | "recent", Source>;
     }
   | { state: "error" };
+
+/** One line of the rent table: a group of nights (or the hours) of one unit, or a service. */
+export type RentLine = {
+  /** `deal`, `thursday`…`wednesday`, `other_days`, `hours` or `service`. */
+  kind: string;
+  /** Unit title, or the service name. */
+  title: string | null;
+  count: number;
+  price: number | null;
+  total: number | null;
+};
+
+/** A payment of the booking: the desk method (`Cash`, `Bank`, …) or the online provider. */
+export type PaymentLine = { name: string; amount: number | null };
+
+/** A person on the booking page (the lessor or the guest). */
+export type Party = {
+  name: string | null;
+  phone: string | null;
+  address: string | null;
+  identity: string | null;
+  nationality: string | null;
+  commercialRegister: string | null;
+  taxNumber: string | null;
+};
+
+/** Everything the expanded card and the booking page show (GET /business/reservation/:id). */
+export type BookingFull = BookingDetails & {
+  rentType: "day" | "hour" | null;
+  guestInfo: Party;
+  lessor: Party;
+  unitNumber: string | null;
+  address: string | null;
+  location: {
+    street: string | null;
+    building: string | null;
+    zipCode: string | null;
+    lat: number | null;
+    lng: number | null;
+  };
+  features: string[];
+  rentLines: RentLine[];
+  payments: PaymentLine[];
+  /** Percent of the VAT, when the booking has VAT. */
+  taxRate: number | null;
+  /** Clean HTML (./rich-html.ts), shown formatted. */
+  terms: { conditions: string | null; cancellationPolicy: string | null };
+  /** Clean HTML of the booking's contract (./rich-html.ts). */
+  contract: string | null;
+  /** Notes of the owner (the edit dialog changes the first one). */
+  notes: string[];
+};
+
+export type BookingFullResult =
+  { state: "ok"; booking: BookingFull } | { state: "not_found" } | { state: "error" };

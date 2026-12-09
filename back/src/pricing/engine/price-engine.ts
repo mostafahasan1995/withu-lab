@@ -42,6 +42,12 @@ export interface UnitPricingInput {
   basePrice: Decimal.Value;
   /** Thursday, Friday and Saturday prices, keyed by lower-case day name. */
   weekendPrices: Partial<Record<string, Decimal.Value>>;
+  /**
+   * Prices of single dates (`Y-m-d`) from the business calendar. A date's price replaces the
+   * weekend and base price of its night (day bookings) or of each of its hours (hour bookings);
+   * the discounts below still apply on top. None (or empty): prices as before.
+   */
+  dayPrices?: Partial<Record<string, Decimal.Value>>;
   /** Active deal (day bookings only). */
   deal: { id: string; price: Decimal.Value } | null;
   /** The unit opted in to the new-property promotion and has at most 2 bookings. */
@@ -84,7 +90,10 @@ export interface UnitPriceResult {
   first: { name: string | null; beforePrice: Decimal; afterPrice: Decimal };
   /** Number of nights or hours. */
   count: number;
-  /** Day bookings: price groups (`deal`, `thursday`, ... `other_days`). */
+  /**
+   * Day bookings: price groups (`deal`, `thursday`, `friday`, `saturday`, `other_days`); a night
+   * priced by a date price is a group of its own, keyed by its date (`Y-m-d`).
+   */
   groups: Record<string, DayGroup>;
   totalBefore: Decimal;
   totalAfter: Decimal;
@@ -160,26 +169,36 @@ function applyDiscount(price: Decimal, discount: Discount): Decimal {
     : percentOff(price, discount.value);
 }
 
-/** Weekday names of the nights from `from` to `to - 1 day`. */
-function nightsOf(from: string, to: string): string[] {
+/** A night (weekday name) or an hour (no name) to price, with its date (`Y-m-d`). */
+interface Slot {
+  name: string | null;
+  date: string;
+}
+
+/** The nights from `from` to `to - 1 day`. */
+function nightsOf(from: string, to: string): Slot[] {
   const start = utcMs(from);
   const count = Math.round((utcMs(to) - start) / DAY_MS);
   if (!(count >= 1)) {
     throw new EmptyPeriodError();
   }
-  return Array.from(
-    { length: count },
-    (_, i) => DAY_NAMES[new Date(start + i * DAY_MS).getUTCDay()],
-  );
+  return Array.from({ length: count }, (_, i) => {
+    const ms = start + i * DAY_MS;
+    return { name: DAY_NAMES[new Date(ms).getUTCDay()], date: dateText(ms) };
+  });
 }
 
-/** Hours from `from` to `to - 1 hour`, stepping one hour. */
-function hoursBetween(from: string, to: string): number {
-  const span = utcMs(to) - HOUR_MS - utcMs(from);
+/** The hours from `from` to `to - 1 hour`, stepping one hour. */
+function hoursOf(from: string, to: string): Slot[] {
+  const start = utcMs(from);
+  const span = utcMs(to) - HOUR_MS - start;
   if (!(span >= 0)) {
     throw new EmptyPeriodError();
   }
-  return Math.floor(span / HOUR_MS) + 1;
+  return Array.from({ length: Math.floor(span / HOUR_MS) + 1 }, (_, i) => ({
+    name: null,
+    date: dateText(start + i * HOUR_MS),
+  }));
 }
 
 /** The biggest long-stay tier that fits in the nights, or 0. */
@@ -211,16 +230,20 @@ function discountedRate(rates: Rates, price: Decimal): Decimal {
 }
 
 function groupDays(
-  names: (string | null)[],
+  slots: Slot[],
+  datePriced: boolean[],
   before: Decimal[],
   after: Decimal[],
   hasDeal: boolean,
 ): Record<string, DayGroup> {
   const groups: Record<string, DayGroup> = {};
-  names.forEach((name, i) => {
+  slots.forEach(({ name, date }, i) => {
     let key = WEEKEND_GROUPS.includes(name ?? '')
       ? (name as string)
       : 'other_days';
+    if (datePriced[i]) {
+      key = date;
+    }
     if (i === 0 && hasDeal) {
       key = 'deal';
     }
@@ -243,11 +266,15 @@ function priceUnit(
 ): UnitPriceResult {
   const base = money(input.basePrice);
   const day = rentType === 'day';
-  const names: (string | null)[] = day
-    ? nightsOf(from, to)
-    : Array.from({ length: hoursBetween(from, to) }, () => null);
-  const count = names.length;
-  const before = names.map((name) => {
+  const slots = day ? nightsOf(from, to) : hoursOf(from, to);
+  const count = slots.length;
+  // A date price first, then the weekend price of the night, then the base price.
+  const datePrices = slots.map(({ date }) => input.dayPrices?.[date]);
+  const before = slots.map(({ name }, i) => {
+    const datePrice = datePrices[i];
+    if (datePrice !== undefined) {
+      return money(datePrice);
+    }
     const weekend = name ? input.weekendPrices[name] : undefined;
     return weekend === undefined ? base : money(weekend);
   });
@@ -313,9 +340,21 @@ function priceUnit(
     offer: offer
       ? { id: offer.id, type: offer.type, value: money(offer.value) }
       : null,
-    first: { name: names[0], beforePrice: before[0], afterPrice: after[0] },
+    first: {
+      name: slots[0].name,
+      beforePrice: before[0],
+      afterPrice: after[0],
+    },
     count,
-    groups: day ? groupDays(names, before, after, !!deal) : {},
+    groups: day
+      ? groupDays(
+          slots,
+          datePrices.map((price) => price !== undefined),
+          before,
+          after,
+          !!deal,
+        )
+      : {},
     totalBefore,
     totalAfter,
     services,

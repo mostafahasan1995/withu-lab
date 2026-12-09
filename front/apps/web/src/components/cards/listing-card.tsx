@@ -28,7 +28,7 @@ export function ListingCard({ stay, className, priority }: Props) {
           alt=""
           fill
           priority={priority}
-          sizes="(min-width: 1280px) 416px, (min-width: 640px) 50vw, 100vw"
+          sizes="(min-width: 1440px) 28.89vw, (min-width: 1280px) 416px, (min-width: 640px) 50vw, 100vw"
           className="absolute inset-0 size-full object-cover transition-transform duration-(--duration-slow) group-hover:scale-[1.03]"
         />
         <div className="absolute end-3 top-3 flex gap-2">

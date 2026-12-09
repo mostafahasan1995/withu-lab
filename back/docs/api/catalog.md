@@ -73,6 +73,20 @@
 | GET | `/api/v1/admin/settings/page` | admin (`auth:api_admin`) + localization | `PageController@index` | none | 200 | "ok" | `per_page` default 0 (0 = no pagination, plain array). All pages. Errors: 500 "Some problem please try again". | api/apiAdmin.php:519 |
 | DELETE | `/api/v1/admin/settings/page/destroy/{id}` | admin (`auth:api_admin`) + localization | `PageController@destroy` | DeleteRequest [V400] | 200 | "ok" | `data:true`. Errors: 500 "Some problem please try again". | api/apiAdmin.php:521 |
 
+### Additions of the new API: site pages (admin terms, privacy and contact pages)
+
+New routes, all additive; the five `settings/page` routes above are unchanged. `{key}` is `terms`, `privacy` or `contact` (anything else: 404 "not found data"). Tables `site_pages` (one row per key: `hero_title`, `hero_description`, `hero_badge`, `hero_color_from` / `hero_color_to` `#RRGGBB`, default `#281D3C` / `#644896`, and the contact details `email`, `phone`, `working_hours`) and `site_page_items` (`title`, `description`, `position` 1, 2, ...). Every route answers the whole page: the row in snake_case plus `items` in position order. A page never saved answers `id: null`, empty texts, the default colours and `items: []`.
+
+| Method | Path | Actor | Request | Status | Success message | Notes |
+|---|---|---|---|---|---|---|
+| GET | `/api/v1/settings/site-page/{key}` | public | none | 200 | "Data displayed successfully" | For the website. |
+| GET | `/api/v1/admin/settings/site-page/{key}` | admin | none | 200 | "Data displayed successfully" | Same data. |
+| PUT | `/api/v1/admin/settings/site-page/{key}` | admin | `hero_title` (max 255), `hero_description` (max 1000), `hero_badge` (max 255), `hero_color_from`, `hero_color_to` (`#RRGGBB`), `email`, `phone` (digits, optional leading `+`, spaces, dashes, brackets), `working_hours` (max 255) [V400] | 200 | "Update data successfully" | Only the fields sent change; `null` or `""` clears a text. The first save creates the row. |
+| POST | `/api/v1/admin/settings/site-page/{key}/items` | admin | `title` (required, max 255), `description` (max 5000) [V400] | 200 | "Data created successfully" | Added at the end. |
+| PUT | `/api/v1/admin/settings/site-page/{key}/items/reorder` | admin | `ids`: every item id of the page once, in the new order [V400 "The selected ids is invalid."] | 200 | "Update data successfully" | Positions become 1, 2, ... |
+| PUT | `/api/v1/admin/settings/site-page/{key}/items/{id}` | admin | `title`, `description` (only the fields sent change) [V400] | 200 | "Update data successfully" | 404 for an id of another page or an unknown id. |
+| DELETE | `/api/v1/admin/settings/site-page/{key}/items/{id}` | admin | none | 200 | "Data deleted successfully" | The items after it move up one position. 404 as above. |
+
 ## CMS: footer (3)
 
 | Method | Path | Actor + middleware | Controller@method | Request | Status | Success message | Notes | Source |
@@ -281,3 +295,31 @@
 | POST | `/api/v1/admin/PropertySection/Feature/add` | admin (`auth:api_admin`) + localization | `UnitFeatureController@addFeature` | AddRequest [V400] | 201 | "Data created successfully" | Errors: 500 "Some problem please try again". | api/apiAdmin.php:165 |
 | POST | `/api/v1/admin/PropertySection/Feature/update/{id}` | admin (`auth:api_admin`) + localization | `UnitFeatureController@updateFeature` | UpdateRequest [V422] | 200 | "Update data successfully" | Errors: 404 "not found data"; 500 "Some problem please try again". | api/apiAdmin.php:167 |
 | DELETE | `/api/v1/admin/PropertySection/Feature/delete/{id}` | admin (`auth:api_admin`) + localization | `UnitFeatureController@deleteFeature` | none | 200 | "Data deleted successfully" | Errors: 404 "not found data"; 500 "Some problem please try again". | api/apiAdmin.php:169 |
+
+## Changes for the web user dashboard
+
+- `GET ordinaries/review`: new optional `search` (rating, readable number, review text or unit title, case-insensitive). Still only the caller's own reviews.
+
+## Additions of the new API: business calendar (4)
+
+The web business calendar ("التقويم"). All routes are business (`auth:api`) + localization and answer
+another owner's unit, or an unknown one, with 404 "not found data". Validation errors are 422
+`{ success, message, errors }`. The calendar also uses existing routes: the minimum / maximum nights and
+the availability window go through `PUT business/unit/updateTimingData/{unit_id}`, a discount percent
+through `PUT business/unit/updateLongPriceUnit/{unit_id}` (`price` adds it, `updated_price` changes it,
+`deleted_price` turns it off).
+
+| Method | Path | Request | Status | Success message | Notes |
+|---|---|---|---|---|---|
+| GET | `/api/v1/business/calendar/units` | none | 200 | "Data displayed successfully" | The owner's complete units of complete properties, property then unit: `id`, `title`, `property_id`, `property_name`, `rent_type` (`day` / `hour`). |
+| GET | `/api/v1/business/calendar/{unit}` | `month` (`Y-m`, default this month, app time zone) | 200 | "Data displayed successfully" | `unit`: `title`, `property_name`, `rent_type`, `base_price` (`prices.price`), `hour_price`, `less_time_reservation`, `more_time_reservation` (0 = no limit), `availability_window` (months, text), `discounts` (every `long_prices` row, oldest first: `id`, `key`, `name`, `num_day`, `enabled` = the unit has it, `percent` or null) and `enabled_discounts`. `month`, `today` and `days`: per day `date`, `price` (before discounts), `source` (`day` = its own price, `weekend` = the Thursday / Friday / Saturday price of a day unit, `base`), `day_price`, `blocked` (a whole-day block), `blocked_hours` (a part-day block of an hour unit), `past`, and `booking` `{ id, unique_id, guest }` when an accepted or payment-pending booking holds the day (else null). |
+| PUT | `/api/v1/business/calendar/{unit}/days` | `from` (`Y-m-d`), `to` (optional, `Y-m-d`, at most 366 days), `status` (`available` / `blocked`), `price` (money, 2 decimals; null or "" removes the day's own price); `status` or `price` required | 200 | "Update data successfully" | Changes every day from `from` to `to`; days a booking holds are skipped. `blocked` writes a whole-day `blocked_dates` row (also on an hour unit), `available` removes the day's rows; `price` is a `unit_day_prices` row. Answer: `changed`, `skipped_booked` and the new `days` (as above). 422 for a past `from` (app time zone), `to` before `from`, neither `status` nor `price`, or a bad value. |
+| PUT | `/api/v1/business/calendar/{unit}/base-price` | `price` (money, 2 decimals) | 200 | "Update data successfully" | Sets `prices.price` (a day unit's night price, an hour unit's hour price); a unit without a price row gets one (`type` day). Answer `{ base_price }`. |
+
+Price engine: a night of a day booking costs its `unit_day_prices` price when it has one, else the
+weekend price of its weekday, else `prices.price`; the hours of an hour booking cost the price of their
+date when the booking takes `prices.price` (no `hour_price`). The discounts (deal, new-property
+promotion, long stay, offer, coupon, owner discount) apply on top as before. In
+`CalculateTheReservationPrice`, a night with its own price is a `days` group of its own keyed by its date
+(`"2026-12-10": { beforePrice, afterPrice, count, ... }`); units without date prices answer exactly as
+before.

@@ -7,7 +7,11 @@ import {
   paginateOrAll,
   type PageRequest,
 } from '../../common/pagination/paginate';
-import { toLaravelTimestamp } from '../../common/serialization/to-api-row';
+import {
+  toApiRow,
+  toLaravelTimestamp,
+} from '../../common/serialization/to-api-row';
+import { trimDecimal } from '../../catalog/common/values';
 import { isUuid } from '../../common/validation/is-uuid';
 import type { Prisma } from '../../generated/prisma/client';
 import { dbDateTime } from '../../infra/http/resource-format';
@@ -16,6 +20,7 @@ import { presentBusiness, presentOrdinary } from '../../users/user.presenter';
 import { canCancel, type CancelTerms } from '../common/cancel-terms';
 import { presentReservation } from '../common/reservation-presenter';
 import { presentTerms } from '../terms/terms.service';
+import { paymentLinesOf, searchWhere } from './reservation-search';
 
 /** Who is asking: a lessor and a tenant see their own reservations, the admin sees all. */
 export type ReservationScope =
@@ -32,6 +37,10 @@ export interface ReservationFilters {
   unit_id?: string;
   /** Reservations with a payment in this state. */
   payment_status?: string;
+  /** Part of the booking number (`BN000123`, a leading `#` is ignored) or of the guest's name. */
+  search?: string;
+  /** `oldest`: oldest first; anything else: newest first. */
+  sort?: string;
 }
 
 const STATUSES = ['cancel', 'accept', 'pending', 'payment_pending'];
@@ -95,7 +104,10 @@ export class ReservationQueries {
             property: { select: { id: true, name: true, location: true } },
             reservedUnits: { include: { unit: true } },
           },
-          orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+          orderBy: [
+            { createdAt: filters.sort === 'oldest' ? 'asc' : 'desc' },
+            { id: 'asc' },
+          ],
           skip,
           take,
         });
@@ -203,6 +215,13 @@ export class ReservationQueries {
         reservedUnits: {
           include: { unit: { include: { ...MAIN_INFOS, ...FEATURES } } },
         },
+        invoice: { select: { paymentMethods: true } },
+        notes: { orderBy: { createdAt: 'asc' } },
+        payments: {
+          where: { status: 'paid' },
+          select: { provider: true, amount: true },
+          orderBy: { createdAt: 'asc' },
+        },
       },
     });
     if (!row) {
@@ -214,8 +233,27 @@ export class ReservationQueries {
           where: { userId: lessor.id },
         })
       : null;
+    const customer =
+      scope.kind === 'business' && row.userOrdinaryId
+        ? await this.prisma.businessTenant.findFirst({
+            where: {
+              userId: scope.id,
+              userOrdinaryId: row.userOrdinaryId,
+              deletedAt: null,
+            },
+            orderBy: { createdAt: 'asc' },
+          })
+        : null;
+    // The invoice and the payments only give `payment_lines`, not keys of their own.
+    const { invoice, payments, notes, ...reservation } = row;
     return {
-      ...presentReservation(row),
+      ...presentReservation(reservation),
+      payment_lines: paymentLinesOf(invoice?.paymentMethods, payments),
+      notes: notes.map((note) => ({ id: note.id, note: note.note })),
+      // The guest as the lessor saved them in the customer list (reception guests).
+      ...(scope.kind === 'business' && {
+        customer: customer && toApiRow(customer, ['updatedAt']),
+      }),
       property:
         row.property &&
         (await this.presenter.property({
@@ -248,7 +286,17 @@ export class ReservationQueries {
         propertyId: true,
         status: true,
         reservationStatus: true,
+        numPersonGuest: true,
         property: { select: { id: true, name: true } },
+        price: { select: { type: true, price: true } },
+        services: {
+          select: {
+            service: {
+              select: { id: true, name: true, price: true, required: true },
+            },
+          },
+          orderBy: { createdAt: 'asc' },
+        },
       },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
@@ -259,6 +307,22 @@ export class ReservationQueries {
       status: row.status,
       reservation_status: row.reservationStatus,
       property: row.property,
+      // What the booking form needs to pick units of one rent type and the extra services.
+      rent_type: row.price?.type ?? null,
+      price: row.price?.price == null ? null : trimDecimal(row.price.price),
+      num_person_guest: row.numPersonGuest,
+      services: row.services.flatMap(({ service }) =>
+        service
+          ? [
+              {
+                id: service.id,
+                name: service.name,
+                price: trimDecimal(service.price),
+                required: service.required,
+              },
+            ]
+          : [],
+      ),
     }));
   }
 
@@ -307,6 +371,7 @@ export class ReservationQueries {
     if (invalid) {
       return NO_MATCH;
     }
+    const search = searchWhere(scope, filters.search);
     return {
       ...this.owner(scope),
       deletedAt: null,
@@ -314,6 +379,7 @@ export class ReservationQueries {
       ...(from && { from: { gte: from } }),
       ...(to && { to: { lte: to } }),
       ...this.unitAndPayment(filters),
+      ...(search && { OR: search }),
     };
   }
 

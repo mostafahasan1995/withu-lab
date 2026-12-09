@@ -16,8 +16,7 @@ import { Link } from "@/i18n/navigation";
 import {
   editPropertyHref,
   hasPropertyFilters,
-  newPropertyHref,
-  newUnitHref,
+  addWizardHref,
   noPropertyFilters,
   propertiesHref,
   propertyHref,
@@ -46,7 +45,8 @@ export function PropertiesFilters({ filters }: { filters: PropertyFilters }) {
   return (
     <section aria-label={t("filters.label")} className="flex flex-col gap-4">
       <nav aria-label={t("filters.status")} className="-mx-1 overflow-x-auto px-1">
-        <ul className="flex w-max gap-2">
+        {/* tab-bar: the new status pill grows in (packages/theme/interaction.css). */}
+        <ul className="tab-bar tab-bar-pill flex w-max gap-2">
           {tabs.map((status) => {
             const active = filters.status === status;
             return (
@@ -56,7 +56,7 @@ export function PropertiesFilters({ filters }: { filters: PropertyFilters }) {
                   aria-current={active ? "page" : undefined}
                   data-status-tab={status ?? "all"}
                   className={cn(
-                    "inline-flex h-9 items-center rounded-lg border px-3 text-sm font-medium whitespace-nowrap transition-colors",
+                    "inline-flex h-9 items-center rounded-lg border px-3 text-sm font-medium whitespace-nowrap",
                     active
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-card text-foreground hover:bg-accent",
@@ -176,7 +176,7 @@ export function PropertyCard({
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href={newUnitHref(p.id)} className={cn(outlineLink, "h-9 px-3")}>
+          <Link href={addWizardHref(p.id)} className={cn(outlineLink, "h-9 px-3")}>
             <PlusIcon className="size-4" />
             {t("addUnit")}
           </Link>
@@ -231,7 +231,7 @@ export function PropertyCard({
           </ul>
 
           <div className="hidden overflow-x-auto md:block">
-            <table className="w-full min-w-[680px] border-collapse">
+            <table className="w-full min-w-[42.5rem] border-collapse">
               <thead className="border-y border-border">
                 <tr>
                   <th scope="col" className={cn(head, "ps-5 lg:ps-6")}>
@@ -273,7 +273,7 @@ export function PropertyCard({
                             {u.title}
                           </Link>
                           {u.code ? (
-                            <span className="text-[11px]" dir="ltr">
+                            <span className="text-[0.6875rem]" dir="ltr">
                               #{u.code}
                             </span>
                           ) : null}
@@ -283,7 +283,7 @@ export function PropertyCard({
                     <td className={cell}>
                       <span className="flex flex-col">
                         <span className="text-foreground">{u.category ?? "-"}</span>
-                        {u.unitType ? <span className="text-[11px]">{u.unitType}</span> : null}
+                        {u.unitType ? <span className="text-[0.6875rem]">{u.unitType}</span> : null}
                       </span>
                     </td>
                     <td className={cell}>
@@ -373,7 +373,7 @@ export function PropertiesEmpty({ filters }: { filters: PropertyFilters }) {
           {t("filters.clear")}
         </Link>
       ) : (
-        <Link href={newPropertyHref} className={cn(primaryLink, "mt-2")}>
+        <Link href={addWizardHref()} className={cn(primaryLink, "mt-2")}>
           <PlusIcon className="size-4" />
           {t("add")}
         </Link>

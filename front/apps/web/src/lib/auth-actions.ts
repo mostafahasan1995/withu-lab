@@ -7,15 +7,13 @@ import {
   ordinaryEmailLogin,
   readSession,
   requestPhoneCode,
-  safeRedirectPath,
-  startSession,
   type AuthErrorCode,
-  type LoginResult,
 } from "@withu/auth";
 import { defaultLocale, isLocale, type Locale } from "@withu/i18n";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { api, sessionConfig } from "./auth";
+import { finishLogin } from "./login-session";
 
 export type PhoneActor = "business" | "ordinary";
 export type Channel = "sms" | "whatsapp";
@@ -63,17 +61,10 @@ function localeOf(value: unknown): Locale {
   return isLocale(value) ? value : defaultLocale;
 }
 
-async function finish(login: LoginResult, locale: Locale, next?: string): Promise<never> {
-  if (login.actor !== "business" && login.actor !== "ordinary") {
-    throw new Error("Unexpected actor for the web app");
-  }
-  await startSession(sessionConfig(), { ...login, actor: login.actor });
-  redirect(safeRedirectPath(next, `/${locale}/account`));
-}
-
 /**
- * One action for the three steps of the login form:
- * `send` (phone -> code), `verify` (phone + code -> session) and `email` (email + password).
+ * One action for the three steps of the two sign-in forms (user, business); the form sends
+ * its actor in a hidden field: `send` (phone -> code), `verify` (phone + code -> session) and
+ * `email` (email + password, users only).
  */
 export async function loginAction(prev: LoginState, form: FormData): Promise<LoginState> {
   const parsed = loginForm.safeParse(Object.fromEntries(form));
@@ -115,7 +106,7 @@ export async function loginAction(prev: LoginState, form: FormData): Promise<Log
         sentTo: prev.sentTo,
       };
     }
-    return finish(result.data, locale, input.next);
+    return finishLogin(result.data, locale, input.next);
   }
 
   const result = await ordinaryEmailLogin(client, {
@@ -127,7 +118,7 @@ export async function loginAction(prev: LoginState, form: FormData): Promise<Log
     const error = result.code === "invalid_input" ? "invalid_credentials" : result.code;
     return { error, email: input.email };
   }
-  return finish(result.data, locale, input.next);
+  return finishLogin(result.data, locale, input.next);
 }
 
 /** Revokes the backend token (business/ordinary logout routes), then drops the cookie. */
