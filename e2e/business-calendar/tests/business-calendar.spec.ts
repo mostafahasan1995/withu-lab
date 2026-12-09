@@ -616,6 +616,7 @@ test("6. another business can neither read nor change the calendar", async ({ pa
   const theirs = await context.newPage();
   await signIn(theirs, OTHER, PAGE);
   await expect(theirs.locator('[data-calendar-state="empty"]')).toContainText("لا توجد وحدات بعد");
+  await snap(theirs, "other-business-empty-calendar", false);
   const response = await theirs.goto(`${PAGE}?unit=${ids.unit1}`);
   expect(response?.status()).toBe(404);
   await snap(theirs, "other-business-404", false);
