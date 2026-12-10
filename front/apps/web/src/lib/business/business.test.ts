@@ -26,7 +26,9 @@ const UUID = "0b6c1c9e-0000-4000-8000-000000000001";
 
 describe("business guards", () => {
   it("sends guests to login and back to the business area afterwards", () => {
-    expect(businessRedirect(null, "ar", "/ar/business")).toBe("/ar/login?next=%2Far%2Fbusiness");
+    expect(businessRedirect(null, "ar", "/ar/business")).toBe(
+      "/ar/login/business?next=%2Far%2Fbusiness",
+    );
   });
 
   it("sends ordinary users to their account page and lets business accounts in", () => {
@@ -45,7 +47,14 @@ describe("URL search params -> filters", () => {
   it("reads status, dates and page", () => {
     expect(
       parseFilters({ status: "accept", from: "2026-12-01", to: "2026-12-31", page: "3" }),
-    ).toEqual({ status: "accept", from: "2026-12-01", to: "2026-12-31", page: 3 });
+    ).toEqual({
+      search: null,
+      sort: "latest",
+      status: "accept",
+      from: "2026-12-01",
+      to: "2026-12-31",
+      page: 3,
+    });
   });
 
   it("drops invalid values instead of failing and swaps a reversed range", () => {
@@ -160,6 +169,8 @@ describe("backend reservation -> view models", () => {
       amount: 1450.5,
       status: "accept",
       source: "reception",
+      createdAt: null,
+      received: null,
     });
   });
 

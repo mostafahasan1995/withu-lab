@@ -90,6 +90,17 @@ export class InvoiceRequestChecks {
       );
     }
     this.discountType(issues, dto.discount, dto.discount_type);
+    if (dto.has_vat !== false) {
+      for (const [index, item] of (dto.items ?? []).entries()) {
+        if (isEmpty(item.tax_id)) {
+          issues.add(
+            `items.${index}.tax_id`,
+            'required',
+            `The items.${index}.tax_id field is required.`,
+          );
+        }
+      }
+    }
     await this.stock(issues, dto);
     const lines = await this.paymentLines(issues, dto.payment_method);
     const tenant = await this.tenant(issues, userId, dto.to);

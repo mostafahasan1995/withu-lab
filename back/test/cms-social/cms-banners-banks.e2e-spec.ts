@@ -231,6 +231,165 @@ describe('CMS banners, banks and lookups (e2e)', () => {
     });
   });
 
+  describe('banner display order', () => {
+    const ids: string[] = [];
+    // Keys of a `Banner/active` row before the display order existed: the site and the
+    // mobile app read this shape, so it must not change.
+    const PUBLIC_KEYS = [
+      'description',
+      'id',
+      'image',
+      'link',
+      'name_button',
+      'num_slider',
+      'status',
+      'title',
+      'translate_file_path',
+      'translated_data',
+      'unique_id',
+    ];
+    const addBanner = (title: string, image = PNG) =>
+      request(server())
+        .post('/api/v1/admin/Banner/add')
+        .set(asAdmin())
+        .field({
+          title: `${PREFIX}${title}`,
+          description: 'desc',
+          name_button: 'go',
+          link: 'https://x.test/o',
+          num_slider: '1',
+        })
+        .attach('image', image, png);
+    const mine = (rows: { id: string }[]) =>
+      idsOf(rows).filter((id) => ids.includes(id));
+    const activeIds = async () =>
+      mine(
+        (await request(server()).get('/api/v1/Banner/active').expect(200)).body
+          .data,
+      );
+    const sorts = async () =>
+      (
+        await prisma.banner.findMany({
+          where: { id: { in: ids } },
+          orderBy: { sort: 'asc' },
+          select: { id: true, sort: true },
+        })
+      ).map((row) => [row.id, row.sort]);
+
+    it('puts each new banner last and takes images of up to 10 MB', async () => {
+      // 3 MB: over the old 2 MB limit, under the design's 10 MB.
+      const big = Buffer.concat([PNG, Buffer.alloc(3 * 1024 * 1024)]);
+      for (const [title, image] of [
+        ['A', PNG],
+        ['B', big],
+        ['C', PNG],
+      ] as const) {
+        const res = await addBanner(title, image).expect(201);
+        ids.push(res.body.data.id as string);
+      }
+      const rows = await prisma.banner.findMany({
+        where: { id: { in: ids } },
+      });
+      const sortOf = (id: string) =>
+        rows.find((row) => row.id === id)?.sort ?? -1;
+      expect(sortOf(ids[1])).toBe(sortOf(ids[0]) + 1);
+      expect(sortOf(ids[2])).toBe(sortOf(ids[1]) + 1);
+      expect(await activeIds()).toEqual(ids);
+
+      const list = await request(server())
+        .get('/api/v1/admin/Banner/index')
+        .set(asAdmin())
+        .query({ search: `${PREFIX}`, per_page: 100 })
+        .expect(200);
+      expect(mine(list.body.data.data)).toEqual(ids);
+      expect(list.body.data.data[0]).toHaveProperty('sort');
+    });
+
+    it('keeps the public row shape', async () => {
+      const active = await request(server())
+        .get('/api/v1/Banner/active')
+        .expect(200);
+      const row = (active.body.data as { id: string }[]).find(
+        (banner) => banner.id === ids[0],
+      );
+      expect(Object.keys(row ?? {}).sort()).toEqual(PUBLIC_KEYS);
+    });
+
+    it('saves a drag and drop order for the admin list and the public one', async () => {
+      await request(server())
+        .post('/api/v1/admin/Banner/updateRanking')
+        .send({ ids: [ids[2], ids[0], ids[1]] })
+        .expect(401);
+      await request(server())
+        .post('/api/v1/admin/Banner/updateRanking')
+        .set(business.headers)
+        .send({ ids: [ids[2], ids[0], ids[1]] })
+        .expect(401);
+
+      const res = await request(server())
+        .post('/api/v1/admin/Banner/updateRanking')
+        .set(asAdmin())
+        .send({ ids: [ids[2], ids[0], ids[1]] })
+        .expect(200);
+      expect(res.body.message).toBe('Update data successfully');
+      // The moved banners come first, then any banner the list did not have.
+      expect(idsOf(res.body.data).slice(0, 3)).toEqual([
+        ids[2],
+        ids[0],
+        ids[1],
+      ]);
+      expect(await sorts()).toEqual([
+        [ids[2], 1],
+        [ids[0], 2],
+        [ids[1], 3],
+      ]);
+      expect(await activeIds()).toEqual([ids[2], ids[0], ids[1]]);
+      const list = await request(server())
+        .get('/api/v1/admin/Banner/index')
+        .set(asAdmin())
+        .query({ per_page: 100 })
+        .expect(200);
+      expect(mine(list.body.data.data)).toEqual([ids[2], ids[0], ids[1]]);
+    });
+
+    it('validates the ids (400)', async () => {
+      const missing = await request(server())
+        .post('/api/v1/admin/Banner/updateRanking')
+        .set(asAdmin())
+        .send({})
+        .expect(400);
+      expect(missing.body.message).toBe('The ids field is required.');
+      const twice = await request(server())
+        .post('/api/v1/admin/Banner/updateRanking')
+        .set(asAdmin())
+        .send({ ids: [ids[0], ids[0]] })
+        .expect(400);
+      expect(twice.body.message).toBe('The selected ids is invalid.');
+      for (const unknown of ['9d2e313c-0000-4000-8000-000000000000', 'nope']) {
+        const res = await request(server())
+          .post('/api/v1/admin/Banner/updateRanking')
+          .set(asAdmin())
+          .send({ ids: [ids[0], unknown] })
+          .expect(400);
+        expect(res.body.message).toBe('The selected ids is invalid.');
+      }
+      expect(await activeIds()).toEqual([ids[2], ids[0], ids[1]]);
+    });
+
+    it('closes the gap of a deleted banner', async () => {
+      await request(server())
+        .delete(`/api/v1/admin/Banner/delete/${ids[0]}`)
+        .set(asAdmin())
+        .expect(200);
+      ids.splice(0, 1);
+      expect(await sorts()).toEqual([
+        [ids[1], 1],
+        [ids[0], 2],
+      ]);
+      expect(await activeIds()).toEqual([ids[1], ids[0]]);
+    });
+  });
+
   describe('banks', () => {
     it('requires the right actor', async () => {
       await request(server()).get('/api/v1/business/bank').expect(401);

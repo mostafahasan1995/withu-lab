@@ -56,7 +56,7 @@ export abstract class UnitRoutes {
   @ResponseMessage(MSG.displayed)
   async show(@Param('id') id: string, @CurrentAuth() auth: AuthContext) {
     await this.reads.assertShowable(id, callerOf(auth));
-    return this.reads.show(id, null);
+    return this.reads.show(id, null, false);
   }
 
   @Put('update/:id')
@@ -217,9 +217,10 @@ export abstract class UnitRoutes {
     @Body() dto: UpdateStatusDto,
     @CurrentAuth() auth: AuthContext,
   ) {
-    await this.access.require(id, callerOf(auth));
+    const caller = callerOf(auth);
+    await this.access.require(id, caller);
     return orNotFound(
-      (await this.management.updateStatus(id, dto.status)) || null,
+      (await this.management.updateStatus(id, dto.status, caller)) || null,
     );
   }
 }

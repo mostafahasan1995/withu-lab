@@ -41,6 +41,7 @@ export const presentImage = (row: Image) => toApiRow(row, STAMPS);
 export const presentPrice = (row: Price) => ({
   ...toApiRow(row, STAMPS),
   price: trimDecimal(row.price),
+  hour_price: trimDecimal(row.hourPrice),
 });
 
 export const presentPriceLastWeek = (row: PriceLastWeek) => ({

@@ -87,7 +87,8 @@ export const backendUnitDetails = {
   unit_type_id: TYPE_ID,
   type_hosting_id: HOSTING_ID,
   entry_method_id: ENTRY_ID,
-  deposit: "200",
+  // A percent of the booking total (backend price engine).
+  deposit: "20",
   access_time: "16:00:00",
   leaving_time: "12:00:00",
   house_rules: "ممنوع التدخين.",

@@ -1,0 +1,101 @@
+import type { Locale } from "@withu/i18n";
+import { bookingRowsOf, isRow } from "@/lib/business/map";
+import type { BookingFilters, BookingRow, BookingsList } from "@/lib/business/types";
+import { accountRoutes } from "./routes";
+
+/**
+ * "حجوزاتي" (design user-dashboard bookings): the signed-in user's own bookings. Pure: used by
+ * the page, the menu and the tests. Backend (withunew-back, ordinary token, only the caller's
+ * reservations):
+ * - GET  ordinaries/reservation?page=&per_page=&search=&status=   list with `can_cancel`
+ *        (`search`: booking number, property name or unit title)
+ * - GET  ordinaries/reservation/:id                                one booking (404 for others)
+ * - POST ordinaries/reservation/cancellation/:id/false             cancel now
+ * - POST ordinaries/reservation/cancellation/:id/true  `{reason}`  ask for the cancellation
+ * The URL keeps the filters (`?q=&status=&page=`, the expanded card: `?booking=`), parsed with the
+ * business list's helpers (src/lib/business/query.ts).
+ */
+
+/** A booking of the list, with the backend's "may still be cancelled" flag. */
+export type MyBookingRow = BookingRow & { canCancel: boolean };
+export type MyBookingsList = Omit<BookingsList, "rows"> & { rows: MyBookingRow[] };
+export type MyBookingsResult = ({ state: "ok" } & MyBookingsList) | { state: "error" };
+
+/** Href of the bookings page with these filters (and optionally an expanded booking). */
+export function myBookingsHref(f: BookingFilters, extra: { booking?: string | null } = {}): string {
+  const query = new URLSearchParams();
+  if (f.search) query.set("q", f.search);
+  if (f.status) query.set("status", f.status);
+  if (f.page > 1) query.set("page", String(f.page));
+  if (extra.booking) query.set("booking", extra.booking);
+  const text = query.toString();
+  return text ? `${accountRoutes.bookings}?${text}` : accountRoutes.bookings;
+}
+
+/** Query of `GET ordinaries/reservation`: page, size, search and status (newest first). */
+export function myBookingsQuery(f: BookingFilters, perPage: number): string {
+  const query = new URLSearchParams();
+  query.set("page", String(f.page));
+  query.set("per_page", String(perPage));
+  if (f.search) query.set("search", f.search);
+  if (f.status) query.set("status", f.status);
+  return query.toString();
+}
+
+/** The list's rows with `can_cancel` (bad rows dropped). */
+export function myBookingRowsOf(page: unknown, locale: Locale): MyBookingRow[] {
+  const raw = isRow(page) && Array.isArray(page.data) ? page.data.filter(isRow) : [];
+  const flags = new Map(raw.map((row) => [String(row.id), row.can_cancel === true]));
+  return bookingRowsOf(page, locale).map((row) => ({
+    ...row,
+    canCancel: flags.get(row.id) ?? false,
+  }));
+}
+
+/**
+ * How "الغاء" goes for this booking under the backend's rules for tenants: a confirmed WithU
+ * booking needs a cancellation request with a reason (the lessor's side decides), anything else
+ * is cancelled at once. The backend checks again (dates, the lessor's terms, reception bookings).
+ */
+export type CancelMode = "now" | "request";
+export const cancelModeOf = (row: Pick<BookingRow, "status" | "source">): CancelMode =>
+  row.status === "accept" && row.source !== "reception" ? "request" : "now";
+
+/** Longest reason sent with a cancellation request. */
+export const REASON_MAX = 500;
+
+/** Why the backend refused a cancellation, from its (English) texts. */
+export const CANCEL_REFUSALS = [
+  "passed",
+  "terms",
+  "request_needed",
+  "reception",
+  "already_requested",
+  "already_cancelled",
+  "reason",
+] as const;
+export type CancelRefusal = (typeof CANCEL_REFUSALS)[number];
+
+const REFUSAL_TEXTS: [CancelRefusal, RegExp][] = [
+  ["passed", /date has passed/i],
+  ["terms", /violates the lessor's terms/i],
+  ["request_needed", /submit a cancellation request/i],
+  ["reception", /through reception/i],
+  ["already_requested", /request has already been submitted/i],
+  ["already_cancelled", /already been canceled/i],
+  ["reason", /reason field is required/i],
+];
+
+export function cancelRefusalOf(message: string | undefined): CancelRefusal | null {
+  if (!message) return null;
+  return REFUSAL_TEXTS.find(([, pattern]) => pattern.test(message))?.[0] ?? null;
+}
+
+export type CancelResult =
+  | { ok: true; mode: CancelMode }
+  | {
+      ok: false;
+      error: "session" | "not_found" | "rate_limited" | "unavailable" | "backend" | "reason";
+      refusal?: CancelRefusal;
+      message?: string;
+    };

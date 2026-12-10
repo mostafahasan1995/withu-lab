@@ -4,13 +4,17 @@ import { toApiRow } from '../../common/serialization/to-api-row';
 import { isUuid } from '../../common/validation/is-uuid';
 import { ruleFailure } from '../../common/validation/rule-failure';
 import type { Prisma } from '../../generated/prisma/client';
-import { UnitStatus } from '../../generated/prisma/client';
+import { UnitAdminDecision, UnitStatus } from '../../generated/prisma/client';
 import {
   TRANSLATION_SERVICE,
   type TranslationService,
 } from '../../infra/translation';
 import { PrismaService } from '../../prisma/prisma.service';
-import { presentBusiness, presentOrdinary } from '../../users/user.presenter';
+import {
+  presentBusiness,
+  presentPublicBusiness,
+  presentPublicOrdinary,
+} from '../../users/user.presenter';
 import { dateColumn, localToday } from '../common/app-days';
 import type { Caller } from '../common/caller';
 import { customFailure, problem } from '../common/failures';
@@ -35,27 +39,8 @@ import { buildCalendar } from './unit-calendar';
 
 type Row = Record<string, unknown>;
 
-/** Fields of a tenant that the public detail hides (`makeHidden` in the old repository). */
-const HIDDEN_TENANT_FIELDS = [
-  'status',
-  'email',
-  'password',
-  'identity_residence',
-  'identity_type',
-  'tax_number',
-  'phone',
-  'deleted_at',
-  'last_update_password',
-  'last_update_phone',
-  'code_expires_at',
-];
-
-const publicTenant = (user: Parameters<typeof presentOrdinary>[0]) =>
-  Object.fromEntries(
-    Object.entries(presentOrdinary(user)).filter(
-      ([key]) => !HIDDEN_TENANT_FIELDS.includes(key),
-    ),
-  );
+/** The public routes show a unit only once an admin accepted it. */
+const ACCEPTED = UnitAdminDecision.accepted;
 
 /** Detail and owner/lookup reads of units. */
 @Injectable()
@@ -72,6 +57,7 @@ export class UnitReadService {
   /**
    * Old `ShowUnitRequest`: the unit must exist, be complete (with a complete property and an active owner),
    * and, on the business and admin routes, belong to the caller (admins pass).
+   * The public route (`caller` null) also needs the admin's acceptance.
    */
   async assertShowable(unitId: string, caller: Caller | null): Promise<void> {
     const unit = isUuid(unitId)
@@ -81,6 +67,7 @@ export class UnitReadService {
             id: true,
             deletedAt: true,
             isComplete: true,
+            acceptByAdmin: true,
             property: {
               select: {
                 userId: true,
@@ -102,7 +89,8 @@ export class UnitReadService {
       !property ||
       property.deletedAt ||
       !property.isComplete ||
-      property.user.deletedAt
+      property.user.deletedAt ||
+      (!caller && unit.acceptByAdmin !== ACCEPTED)
     ) {
       throw customFailure('id', 'The unit is not found.');
     }
@@ -114,8 +102,11 @@ export class UnitReadService {
     }
   }
 
-  /** Old `getOneUnitWithRelations`: the unit with everything its page shows. */
-  async show(unitId: string, ordinaryId: string | null) {
+  /**
+   * Old `getOneUnitWithRelations`: the unit with everything its page shows.
+   * `publicView` (no login needed): the owner's private fields are null.
+   */
+  async show(unitId: string, ordinaryId: string | null, publicView: boolean) {
     const unit = await this.prisma.unit.findFirst({
       where: { id: unitId, deletedAt: null },
       include: {
@@ -172,12 +163,15 @@ export class UnitReadService {
           translateFilePath: property.translateFilePath,
           location: property.location,
           user: user && {
-            ...presentBusiness(user),
+            ...(publicView
+              ? presentPublicBusiness(user)
+              : presentBusiness(user)),
             reviews: user.businessReviews.map((review) => ({
               ...toApiRow(review, ['userOrdinary']),
               rating: trimDecimal(review.rating),
               user_ordinary:
-                review.userOrdinary && publicTenant(review.userOrdinary),
+                review.userOrdinary &&
+                presentPublicOrdinary(review.userOrdinary),
             })),
             terms_conditions_user: user.termsConditions && {
               ...toApiRow(user.termsConditions, ['createdAt', 'updatedAt']),
@@ -261,7 +255,8 @@ export class UnitReadService {
         ...toApiRow(review, ['userOrdinary']),
         rating: trimDecimal(review.rating),
       },
-      userOrdinary: review.userOrdinary && publicTenant(review.userOrdinary),
+      userOrdinary:
+        review.userOrdinary && presentPublicOrdinary(review.userOrdinary),
     }));
     out.review_count = ratings.length;
     out.average_rating = ratings.length
@@ -291,11 +286,16 @@ export class UnitReadService {
     return out;
   }
 
-  /** `getUnitCustom`: the description of a complete unit, translated by the server on request. */
+  /** `getUnitCustom`: the description of a complete, accepted unit, translated by the server on request. */
   async custom(unitId: string, serverTranslation: boolean) {
     const unit = isUuid(unitId)
       ? await this.prisma.unit.findFirst({
-          where: { id: unitId, isComplete: true, deletedAt: null },
+          where: {
+            id: unitId,
+            isComplete: true,
+            deletedAt: null,
+            acceptByAdmin: ACCEPTED,
+          },
           select: { description: true },
         })
       : null;
@@ -309,11 +309,11 @@ export class UnitReadService {
     return { description };
   }
 
-  /** `getOneUnitWithRelationsTrans`: the unit's features by type, translated. */
+  /** `getOneUnitWithRelationsTrans`: the features of an accepted unit by type, translated. */
   async translatedFeatures(unitId: string) {
     const unit = isUuid(unitId)
       ? await this.prisma.unit.findFirst({
-          where: { id: unitId, deletedAt: null },
+          where: { id: unitId, deletedAt: null, acceptByAdmin: ACCEPTED },
           include: { features: { include: { allFeature: true } } },
         })
       : null;

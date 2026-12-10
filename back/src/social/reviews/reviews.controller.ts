@@ -73,8 +73,12 @@ export class ReviewsController {
   @Get('ordinaries/review')
   @OrdinaryAuth()
   @ResponseMessage('Data displayed successfully')
-  tenantList(@CurrentUser() tenant: UserOrdinary, @Page() page: PageRequest) {
-    return this.unitReviews.tenantList(tenant.id, page);
+  tenantList(
+    @CurrentUser() tenant: UserOrdinary,
+    @Page() page: PageRequest,
+    @Query('search') search?: string,
+  ) {
+    return this.unitReviews.tenantList(tenant.id, page, search);
   }
 
   @Post('ordinaries/business_review')

@@ -2,7 +2,7 @@
  * Site links used by the header and the footer. Paths are without the locale prefix
  * (the next-intl Link adds /ar or /en).
  *
- * TODO: stays, experiences, provider sign-up, bookings and the content pages do not exist yet;
+ * TODO: stays, experiences, bookings and the content pages do not exist yet;
  * they get built in the next steps. Update a path here and both header and footer follow.
  */
 export const routes = {
@@ -10,10 +10,14 @@ export const routes = {
   stays: "/stays",
   stayTypes: "/stays",
   experiences: "/experiences",
+  /** Chooser between the two sign-in forms (keeps `?next=`). */
   login: "/login",
+  loginUser: "/login/user",
+  loginBusiness: "/login/business",
   account: "/account",
   myBookings: "/account/bookings",
-  becomeProvider: "/providers/join",
+  /** Service-provider sign-up: a provider is a business account. */
+  becomeProvider: "/register/provider",
   helpCenter: "/help",
   privacy: "/privacy",
   terms: "/terms",

@@ -1,5 +1,12 @@
 @import "tailwindcss";
 @import "@withu/theme/tailwind.css";
+/* Dark theme and accent colours of the preferences drawer (admin only). */
+@import "@withu/theme/admin-themes.css";
+
+/* Swatch of an accent colour, whatever accent the page uses: put data-accent on the element. */
+@theme inline {
+  --color-swatch: var(--tint-600);
+}
 
 /* Shared components live outside this app; tell Tailwind to scan them. */
 @source "../../../../packages/ui/src";
