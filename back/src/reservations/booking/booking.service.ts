@@ -82,6 +82,7 @@ export class BookingService {
     const units = await this.unitsOf(this.prisma, plan.unitIds);
     await this.guardQuote(caller, plan, units);
     await this.checks.check(caller, dto, plan, units);
+    this.checkout.checkReturnUrl(dto.return_url);
 
     const outbox: Outbox = [];
     const reservation = await this.prisma.$transaction(
@@ -94,7 +95,12 @@ export class BookingService {
 
     const amount = this.paymentDue(caller, dto, plan);
     const payment = amount.gt(0)
-      ? await this.checkout.start(reservation.id, reservation.uniqueId, amount)
+      ? await this.checkout.start(
+          reservation.id,
+          reservation.uniqueId,
+          amount,
+          dto.return_url,
+        )
       : null;
     return { reservation, payment };
   }

@@ -1,5 +1,5 @@
 import type { Locale } from "@withu/i18n";
-import { bookingRowsOf, isRow } from "@/lib/business/map";
+import { bookingRowsOf, isRow, num, obj } from "@/lib/business/map";
 import type { BookingFilters, BookingRow, BookingsList } from "@/lib/business/types";
 import { accountRoutes } from "./routes";
 
@@ -12,12 +12,35 @@ import { accountRoutes } from "./routes";
  * - GET  ordinaries/reservation/:id                                one booking (404 for others)
  * - POST ordinaries/reservation/cancellation/:id/false             cancel now
  * - POST ordinaries/reservation/cancellation/:id/true  `{reason}`  ask for the cancellation
+ * - PUT  ordinaries/reservation/complete/:id           "ادفع الآن" (src/lib/stays/checkout-actions.ts)
  * The URL keeps the filters (`?q=&status=&page=`, the expanded card: `?booking=`), parsed with the
  * business list's helpers (src/lib/business/query.ts).
  */
 
+/**
+ * What "ادفع الآن" offers for a booking that waits for its payment: the deposit (`partial_amount`
+ * of its price snapshot, only when the unit has a deposit), the full amount, and what is left
+ * after the deposit.
+ */
+export type PayOptions = { deposit: number | null; total: number; balance: number };
+
 /** A booking of the list, with the backend's "may still be cancelled" flag. */
-export type MyBookingRow = BookingRow & { canCancel: boolean };
+export type MyBookingRow = BookingRow & { canCancel: boolean; pay: PayOptions | null };
+
+/** The pay options of a reservation row (null when it has no final price). */
+export function payOptionsOf(row: Record<string, unknown>): PayOptions | null {
+  const total = num(row.final_price);
+  if (total === null) return null;
+  const details = obj(row.price_calculation_details);
+  const units = Array.isArray(details.details_unit_prices) ? details.details_unit_prices : [];
+  const percent = num(obj(units[0]).deposit) ?? 0;
+  const deposit = percent > 0 ? num(details.partial_amount) : null;
+  return {
+    deposit,
+    total,
+    balance: deposit === null ? 0 : (num(details.balance) ?? Math.max(0, total - deposit)),
+  };
+}
 export type MyBookingsList = Omit<BookingsList, "rows"> & { rows: MyBookingRow[] };
 export type MyBookingsResult = ({ state: "ok" } & MyBookingsList) | { state: "error" };
 
@@ -45,11 +68,15 @@ export function myBookingsQuery(f: BookingFilters, perPage: number): string {
 /** The list's rows with `can_cancel` (bad rows dropped). */
 export function myBookingRowsOf(page: unknown, locale: Locale): MyBookingRow[] {
   const raw = isRow(page) && Array.isArray(page.data) ? page.data.filter(isRow) : [];
-  const flags = new Map(raw.map((row) => [String(row.id), row.can_cancel === true]));
-  return bookingRowsOf(page, locale).map((row) => ({
-    ...row,
-    canCancel: flags.get(row.id) ?? false,
-  }));
+  const byId = new Map(raw.map((row) => [String(row.id), row]));
+  return bookingRowsOf(page, locale).map((row) => {
+    const source = byId.get(row.id);
+    return {
+      ...row,
+      canCancel: source?.can_cancel === true,
+      pay: row.status === "payment_pending" && source ? payOptionsOf(source) : null,
+    };
+  });
 }
 
 /**

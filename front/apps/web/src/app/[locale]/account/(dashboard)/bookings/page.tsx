@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
 import { MyBookingMenu } from "@/components/account/my-booking-menu";
+import { PayNowButton } from "@/components/account/pay-now";
 import {
   MyBookingsEmpty,
   MyBookingsError,
@@ -41,6 +42,7 @@ async function Results({
   expanded: string | null;
 }) {
   const result = await getMyBookings(locale, filters);
+  const status = await getTranslations("web.userDashboard.bookings.statusUser");
   if (result.state === "error") return <MyBookingsError filters={filters} />;
   if (result.rows.length === 0) return <MyBookingsEmpty filters={filters} />;
   const rows = new Map(result.rows.map((row) => [row.id, row]));
@@ -50,15 +52,19 @@ async function Results({
       filters={filters}
       expanded={expanded}
       hrefOf={myBookingsHref}
+      statusLabel={(s) => status(s)}
       menu={(b) => {
         const row = rows.get(b.id) as MyBookingRow;
         return (
-          <MyBookingMenu
-            id={b.id}
-            code={b.code}
-            canCancel={row.canCancel}
-            mode={cancelModeOf(row)}
-          />
+          <>
+            {row.pay ? <PayNowButton id={b.id} code={b.code} options={row.pay} /> : null}
+            <MyBookingMenu
+              id={b.id}
+              code={b.code}
+              canCancel={row.canCancel}
+              mode={cancelModeOf(row)}
+            />
+          </>
         );
       }}
       details={

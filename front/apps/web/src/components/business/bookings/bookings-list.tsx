@@ -18,7 +18,7 @@ const stripTone: Record<BookingStatus, string> = {
   cancel: "bg-destructive text-destructive-foreground",
 };
 
-export function StatusStrip({ status }: { status: BookingStatus }) {
+export function StatusStrip({ status, label }: { status: BookingStatus; label?: string }) {
   const t = useTranslations("web.business.bookings.status");
   return (
     <span
@@ -29,7 +29,9 @@ export function StatusStrip({ status }: { status: BookingStatus }) {
       )}
     >
       {/* Read from the bottom up, like the design. */}
-      <span className="rotate-180 whitespace-nowrap [writing-mode:vertical-rl]">{t(status)}</span>
+      <span className="rotate-180 whitespace-nowrap [writing-mode:vertical-rl]">
+        {label ?? t(status)}
+      </span>
     </span>
   );
 }
@@ -55,6 +57,8 @@ type Props = {
   hrefOf?: (filters: BookingFilters, extra?: { booking?: string | null }) => string;
   /** The ⋮ menu of a card (default: the business one: details, cancel, delete). */
   menu?: (booking: BookingRow) => ReactNode;
+  /** Status names of the strip (default: the business ones; the guest's list has its own). */
+  statusLabel?: (status: BookingStatus) => string;
 };
 
 /**
@@ -69,6 +73,7 @@ export function BookingsCards({
   details,
   hrefOf = bookingsHref,
   menu,
+  statusLabel,
 }: Props) {
   const t = useTranslations("web.business.bookings");
   const currency = useTranslations("web.business")("currencyShort");
@@ -91,7 +96,7 @@ export function BookingsCards({
                 aria-labelledby={`booking-${b.id}`}
                 className="flex overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-sm"
               >
-                <StatusStrip status={b.status} />
+                <StatusStrip status={b.status} label={statusLabel?.(b.status)} />
                 <div className="flex min-w-0 flex-1 flex-col">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-5">
                     <div className="flex min-w-0 flex-1 flex-col gap-2">

@@ -49,9 +49,11 @@ jobs:
       - name: format:check
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run format:check
+      # --forceExit: every suite passes in ~20 s, but an open handle kept Jest alive until the job
+      # timed out (the step was cancelled after 19 minutes on the 2-vCPU runners).
       - name: unit tests
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm test -- --ci
+        run: npm test -- --ci --forceExit
       - name: build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run build
@@ -144,9 +146,14 @@ jobs:
             -e '/^PAYMENT_WEBHOOK_SECRET=/d' .env
       - run: npm ci --no-audit --no-fund
       - run: npm run db:setup
+      # On the 2-vCPU runners Jest ran every suite in one process and its heap ran out (~2 GB):
+      # two workers, recycled once they hold 1 GB, a bigger heap, and --forceExit for open handles.
       - name: e2e tests
+        env:
+          NODE_OPTIONS: --max-old-space-size=3072
         run: |
-          npm run test:e2e -- --ci --testNamePattern "^(?!.*(${KNOWN_FLAKY})).*$"
+          npm run test:e2e -- --ci --maxWorkers=2 --workerIdleMemoryLimit=1G --forceExit \
+            --testNamePattern "^(?!.*(${KNOWN_FLAKY})).*$"
       # pre-existing in GitLab develop@cd08d51e8477fc156470c56d2ba6a28b1d05dd0d (remove continue-on-error once fixed there):
       # - reservation-lifecycle "cancels bookings that waited...": cancelUnpaid() scans every reservation in the
       #   database, so payment_pending bookings of suites running in parallel make the count 2+ instead of 1.
@@ -155,4 +162,4 @@ jobs:
       - name: e2e tests (known flaky, pre-existing)
         if: ${{ !cancelled() }}
         continue-on-error: true
-        run: npm run test:e2e -- --ci --testPathPatterns "test/reservations/(reservation-lifecycle|booking-race)\.e2e-spec\.ts"
+        run: npm run test:e2e -- --ci --forceExit --testPathPatterns "test/reservations/(reservation-lifecycle|booking-race)\.e2e-spec\.ts"

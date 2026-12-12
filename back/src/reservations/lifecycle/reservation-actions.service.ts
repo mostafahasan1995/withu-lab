@@ -164,10 +164,16 @@ export class ReservationActions {
       dto,
       details.details_unit_prices?.[0]?.deposit,
     );
+    this.checkout.checkReturnUrl(dto.return_url);
     const amount = dto.received_amount_tenant
       ? money(reservation.finalPrice)
       : money(details.partial_amount);
-    return this.checkout.start(reservation.id, reservation.uniqueId, amount);
+    return this.checkout.start(
+      reservation.id,
+      reservation.uniqueId,
+      amount,
+      dto.return_url,
+    );
   }
 
   /** Gives the reservation to another tenant account (created from the phone when it is new). */
