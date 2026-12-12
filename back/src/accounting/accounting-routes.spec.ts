@@ -67,6 +67,8 @@ const EXPECTED = [
   `PUT ${COA}/journals/:id`,
   `PATCH ${COA}/journals/:id`,
   `DELETE ${COA}/journals/:id`,
+  `GET ${COA}/manual-journals`,
+  `DELETE ${COA}/manual-journals/:id`,
   `GET ${COA}/JournalsEasy`,
   `POST ${COA}/JournalsEasy`,
   `PUT ${COA}/JournalsEasy/:id`,

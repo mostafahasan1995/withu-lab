@@ -11,13 +11,19 @@ import { MenusController } from './menus/menus.controller';
 import { MenusService } from './menus/menus.service';
 import { PagesController } from './pages/pages.controller';
 import { PagesService } from './pages/pages.service';
+import { SitePagesController } from './site-pages/site-pages.controller';
+import { SitePagesService } from './site-pages/site-pages.service';
 
-/** Site content and lookups: config data, banners, pages, footer, menus and banks. */
+/**
+ * Site content and lookups: config data, banners, pages, the fixed site pages (terms, privacy,
+ * contact), footer, menus and banks.
+ */
 @Module({
   controllers: [
     LookupsController,
     BannersController,
     PagesController,
+    SitePagesController,
     FooterController,
     MenusController,
     BanksController,
@@ -26,6 +32,7 @@ import { PagesService } from './pages/pages.service';
     LookupsService,
     BannersService,
     PagesService,
+    SitePagesService,
     FooterService,
     MenusService,
     BanksService,

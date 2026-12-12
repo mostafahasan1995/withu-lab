@@ -152,7 +152,9 @@ export async function cleanEInvoices(prisma: PrismaService, userId: string) {
     where: { item: { userId } },
   });
   await prisma.creditorEInvoice.deleteMany({ where: { userId } });
+  await prisma.financialBond.deleteMany({ where: { userId } });
   await prisma.electronicInvoice.deleteMany({ where: { from: userId } });
+  await prisma.coupon.deleteMany({ where: { userId } });
   await prisma.bankAccount.deleteMany({ where: { userId } });
 }
 

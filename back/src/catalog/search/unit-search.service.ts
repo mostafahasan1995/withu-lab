@@ -5,6 +5,7 @@ import { isUuid } from '../../common/validation/is-uuid';
 import {
   ReservationMode,
   RentType,
+  UnitAdminDecision,
   UnitStatus,
 } from '../../generated/prisma/client';
 import type { Prisma } from '../../generated/prisma/client';
@@ -346,6 +347,8 @@ export class UnitSearchService {
     const where: Prisma.UnitWhereInput = {
       deletedAt: null,
       status: UnitStatus.active,
+      // Only units an admin accepted are public, whatever their status says.
+      acceptByAdmin: UnitAdminDecision.accepted,
       isComplete: true,
       property: {
         is: {

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type Decimal from 'decimal.js';
 import { dateColumn, localToday } from '../../catalog/common/app-days';
+import { dateToString } from '../../catalog/common/values';
 import { isUuid } from '../../common/validation/is-uuid';
 import { PrismaService } from '../../prisma/prisma.service';
 import type {
@@ -12,6 +13,38 @@ import type {
 export const NEW_PROPERTY_PROMOTION_KEY = 'NEW_PROPERTY_PROMOTION';
 /** The new-property promotion applies while the unit has had at most this many bookings. */
 const PROMOTION_MAX_BOOKINGS = 2;
+
+/**
+ * Night or hour price of a unit: hour bookings take the hour price of a unit that rents by the
+ * day and by the hour (`hour_price`); everything else takes `price`, as before.
+ */
+export function basePriceOf(
+  price: {
+    price: Decimal.Value | null;
+    hourPrice: Decimal.Value | null;
+  } | null,
+  rentType: RentKind,
+): Decimal.Value {
+  const hour = rentType === 'hour' ? price?.hourPrice : null;
+  return hour ?? price?.price ?? 0;
+}
+
+/**
+ * Date prices (business calendar) replace `price` on their date, so they count for day bookings,
+ * and for hour bookings only when those take `price` (the unit has no `hour_price`).
+ */
+export function datePricesApply(
+  price: { hourPrice: Decimal.Value | null } | null,
+  rentType: RentKind,
+): boolean {
+  return rentType === 'day' || (price?.hourPrice ?? null) === null;
+}
+
+/** The booked period (`Y-m-d` or `Y-m-d H:i:s`): only its date prices are read. */
+export interface PricedPeriod {
+  from: string;
+  to: string;
+}
 
 export interface LoadedPricing {
   units: UnitPricingInput[];
@@ -60,6 +93,20 @@ export class PriceDataLoader {
       },
     });
     return coupon && coupon.remainingUsage < coupon.numUsage
+      ? { id: coupon.id, type: coupon.typeCoupon, value: coupon.valueCoupon }
+      : null;
+  }
+
+  /** The lessor's coupon with this code, whatever its uses and period (an edited booking keeps it). */
+  async couponByCode(
+    code: string,
+    lessorId: string,
+  ): Promise<(Discount & { id: string }) | null> {
+    const coupon = await this.prisma.coupon.findFirst({
+      where: { userId: lessorId, code },
+      orderBy: { createdAt: 'desc' },
+    });
+    return coupon
       ? { id: coupon.id, type: coupon.typeCoupon, value: coupon.valueCoupon }
       : null;
   }
@@ -114,6 +161,7 @@ export class PriceDataLoader {
     serviceIds: string[],
     rentType: RentKind,
     now = new Date(),
+    period?: PricedPeriod,
   ): Promise<LoadedPricing> {
     const today = dateColumn(localToday(now));
     const rows = await this.prisma.unit.findMany({
@@ -122,6 +170,16 @@ export class PriceDataLoader {
         property: { select: { userId: true } },
         price: true,
         priceLastWeek: true,
+        dayPrices: period
+          ? {
+              where: {
+                date: {
+                  gte: dateColumn(period.from.slice(0, 10)),
+                  lte: dateColumn(period.to.slice(0, 10)),
+                },
+              },
+            }
+          : true,
         longTimePrices: { include: { longPrice: true } },
         services: {
           include: { service: true },
@@ -158,10 +216,15 @@ export class PriceDataLoader {
         unitId: row.id,
         title: row.title,
         deposit: row.deposit,
-        basePrice: row.price?.price ?? 0,
+        basePrice: basePriceOf(row.price, rentType),
         weekendPrices: Object.fromEntries(
           row.priceLastWeek.map((p) => [p.day, p.price]),
         ),
+        dayPrices: datePricesApply(row.price, rentType)
+          ? Object.fromEntries(
+              row.dayPrices.map((p) => [dateToString(p.date), p.price]),
+            )
+          : {},
         deal:
           rentType === 'day' && row.deals[0]
             ? { id: row.deals[0].id, price: row.deals[0].price }

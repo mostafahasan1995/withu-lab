@@ -406,5 +406,140 @@ describe('CMS pages, menus and footer (e2e)', () => {
       expect(await prisma.socialMedia.count({ where: { footerId } })).toBe(0);
       await prisma.page.deleteMany({ where: { name: { startsWith: PREFIX } } });
     });
+
+    it('names social links, changes and removes the logo', async () => {
+      const created = await request(server())
+        .post('/api/v1/admin/settings/footer/crud')
+        .set(asAdmin())
+        .field('id', footerId)
+        .field('social_media[0][operation]', 'create')
+        .field('social_media[0][name]', 'Facebook')
+        .field('social_media[0][url]', 'https://facebook.test/withu')
+        .attach('social_media[0][icon]', PNG, png('f.png'))
+        .attach('logo', PNG, png('logo.png'))
+        .expect(200);
+      expect(created.body.data).toBe(true);
+      const social = await prisma.socialMedia.findFirstOrThrow({
+        where: { footerId },
+      });
+      expect(social).toMatchObject({
+        name: 'Facebook',
+        url: 'https://facebook.test/withu',
+      });
+      const read = await request(server())
+        .get('/api/v1/settings/footer/index')
+        .expect(200);
+      const out = (
+        read.body.data as {
+          id: string;
+          logo: string;
+          social_medias: Record<string, unknown>[];
+        }[]
+      ).find((f) => f.id === footerId);
+      expect(out?.social_medias).toEqual([
+        expect.objectContaining({ id: social.id, name: 'Facebook' }),
+      ]);
+
+      // Rename only: the url and the icon stay.
+      await request(server())
+        .post('/api/v1/admin/settings/footer/crud')
+        .set(asAdmin())
+        .send({
+          id: footerId,
+          social_media: [
+            { operation: 'update', id: social.id, name: 'Instagram' },
+          ],
+        })
+        .expect(200);
+      expect(
+        await prisma.socialMedia.findUniqueOrThrow({
+          where: { id: social.id },
+        }),
+      ).toMatchObject({
+        name: 'Instagram',
+        url: 'https://facebook.test/withu',
+        icon: social.icon,
+      });
+
+      const { logo } = await prisma.footer.findUniqueOrThrow({
+        where: { id: footerId },
+      });
+      expect(existsSync(join(storageDir, logo as string))).toBe(true);
+      await request(server())
+        .post('/api/v1/admin/settings/footer/crud')
+        .set(asAdmin())
+        .send({ id: footerId, remove_logo: true })
+        .expect(200);
+      const after = await prisma.footer.findUniqueOrThrow({
+        where: { id: footerId },
+      });
+      expect(after.logo).toBeNull();
+      expect(after.introduction).toBe('new intro');
+      expect(existsSync(join(storageDir, logo as string))).toBe(false);
+      const bad = await request(server())
+        .post('/api/v1/admin/settings/footer/crud')
+        .set(asAdmin())
+        .send({ id: footerId, remove_logo: 'maybe' })
+        .expect(400);
+      expect(bad.body.message).toBe(
+        'The remove logo field must be true or false.',
+      );
+
+      await request(server())
+        .post('/api/v1/admin/settings/footer/crud')
+        .set(asAdmin())
+        .send({
+          id: footerId,
+          social_media: [{ operation: 'delete', id: social.id }],
+        })
+        .expect(200);
+      expect(await prisma.socialMedia.count({ where: { footerId } })).toBe(0);
+      expect(existsSync(join(storageDir, social.icon))).toBe(false);
+    });
+
+    it('edits the newest footer without an id, and makes the first one', async () => {
+      const newest = await prisma.footer.create({
+        data: { copyright: `${PREFIX}newest`, introduction: 'old' },
+      });
+      await request(server())
+        .post('/api/v1/admin/settings/footer/crud')
+        .set(asAdmin())
+        .send({ introduction: 'from the admin page' })
+        .expect(200);
+      expect(
+        await prisma.footer.findUniqueOrThrow({ where: { id: newest.id } }),
+      ).toMatchObject({ introduction: 'from the admin page' });
+      expect(
+        await prisma.footer.findUniqueOrThrow({ where: { id: footerId } }),
+      ).toMatchObject({ introduction: 'new intro' });
+
+      // A database without a footer (a new install): the first save makes it.
+      await prisma.footer.deleteMany({});
+      await request(server())
+        .post('/api/v1/admin/settings/footer/crud')
+        .set(asAdmin())
+        .field('introduction', 'first footer')
+        .field('social_media[0][operation]', 'create')
+        .field('social_media[0][name]', 'X')
+        .field('social_media[0][url]', 'https://x.test/withu')
+        .attach('social_media[0][icon]', PNG, png('x.png'))
+        .expect(200);
+      const footers = await prisma.footer.findMany({
+        include: { socialMedia: true },
+      });
+      expect(footers).toHaveLength(1);
+      expect(footers[0]).toMatchObject({ introduction: 'first footer' });
+      expect(footers[0].socialMedia).toEqual([
+        expect.objectContaining({ name: 'X', url: 'https://x.test/withu' }),
+      ]);
+      const read = await request(server())
+        .get('/api/v1/settings/footer/index')
+        .expect(200);
+      expect(read.body.data[0]).toMatchObject({
+        id: footers[0].id,
+        introduction: 'first footer',
+      });
+      await prisma.footer.deleteMany({ where: { id: footers[0].id } });
+    });
   });
 });

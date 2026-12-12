@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PageRequest, paginateOrAll } from '../../common/pagination/paginate';
 import { isUuid } from '../../common/validation/is-uuid';
 import { presentBusiness } from '../../users/user.presenter';
-import { UnitStatus } from '../../generated/prisma/client';
+import { UnitAdminDecision, UnitStatus } from '../../generated/prisma/client';
 import type { Prisma } from '../../generated/prisma/client';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -20,10 +20,10 @@ import { UnitPresenter } from '../common/unit.presenter';
 import type { UnitRow } from '../common/unit.presenter';
 import { UnitExtras } from '../units/unit-extras.service';
 import { UnitManagementService } from '../units/unit-management.service';
-import { UnitParts } from '../units/unit-parts.service';
+import { hourPriceValue, UnitParts } from '../units/unit-parts.service';
 import type { LongPriceInput } from '../units/unit-parts.service';
 import { UpdateWizardDto } from '../units/unit.dto';
-import { isOne, toText } from '../common/values';
+import { isOne, toText, trimDecimal } from '../common/values';
 import { toLocationData } from './location-data';
 
 const NO_PROPERTIES = { id: { in: [] } } satisfies Prisma.PropertyWhereInput;
@@ -110,11 +110,15 @@ export class PropertyService {
     );
   }
 
-  /** Owner list (`business/property`) and public list of a business user (`property/{id}`). */
+  /**
+   * Owner list (`business/property`) and public list of a business user (`property/{id}`).
+   * The public list (`publicView`) shows only the units an admin accepted.
+   */
   list(
     page: PageRequest,
     filters: { search?: string; status?: string; created_at?: string },
     userId: string,
+    publicView = false,
   ) {
     const created = filters.created_at ? dayBounds(filters.created_at) : null;
     const where: Prisma.PropertyWhereInput = !isUuid(userId)
@@ -139,6 +143,7 @@ export class PropertyService {
     const unitFilter: Prisma.UnitWhereInput = {
       deletedAt: null,
       isComplete: true,
+      ...(publicView && { acceptByAdmin: UnitAdminDecision.accepted }),
       ...(filters.status &&
         (isUnitStatus(filters.status)
           ? { status: filters.status }
@@ -541,7 +546,15 @@ export class PropertyService {
         id,
         dto.price,
         dto.type ?? 'day',
+        dto.hour_price,
       );
+    } else if (has(dto.hour_price)) {
+      // Only the hour price: it goes on the saved price row.
+      await this.prisma.price.updateMany({
+        where: { unitId: requireUnit() },
+        data: { hourPrice: hourPriceValue(dto.hour_price) },
+      });
+      result.hour_price = trimDecimal(hourPriceValue(dto.hour_price));
     }
     if (has(dto.last_week_price)) {
       result.last_week_price = await this.parts.upsertLastWeekPrices(

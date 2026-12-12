@@ -71,6 +71,30 @@ describe('Cancellation, gifting, completion and the unpaid clean-up (e2e)', () =
       expect(admin.body.data.data.map((row: Json) => row.id)).toContain(paidId);
       await request(w.server()).get(mine('')).expect(401);
     });
+
+    it('searches the own list by booking number, property name or unit title', async () => {
+      const booking = await w.prisma.reservation.findUniqueOrThrow({
+        where: { id: paidId },
+        include: { property: true, reservedUnits: { include: { unit: true } } },
+      });
+      const unitTitle = booking.reservedUnits[0]?.unit?.title ?? '';
+      const found = async (search: string, who = tenant) =>
+        (
+          await request(w.server())
+            .get(mine(''))
+            .query({ search, sort: 'oldest' })
+            .set(who.headers)
+            .expect(200)
+        ).body.data.data.map((row: Json) => row.id);
+      expect(await found(`#${booking.uniqueId}`)).toEqual([paidId]);
+      expect(await found(booking.property?.name ?? '')).toEqual([paidId]);
+      expect(await found(unitTitle.toUpperCase())).toEqual([paidId]);
+      expect(await found('no such place')).toEqual([]);
+      // Another tenant searching the same name never sees it.
+      expect(
+        await found(booking.property?.name ?? '', await w.newTenant()),
+      ).toEqual([]);
+    });
   });
 
   describe('cancellation', () => {

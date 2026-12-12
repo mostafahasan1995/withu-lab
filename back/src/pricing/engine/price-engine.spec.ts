@@ -576,3 +576,141 @@ describe('response shape', () => {
     expect(api.lessor_discount_details).toEqual({ type: 'fixed', value: 12.5 });
   });
 });
+
+describe('date prices (business calendar)', () => {
+  // Wed 04, Thu 05, Fri 06 (THREE); the weekend prices are 150 / 200 / 180.
+  const weekend = { thursday: 150, friday: 200, saturday: 180 };
+
+  it('59. a date price replaces the base price of its night, in a group keyed by its date', () => {
+    const r = run({
+      ...THREE,
+      units: [unit({ dayPrices: { '2026-11-04': 70 } })],
+    });
+    expect(r.totalPrice.toNumber()).toBe(70 + 100 + 100);
+    expect(r.units[0].groups['2026-11-04']).toMatchObject({ count: 1 });
+    expect(r.units[0].groups['2026-11-04'].beforePrice.toNumber()).toBe(70);
+    expect(Object.keys(r.units[0].groups)).toEqual([
+      '2026-11-04',
+      'thursday',
+      'friday',
+    ]);
+    expect(r.units[0].first.beforePrice.toNumber()).toBe(70);
+  });
+
+  it('60. a date price comes before the weekend price; other nights keep theirs', () => {
+    const r = run({
+      ...THREE,
+      units: [
+        unit({ weekendPrices: weekend, dayPrices: { '2026-11-05': 90 } }),
+      ],
+    });
+    expect(r.totalPrice.toNumber()).toBe(100 + 90 + 200);
+    expect(Object.keys(r.units[0].groups)).toEqual([
+      'other_days',
+      '2026-11-05',
+      'friday',
+    ]);
+  });
+
+  it('61. long-stay discounts apply on top of a date price', () => {
+    const r = run({
+      from: '2026-11-02',
+      to: '2026-11-09',
+      units: [
+        unit({
+          longStay: [{ numDay: 7, percent: 10 }],
+          dayPrices: { '2026-11-03': 200 },
+        }),
+      ],
+    });
+    // 6 nights of 100 and one of 200, 10% off each.
+    expect(r.units[0].totalBefore.toNumber()).toBe(800);
+    expect(r.totalPrice.toNumber()).toBe(720);
+    expect(r.units[0].groups['2026-11-03'].afterPrice.toNumber()).toBe(180);
+  });
+
+  it('62. the new-property promotion and offers apply on top of a date price', () => {
+    const promoted = run({
+      units: [
+        unit({ newPropertyPromotion: true, dayPrices: { '2026-11-04': 50 } }),
+      ],
+    });
+    expect(promoted.totalPrice.toNumber()).toBe(40);
+    const offered = run({
+      units: [
+        unit({
+          offer: { id: 'o1', type: 'fixed', value: 5 },
+          dayPrices: { '2026-11-04': 50 },
+        }),
+      ],
+    });
+    expect(offered.totalPrice.toNumber()).toBe(45);
+  });
+
+  it('63. a deal still fixes the first night (its before price is the date price)', () => {
+    const r = run({
+      ...THREE,
+      units: [
+        unit({
+          deal: { id: 'd1', price: 60 },
+          dayPrices: { '2026-11-04': 70, '2026-11-05': 80 },
+        }),
+      ],
+    });
+    expect(r.units[0].groups.deal.beforePrice.toNumber()).toBe(70);
+    expect(r.units[0].groups.deal.afterPrice.toNumber()).toBe(60);
+    expect(r.units[0].groups['2026-11-05'].afterPrice.toNumber()).toBe(80);
+    expect(r.totalPrice.toNumber()).toBe(60 + 80 + 100);
+  });
+
+  it('64. hour bookings take the date price for the hours of that date only', () => {
+    const r = run({
+      rentType: 'hour',
+      from: '2026-11-04 22:00:00',
+      to: '2026-11-05 02:00:00',
+      units: [unit({ dayPrices: { '2026-11-05': 30 } })],
+    });
+    // 22:00 and 23:00 on the 4th at 100, 00:00 and 01:00 on the 5th at 30.
+    expect(r.units[0].count).toBe(4);
+    expect(r.totalPrice.toNumber()).toBe(260);
+    expect(r.units[0].groups).toEqual({});
+  });
+
+  it('65. no date price, or none in the period: the result is the same as before', () => {
+    const plain = run({ ...THREE, units: [unit({ weekendPrices: weekend })] });
+    for (const dayPrices of [{}, { '2026-12-25': 10 }]) {
+      const priced = run({
+        ...THREE,
+        units: [unit({ weekendPrices: weekend, dayPrices })],
+      });
+      expect(presentPrice(priced, null)).toEqual(presentPrice(plain, null));
+    }
+  });
+
+  it('66. the response lists the date group with its own totals', () => {
+    const api = presentPrice(
+      run({ ...THREE, units: [unit({ dayPrices: { '2026-11-06': 100.5 } })] }),
+      null,
+    );
+    const detail = (api.details_unit_prices as Record<string, unknown>[])[0];
+    const night = {
+      beforePrice: 100,
+      afterPrice: 100,
+      count: 1,
+      total_price_before: 100,
+      total_price_after: 100,
+    };
+    expect(detail.days).toEqual({
+      other_days: night,
+      thursday: night,
+      '2026-11-06': {
+        beforePrice: 100.5,
+        afterPrice: 100.5,
+        count: 1,
+        total_price_before: 100.5,
+        total_price_after: 100.5,
+      },
+    });
+    expect(detail.total_unit_price).toBe(300.5);
+  });
+});

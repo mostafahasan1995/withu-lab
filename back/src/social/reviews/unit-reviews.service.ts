@@ -33,6 +33,9 @@ const HIDDEN = ['updatedAt'];
 
 type ReviewRow = Prisma.UnitReviewGetPayload<object>;
 
+/** The `unit` of a listed review; `property_id` lets the owner open the unit's property. */
+const reviewUnitSelect = { id: true, title: true, propertyId: true } as const;
+
 export interface OwnerReviewQuery {
   rating?: string;
   reason?: string;
@@ -120,11 +123,16 @@ export class UnitReviewsService implements OnModuleInit {
     );
   }
 
-  /** Reviews written by one tenant. */
-  tenantList(tenantId: string, page: PageRequest) {
+  /** Reviews written by one tenant, optionally searched (rating, readable number, text, unit title). */
+  async tenantList(tenantId: string, page: PageRequest, search?: string) {
+    const text = filled(search);
     return this.paged(
       page,
-      { deletedAt: null, userOrdinaryId: tenantId },
+      {
+        deletedAt: null,
+        userOrdinaryId: tenantId,
+        ...(text && { OR: await this.searchConditions(text) }),
+      },
       'desc',
       (rows) => this.withUnit(rows),
       'createdAt',
@@ -231,7 +239,7 @@ export class UnitReviewsService implements OnModuleInit {
             orderBy: [{ [orderBy]: direction }, { id: 'desc' }],
             include: {
               userOrdinary: { select: tenantSelect },
-              unit: { select: { id: true, title: true } },
+              unit: { select: reviewUnitSelect },
             },
             skip,
             take,
@@ -279,12 +287,14 @@ export class UnitReviewsService implements OnModuleInit {
     return rows.map((row) => row.id);
   }
 
+  /** Rating, readable number, review text, unit title or the tenant's name. */
   private async searchConditions(
     search: string,
   ): Promise<Prisma.UnitReviewWhereInput[]> {
     const like = { contains: search, mode: 'insensitive' } as const;
     return [
       { id: { in: await this.idsByRating(search) } },
+      { uniqueId: like },
       { reason: like },
       { unit: { title: like } },
       { userOrdinary: { username: like } },

@@ -5,12 +5,16 @@ import {
   IsIn,
   IsNotEmpty,
   IsOptional,
+  IsString,
+  MaxLength,
   ValidateNested,
 } from 'class-validator';
 import {
   IsDateValue,
   IsExistingId,
+  IsLaravelBoolean,
   IsNumeric,
+  Nullable,
   NumericMin,
   Sometimes,
 } from '../../accounting/common/validators';
@@ -32,7 +36,7 @@ export class PaymentLineDto {
 }
 
 /** One line of an invoice (old `items.*`). Values are only required, as in the old rules. */
-class ItemDto {
+class BaseItemDto {
   @IsNotEmpty()
   price: string | number;
 
@@ -46,13 +50,23 @@ class ItemDto {
   item_name: string;
 
   @IsNotEmpty()
-  tax_id: string;
-
-  @IsNotEmpty()
   category_name: string;
 }
 
-export class InvoiceItemDto extends ItemDto {
+/** Credit note lines (and sales lines of a VAT invoice) need their tax. */
+class ItemDto extends BaseItemDto {
+  @IsNotEmpty()
+  tax_id: string;
+}
+
+/**
+ * A sales invoice line. `tax_id` is required unless the invoice says `has_vat: false`
+ * (checked in `InvoiceRequestChecks`, which can see the whole body).
+ */
+export class InvoiceItemDto extends BaseItemDto {
+  @Allow()
+  tax_id?: string | null;
+
   @Allow()
   product_id?: string | null;
 }
@@ -100,6 +114,38 @@ export class StoreInvoiceDto {
   @ValidateNested({ each: true })
   @Type(() => PaymentLineDto)
   payment_method?: PaymentLineDto[];
+
+  /** Invoice (issue) date, `YYYY-MM-DD`; today when not sent. */
+  @Nullable()
+  @IsDateValue()
+  date?: string | null;
+
+  /** Supply date, `YYYY-MM-DD`; today when not sent. */
+  @Nullable()
+  @IsDateValue()
+  supply_date?: string | null;
+
+  /** `false`: no VAT on any line (0%, lines need no tax). Default true. */
+  @Sometimes()
+  @IsLaravelBoolean()
+  has_vat?: boolean;
+
+  @Nullable()
+  @IsString()
+  @MaxLength(255)
+  client_email?: string | null;
+
+  /** Insurance (deposit) amount, kept on the invoice; not part of the VAT totals. */
+  @Nullable()
+  @IsNumeric()
+  @NumericMin(0)
+  insurance?: string | number | null;
+
+  /** Coupon code the customer gave, kept on the invoice as text. */
+  @Nullable()
+  @IsString()
+  @MaxLength(100)
+  coupon_code?: string | null;
 }
 
 export class PayInvoiceDto {

@@ -69,6 +69,26 @@ export class WarehousesController {
     return this.service.show(user.id, id);
   }
 
+  /**
+   * Invoices with products of this warehouse (paginated): `type=sales` (default, sales
+   * e-invoices) or `type=purchases` (purchase invoices).
+   */
+  @Get('wareHouse/:id/invoices')
+  @ResponseMessage(DONE)
+  invoices(
+    @CurrentUser() user: User,
+    @Param('id') id: string,
+    @Page() page: PageRequest,
+    @Query('type') type?: string,
+  ) {
+    return this.service.invoices(
+      user.id,
+      id,
+      page,
+      type === 'purchases' ? 'purchases' : 'sales',
+    );
+  }
+
   @Delete('wareHouse/:id')
   @ResponseMessage(DONE)
   remove(@CurrentUser() user: User, @Param('id') id: string) {

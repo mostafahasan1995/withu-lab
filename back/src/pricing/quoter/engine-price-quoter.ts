@@ -62,6 +62,8 @@ export class EnginePriceQuoter implements UnitPriceQuoter {
       [request.unitId],
       [],
       request.rentType,
+      undefined,
+      period,
     );
     const input: PriceInput = {
       rentType: request.rentType,

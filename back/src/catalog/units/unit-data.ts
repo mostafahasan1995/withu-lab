@@ -37,6 +37,14 @@ const integer = (value: unknown): number | undefined => {
     : undefined;
 };
 
+/** A flag as JSON or a form sends it (`true`/`false`, `1`/`0`, `"1"`/`"0"`). */
+const bool = (value: unknown): boolean | undefined =>
+  [true, 1, '1', 'true'].includes(value as never)
+    ? true
+    : [false, 0, '0', 'false'].includes(value as never)
+      ? false
+      : undefined;
+
 const id = (value: unknown): string | undefined =>
   typeof value === 'string' && value !== '' ? value : undefined;
 
@@ -59,6 +67,7 @@ export function toUnitData(source: object): Prisma.UnitUncheckedUpdateInput {
     description: text(body.description),
     reservationType: reservationMode(body.reservation_type),
     deposit: decimal(body.deposit),
+    furnished: bool(body.furnished),
     accessTime: time(body.access_time),
     leavingTime: time(body.leaving_time),
     houseRules: text(body.house_rules),

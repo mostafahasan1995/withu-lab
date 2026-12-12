@@ -7,7 +7,7 @@ jest.setTimeout(30_000);
 type Verb = 'get' | 'post' | 'delete';
 const ID = '9d2e313c-0000-4000-8000-000000000000';
 
-// The 48 old routes of docs/api/auth.md, plus the new employee login.
+// The 48 old routes of docs/api/auth.md, plus the new employee login and provider sign-up.
 const ROUTES: [Verb, string][] = [
   ['get', '/api/v1/profile/ID'],
   ['post', '/api/v1/business/login'],
@@ -60,8 +60,9 @@ const ROUTES: [Verb, string][] = [
   ['get', '/api/v1/admin/userOrdinary/profile'],
   ['get', '/api/v1/admin/userOrdinary/profile/ID'],
   ['post', '/api/v1/admin/userOrdinary/updateProfile/ID'],
-  // New route: the old API had no employee login.
+  // New routes: the old API had no employee login and no provider sign-up.
   ['post', '/api/v1/employees/login'],
+  ['post', '/api/v1/business/register'],
 ];
 
 describe('Auth routes (e2e)', () => {
@@ -75,9 +76,9 @@ describe('Auth routes (e2e)', () => {
     await ctx.app.close();
   });
 
-  it('registers 48 old routes (the optional id variants are counted once) plus employee login', () => {
-    // 52 entries: 48 old routes, 3 of them listed twice (with and without the optional id), plus 1 new.
-    expect(ROUTES).toHaveLength(52);
+  it('registers 48 old routes (the optional id variants are counted once) plus 2 new ones', () => {
+    // 53 entries: 48 old routes, 3 of them listed twice (with and without the optional id), plus 2 new.
+    expect(ROUTES).toHaveLength(53);
   });
 
   it('documents the routes in Swagger with bearer auth', async () => {
@@ -88,6 +89,7 @@ describe('Auth routes (e2e)', () => {
 
     expect(paths['/api/v1/business/login']).toBeDefined();
     expect(paths['/api/v1/employees/login']).toBeDefined();
+    expect(paths['/api/v1/business/register']?.post).toBeDefined();
     expect(paths['/api/v1/admin/Business/all']?.get).toMatchObject({
       security: [{ bearer: [] }],
     });
