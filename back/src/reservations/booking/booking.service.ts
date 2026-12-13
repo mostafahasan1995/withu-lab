@@ -29,7 +29,7 @@ import { onlineAmount, planBooking, type BookingPlan } from './booking-plan';
 import {
   BookingRequestChecks,
   PRICE_INVALID,
-  UNITS_TAKEN,
+  unitsTaken,
   type BookedUnit,
   type BookingCaller,
 } from './booking-request-checks';
@@ -82,7 +82,6 @@ export class BookingService {
     const units = await this.unitsOf(this.prisma, plan.unitIds);
     await this.guardQuote(caller, plan, units);
     await this.checks.check(caller, dto, plan, units);
-    this.checkout.checkReturnUrl(dto.return_url);
 
     const outbox: Outbox = [];
     const reservation = await this.prisma.$transaction(
@@ -95,12 +94,7 @@ export class BookingService {
 
     const amount = this.paymentDue(caller, dto, plan);
     const payment = amount.gt(0)
-      ? await this.checkout.start(
-          reservation.id,
-          reservation.uniqueId,
-          amount,
-          dto.return_url,
-        )
+      ? await this.checkout.start(reservation.id, reservation.uniqueId, amount)
       : null;
     return { reservation, payment };
   }
@@ -199,9 +193,7 @@ export class BookingService {
   private async ensureStillFree(tx: Db, plan: BookingPlan): Promise<void> {
     const check = await this.calculator.recheck(plan.details, new Date(), tx);
     const issues: ValidationIssue[] = [
-      ...(check.unavailableUnitIds.length
-        ? customFailure('unit_ids', UNITS_TAKEN).issues
-        : []),
+      ...(check.unavailableUnitIds.length ? unitsTaken().issues : []),
       ...(check.unavailableOfferIds.length
         ? customFailure(
             'offer_ids',

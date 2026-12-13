@@ -316,6 +316,48 @@ export function permissionTreeOf(body: unknown): PermissionNode[] {
     .filter((m): m is PermissionNode => m !== null);
 }
 
+/**
+ * The sidebar page a section of permissions is about, as a `web.business.nav` key: the names of the
+ * backend's seeded tree are `<verb>_<page>` (`show_hr_employees` -> `hrEmployees`, see
+ * withunew-back prisma/sql/hr-permissions.sql). Null when the names do not name one page.
+ */
+export function permissionPage(names: readonly string[]): string | null {
+  const pages = new Set(
+    names.map((name) =>
+      name
+        .split("_")
+        .slice(1)
+        .map((word, i) => (i === 0 ? word : word.charAt(0).toUpperCase() + word.slice(1)))
+        .join(""),
+    ),
+  );
+  const [page] = pages;
+  return pages.size === 1 && page ? page : null;
+}
+
+/**
+ * The sidebar group of each page, for the labels of the permission tree: a page under a section
+ * header ("المحاسبة") belongs to that header, a page of a group ("الأسعار") to the group, and the
+ * other pages to the owner's workspace.
+ */
+export function pageGroups(
+  nav: readonly (
+    | { key: string; section: true }
+    | { key: string; children: readonly { key: string }[] }
+    | { key: string; href: string }
+  )[],
+): Map<string, string> {
+  const groups = new Map<string, string>();
+  let header: string | null = null;
+  for (const entry of nav) {
+    if ("section" in entry) header = entry.key;
+    else if ("children" in entry)
+      for (const child of entry.children) groups.set(child.key, header ?? entry.key);
+    else groups.set(entry.key, header ?? "workspace");
+  }
+  return groups;
+}
+
 /** The action word of a permission name (`add_employee` -> `add`), for its label. */
 export type PermissionVerb = "show" | "add" | "edit" | "delete";
 export function permissionVerb(name: string): PermissionVerb | null {

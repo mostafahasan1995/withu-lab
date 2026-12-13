@@ -148,8 +148,18 @@ async function createBusiness(
 export async function cleanEInvoices(prisma: PrismaService, userId: string) {
   await prisma.zatcaDocument.deleteMany({ where: { userId } });
   await prisma.zatcaSetting.deleteMany({ where: { userId } });
+  // Lines of the user's products, and the lines without a product of the user's invoices.
+  const invoices = await prisma.electronicInvoice.findMany({
+    where: { from: userId },
+    select: { id: true },
+  });
   await prisma.electronicInvoiceProduct.deleteMany({
-    where: { item: { userId } },
+    where: {
+      OR: [
+        { item: { userId } },
+        { invoiceableId: { in: invoices.map((invoice) => invoice.id) } },
+      ],
+    },
   });
   await prisma.creditorEInvoice.deleteMany({ where: { userId } });
   await prisma.financialBond.deleteMany({ where: { userId } });

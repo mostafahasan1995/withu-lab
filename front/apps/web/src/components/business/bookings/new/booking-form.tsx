@@ -7,14 +7,20 @@ import { useRouter } from "@/i18n/navigation";
 import {
   BOOKING_STEPS,
   emptyDraft,
+  periodClashes,
   stepErrors,
+  type BookedDay,
   type BookingDraft,
   type BookingFormData,
   type BookingStep,
   type DraftErrors,
   type Quote,
 } from "@/lib/business/booking-form";
-import { createBookingAction, quoteBookingAction } from "@/lib/business/bookings-actions";
+import {
+  bookedDaysAction,
+  createBookingAction,
+  quoteBookingAction,
+} from "@/lib/business/bookings-actions";
 import { bookingsHref, noFilters } from "@/lib/business/query";
 import { ArrowEndIcon } from "@/components/business/icons";
 import { SaveIcon } from "../booking-icons";
@@ -101,6 +107,25 @@ export function BookingForm({ data }: { data: BookingFormData }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, bookingReady, locale, errorsT]);
 
+  // Booked and blocked days of the picked units: listed by the dates, and a period over one of
+  // them stops "متابعة" right away (the backend's quote refuses it too, with its own message).
+  const unitsKey = [...draft.unitIds].sort().join(",");
+  const [booked, setBooked] = useState<{ key: string; days: BookedDay[] } | null>(null);
+  useEffect(() => {
+    if (!unitsKey) return;
+    let live = true;
+    void bookedDaysAction(locale, unitsKey.split(",")).then((result) => {
+      if (live && result.ok) setBooked({ key: unitsKey, days: result.days });
+    });
+    return () => {
+      live = false;
+    };
+  }, [unitsKey, locale]);
+  const bookedDays = booked && booked.key === unitsKey ? booked.days : [];
+  const clashes = periodClashes(draft, bookedDays);
+  const periodProblem =
+    clashes.length > 0 ? { clashes } : quote.state === "error" ? { message: quote.message } : null;
+
   const index = BOOKING_STEPS.indexOf(step);
   const go = (next: BookingStep) => {
     setStep(next);
@@ -111,6 +136,12 @@ export function BookingForm({ data }: { data: BookingFormData }) {
     const errors = stepErrors(draft, step, data);
     if (Object.keys(errors).length) {
       setTried(step);
+      return;
+    }
+    // Taken dates (or a refused quote) keep the form on the period, where the message shows.
+    if (step === "booking" && periodProblem) {
+      setTried(step);
+      document.getElementById("booking-period")?.scrollIntoView({ block: "center" });
       return;
     }
     const following = BOOKING_STEPS[index + 1];
@@ -195,7 +226,14 @@ export function BookingForm({ data }: { data: BookingFormData }) {
           </ol>
           <div className="flex flex-col gap-6 px-4 py-6 sm:px-6" data-step={step}>
             {step === "booking" ? (
-              <StepBooking draft={draft} data={data} update={update} errors={shown} />
+              <StepBooking
+                draft={draft}
+                data={data}
+                update={update}
+                errors={shown}
+                booked={bookedDays}
+                problem={periodProblem}
+              />
             ) : null}
             {step === "pricing" ? (
               <StepPricing

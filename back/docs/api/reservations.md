@@ -155,18 +155,3 @@
 Additive; old clients (the mobile app included) keep working.
 
 - `GET ordinaries/reservation`: new optional `search` (part of the booking number, a leading `#` ignored, of the property name or of a booked unit's title; case-insensitive) and `sort=oldest` (default newest first), like the business list. Still only the caller's own reservations.
-
-## Changes for the web checkout and payment result pages
-
-Additive; old clients (the mobile app included) keep working: every new field is optional.
-
-- `POST ordinaries/reservation/add` and `PUT ordinaries/reservation/complete/{id}`: new optional `return_url`
-  (an `http(s)` URL, at most 2000 characters): the page the payment provider sends the tenant back to after the
-  online payment. The backend adds `reservation_id` and `payment_id` to its query (other query parameters stay)
-  and gives it to the gateway (`CheckoutRequest.returnUrl`). When `PAYMENT_RETURN_ORIGINS` is set (comma-separated
-  origins), a URL on any other origin is refused (`return_url`: "The return url is not allowed.") before anything
-  is booked. The fake gateway puts it in its checkout URL as `return_url`, so a test can play the provider.
-- `GET ordinaries/reservation/payments/{paymentId}` (ordinary): one payment of the caller's own reservations, 404
-  for any other: `{ id, reservation_id, status: pending|paid|failed|cancelled, amount, currency, failure_reason,
-  paid_at, created_at }`. The web result page polls it until it is no longer `pending`; the reservation itself
-  (`accept` after a paid webhook) is still read from `GET ordinaries/reservation/{id}`.

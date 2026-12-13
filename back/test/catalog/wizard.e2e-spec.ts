@@ -411,8 +411,11 @@ describe('Add-property wizard and approval (e2e)', () => {
       (u: { id: string }) => u.id === unitId,
     ) as {
       property: { user: { id: string } };
+      created_at: string;
     };
     expect(queued.property.user.id).toBe(ownerId);
+    // The day the owner added it, for the admin approvals page.
+    expect(queued.created_at).toMatch(/^\d{4}-\d{2}-\d{2}T/);
 
     await request(server())
       .put(`/api/v1/admin/unit/acceptUnit/${unitId}`)

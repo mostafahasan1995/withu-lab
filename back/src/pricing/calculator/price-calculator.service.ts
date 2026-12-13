@@ -48,7 +48,15 @@ export class PriceCalculator {
     owner: SnapshotOwner | null,
     now = new Date(),
   ): Promise<Record<string, unknown>> {
-    const details = await this.priceOf(dto, now);
+    return this.saveQuote(await this.priceOf(dto, now), owner, now);
+  }
+
+  /** Saves a price from `priceOf` as the snapshot a booking is made from. */
+  async saveQuote(
+    details: Record<string, unknown>,
+    owner: SnapshotOwner | null,
+    now = new Date(),
+  ): Promise<Record<string, unknown>> {
     const id = await this.snapshots.save(details, owner, now);
     return { ...details, reservation_price_id: id };
   }

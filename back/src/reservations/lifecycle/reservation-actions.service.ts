@@ -20,7 +20,7 @@ import { HOLDING_STATUSES } from '../../pricing/calculator/availability.service'
 import { PrismaService } from '../../prisma/prisma.service';
 import { presentBusiness, presentOrdinary } from '../../users/user.presenter';
 import { ReservationCheckout } from '../booking/reservation-checkout.service';
-import { UNITS_TAKEN } from '../booking/booking-request-checks';
+import { unitsTaken } from '../booking/booking-request-checks';
 import {
   ACCEPTED_RESERVATION,
   aboutReservation,
@@ -164,16 +164,10 @@ export class ReservationActions {
       dto,
       details.details_unit_prices?.[0]?.deposit,
     );
-    this.checkout.checkReturnUrl(dto.return_url);
     const amount = dto.received_amount_tenant
       ? money(reservation.finalPrice)
       : money(details.partial_amount);
-    return this.checkout.start(
-      reservation.id,
-      reservation.uniqueId,
-      amount,
-      dto.return_url,
-    );
+    return this.checkout.start(reservation.id, reservation.uniqueId, amount);
   }
 
   /** Gives the reservation to another tenant account (created from the phone when it is new). */
@@ -570,7 +564,7 @@ export class ReservationActions {
       },
     });
     if (own.length && taken > 0) {
-      throw fail('id', UNITS_TAKEN);
+      throw unitsTaken('id');
     }
   }
 

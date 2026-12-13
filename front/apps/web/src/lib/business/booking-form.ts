@@ -13,7 +13,9 @@ import type { RentLine } from "./types";
  *        (400 until the owner links a bank and a network account to the chart of accounts)
  * - GET  /business/contract                      contract templates
  * - GET  /business/CustomerList/search?username= the owner's customers; POST .../add a new one
- * - POST /business/reservation/CalculateTheReservationPrice  the quote (a one-use snapshot id)
+ * - POST /business/reservation/CalculateTheReservationPrice  the quote (a one-use snapshot id);
+ *        refused (400, `unit_ids`) when a unit is booked or blocked in the period
+ * - POST /business/reservation/getOverlappingDaysWithHours     booked and blocked days of units
  * - POST /business/reservation/add               the booking, from the snapshot id
  */
 
@@ -276,6 +278,72 @@ export function addBody(draft: BookingDraft, priceId: string): Record<string, un
       ...(line.bankId ? { bank_id: line.bankId } : {}),
     })),
   };
+}
+
+/* ---------- Booked and blocked days of the picked units ---------- */
+
+/** A day the picked units cannot be booked: the whole day (`hours` empty) or some hours (`HH:00`). */
+export type BookedDay = { day: string; hours: string[] };
+
+/**
+ * `getOverlappingDaysWithHours` -> the days from `today` on that are blocked or booked
+ * (`[{ day, hours: [{ hour }], is_blocked, reservation_ids }]`), sorted.
+ */
+export function bookedDaysOf(data: unknown, today: string): BookedDay[] {
+  if (!Array.isArray(data)) return [];
+  return data
+    .flatMap((row): BookedDay[] => {
+      if (!isRow(row)) return [];
+      const day = str(row.day);
+      if (!day || !DAY.test(day) || day < today) return [];
+      const hours = (Array.isArray(row.hours) ? row.hours : [])
+        .map((h) => (isRow(h) ? str(h.hour) : str(h)))
+        .filter((h): h is string => h !== null && /^\d{2}:\d{2}$/.test(h));
+      const held =
+        row.is_blocked === true ||
+        hours.length > 0 ||
+        (Array.isArray(row.reservation_ids) && row.reservation_ids.length > 0);
+      return held ? [{ day, hours: [...new Set(hours)].sort() }] : [];
+    })
+    .sort((a, b) => a.day.localeCompare(b.day));
+}
+
+/**
+ * The booked or blocked days inside the draft's period: the nights of a day booking (check-out
+ * excluded) or the days of the hours of an hour booking. Empty while the period is not complete.
+ */
+export function periodClashes(
+  draft: Pick<BookingDraft, "rentType" | "from" | "to">,
+  booked: readonly BookedDay[],
+): string[] {
+  const from = msOf(draft.from, draft.rentType);
+  const to = msOf(draft.to, draft.rentType);
+  if (from === null || to === null || to <= from || booked.length === 0) return [];
+  const byDay = new Map(booked.map((b) => [b.day, b.hours]));
+  const step = draft.rentType === "day" ? DAY_MS : HOUR_MS;
+  const clashes = new Set<string>();
+  // At most a year of slots: a longer period is refused by the quote anyway.
+  for (let t = from, n = 0; t < to && n < 9000; t += step, n += 1) {
+    const iso = new Date(t).toISOString();
+    const day = iso.slice(0, 10);
+    const hours = byDay.get(day);
+    if (!hours) continue;
+    if (draft.rentType === "day" || hours.length === 0 || hours.includes(iso.slice(11, 16)))
+      clashes.add(day);
+  }
+  return [...clashes];
+}
+
+/** Consecutive days as ranges, to list the booked days short: `[[from, to], …]`. */
+export function dayRanges(days: readonly string[]): [string, string][] {
+  const ranges: [string, string][] = [];
+  for (const day of [...days].sort()) {
+    const last = ranges[ranges.length - 1];
+    const next = last ? new Date(Date.parse(`${last[1]}T00:00:00Z`) + DAY_MS) : null;
+    if (last && next && next.toISOString().slice(0, 10) === day) last[1] = day;
+    else ranges.push([day, day]);
+  }
+  return ranges;
 }
 
 /** Sum of the desk payments typed so far. */

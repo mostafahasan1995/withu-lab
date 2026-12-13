@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { designRow, reservationRow } from "@/test/business-bookings";
 import {
   addBody,
+  bookedDaysOf,
+  dayRanges,
   draftProblem,
   emptyDraft,
   firstInvalidStep,
@@ -9,6 +11,7 @@ import {
   paidOf,
   parseDraft,
   paymentOptionsOf,
+  periodClashes,
   periodCount,
   propertiesOf,
   quoteBody,
@@ -554,5 +557,62 @@ describe("edit and refund helpers", () => {
     expect(refundProblem({ ...refund, amount: "999" }, 150)).toBe(true);
     expect(refundProblem({ ...refund, amount: "100" }, 150)).toBe(false);
     expect(refundProblem({ ...refund, amount: "" }, 150)).toBe(true);
+  });
+});
+
+describe("booked days of the picked units (QA B14)", () => {
+  const calendar = [
+    { day: "2026-12-19", hours: [], is_blocked: false, reservation_ids: ["r0"] },
+    { day: "2026-12-20", hours: [], is_blocked: false, reservation_ids: ["r1"] },
+    { day: "2026-12-21", hours: [], is_blocked: false, reservation_ids: ["r1"] },
+    { day: "2026-12-25", hours: [], is_blocked: true, reservation_ids: [] },
+    {
+      day: "2026-12-27",
+      hours: [{ hour: "14:00", reservation_ids: ["r2"] }, { hour: "15:00" }],
+      is_blocked: false,
+      reservation_ids: ["r2"],
+    },
+    { day: "2026-12-28", hours: [], is_blocked: false, reservation_ids: [] },
+    "junk",
+  ];
+  const booked = bookedDaysOf(calendar, "2026-12-20");
+
+  it("keeps the booked and blocked days from today on, with their hours", () => {
+    expect(booked).toEqual([
+      { day: "2026-12-20", hours: [] },
+      { day: "2026-12-21", hours: [] },
+      { day: "2026-12-25", hours: [] },
+      { day: "2026-12-27", hours: ["14:00", "15:00"] },
+    ]);
+    expect(bookedDaysOf(null, "2026-12-20")).toEqual([]);
+  });
+
+  it("finds the taken nights of a day booking (check-out day excluded)", () => {
+    const day = (from: string, to: string) => periodClashes({ rentType: "day", from, to }, booked);
+    expect(day("2026-12-19", "2026-12-23")).toEqual(["2026-12-20", "2026-12-21"]);
+    // Back to back: leaving on the 20th, or arriving on the 22nd, is free.
+    expect(day("2026-12-18", "2026-12-20")).toEqual([]);
+    expect(day("2026-12-22", "2026-12-25")).toEqual([]);
+    expect(day("2026-12-24", "2026-12-26")).toEqual(["2026-12-25"]);
+    expect(day("2026-12-24", "")).toEqual([]);
+  });
+
+  it("finds the taken hours of an hour booking", () => {
+    const hour = (from: string, to: string) =>
+      periodClashes({ rentType: "hour", from, to }, booked);
+    expect(hour("2026-12-27T10:00", "2026-12-27T14:00")).toEqual([]);
+    expect(hour("2026-12-27T13:00", "2026-12-27T15:00")).toEqual(["2026-12-27"]);
+    // A whole blocked day stops every hour of it.
+    expect(hour("2026-12-25T09:00", "2026-12-25T10:00")).toEqual(["2026-12-25"]);
+  });
+
+  it("groups consecutive days into ranges", () => {
+    expect(
+      dayRanges(["2026-12-21", "2026-12-20", "2026-12-25", "2026-12-31", "2027-01-01"]),
+    ).toEqual([
+      ["2026-12-20", "2026-12-21"],
+      ["2026-12-25", "2026-12-25"],
+      ["2026-12-31", "2027-01-01"],
+    ]);
   });
 });

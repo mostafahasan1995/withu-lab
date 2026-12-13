@@ -30,6 +30,7 @@ export interface PayrollInput {
   attendances: AttendanceDay[];
   rewards: MoneyInput[];
   discounts: MoneyInput[];
+  /** What each advance takes this month (`advanceInstalment`). */
   advances: MoneyInput[];
   pledges: MoneyInput[];
   rules: PayRule[];
@@ -136,6 +137,44 @@ export function workHours(attendances: AttendanceDay[]): Decimal {
     money(wholeMinutes(day.entryTime, day.exitTime)).div(60),
   );
   return round2(sum(hours));
+}
+
+/** An advance (`advances` row): the amount lent, its monthly instalment and repayment period. */
+export interface AdvanceInput {
+  amount: MoneyInput;
+  /** Taken from each month's salary (`discount_amount`). */
+  instalment: MoneyInput;
+  /** Repayment starts in this month (`start_date`). */
+  start: Date | null;
+  /** No instalment after this month (`end_date`); null: until repaid. */
+  end: Date | null;
+}
+
+const monthIndex = (date: Date) =>
+  date.getUTCFullYear() * 12 + date.getUTCMonth();
+
+/**
+ * What one advance takes from the salary of a month (`month` 1-12): its monthly instalment from
+ * the start month on, until the advance is repaid (the last one is only what is left), and
+ * nothing after the end month. Never the whole advance at once, never before the start.
+ */
+export function advanceInstalment(
+  advance: AdvanceInput,
+  year: number,
+  month: number,
+): Decimal {
+  const amount = money(advance.amount);
+  const instalment = money(advance.instalment);
+  if (!advance.start || amount.lte(0) || instalment.lte(0)) {
+    return money(0);
+  }
+  const current = year * 12 + month - 1;
+  const first = monthIndex(advance.start);
+  if (current < first || (advance.end && current > monthIndex(advance.end))) {
+    return money(0);
+  }
+  const repaid = Decimal.min(amount, instalment.times(current - first));
+  return round2(Decimal.min(instalment, amount.minus(repaid)));
 }
 
 /** Monthly payroll line of one employee. */

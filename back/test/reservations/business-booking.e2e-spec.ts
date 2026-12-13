@@ -129,6 +129,31 @@ describe('Lessor reception booking, invoices and cancellation (e2e)', () => {
     expect(posted).toHaveLength(2);
   });
 
+  it('refuses to quote a booked unit, with the booking message in the request language', async () => {
+    const body = {
+      reservation_source: 'reception',
+      status: 'day',
+      unit_ids: [w.world.dayUnitId],
+      from: dayFromNow(29),
+      to: dayFromNow(31),
+      tax_rate: true,
+    };
+    const quoteAs = (lang: string) =>
+      request(w.server())
+        .post(api('reservation/CalculateTheReservationPrice'))
+        .set({ ...lessor(), lang })
+        .send(body)
+        .expect(400);
+    expect((await quoteAs('en')).body.message).toBe(
+      'The selected unit(s) are no longer available for reservation.',
+    );
+    expect((await quoteAs('ar')).body.message).toBe(
+      'الوحدات المختارة غير متاحة للحجز في هذه الفترة. اختر تواريخ أخرى.',
+    );
+    // The night before the booking is still free.
+    await quote({ from: dayFromNow(29), to: dayFromNow(30) });
+  });
+
   it('refuses payments above the price and a missing payment method', async () => {
     const snapshot = await quote({ from: dayFromNow(35), to: dayFromNow(36) });
     const over = await add({

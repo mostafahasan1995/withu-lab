@@ -10,8 +10,6 @@ import {
   type TranslationService,
 } from '../../infra/translation';
 import { PrismaService } from '../../prisma/prisma.service';
-import { HostResponseService } from '../../chat/host-response.service';
-import { NO_RESPONSE } from '../../chat/host-response';
 import {
   presentBusiness,
   presentPublicBusiness,
@@ -24,7 +22,6 @@ import {
   presentDeal,
   presentFeature,
   presentLongPrice,
-  presentOffer,
   presentPrice,
 } from '../common/row-presenters';
 import {
@@ -42,9 +39,6 @@ import { buildCalendar } from './unit-calendar';
 
 type Row = Record<string, unknown>;
 
-const str = (value: unknown): string | null =>
-  typeof value === 'string' && value ? value : null;
-
 /** The public routes show a unit only once an admin accepted it. */
 const ACCEPTED = UnitAdminDecision.accepted;
 
@@ -58,7 +52,6 @@ export class UnitReadService {
     private readonly extras: UnitExtras,
     @Inject(TRANSLATION_SERVICE)
     private readonly translator: TranslationService,
-    private readonly hostResponse: HostResponseService,
   ) {}
 
   /**
@@ -114,24 +107,11 @@ export class UnitReadService {
    * `publicView` (no login needed): the owner's private fields are null.
    */
   async show(unitId: string, ordinaryId: string | null, publicView: boolean) {
-    const now = new Date();
-    const today = dateColumn(localToday(now));
     const unit = await this.prisma.unit.findFirst({
       where: { id: unitId, deletedAt: null },
       include: {
         ...DETAILS,
         ...MAIN_INFOS,
-        entryMethod: true,
-        // The offer and the deal the price engine applies today (PriceDataLoader.load).
-        offers: {
-          where: { status: 'active', from: { lte: today }, to: { gte: today } },
-          orderBy: { createdAt: 'asc' },
-        },
-        deals: {
-          where: { status: 'active', deletedAt: null, expireAt: { gt: now } },
-          orderBy: { createdAt: 'asc' },
-          take: 1,
-        },
         property: {
           select: {
             ...PROPERTY_WITH_LOCATION.select,
@@ -168,11 +148,9 @@ export class UnitReadService {
       return null;
     }
     const [withImages] = await this.queries.withImages([unit]);
-    const { reviews, property, entryMethod, offers, deals, ...rest } =
-      withImages;
+    const { reviews, property, ...rest } = withImages;
     const user = property?.user;
     const ratings = user?.businessReviews.map((r) => Number(r.rating)) ?? [];
-    const response = user ? await this.hostResponse.of(user.id, now) : null;
 
     const out = await this.presenter.unit(
       {
@@ -195,8 +173,6 @@ export class UnitReadService {
                 review.userOrdinary &&
                 presentPublicOrdinary(review.userOrdinary),
             })),
-            // How fast the host answers guests in chat (null with fewer than 3 chats).
-            ...(response ?? NO_RESPONSE),
             terms_conditions_user: user.termsConditions && {
               ...toApiRow(user.termsConditions, ['createdAt', 'updatedAt']),
               insurance: Number(user.termsConditions.insurance),
@@ -211,14 +187,12 @@ export class UnitReadService {
       { mainInfo: 'simple' },
     );
 
-    const [mainInfos, categories, types, allFeatures, entryMethods] =
-      await Promise.all([
-        this.extras.translatedRows('UnitMainInfos'),
-        this.extras.translatedRows('UnitCategories'),
-        this.extras.translatedRows('UnitTypes'),
-        this.extras.translatedRows('AllFeatures'),
-        entryMethod ? this.extras.translatedRows('EntryMethods') : null,
-      ]);
+    const [mainInfos, categories, types, allFeatures] = await Promise.all([
+      this.extras.translatedRows('UnitMainInfos'),
+      this.extras.translatedRows('UnitCategories'),
+      this.extras.translatedRows('UnitTypes'),
+      this.extras.translatedRows('AllFeatures'),
+    ]);
     const byId = (rows: Row[] | null, id: string | null) =>
       rows?.find((row) => row.id === id);
     const featureRows = withMissingRows(
@@ -255,13 +229,6 @@ export class UnitReadService {
         description: t?.description ?? unit.unitType.description,
       });
     }
-    out.entry_method = entryMethod && {
-      id: entryMethod.id,
-      name: str(byId(entryMethods, entryMethod.id)?.name) ?? entryMethod.name,
-    };
-    const offer = offers.find((row) => row.remainingUsage < row.numUsage);
-    out.current_offer = offer ? presentOffer(offer) : null;
-    out.current_deal = deals[0] ? presentDeal(deals[0]) : null;
     out.safetyElements = featuresOfType('safety_element');
     out.exceptional_feature = featuresOfType('exceptional_feature');
     out.feature = featuresOfType('feature');

@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { HostResponseModule } from '../chat/host-response.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { PricingModule } from '../pricing/pricing.module';
 import { BlockedDateService } from './blocked-dates/blocked-date.service';
@@ -54,7 +53,7 @@ import { UnitReadService } from './units/unit-read.service';
  * `discount_price` comes from `UNIT_PRICE_QUOTER`, provided by `PricingModule`.
  */
 @Module({
-  imports: [NotificationsModule, PricingModule, HostResponseModule],
+  imports: [NotificationsModule, PricingModule],
   controllers: [
     // Unit search and public views
     PublicUnitsController,

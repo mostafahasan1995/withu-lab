@@ -292,30 +292,6 @@
           "metaTitle": "Booking {code}",
           "print": "Print",
           "error": "The booking could not be loaded."
-        },
-        "statusUser": {
-          "accept": "Confirmed",
-          "pending": "Pending",
-          "payment_pending": "Awaiting payment",
-          "cancel": "Cancelled"
-        },
-        "payNow": "Pay now",
-        "pay": {
-          "label": "Pay now for booking {code}",
-          "title": "Pay now",
-          "body": "Choose what you pay now on the secure payment page.",
-          "deadline": "The booking is cancelled automatically if it is not paid within {hours} hours.",
-          "submit": "Pay",
-          "working": "Opening the payment page…",
-          "cancel": "Cancel",
-          "close": "Close"
-        },
-        "money": {
-          "title": "Payment",
-          "paid": "Paid",
-          "remaining": "Remaining",
-          "remainingNote": "The remaining amount is paid to the host on arrival.",
-          "waiting": "This booking waits for its payment."
         }
       },
       "reviews": {
@@ -1076,7 +1052,8 @@
             "total": "The payments are more than the final price.",
             "customer": "Choose a customer or add a new one.",
             "units_required": "Choose at least one unit.",
-            "units_invalid": "The chosen units have another booking type."
+            "units_invalid": "The chosen units have another booking type.",
+            "taken": "The chosen units are booked or blocked on: {days}. Choose other dates."
           },
           "customer": {
             "search": "Search the customer by name or number",
@@ -1127,7 +1104,9 @@
             "final": "Final price",
             "paid": "Amount paid",
             "remaining": "Remaining"
-          }
+          },
+          "bookedDays": "Booked or blocked days of the chosen units:",
+          "someHours": "{day} (hours: {hours})"
         },
         "filters": {
           "clear": "Clear filters"
@@ -2166,7 +2145,7 @@
           "foldLine": "Fold item {number}",
           "unfoldLine": "Open item {number}",
           "noCustomers": "No customers yet. Add one on the customers page first.",
-          "noProducts": "No products yet. Add one in the inventory first.",
+          "noProducts": "No products yet. A product is optional on a sales invoice: type the item name and price, then save.",
           "create": "Create invoice",
           "creating": "Creating…",
           "types": {
@@ -2196,12 +2175,12 @@
             "coupon": "Coupon",
             "line": {
               "name": "Item name",
-              "product": "Product",
+              "product": "Product (optional)",
               "quantity": "Quantity",
               "unit": "Unit",
               "price": "Price",
               "tax": "Tax",
-              "category": "Item name"
+              "category": "Item category"
             }
           },
           "placeholders": {
@@ -2222,12 +2201,12 @@
             "hasCoupon": "",
             "line": {
               "name": "Item name",
-              "product": "Product",
+              "product": "No product",
               "quantity": "Quantity",
               "unit": "Unit",
               "price": "Price",
               "tax": "Tax",
-              "category": "Item name"
+              "category": "Item category"
             }
           },
           "clientCard": "Customer details",
@@ -3336,6 +3315,7 @@
             "choose": "Choose",
             "noTypes": "No employee types",
             "noPermissions": "No permissions are defined yet.",
+            "permissionWorkspace": "Owner workspace",
             "showPassword": "Show password",
             "hidePassword": "Hide password",
             "cancel": "Cancel",
@@ -3571,7 +3551,8 @@
             "session": "Your session ended. Sign in again.",
             "lookups": "Suppliers, products and payment terms could not be loaded. Reload the page and try again."
           },
-          "editTitle": "Edit invoice"
+          "editTitle": "Edit invoice",
+          "productRequired": "A purchase invoice needs a product on every line, and there are no products yet. Add the products first, then create the invoice."
         },
         "details": {
           "title": "Invoice details",
@@ -3827,7 +3808,7 @@
           "title": "Custody",
           "filtersLabel": "Search custody",
           "search": "Search custody by number, employee name, job title or receiving place",
-          "add": "Add invoice",
+          "add": "Add custody",
           "count": "{count} custody records",
           "shown": "Showing {count} of {total} custody records",
           "error": "Could not load the custody records.",
@@ -4253,432 +4234,6 @@
           "title": "The calendar could not be loaded.",
           "retry": "Try again"
         }
-      }
-    },
-    "stay": {
-      "meta": {
-        "fallbackTitle": "Stay details",
-        "notFoundTitle": "Stay not available"
-      },
-      "breadcrumb": {
-        "label": "Breadcrumb",
-        "home": "Home",
-        "stays": "All stays",
-        "current": "Stay details"
-      },
-      "eyebrow": "Stay details / WITHU STAYS",
-      "save": "Save",
-      "saved": "Saved",
-      "saveHint": "Sign in to save this stay to your favourites",
-      "favouritesList": "Favourites",
-      "share": "Share",
-      "copied": "Link copied",
-      "gallery": {
-        "label": "Photos of the stay",
-        "counter": "{current} / {total}",
-        "allPhotos": "Show photos",
-        "video": "Show video",
-        "videoTitle": "Video of the stay",
-        "photosTitle": "Photos of the stay ({count})",
-        "photo": "Photo {n} of {total}",
-        "prev": "Previous photo",
-        "next": "Next photo",
-        "close": "Close",
-        "noPhotos": "No photos of this stay yet"
-      },
-      "instant": "Instant booking",
-      "onRequest": "Booking on request",
-      "upTo": "Up to {count, plural, =1 {1 guest} other {# guests}}",
-      "guestsCount": "Guests",
-      "countsLabel": "About the stay",
-      "sections": {
-        "description": "Description",
-        "mainItems": "Highlights",
-        "facilities": "Facilities",
-        "rules": "Rules and exceptions",
-        "times": "Check-in and check-out",
-        "price": "Price and discounts",
-        "services": "Extra services",
-        "rating": "Rating details",
-        "location": "Where you will stay",
-        "reviews": "Guest reviews",
-        "host": "Meet your host",
-        "terms": "Terms and policies"
-      },
-      "facilities": {
-        "features": "Features",
-        "safety": "Safety",
-        "exceptional": "Exceptional features"
-      },
-      "rules": {
-        "text": "Rules",
-        "exceptions": "Exceptions"
-      },
-      "times": {
-        "checkIn": "Check-in",
-        "checkOut": "Check-out",
-        "entry": "Entry method"
-      },
-      "price": {
-        "label": "Price",
-        "perNight": "night",
-        "perHour": "hour",
-        "offer": "Discount offer",
-        "offerPercent": "{value}% off until {date}",
-        "offerFixed": "{value} SAR off until {date}",
-        "deal": "Deal",
-        "dealText": "First night at {price} SAR until {date}",
-        "deposit": "Deposit"
-      },
-      "services": {
-        "required": "Required",
-        "optional": "Optional"
-      },
-      "rating": {
-        "stay": "Stay rating",
-        "outOf": "Rated {rating} out of 5",
-        "accuracy": "Accuracy",
-        "checkIn": "Check-in",
-        "communication": "Communication",
-        "cleanliness": "Cleanliness",
-        "value": "Value"
-      },
-      "map": {
-        "label": "Location of the stay on the map",
-        "zoomIn": "Zoom in",
-        "zoomOut": "Zoom out",
-        "loading": "Loading the map…"
-      },
-      "reviews": {
-        "prev": "Previous reviews",
-        "next": "Next reviews",
-        "none": "No reviews yet",
-        "stars": "{rating} out of 5"
-      },
-      "host": {
-        "details": "Host details",
-        "role": "Host",
-        "responseRate": "Response rate {rate}%",
-        "responseTime": {
-          "within_hour": "Responds within an hour",
-          "within_few_hours": "Responds within a few hours",
-          "within_day": "Responds within a day",
-          "more_than_day": "Responds in more than a day"
-        },
-        "contact": "Contact the host"
-      },
-      "contact": {
-        "title": "Contact {name}",
-        "body": "Write your question about this stay. The host's reply reaches you in the WithU app.",
-        "label": "Your message",
-        "placeholder": "Hello, I would like to ask about…",
-        "send": "Send",
-        "sending": "Sending…",
-        "cancel": "Cancel",
-        "close": "Close",
-        "sent": "Your message was sent to the host. Replies reach you in the WithU app.",
-        "empty": "Write your message first"
-      },
-      "terms": {
-        "conditions": "Conditions",
-        "insurance": "Refundable insurance",
-        "insuranceText": "{amount} SAR insurance, refunded after the stay; not part of the booking total.",
-        "policy": "Cancellation policy",
-        "freeCancellation": "Free cancellation",
-        "freeCancellationText": "Free cancellation up to {days, plural, =1 {1 day} other {# days}} before arrival."
-      },
-      "report": {
-        "link": "Report this listing",
-        "title": "Report this listing",
-        "reason": "Reason",
-        "choose": "Choose a reason",
-        "details": "Details (optional)",
-        "send": "Send report",
-        "sending": "Sending…",
-        "cancel": "Cancel",
-        "close": "Close",
-        "sent": "Thank you, your report was sent and will be reviewed.",
-        "noReasons": "No report reasons are available right now.",
-        "pickReason": "Choose a reason for the report"
-      },
-      "box": {
-        "label": "Book the stay",
-        "perNight": "night",
-        "perHour": "hour",
-        "reviews": "({count})",
-        "modeLabel": "Booking type",
-        "byDay": "By day",
-        "byHour": "By hour",
-        "checkIn": "Check-in",
-        "checkOut": "Check-out",
-        "date": "Date",
-        "datePlaceholder": "YY/MM/DD",
-        "startHour": "Start hour",
-        "endHour": "End hour",
-        "hourPlaceholder": "--:--",
-        "calendarTitle": "Choose your dates",
-        "calendarDayTitle": "Choose the day",
-        "clearDates": "Clear dates",
-        "done": "Done",
-        "adults": "Adults",
-        "adultsHint": "13 years or older",
-        "children": "Children",
-        "childrenHint": "2 to 12 years",
-        "increase": "Add {label}",
-        "decrease": "Remove {label}",
-        "extras": "Extra services",
-        "book": "Book",
-        "request": "Request to book",
-        "notCharged": "You won't be charged yet",
-        "pickDates": "Choose your dates to see the price",
-        "pickHours": "Choose the day and the start and end hours to see the price",
-        "pickAdult": "Add at least one adult",
-        "minStay": "The shortest stay is {count, plural, =1 {1 night} other {# nights}}",
-        "maxStay": "The longest stay is {count, plural, =1 {1 night} other {# nights}}",
-        "quoting": "Calculating the price…",
-        "quoteError": "The price could not be calculated, try again.",
-        "rateLimited": "Too many requests, wait a minute and try again.",
-        "nights": "{count, plural, =1 {1 night} other {# nights}}",
-        "hours": "{count, plural, =1 {1 hour} other {# hours}}",
-        "line": "{label} {count} × {price}",
-        "groups": {
-          "deal": "Deal price",
-          "sunday": "Sunday",
-          "monday": "Monday",
-          "tuesday": "Tuesday",
-          "wednesday": "Wednesday",
-          "thursday": "Thursday",
-          "friday": "Friday",
-          "saturday": "Saturday"
-        },
-        "discounts": "Automatic discounts",
-        "fee": "WithU fee",
-        "vat": "VAT {percent}%",
-        "total": "Total",
-        "payNow": "Due now (deposit)",
-        "payLater": "Remaining later"
-      },
-      "notFound": {
-        "title": "This stay is not available",
-        "body": "It may have been removed or is no longer open for booking.",
-        "back": "Browse stays"
-      },
-      "error": {
-        "title": "The stay could not be shown",
-        "body": "A connection error happened, try again in a moment."
-      }
-    },
-    "checkout": {
-      "meta": {
-        "title": "Review your booking"
-      },
-      "breadcrumb": {
-        "label": "Breadcrumb",
-        "home": "Home",
-        "stays": "All stays",
-        "stay": "Stay details",
-        "current": "Booking"
-      },
-      "eyebrow": "Booking",
-      "title": "Review your booking details",
-      "subtitle": "Check the details before you complete the booking.",
-      "unit": {
-        "title": "Unit summary",
-        "rating": "Rating {rating}"
-      },
-      "trip": {
-        "title": "Dates and guests",
-        "edit": "Edit",
-        "dates": "Stay dates",
-        "date": "Booking date",
-        "hours": "Hours",
-        "guests": "Guests",
-        "guestsValue": "{total, plural, one {# guest} other {# guests}} · {adults} {adults, plural, one {adult} other {adults}} · {children} {children, plural, one {child} other {children}}",
-        "editTitle": "Edit dates and guests",
-        "apply": "Apply",
-        "cancel": "Cancel",
-        "pickDates": "Pick the check-in and check-out days",
-        "pickHours": "Pick the day and the start and end hours",
-        "pickAdult": "Add at least one adult"
-      },
-      "services": {
-        "title": "Extra services",
-        "hint": "Pick what suits you",
-        "required": "Required service",
-        "optional": "Optional service"
-      },
-      "coupon": {
-        "title": "Discount code",
-        "label": "Discount code",
-        "placeholder": "Enter the discount code",
-        "apply": "Apply",
-        "remove": "Remove",
-        "applied": "The coupon was applied",
-        "invalid": "This coupon is not valid, has expired or is no longer available.",
-        "empty": "Type the discount code first."
-      },
-      "note": {
-        "title": "Note to the host",
-        "optional": "Optional",
-        "label": "Note to the host",
-        "placeholder": "Write a note to the host (e.g. we arrive after 10 pm)"
-      },
-      "gift": {
-        "title": "Book for someone else",
-        "hint": "Gift · optional",
-        "toggle": "This booking is for someone else",
-        "name": "Name",
-        "namePlaceholder": "Guest name",
-        "company": "Company name",
-        "companyPlaceholder": "Company name",
-        "phone": "Mobile number",
-        "phonePlaceholder": "5XXXXXXXX",
-        "countryCode": "+966",
-        "identity": "ID / iqama number",
-        "identityPlaceholder": "ID / iqama number",
-        "errors": {
-          "phoneRequired": "The mobile number is required.",
-          "phoneInvalid": "Enter a valid 9-digit Saudi mobile starting with 5.",
-          "identityRequired": "The ID / iqama number is required.",
-          "identityInvalid": "The ID / iqama number is too long."
-        }
-      },
-      "terms": {
-        "title": "Terms and cancellation policy",
-        "agree": "I agree to the booking's <terms>terms</terms> and <policy>cancellation policy</policy>.",
-        "required": "Agree to the terms and the cancellation policy first.",
-        "conditions": "Host terms",
-        "policy": "Cancellation policy",
-        "none": "The host added no text here.",
-        "freeCancel": "Free cancellation up to {count, plural, one {# day} other {# days}} before arrival.",
-        "close": "Close"
-      },
-      "price": {
-        "title": "Price details",
-        "discounts": "Automatic discounts",
-        "coupon": "Coupon ({code})",
-        "fee": "WithU fee",
-        "vat": "VAT {percent}%",
-        "total": "Total",
-        "quoting": "Calculating the price…",
-        "insurance": "Refundable insurance of {amount} SAR: not in the total and not paid online; settled with the host under their terms.",
-        "error": "The price could not be calculated.",
-        "retry": "Try again",
-        "label": "Price summary"
-      },
-      "pay": {
-        "title": "Payment method",
-        "deposit": "Pay the deposit only",
-        "full": "Pay the full amount",
-        "later": "Remaining later",
-        "laterNote": "The rest is paid to the host on arrival.",
-        "requestNote": "Nothing is charged now: you choose the deposit or the full amount after the host accepts."
-      },
-      "submit": {
-        "pay": "Pay",
-        "request": "Request to book",
-        "working": "Working…",
-        "opening": "Opening the payment page…"
-      },
-      "errors": {
-        "title": "The booking was not completed",
-        "coupon": "The coupon is no longer available. Remove it or try another code.",
-        "expired": "The price is no longer valid (30 minutes passed or an offer changed). Refresh the price, then book.",
-        "refresh": "Refresh the price",
-        "taken": "The unit is no longer available on these dates: someone else just booked it.",
-        "otherDates": "Pick other dates",
-        "gateway": "The payment page could not be opened now. If the booking was created, it waits for its payment in “My bookings”, where you can pay it.",
-        "myBookings": "My bookings",
-        "not_payable": "This booking no longer waits for a payment.",
-        "session": "Your session ended. Sign in again.",
-        "rate_limited": "Too many requests, wait a minute and try again.",
-        "unavailable": "The server could not be reached, try again.",
-        "invalid": "Check the booking details and try again.",
-        "backend": "The booking was not made.",
-        "giftFailed": "The booking was created, but the other person's details could not be saved.",
-        "continuePay": "Continue to payment",
-        "viewRequest": "View the request"
-      },
-      "notFound": {
-        "title": "This booking cannot be completed",
-        "body": "The booking link is not valid or has expired. Pick the dates and guests on the stay page.",
-        "back": "Back to the stay"
-      },
-      "bar": {
-        "total": "Total",
-        "now": "Due now"
-      }
-    },
-    "bookingResult": {
-      "meta": {
-        "payment": "Payment result",
-        "requested": "Request sent"
-      },
-      "number": "Booking number",
-      "details": "Booking details",
-      "requested": {
-        "title": "Your request was sent to the host",
-        "body": "Your request reached the host and waits for their review. You do not pay now: you can pay once the request is accepted, and we will notify you as soon as the status changes.",
-        "badge": "Waiting for the host",
-        "notice": "You will be notified when the host accepts the request. After that, you can pay the deposit or the full amount from My bookings.",
-        "follow": "Go to my bookings"
-      },
-      "pending": {
-        "title": "Confirming your payment",
-        "body": "You are back from the payment gateway. We are checking the payment now; please do not close the page or pay again.",
-        "badge": "Checking the status",
-        "notice": "Confirming the payment may take a few moments. Do not pay again before the result shows, to avoid paying twice.",
-        "slow": "We are still waiting for the payment gateway. The result will show in “My bookings” as soon as it arrives."
-      },
-      "success": {
-        "title": "Your booking is confirmed!",
-        "body": "The payment was received and your booking is confirmed. You can now follow your stay's details and contact the host.",
-        "badge": "Accepted",
-        "amounts": "Amounts",
-        "paid": "Amount paid",
-        "remaining": "Amount remaining",
-        "remainingNote": "The remaining amount is paid to the host on arrival.",
-        "notice": "Your booking is confirmed. Every detail and update of your stay is in My bookings."
-      },
-      "failed": {
-        "title": "The payment was not completed",
-        "body": "We could not confirm the payment. It may have been cancelled or an error happened while paying. Your booking still waits for its payment and you can try again.",
-        "badge": "Awaiting payment",
-        "notice": "<b>You have {hours} hours to complete the payment.</b> The booking waits for its payment during this time; after it, the booking is cancelled automatically.",
-        "retry": "Try again",
-        "working": "Opening the payment page…",
-        "reason": "Reason: {reason}",
-        "reasons": {
-          "checkout_failed": "The payment gateway did not open.",
-          "amount_mismatch": "The amount paid does not match the booking.",
-          "card_declined": "The card was declined."
-        }
-      },
-      "cancelled": {
-        "title": "The booking was cancelled",
-        "body": "This booking was cancelled before its payment was completed, so it cannot be paid now. You can book new dates on the stay page.",
-        "badge": "Cancelled"
-      },
-      "arrival": "Check-in",
-      "departure": "Check-out",
-      "nights": "Nights",
-      "hoursCount": "Hours",
-      "day": "Date",
-      "from": "From",
-      "to": "To",
-      "nightsValue": "{count, plural, one {# night} other {# nights}}",
-      "hoursValue": "{count, plural, one {# hour} other {# hours}}",
-      "myBookings": "View my bookings",
-      "contact": "Message the host",
-      "notFound": {
-        "title": "Booking not found",
-        "body": "We could not find this booking in your account.",
-        "back": "My bookings"
-      },
-      "error": {
-        "title": "The booking could not be shown",
-        "body": "A connection error happened, try again shortly.",
-        "retry": "Try again"
       }
     }
   }

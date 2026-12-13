@@ -181,15 +181,6 @@ export class EnvironmentVariables {
   @MinLength(16)
   PAYMENT_WEBHOOK_SECRET: string = DEV_PAYMENT_SECRET;
 
-  /**
-   * Origins a client's payment `return_url` may point to, comma-separated
-   * (e.g. `https://withu.sa,https://www.withu.sa`). Unset: any http(s) URL (development).
-   */
-  @IsOptional()
-  @Transform(({ value }: { value: unknown }) => value || undefined)
-  @IsString()
-  PAYMENT_RETURN_ORIGINS?: string;
-
   /** fastforex.io key for the daily exchange-rate refresh ("demo" like the old code). */
   @IsString()
   EXCHANGE_RATE_API_KEY: string = 'demo';

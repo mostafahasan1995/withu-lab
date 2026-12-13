@@ -1,4 +1,5 @@
 import {
+  advanceInstalment,
   AttendanceDay,
   calculatePayroll,
   delayMinutes,
@@ -174,5 +175,110 @@ describe('calculatePayroll', () => {
     });
     // 4800 + 300 + 500 + 300.5 - 6000 - 400
     expect(result.totalSalary.toFixed(2)).toBe('-499.50');
+  });
+});
+
+describe('advanceInstalment', () => {
+  const day = (text: string) => new Date(`${text}T00:00:00Z`);
+  // The tester's case: 1500 lent in December 2026, 500 a month from January 2027.
+  const advance = {
+    amount: '1500.00',
+    instalment: '500.00',
+    start: day('2027-01-01'),
+    end: day('2027-03-31'),
+  };
+  const months = (
+    input: typeof advance | Parameters<typeof advanceInstalment>[0],
+    list: [number, number][],
+  ) =>
+    list.map(([year, month]) =>
+      advanceInstalment(input, year, month).toFixed(2),
+    );
+
+  it('takes nothing before the repayment starts, then 500 a month until repaid', () => {
+    expect(
+      months(advance, [
+        [2026, 12],
+        [2027, 1],
+        [2027, 2],
+        [2027, 3],
+        [2027, 4],
+      ]),
+    ).toEqual(['0.00', '500.00', '500.00', '500.00', '0.00']);
+  });
+
+  it('never takes the whole advance at once', () => {
+    expect(advanceInstalment(advance, 2027, 1).toFixed(2)).toBe('500.00');
+  });
+
+  it('takes only what is left in the last month', () => {
+    const odd = { ...advance, amount: '1200.00', end: null };
+    expect(
+      months(odd, [
+        [2027, 1],
+        [2027, 2],
+        [2027, 3],
+        [2027, 4],
+      ]),
+    ).toEqual(['500.00', '500.00', '200.00', '0.00']);
+  });
+
+  it('stops after the end month, even if not repaid', () => {
+    const short = { ...advance, end: day('2027-02-15') };
+    expect(
+      months(short, [
+        [2027, 2],
+        [2027, 3],
+      ]),
+    ).toEqual(['500.00', '0.00']);
+  });
+
+  it('counts months across years and from a start in the middle of a month', () => {
+    const late = { ...advance, start: day('2026-11-20'), end: null };
+    expect(
+      months(late, [
+        [2026, 10],
+        [2026, 11],
+        [2027, 1],
+        [2027, 2],
+      ]),
+    ).toEqual(['0.00', '500.00', '500.00', '0.00']);
+  });
+
+  it('takes nothing without a start date, an amount or an instalment', () => {
+    expect(
+      advanceInstalment({ ...advance, start: null }, 2027, 1).toFixed(2),
+    ).toBe('0.00');
+    expect(
+      advanceInstalment({ ...advance, instalment: '0' }, 2027, 1).toFixed(2),
+    ).toBe('0.00');
+    expect(
+      advanceInstalment({ ...advance, amount: null }, 2027, 1).toFixed(2),
+    ).toBe('0.00');
+  });
+
+  it('feeds the payroll: December keeps the whole salary, January loses 500', () => {
+    const base = {
+      ...EMPLOYEE,
+      attendances: [],
+      rewards: [],
+      discounts: [],
+      pledges: [],
+      transportationAllowance: null,
+      housingAllowance: null,
+      salary: '5900.00',
+    };
+    const december = calculatePayroll({
+      ...base,
+      advances: [advanceInstalment(advance, 2026, 12)],
+    });
+    const january = calculatePayroll({
+      ...base,
+      advances: [advanceInstalment(advance, 2027, 1)],
+    });
+    expect(december.totalAdvances.toFixed(2)).toBe('0.00');
+    expect(december.totalSalary.toFixed(2)).toBe('5900.00');
+    expect(january.totalAdvances.toFixed(2)).toBe('500.00');
+    expect(january.totalSalary.toFixed(2)).toBe('5400.00');
   });
 });

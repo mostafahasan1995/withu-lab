@@ -427,14 +427,7 @@ function TextBox({
  * guest; unit and period; features; rent table grouped by day; money card; terms, cancellation
  * policy, contract and notes. Printable (the same layout on paper).
  */
-export function BookingDetailsPage({
-  booking: b,
-  statusLabel,
-}: {
-  booking: BookingFull;
-  /** Status name of the badge (default: the business one; the guest's page has its own). */
-  statusLabel?: string;
-}) {
+export function BookingDetailsPage({ booking: b }: { booking: BookingFull }) {
   const t = useTranslations("web.business.bookings.page");
   const tb = useTranslations("web.business.bookings");
   const tc = useTranslations("common");
@@ -462,7 +455,7 @@ export function BookingDetailsPage({
             </span>
           </div>
           <span className="flex min-h-12 overflow-hidden rounded-md" data-status-badge="true">
-            <StatusStrip status={b.status} label={statusLabel} />
+            <StatusStrip status={b.status} />
           </span>
         </div>
         <Logo

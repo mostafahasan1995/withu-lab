@@ -6,20 +6,11 @@ import {
   IsNumber,
   IsOptional,
   IsString,
-  IsUrl,
-  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
 import { ToNumber } from '../../catalog/common/dto-helpers';
 import { Sometimes } from '../../common/validation/sometimes.decorator';
-
-/** A client's page the payment provider sends the payer back to (`http(s)://…`). */
-export const RETURN_URL_OPTIONS = {
-  protocols: ['http', 'https'],
-  require_protocol: true,
-  require_tld: false,
-};
 
 /** One way the lessor took money at the reception desk. */
 export class PaymentLineDto {
@@ -54,14 +45,4 @@ export class AddReservationDto {
   @ValidateNested({ each: true })
   @Type(() => PaymentLineDto)
   payment_method?: PaymentLineDto[];
-
-  /**
-   * Where the provider sends the tenant back after an online payment (the web result page); the
-   * backend adds `reservation_id` and `payment_id` to its query. Optional (old clients send none).
-   */
-  @IsOptional()
-  @IsString()
-  @MaxLength(2000)
-  @IsUrl(RETURN_URL_OPTIONS)
-  return_url?: string;
 }

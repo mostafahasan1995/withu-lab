@@ -12,7 +12,6 @@ import {
   PageRequest,
 } from '../common/pagination/paginate';
 import { Prisma, User } from '../generated/prisma/client';
-import { HostResponseService } from '../chat/host-response.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateBusinessProfileDto } from './dto/update-business-profile.dto';
 import { replaceFile } from './profile-files';
@@ -40,12 +39,10 @@ export class BusinessUsersService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(FILE_STORAGE) private readonly storage: FileStorage,
-    private readonly hostResponse: HostResponseService,
   ) {}
 
   /**
    * `{ user, review_count, average_rating }`, or null when the user does not exist.
-   * `user` also has the host's chat `response_rate` and `response_time` (null with fewer than 3 chats).
    * `publicView` (no login): the private fields of the user are null.
    */
   async profile(
@@ -88,7 +85,6 @@ export class BusinessUsersService {
           ? presentPublicBusiness(fields)
           : presentBusiness(fields)),
         ...(hidePhone && { phone: undefined }),
-        ...(await this.hostResponse.of(user.id)),
         reviews: businessReviews.map(({ userOrdinary, ...review }) => ({
           ...toApiRow(review),
           user_ordinary: userOrdinary && toApiRow(userOrdinary),

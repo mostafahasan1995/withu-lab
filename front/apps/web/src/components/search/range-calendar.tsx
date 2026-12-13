@@ -28,14 +28,10 @@ type Props = {
   onChange: (range: DateRange) => void;
   /** Months side by side from `md` up (one month on phones). */
   months?: number;
-  /** Days that cannot be picked besides the past ones (booked or blocked days of a stay). */
-  isDisabled?: (day: IsoDate) => boolean;
-  /** Pick one day: every click starts a new range at that day (`end` stays null). */
-  single?: boolean;
 };
 
 /** Two-month range calendar of the search popups. Days before today cannot be picked. */
-export function RangeCalendar({ value, onChange, months = 2, isDisabled, single }: Props) {
+export function RangeCalendar({ value, onChange, months = 2 }: Props) {
   const t = useTranslations("web.search");
   const locale = useLocale();
   const today = useMemo(() => todayIso(), []);
@@ -108,12 +104,9 @@ export function RangeCalendar({ value, onChange, months = 2, isDisabled, single 
                   key={day}
                   day={day}
                   past={day < today}
-                  blocked={day >= today && (isDisabled?.(day) ?? false)}
                   state={dayState(value, day)}
                   label={dayLabel.format(isoToUtcDate(day))}
-                  onPick={() =>
-                    onChange(single ? { start: day, end: null } : selectDay(value, day))
-                  }
+                  onPick={() => onChange(selectDay(value, day))}
                 />
               ) : (
                 <span key={`blank-${i}`} aria-hidden="true" />
@@ -154,35 +147,28 @@ function NavButton({
 function Day({
   day,
   past,
-  blocked,
   state,
   label,
   onPick,
 }: {
   day: IsoDate;
   past: boolean;
-  /** Not free (a stay's booked or blocked day): struck through, cannot be picked. */
-  blocked: boolean;
   state: ReturnType<typeof dayState>;
   label: string;
   onPick: () => void;
 }) {
   const edge = state === "start" || state === "end";
-  const off = past || blocked;
   return (
     <button
       type="button"
-      disabled={off}
+      disabled={past}
       onClick={onPick}
       aria-label={label}
       aria-pressed={edge}
-      data-day={day}
-      data-blocked={blocked || undefined}
       className={cn(
         "flex h-[2.3125rem] items-center justify-center text-sm transition-colors duration-(--duration-fast)",
-        off && "cursor-default text-muted-foreground/45",
-        blocked && "line-through",
-        !off && state === "none" && "rounded-md text-foreground hover:bg-accent",
+        past && "cursor-default text-muted-foreground/45",
+        !past && state === "none" && "rounded-md text-foreground hover:bg-accent",
         state === "inRange" && "bg-accent-strong text-primary",
         edge && "rounded-lg bg-primary font-bold text-primary-foreground",
       )}

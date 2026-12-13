@@ -11,7 +11,7 @@ import type { ReservationPriceDto } from '../../pricing/calculator/reservation-p
 import type { Discount } from '../../pricing/engine/price-engine';
 import { PrismaService } from '../../prisma/prisma.service';
 import { planBooking, type BookingPlan } from '../booking/booking-plan';
-import { PRICE_INVALID, UNITS_TAKEN } from '../booking/booking-request-checks';
+import { PRICE_INVALID, unitsTaken } from '../booking/booking-request-checks';
 import { reservationData } from '../booking/reservation-data';
 import { ReservationInvoicing } from '../invoicing/reservation-invoicing.service';
 import type { UpdateReservationDto } from './lifecycle.dto';
@@ -182,7 +182,7 @@ export class ReservationEdit {
     });
     const check = await this.calculator.recheck(details, now, tx);
     if (check.unavailableUnitIds.length) {
-      throw customFailure('unit_ids', UNITS_TAKEN);
+      throw unitsTaken();
     }
     await tx.reservedUnit.createMany({
       data: plan.unitIds.map((unitId) => ({

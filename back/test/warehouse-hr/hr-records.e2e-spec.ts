@@ -533,7 +533,7 @@ describe('HR settings, advances, attendance, end of service and payroll (e2e)', 
           value: '50',
         },
       });
-      // The 400.00 advance of 2025-03-05 was created above.
+      // The 400.00 advance of 2025-03-05 was created above: its 100.00 instalment from March on.
 
       const res = await request(server())
         .get(`${base}/payroll?year=2025&month=3`)
@@ -571,12 +571,42 @@ describe('HR settings, advances, attendance, end of service and payroll (e2e)', 
           },
           total_rewards: '300.5',
           total_discounts: '50',
-          total_advances: '400',
+          total_advances: '100',
           total_pledges: '0',
-          // 4800 + 300 + 500 + 0 + 300.5 + 1800 - 50 - 400 - 150
-          total_salary: '7100.5',
+          // 4800 + 300 + 500 + 0 + 300.5 + 1800 - 50 - 100 - 150
+          total_salary: '7400.5',
         },
       ]);
+    });
+
+    it('takes an advance by its monthly instalment, from the repayment start until repaid', async () => {
+      // The tester's case: 1500 lent in December, 500 a month from January.
+      const created = await world.prisma.advance.create({
+        data: {
+          userId: world.userId,
+          employeeId,
+          advanceAmount: '1500',
+          discountAmount: '500',
+          date: new Date('2026-12-10'),
+          startDate: new Date('2027-01-01'),
+          endDate: new Date('2027-03-31'),
+        },
+      });
+      const advances = async (year: number, month: number) =>
+        (
+          await request(server())
+            .get(`${base}/payroll?year=${year}&month=${month}`)
+            .set(world.headers)
+            .expect(200)
+        ).body.data[0].total_advances as string;
+      expect([
+        await advances(2026, 12),
+        await advances(2027, 1),
+        await advances(2027, 2),
+        await advances(2027, 3),
+        await advances(2027, 4),
+      ]).toEqual(['0', '500', '500', '500', '0']);
+      await world.prisma.advance.delete({ where: { id: created.id } });
     });
 
     it('lists the employees with zeros when the month or year is missing', async () => {

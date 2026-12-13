@@ -3,12 +3,14 @@
 import { defaultLocale, isLocale, type Locale } from "@withu/i18n";
 import {
   addBody,
+  bookedDaysOf,
   customerOptionsOf,
   draftProblem,
   paidOf,
   parseDraft,
   quoteBody,
   quoteOf,
+  type BookedDay,
   type BookingFormData,
   type BookingStep,
   type CustomerOption,
@@ -23,7 +25,7 @@ import {
   send,
   type Failure,
 } from "./bookings-backend";
-import { businessClient } from "./data";
+import { businessClient, today } from "./data";
 import { isRow, str } from "./map";
 import { isUuid } from "./query";
 
@@ -115,6 +117,24 @@ export async function quoteBookingAction(locale: string, draftJson: string): Pro
   if (!sent.ok) return { ok: false, ...failureOf(sent.status, sent.body) };
   const quote = quoteOf(sent.data, lang);
   return quote ? { ok: true, quote } : { ok: false, error: "unavailable" };
+}
+
+/**
+ * The booked and blocked days (from today) of the picked units, for the period fields: shown
+ * there, and a period over one of them cannot go on (`getOverlappingDaysWithHours`).
+ */
+export async function bookedDaysAction(
+  locale: string,
+  unitIds: string[],
+): Promise<{ ok: true; days: BookedDay[] } | { ok: false }> {
+  const ids = Array.isArray(unitIds) ? unitIds.filter((id) => isUuid(id)).slice(0, 50) : [];
+  if (!ids.length) return { ok: true, days: [] };
+  const client = await businessClient(localeOf(locale));
+  if (!client) return { ok: false };
+  const sent = await send(client, "POST", `${RESERVATIONS}/getOverlappingDaysWithHours`, {
+    units_id: ids,
+  });
+  return sent.ok ? { ok: true, days: bookedDaysOf(sent.data, today()) } : { ok: false };
 }
 
 export type SaveResult =

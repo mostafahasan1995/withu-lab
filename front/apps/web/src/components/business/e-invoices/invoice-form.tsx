@@ -546,7 +546,6 @@ function Fields({
                           t("placeholders.line.product"),
                           products.map((p) => ({ id: p.id, label: p.name })),
                         ),
-                        true,
                       )}
                       {field(
                         key("quantity"),

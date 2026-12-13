@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { Prisma } from '../../generated/prisma/client';
 import {
+  advanceInstalment,
   AttendanceDay,
   calculatePayroll,
   PayRule,
@@ -34,10 +35,18 @@ function monthRange(year?: string, month?: string) {
 export class PayrollService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** One payroll line per employee of the user for the month. Not paginated, like the old route. */
+  /**
+   * One payroll line per employee of the user for the month. Not paginated, like the old route.
+   * Advances take their monthly instalment from the repayment start month until repaid (the old
+   * code took every advance dated in the month whole).
+   */
   async payroll(userId: string, year?: string, month?: string) {
     const range = monthRange(year, month);
     const inMonth = range ? { date: range } : { id: { in: [] } };
+    // Advances whose repayment has started by the end of the month (the instalment decides the rest).
+    const repaying: Prisma.AdvanceWhereInput = range
+      ? { startDate: { lt: range.lt } }
+      : { id: { in: [] } };
     const employees = await this.prisma.employee.findMany({
       where: { userId },
       orderBy: { createdAt: 'asc' },
@@ -51,7 +60,7 @@ export class PayrollService {
         },
         rewards: { where: inMonth },
         discounts: { where: inMonth },
-        advances: { where: inMonth },
+        advances: { where: repaying },
       },
     });
     const pledges = await this.prisma.pledge.findMany({
@@ -74,7 +83,18 @@ export class PayrollService {
         attendances,
         rewards: employee.rewards.map((row) => row.value),
         discounts: employee.discounts.map((row) => row.value),
-        advances: employee.advances.map((row) => row.advanceAmount),
+        advances: employee.advances.map((row) =>
+          advanceInstalment(
+            {
+              amount: row.advanceAmount,
+              instalment: row.discountAmount,
+              start: row.startDate,
+              end: row.endDate,
+            },
+            Number(year),
+            Number(month),
+          ),
+        ),
         pledges: pledges
           .filter((row) => row.employeeId === employee.id)
           .map((row) => row.amount),

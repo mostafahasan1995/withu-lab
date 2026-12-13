@@ -4,6 +4,7 @@ import { cn } from "@withu/ui";
 import { useTranslations } from "next-intl";
 import { BuildingIcon, CalendarIcon } from "@/components/business/icons";
 import {
+  dayRanges,
   guestLimit,
   needsBank,
   paidOf,
@@ -11,13 +12,14 @@ import {
   propertiesOf,
   servicesOf,
   unitsOfProperty,
+  type BookedDay,
   type BookingDraft,
   type BookingFormData,
   type DraftErrors,
   type PaymentDraft,
   type RentKind,
 } from "@/lib/business/booking-form";
-import { money } from "@/lib/business/format";
+import { formatDay, money } from "@/lib/business/format";
 import { CardIcon, InfoIcon, MoneyIcon, SlidersIcon, TrashIcon, UserIcon } from "../booking-icons";
 import { usePaymentLabel } from "../booking-expanded";
 import type { QuoteState } from "./booking-form";
@@ -42,8 +44,70 @@ type StepProps = {
 
 const invalid = (errors: DraftErrors, key: string) => Boolean(errors[key]);
 
+/** A day or a range of days: `20/12/2026` or `20/12/2026 - 22/12/2026` (Latin digits, LTR). */
+const rangeText = ([from, to]: [string, string]) =>
+  from === to ? formatDay(from) : `${formatDay(from)} - ${formatDay(to)}`;
+
+/**
+ * Under the period: the booked or blocked days of the picked units, and the problem of the chosen
+ * period (taken days, or the backend's refusal of the quote) that stops "متابعة".
+ */
+function BookedDays({ booked, problem }: { booked: BookedDay[]; problem: PeriodProblem }) {
+  const t = useTranslations("web.business.bookings.form");
+  const whole = booked.filter((b) => b.hours.length === 0).map((b) => b.day);
+  const partial = booked.filter((b) => b.hours.length > 0);
+  const items = [
+    ...dayRanges(whole).map((range) => ({ key: range[0], text: rangeText(range) })),
+    ...partial.map((b) => ({
+      key: b.day,
+      text: t("someHours", { day: formatDay(b.day), hours: b.hours.join(" , ") }),
+    })),
+  ].sort((a, b) => a.key.localeCompare(b.key));
+  return (
+    <>
+      {items.length ? (
+        <div className="flex flex-col gap-2" data-booked-days={items.length}>
+          <p className="text-xs font-bold text-muted-foreground">{t("bookedDays")}</p>
+          <ul className="flex flex-wrap gap-2">
+            {items.map((item) => (
+              <li
+                key={item.key}
+                dir="ltr"
+                className="rounded-md bg-muted px-2 py-1 text-xs font-medium text-foreground"
+              >
+                {item.text}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {problem ? (
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm font-medium text-destructive"
+          data-period-problem={"clashes" in problem ? "taken" : "quote"}
+        >
+          {"clashes" in problem
+            ? t("errors.taken", { days: dayRanges(problem.clashes).map(rangeText).join("، ") })
+            : problem.message}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+/** Why the chosen period cannot go on: days that are taken, or the quote's refusal. */
+export type PeriodProblem = { clashes: string[] } | { message: string } | null;
+
 /** Step 1 (design 05): booking type and source, property and units, period, customer. */
-export function StepBooking({ draft, data, update, errors }: StepProps) {
+export function StepBooking({
+  draft,
+  data,
+  update,
+  errors,
+  booked,
+  problem,
+}: StepProps & { booked: BookedDay[]; problem: PeriodProblem }) {
   const t = useTranslations("web.business.bookings.form");
   const tb = useTranslations("web.business.bookings");
   const properties = propertiesOf(data.units);
@@ -206,6 +270,7 @@ export function StepBooking({ draft, data, update, errors }: StepProps) {
             />
           </Field>
         </div>
+        {draft.unitIds.length ? <BookedDays booked={booked} problem={problem} /> : null}
       </FormSection>
 
       <FormSection
