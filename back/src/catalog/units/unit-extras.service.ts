@@ -2,7 +2,9 @@ import { Inject, Injectable } from '@nestjs/common';
 import { I18nContext } from 'nestjs-i18n';
 import { PrismaService } from '../../prisma/prisma.service';
 import { withTranslatedNames } from '../common/translated-names';
+import { UnitNotPriceableError } from '../../pricing/calculator/price-data.loader';
 import {
+  BasePriceQuoter,
   type QuoteRequest,
   UNIT_PRICE_QUOTER,
   type UnitDiscountPrice,
@@ -128,7 +130,19 @@ export class UnitExtras {
     });
   }
 
-  quote(request: QuoteRequest): Promise<UnitDiscountPrice> {
-    return this.quoter.quote(request);
+  /**
+   * The `discount_price` of a listed unit. A unit deleted between the list query and its quote
+   * (another owner or an admin deleting at that moment) gets its base price instead of failing
+   * the whole list with 500.
+   */
+  async quote(request: QuoteRequest): Promise<UnitDiscountPrice> {
+    try {
+      return await this.quoter.quote(request);
+    } catch (error) {
+      if (error instanceof UnitNotPriceableError) {
+        return new BasePriceQuoter().quote(request);
+      }
+      throw error;
+    }
   }
 }
