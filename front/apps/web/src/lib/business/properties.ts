@@ -34,6 +34,8 @@ export type PropertyFilters = {
 export type UnitRow = {
   id: string;
   code: string | null;
+  /** The owner's own unit number (`num_unit`), shown next to the system code. */
+  unitNumber: string | null;
   title: string;
   category: string | null;
   unitType: string | null;
@@ -81,6 +83,7 @@ export type PropertyLocation = {
 export type UnitSummary = {
   id: string;
   code: string | null;
+  unitNumber: string | null;
   title: string;
   category: string | null;
   hosting: string | null;
@@ -113,6 +116,7 @@ export type RoomCount = { id: string; name: string; count: number };
 export type UnitDetails = {
   id: string;
   code: string | null;
+  unitNumber: string | null;
   propertyId: string | null;
   propertyName: string | null;
   title: string;
@@ -159,6 +163,8 @@ export type UnitLookups = {
   amenities: Amenity[];
   /** Room counters (bedrooms, bathrooms, ...): main infos of the unit types. */
   rooms: Option[];
+  /** The first unit type that has every room counter: saved with room counts of a unit that has no type. */
+  roomsTypeId: string | null;
 };
 
 /** Notice shown on the list after a form was saved (`?saved=`). */

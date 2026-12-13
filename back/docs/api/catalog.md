@@ -323,3 +323,23 @@ promotion, long stay, offer, coupon, owner discount) apply on top as before. In
 `CalculateTheReservationPrice`, a night with its own price is a `days` group of its own keyed by its date
 (`"2026-12-10": { beforePrice, afterPrice, count, ... }`); units without date prices answer exactly as
 before.
+
+## Changes for the QA fixes (2026-12-13, owner-approved)
+
+Each rule only checks what a request sends, so the app's step-by-step wizard keeps working. Errors use the
+route's validation style (400 `{ message }` on these routes) and are translated (`lang`).
+
+- Letters: `nameProperty`, `nameUnit`, a unit `title`, `location.city` and `location.street`, when filled, need
+  at least one Arabic or Latin letter (`..` or `12` is refused, `needs_letter`). Routes: `business/property/add`,
+  `updatePropertyUnit`, `property/update/{id}`, `unit/update/{id}` (business and admin).
+- Unit number: `num_unit` is unique within its property (trimmed, case ignored, deleted units left out;
+  `unit_number_taken`), on a new unit of an existing property and on a change of an existing unit. A new property
+  starts its own numbers. `num_unit` is saved trimmed.
+- Check-in and check-out: a unit sent with `is_complete_unit: 1` needs `access_time` and `leaving_time` (`H:i`),
+  sent now or already saved (`required`). Drafts may still leave them for a later step.
+- Lookup names in the request language: the rooms (`main_infos` of `business/allFeatures`, `UnitMainInfos`
+  translations) and the stay type, unit type and hosting type of the units in `business/property`,
+  `property/{id}`, `admin/property` and `business/property/show/{id}`.
+- Seed: the Arabic names of the rooms (غرف النوم, دورات المياه, الأسرّة). `npm run seed:names` (or
+  `node dist/seed/names.js` in the API image) writes only the names (lookups and known cities): no admin, no rows,
+  safe to run again on the shared test server.

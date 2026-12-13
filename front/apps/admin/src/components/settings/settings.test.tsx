@@ -223,7 +223,9 @@ describe("page pieces", () => {
   it("titles the page like the design and shows a notice", () => {
     const header = render(<SettingsPageHeader page="banners" />);
     expect(header).toContain(">البنرات</h1>");
-    expect(header).toContain(">البنرات</p>");
+    // Not the title again (QA A4): what the page holds.
+    expect(header).not.toContain(">البنرات</p>");
+    expect(header).toContain("صور البنرات التي تظهر في الصفحة الرئيسية للموقع وروابطها.");
     const notice = render(
       <SettingsNotice text="تمت إضافة البنر" closeHref="/settings/banners" closeLabel="إغلاق" />,
     );

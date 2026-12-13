@@ -20,6 +20,7 @@ import {
 } from "./properties-form";
 import { createdIdsOf } from "./properties-map";
 import { isUuid } from "./query";
+import { unitNumberTaken } from "./unit-number";
 import { parseUnitPhotos, PHOTO_BACKEND_FIELDS, PHOTO_FIELDS, unitPhotosBody } from "./unit-photos";
 
 /**
@@ -130,6 +131,25 @@ export async function saveUnitAction(prev: FormState, form: FormData): Promise<F
     return { error: "not_found", values, seq: next(prev) };
   }
 
+  // The property with every unit: a new unit must belong to the owner, and the unit number
+  // must be free in it (the backend refuses a taken one too, without naming the field).
+  const property = await getData(client, `${PROPERTIES}/show/${propertyId}`, "");
+  if (!property.ok) {
+    return {
+      ...backendFailure(property.status, null, UNIT_BACKEND_FIELDS),
+      values,
+      seq: next(prev),
+    };
+  }
+  if (unitNumberTaken(property.data, parsed.data.unitNumber, unitId)) {
+    return {
+      error: "invalid",
+      fieldErrors: { unitNumber: { code: "unit_number_taken" } },
+      values,
+      seq: next(prev),
+    };
+  }
+
   if (unitId) {
     const sent = await sendData(
       client,
@@ -146,15 +166,6 @@ export async function saveUnitAction(prev: FormState, form: FormData): Promise<F
     return done(locale, "unit_updated");
   }
 
-  // The wizard only checks that the property exists; only the owner's own may get a unit.
-  const property = await getData(client, `${PROPERTIES}/show/${propertyId}`, "");
-  if (!property.ok) {
-    return {
-      ...backendFailure(property.status, null, UNIT_BACKEND_FIELDS),
-      values,
-      seq: next(prev),
-    };
-  }
   const sent = await sendData(
     client,
     "POST",

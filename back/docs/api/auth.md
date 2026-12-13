@@ -122,3 +122,8 @@ Additive; old clients (the mobile app included) keep working.
 
 - `POST ordinaries/updatePassword`: `old_password` may be left out or empty when the account has no password yet (an account that signed up by phone). An account with a password still gets 400 `Incorrect password.` when it is missing, empty or wrong.
 - `GET ordinaries/showProfileUserOrdinary` (and the admin `userOrdinary/profile/{id}`): new `last_update_password_at`, the ISO date of the last password change (`null` when never set), next to the old human-readable `last_update_password`.
+
+## Changes for the QA fixes (2026-12-13, owner-approved)
+
+- `POST ordinaries/login` and `ordinaries/checkCode` take a Saudi mobile only, like the business routes: `05…`, `5…` or `9665…` (a leading `+` is dropped), normalised to `9665…`; anything else is 400 `incorrect your number phone` (login) or 401 `Please request the code again` (checkCode). `data.phone` of `ordinaries/login` is the normalised phone. An account saved before under another form of the same number (`05…`, `5…`, `+9665…`) is found, so the web and the app share one account; new accounts are saved as `9665…`. No data migration.
+- `POST business/login` and `ordinaries/login`: a new code for the same phone less than 60 seconds after the last one is refused with 429 `auth.code_resend_wait` ("Please wait a minute before asking for a new code."). A used code (a successful `checkCode`) does not count.

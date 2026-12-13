@@ -111,6 +111,7 @@ function PriceCard({
   value,
   onValue,
   error,
+  note,
 }: {
   id: string;
   title: string;
@@ -119,6 +120,8 @@ function PriceCard({
   value: string;
   onValue: (v: string) => void;
   error: StepProps["errors"][string];
+  /** A line under the price (the WithU commission). */
+  note?: string;
 }) {
   return (
     <div
@@ -144,6 +147,7 @@ function PriceCard({
             error={error}
           />
           <ErrorLine id={`${id}-error`} code={value ? error : undefined} />
+          {note ? <p className="text-xs text-primary">{note}</p> : null}
         </>
       ) : null}
     </div>
@@ -167,6 +171,7 @@ export function PricesStep({ draft, set, errors }: StepProps) {
             value={draft.dailyPrice}
             onValue={(dailyPrice) => set({ dailyPrice })}
             error={errors.dailyPrice}
+            note={t("commission")}
           />
           <PriceCard
             id="wizard-hourly"
@@ -176,9 +181,9 @@ export function PricesStep({ draft, set, errors }: StepProps) {
             value={draft.hourlyPrice}
             onValue={(hourlyPrice) => set({ hourlyPrice })}
             error={errors.hourlyPrice}
+            note={t("commission")}
           />
         </div>
-        <p className="text-xs text-primary">{t("commission")}</p>
       </div>
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-3">
@@ -610,11 +615,12 @@ export function HostStep({ draft, set, errors, lookups }: StepProps) {
       </fieldset>
       <div className="grid gap-3 sm:grid-cols-2">
         {(["checkIn", "checkOut"] as const).map((name) => (
-          <Field key={name} id={`wizard-${name}`} label={t(name)} error={errors[name]}>
+          <Field key={name} id={`wizard-${name}`} label={t(name)} error={errors[name]} required>
             <div className="relative">
               <input
                 id={`wizard-${name}`}
                 type="time"
+                required
                 value={draft[name]}
                 onChange={(e) => set({ [name]: e.currentTarget.value.slice(0, 5) })}
                 className={cn(inputClass, "pe-12")}

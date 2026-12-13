@@ -14,6 +14,7 @@
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\"",
     "seed": "nest build && node --env-file=.env dist/seed/run.js",
+    "seed:names": "node --env-file-if-exists=.env dist/seed/names.js",
     "webhook": "node --env-file=.env scripts/send-webhook.mjs",
     "demo:seed": "node scripts/demo-data/seed.mjs",
     "start": "nest start",

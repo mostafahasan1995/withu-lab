@@ -25,7 +25,8 @@ export function DashboardView({ data }: { data: DashboardData }) {
         <OccupancyCard occupancy={data.occupancy} />
       </div>
 
-      <div className={`${twoColumns} items-start`}>
+      {/* Side by side only from 1440 px: narrower, the bookings table would scroll (QA A1). */}
+      <div className="grid grid-cols-1 items-start gap-5 min-[90rem]:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <LatestBookings bookings={data.latestBookings} />
         <div className="flex flex-col gap-5">
           <FollowUps counts={data.followUps} />

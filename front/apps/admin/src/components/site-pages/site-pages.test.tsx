@@ -36,7 +36,8 @@ describe("terms / privacy editor", () => {
 
   it("has the design's title, hero card and labels in Arabic", () => {
     expect(html).toContain("<h1");
-    expect(countOf(html, "الشروط والاحكام")).toBe(2); // title and the line under it
+    // The title once; the line under it says what the page holds (QA A4).
+    expect(countOf(html, "الشروط والاحكام")).toBe(1);
     expect(html).toContain("الهيرو");
     for (const label of ["العنوان", "الوصف", "البادج", "لون الهيرو"]) {
       expect(html).toContain(`>${label}</label>`);
@@ -61,7 +62,8 @@ describe("terms / privacy editor", () => {
   });
 
   it("lists the clauses with handle, number, title, description and actions", () => {
-    expect(html).toContain(">بنود السياسة<");
+    // The terms page's own card title (QA A3); the privacy page keeps بنود السياسة.
+    expect(html).toContain(">بنود الشروط والأحكام<");
     expect(html).toContain(">توسيع الكل<");
     expect(html).toContain("اسحب البنود لتغيير ترتيبها.");
     expect(countOf(html, "data-item-row=")).toBe(3);
@@ -96,6 +98,15 @@ describe("terms / privacy editor", () => {
     expect(empty).toContain("لا توجد بنود بعد");
   });
 
+  it("titles the terms clauses as terms, with a short description under the page title (QA A3, A4)", () => {
+    const terms = render(<PolicyEditor initial={page("terms")} />);
+    expect(terms).toContain(">بنود الشروط والأحكام<");
+    expect(terms).not.toContain(">بنود السياسة<");
+    expect(terms).toContain(">الشروط والاحكام</h1>");
+    expect(terms).toContain("نص الشروط والأحكام الذي يظهر للزوار في الموقع، وبنودها بالترتيب.");
+    expect(countOf(terms, ">الشروط والاحكام<")).toBe(1);
+  });
+
   it("is in English too", () => {
     const en = render(<PolicyEditor initial={page("terms")} />, "en");
     expect(en).toContain("Terms and conditions");
@@ -108,6 +119,7 @@ describe("terms / privacy editor", () => {
 describe("the clause list", () => {
   const items = page("terms").items;
   const base = {
+    page: "terms" as const,
     items,
     columns: { number: true, description: true },
     busy: false,
@@ -196,7 +208,9 @@ describe("contact us editor", () => {
   const html = render(<ContactEditor initial={page("contact")} />);
 
   it("has the hero and the information card", () => {
-    expect(countOf(html, "تواصل معنا")).toBe(2);
+    // The title once, then what the page holds (QA A4).
+    expect(countOf(html, ">تواصل معنا</h1>")).toBe(1);
+    expect(html).toContain("نص صفحة تواصل معنا وبيانات التواصل التي يراها الزوار.");
     expect(html).toContain("الهيرو");
     expect(html).toContain(">المعلومات<");
     for (const label of ["البريد الالكتروني", "رقم الجوال", "أوقات العمل"]) {
@@ -207,6 +221,32 @@ describe("contact us editor", () => {
     expect(html).toContain('type="email"');
     expect(html).toContain('type="tel"');
     expect(html).not.toContain("بنود السياسة");
+  });
+
+  it("has a placeholder in every field (QA A2)", () => {
+    const empty = render(
+      <ContactEditor
+        initial={{
+          ...page("contact"),
+          heroTitle: "",
+          heroDescription: "",
+          heroBadge: "",
+          email: "",
+          phone: "",
+          workingHours: "",
+        }}
+      />,
+    );
+    for (const placeholder of [
+      "اكتب عنوان الصفحة",
+      "اكتب وصفًا قصيرًا يظهر تحت العنوان",
+      "مثال: معك في كل خطوة",
+      "support@example.com",
+      "05XXXXXXXX",
+      "مثال: الأحد - الخميس، 9 ص - 5 م",
+    ]) {
+      expect(empty).toContain(`placeholder="${placeholder}"`);
+    }
   });
 });
 

@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { Client } from "pg";
 
-/** Shared pieces of the QA batch 1 scenarios. */
+/** Shared pieces of the QA batch 1 and batch 2 scenarios. */
 
 export const API = process.env.API_URL ?? "http://localhost:4000";
 export const ADMIN_URL = process.env.ADMIN_URL ?? "http://localhost:3001";
@@ -99,7 +99,12 @@ export async function businessToken(phone: string): Promise<{ token: string; id:
 }
 
 /** The cover (and gallery photos) through the owner's unit route, as the apps upload them. */
-export async function uploadPhotos(token: string, unitId: string, cover: string, gallery: string[]) {
+export async function uploadPhotos(
+  token: string,
+  unitId: string,
+  cover: string,
+  gallery: string[],
+) {
   const form = new FormData();
   const blob = (name: string) =>
     new Blob([readFileSync(path.join(PHOTOS, name))], { type: "image/webp" });
@@ -172,14 +177,18 @@ export const shownDay = (day: string) => day.split("-").reverse().join("/");
 /** The backend allows 60 requests a minute per client: wait for a fresh minute (no page yet). */
 export const freshBudget = () => new Promise((resolve) => setTimeout(resolve, 61_000));
 
+/** The first scenario of the run (both spec files share this worker) needs no wait. */
+let firstScenario = true;
+
 /**
  * `page` in a context that records its own video. Scenarios after the first wait for a fresh API
  * minute before the page opens, so the video starts with the scenario, not with the wait.
  */
 export const test = base.extend<{ page: Page }>({
   page: async ({ browser, viewport }, use, testInfo) => {
-    if (!/^1\./.test(testInfo.title)) await freshBudget();
-    const name = testInfo.title.split(" ")[0]?.replace(/\W/g, "") || "scenario";
+    if (!firstScenario) await freshBudget();
+    firstScenario = false;
+    const name = testInfo.title.split(" ")[0]?.replace(/[^\w-]/g, "") || "scenario";
     const size = viewport ?? { width: 1440, height: 900 };
     const context = await browser.newContext({
       locale: "ar-SA",

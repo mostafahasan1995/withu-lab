@@ -187,9 +187,16 @@ describe('Business phone login (e2e)', () => {
       where: { phone: stored },
     });
 
+    // The resend wait (60 s) is over.
+    await prisma.verificationCode.update({
+      where: { phone: stored },
+      data: { expiresAt: new Date(before.expiresAt.getTime() - 61_000) },
+    });
+
     await http()
       .post('/api/v1/business/login')
-      .send({ phone: local, type_message: 'sms' });
+      .send({ phone: local, type_message: 'sms' })
+      .expect(200);
     const after = await prisma.verificationCode.findUniqueOrThrow({
       where: { phone: stored },
     });
@@ -200,6 +207,33 @@ describe('Business phone login (e2e)', () => {
     expect(after.id).toBe(before.id);
     expect(after.code).not.toBe(before.code);
     expect(first).toMatch(/^\d{4}$/);
+  });
+
+  it('refuses a new code within a minute of the last one (429); a used code does not count', async () => {
+    const { local, stored } = newMobile();
+    await http()
+      .post('/api/v1/business/login')
+      .send({ phone: local, type_message: 'sms' })
+      .expect(200);
+
+    const res = await http()
+      .post('/api/v1/business/login')
+      .set('lang', 'en')
+      .send({ phone: local, type_message: 'sms' })
+      .expect(429);
+    expect(res.body).toEqual({
+      success: false,
+      message: 'Please wait a minute before asking for a new code.',
+    });
+
+    await http()
+      .post('/api/v1/business/checkCode')
+      .send({ phone: local, code: outbox.codeFor(stored) })
+      .expect(202);
+    await http()
+      .post('/api/v1/business/login')
+      .send({ phone: local, type_message: 'sms' })
+      .expect(200);
   });
 
   it('locks the code after too many wrong attempts, even for the right code', async () => {

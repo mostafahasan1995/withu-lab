@@ -132,6 +132,18 @@
         "signUp": "Sign up as a service provider",
         "switch": "Not a service provider?",
         "switchLink": "User sign in"
+      },
+      "resend": "Resend code",
+      "resendIn": "Resend in {seconds}s",
+      "errors": {
+        "phoneRequired": "Enter your mobile number.",
+        "phoneInvalid": "Enter a valid Saudi mobile number starting with 05 (10 digits).",
+        "emailRequired": "Enter your email.",
+        "emailInvalid": "This email address is not valid.",
+        "passwordRequired": "Enter your password.",
+        "codeRequired": "Enter the verification code.",
+        "codeInvalid": "The verification code has 4 digits.",
+        "codeWrong": "The code is wrong or has expired."
       }
     },
     "providerSignup": {
@@ -1194,7 +1206,7 @@
         },
         "columns": {
           "unit": "Unit",
-          "category": "Category",
+          "category": "Place type",
           "guests": "Capacity",
           "price": "Price",
           "status": "Status",
@@ -1270,9 +1282,10 @@
             "description": "Description"
           },
           "fields": {
-            "code": "Unit number",
+            "code": "System code",
+            "unitNumber": "Unit number",
             "property": "Property",
-            "category": "Category",
+            "category": "Place type",
             "unitType": "Unit type",
             "hosting": "Hosting type",
             "entryMethod": "Entry method",
@@ -1331,6 +1344,10 @@
             "hints": {
               "description": "Guests see it on the unit page.",
               "coordinates": "Optional: the property on the map, e.g. 24.7136 and 46.6753."
+            },
+            "placeholders": {
+              "lat": "e.g. 24.7136",
+              "lng": "e.g. 46.6753"
             }
           },
           "unit": {
@@ -1350,8 +1367,9 @@
             },
             "fields": {
               "title": "Unit name",
+              "unitNumber": "Unit number",
               "description": "Description",
-              "category": "Category",
+              "category": "Place type",
               "unitType": "Unit type",
               "hosting": "Hosting type",
               "entryMethod": "Entry method",
@@ -1369,7 +1387,7 @@
             },
             "hints": {
               "price": "A whole number, no decimals.",
-              "rooms": "Room counts are saved with the unit type.",
+              "rooms": "How many bedrooms, bathrooms and beds the unit has.",
               "approval": "An admin reviews new units before guests can see them.",
               "photos": "JPG, PNG or WebP, up to 5 MB each and 20 MB per save. The cover is shown first on the cards.",
               "coverReplace": "Pick a photo to replace the current cover.",
@@ -1399,7 +1417,9 @@
             "photo_type": "Pick JPG, PNG or WebP photos.",
             "photo_size": "A photo is larger than 5 MB.",
             "photo_count": "Too many photos for one save.",
-            "photo_total": "The photos are larger than 20 MB together; save them in parts."
+            "photo_total": "The photos are larger than 20 MB together; save them in parts.",
+            "letters": "Use at least one letter (Arabic or English), not only symbols or numbers.",
+            "unit_number_taken": "Another unit of this property has this number. Choose another number."
           },
           "failure": {
             "invalid": "Check the marked fields and try again.",
@@ -1410,7 +1430,8 @@
             "session": "Your session ended. Please sign in again.",
             "photos": "The unit's data was saved, but not its photos."
           }
-        }
+        },
+        "unitNumber": "Unit {number}"
       },
       "prices": {
         "title": "Price list",
@@ -1446,7 +1467,7 @@
           "priceList": "Price list",
           "perDay": "Per day:",
           "perHour": "Per hour:",
-          "week": "Price for every 7 days:",
+          "week": "7-day stay discount:",
           "deposit": "Deposit",
           "depositPercent": "Deposit percent:",
           "edit": "Edit the prices of {name}"
@@ -1752,7 +1773,9 @@
           "photo_count": "Too many gallery photos.",
           "photo_total": "The photos together are larger than 20 MB.",
           "video_type": "Choose an MP4, WebM or MOV video.",
-          "video_size": "The video is larger than 25 MB."
+          "video_size": "The video is larger than 25 MB.",
+          "letters": "Use at least one letter (Arabic or English), not only symbols or numbers.",
+          "taken": "Another unit of this property has this number. Choose another number."
         },
         "failure": {
           "invalid": "Check this step and try again.",
@@ -1764,7 +1787,8 @@
           "photos": "The unit was saved, but its photos were not.",
           "video": "The unit was saved, but the video could not be uploaded.",
           "continue": "Continue to my properties"
-        }
+        },
+        "requiredMark": "required"
       },
       "terms": {
         "title": "Property terms",
@@ -4130,8 +4154,7 @@
             },
             "reminders": {
               "title": "Reminders",
-              "note": "Get important reminders about your bookings, listings and account activity.",
-              "channelTitle": "Reminders"
+              "note": "Get important reminders about your bookings, listings and account activity."
             },
             "messages": {
               "title": "Guest and host messages",
@@ -4139,7 +4162,7 @@
               "channelTitle": "Messages"
             }
           },
-          "smsNote": "By subscribing to text messages, you agree to receive automated marketing messages from With U at <phone></phone>. To receive messages on a different number, update your phone number settings on the personal information page."
+          "smsNote": "By subscribing to text messages, you agree to receive automated marketing messages from With U at <phone></phone>. To receive messages on a different number, change your mobile number on the <link>Login and security</link> page."
         }
       },
       "calendar": {

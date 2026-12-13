@@ -103,9 +103,14 @@ function UnitItem({ propertyId, unit: u }: { propertyId: string; unit: UnitSumma
             </Link>
           )}
           <span className="text-xs text-muted-foreground">{meta}</span>
-          {u.code ? (
-            <span className="text-[0.6875rem] text-muted-foreground" dir="ltr">
-              #{u.code}
+          {u.unitNumber || u.code ? (
+            <span className="flex flex-wrap gap-x-2 text-[0.6875rem] text-muted-foreground">
+              {u.unitNumber ? (
+                <span data-unit-number={u.unitNumber}>
+                  {t("unitNumber", { number: u.unitNumber })}
+                </span>
+              ) : null}
+              {u.code ? <span dir="ltr">#{u.code}</span> : null}
             </span>
           ) : null}
         </div>

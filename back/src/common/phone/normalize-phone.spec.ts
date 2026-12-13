@@ -1,5 +1,9 @@
 import { BadRequestException } from '@nestjs/common';
-import { normalizePhone, normalizePhoneOrFail } from './normalize-phone';
+import {
+  normalizePhone,
+  normalizePhoneOrFail,
+  storedPhoneForms,
+} from './normalize-phone';
 
 describe('normalizePhone', () => {
   it.each([
@@ -44,5 +48,16 @@ describe('normalizePhone', () => {
     );
     expect(normalizePhoneOrFail('0512345678')).toBe('966512345678');
     expect(normalizePhoneOrFail('966512345678')).toBe('966512345678');
+  });
+});
+
+describe('storedPhoneForms', () => {
+  it('lists the normalised phone first, then the older forms of the same number', () => {
+    expect(storedPhoneForms('966512345678')).toEqual([
+      '966512345678',
+      '0512345678',
+      '512345678',
+      '+966512345678',
+    ]);
   });
 });

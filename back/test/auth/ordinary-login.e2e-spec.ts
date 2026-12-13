@@ -35,35 +35,122 @@ describe('Ordinary login (e2e)', () => {
   });
 
   describe('phone', () => {
-    it('keeps the phone as sent (no normalisation), strips a leading +', async () => {
-      const { local } = randomMobile();
-      phones.push(local);
+    it('normalises the phone to 9665… (a leading + is dropped)', async () => {
+      const { local, stored } = randomMobile();
+      phones.push(stored);
 
       const res = await http()
         .post('/api/v1/ordinaries/login')
         .set('lang', 'en')
-        .send({ phone: `+${local}`, type_message: 'whatsapp' })
+        .send({ phone: `+${stored}`, type_message: 'whatsapp' })
         .expect(200);
 
       expect(res.body).toEqual({
         success: true,
         message: 'Verification code sent successfully',
-        data: { phone: local },
+        data: { phone: stored },
       });
       expect(outbox.sms.at(-1)).toMatchObject({
-        to: local,
+        to: stored,
         channel: 'whatsapp',
       });
+      expect(
+        await prisma.userOrdinary.count({ where: { phone: stored } }),
+      ).toBe(1);
+      expect(await prisma.userOrdinary.count({ where: { phone: local } })).toBe(
+        0,
+      );
     });
 
-    it('checkCode logs in with 202; a wrong code is 401', async () => {
-      const { local } = randomMobile();
-      phones.push(local);
+    it.each(['0412345678', 'abcde12345', '05123', '+201012345678'])(
+      'refuses %p, which is not a Saudi mobile (400, no account)',
+      async (phone) => {
+        const res = await http()
+          .post('/api/v1/ordinaries/login')
+          .set('lang', 'en')
+          .send({ phone, type_message: 'sms' })
+          .expect(400);
+
+        expect(res.body).toEqual({
+          success: false,
+          message: 'incorrect your number phone',
+        });
+        expect(
+          await prisma.userOrdinary.count({
+            where: { phone: phone.replace(/^\+/, '') },
+          }),
+        ).toBe(0);
+      },
+    );
+
+    it('finds an account saved as typed (05…): no second account, and its code logs it in', async () => {
+      const { local, stored } = randomMobile();
+      phones.push(local, stored);
+      const old = await prisma.userOrdinary.create({ data: { phone: local } });
+
+      await http()
+        .post('/api/v1/ordinaries/login')
+        .send({ phone: stored, type_message: 'sms' })
+        .expect(200);
+      const res = await http()
+        .post('/api/v1/ordinaries/checkCode')
+        .send({ phone: local, code: outbox.codeFor(stored) })
+        .expect(202);
+
+      expect(res.body.data).toMatchObject({ id: old.id, phone: local });
+      expect(
+        await prisma.userOrdinary.count({
+          where: { phone: { in: [local, stored] } },
+        }),
+      ).toBe(1);
+    });
+
+    it('refuses a second code within a minute (429), then sends one after it', async () => {
+      const { local, stored } = randomMobile();
+      phones.push(stored);
       await http()
         .post('/api/v1/ordinaries/login')
         .send({ phone: local, type_message: 'sms' })
         .expect(200);
-      const code = outbox.codeFor(local);
+
+      const res = await http()
+        .post('/api/v1/ordinaries/login')
+        .set('lang', 'en')
+        .send({ phone: `0${stored.slice(3)}`, type_message: 'sms' })
+        .expect(429);
+      expect(res.body).toEqual({
+        success: false,
+        message: 'Please wait a minute before asking for a new code.',
+      });
+      const ar = await http()
+        .post('/api/v1/ordinaries/login')
+        .set('lang', 'ar')
+        .send({ phone: stored, type_message: 'sms' })
+        .expect(429);
+      expect(ar.body.message).toBe('انتظر دقيقة قبل طلب رمز جديد.');
+
+      // A minute later (the code's expiry moved back by 61 s).
+      const row = await prisma.verificationCode.findUniqueOrThrow({
+        where: { phone: stored },
+      });
+      await prisma.verificationCode.update({
+        where: { phone: stored },
+        data: { expiresAt: new Date(row.expiresAt.getTime() - 61_000) },
+      });
+      await http()
+        .post('/api/v1/ordinaries/login')
+        .send({ phone: local, type_message: 'sms' })
+        .expect(200);
+    });
+
+    it('checkCode logs in with 202; a wrong code is 401', async () => {
+      const { local, stored } = randomMobile();
+      phones.push(stored);
+      await http()
+        .post('/api/v1/ordinaries/login')
+        .send({ phone: local, type_message: 'sms' })
+        .expect(200);
+      const code = outbox.codeFor(stored);
 
       await http()
         .post('/api/v1/ordinaries/checkCode')
@@ -80,7 +167,7 @@ describe('Ordinary login (e2e)', () => {
 
       expect(res.body.message).toBe('Logged in successfully');
       expect(res.body.data).toMatchObject({
-        phone: local,
+        phone: stored,
         access_token: expect.any(String),
         token_type: 'bearer',
       });
@@ -89,10 +176,10 @@ describe('Ordinary login (e2e)', () => {
     });
 
     it('a deactivated ordinary gets 403', async () => {
-      const { local } = randomMobile();
-      phones.push(local);
+      const { local, stored } = randomMobile();
+      phones.push(stored);
       await prisma.userOrdinary.create({
-        data: { phone: local, deletedAt: new Date() },
+        data: { phone: stored, deletedAt: new Date() },
       });
 
       await http()

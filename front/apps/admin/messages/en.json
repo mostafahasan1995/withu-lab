@@ -97,7 +97,12 @@
         },
         "gradient": "Gradient",
         "colorFrom": "Start colour",
-        "colorTo": "End colour"
+        "colorTo": "End colour",
+        "placeholders": {
+          "title": "Write the page title",
+          "description": "Write a short line shown under the title",
+          "badge": "e.g. With you every step"
+        }
       },
       "info": {
         "title": "Information",
@@ -105,6 +110,11 @@
           "email": "Email",
           "phone": "Mobile number",
           "workingHours": "Working hours"
+        },
+        "placeholders": {
+          "email": "support@example.com",
+          "phone": "05XXXXXXXX",
+          "workingHours": "e.g. Sunday - Thursday, 9 am - 5 pm"
         }
       },
       "toolbar": {
@@ -117,7 +127,6 @@
         "add": "Add"
       },
       "items": {
-        "title": "Policy clauses",
         "expandAll": "Expand all",
         "collapseAll": "Collapse all",
         "hint": "Drag the clauses to change their order.",
@@ -129,7 +138,11 @@
         "delete": "Delete “{title}”",
         "emptyTitle": "No clauses yet",
         "emptyBody": "Add the first one with “Add”.",
-        "noMatch": "No clause titled “{query}”."
+        "noMatch": "No clause titled “{query}”.",
+        "titles": {
+          "privacy": "Policy clauses",
+          "terms": "Terms and conditions clauses"
+        }
       },
       "dialog": {
         "addTitle": "Add clause",
@@ -178,6 +191,11 @@
         "title": "Could not load the page",
         "body": "Check the connection and try again.",
         "retry": "Try again"
+      },
+      "descriptions": {
+        "privacy": "The privacy policy text visitors see on the website, and its items in order.",
+        "terms": "The terms and conditions text visitors see on the website, and its items in order.",
+        "contact": "The contact page text and the contact details visitors see."
       }
     },
     "dashboard": {
@@ -408,7 +426,11 @@
         "not_found": "Not found, it may have been deleted"
       },
       "loadError": "Could not load the data. Refresh the page or try later.",
-      "retry": "Try again"
+      "retry": "Try again",
+      "descriptions": {
+        "banners": "The banner images on the website home page, and their links.",
+        "footer": "The footer details and social links at the bottom of the website."
+      }
     },
     "banners": {
       "title": "Banners",

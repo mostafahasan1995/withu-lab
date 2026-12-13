@@ -3,7 +3,7 @@
 import { cn } from "@withu/ui";
 import { useTranslations } from "next-intl";
 import { Fragment, useEffect, useRef } from "react";
-import { BellIcon, ChevronEndIcon, MenuIcon, SearchIcon } from "@/components/icons";
+import { AlertIcon, BellIcon, ChevronEndIcon, MenuIcon, SearchIcon } from "@/components/icons";
 import { PREFERENCES_ID } from "@/components/preferences/preferences-drawer";
 import { usePathname } from "@/i18n/navigation";
 import { breadcrumbOf } from "./nav";
@@ -108,7 +108,7 @@ export function Topbar({
         {dot}
       </button>
       <button type="button" className={iconButton} aria-label={t("alerts")}>
-        <BellIcon className="size-5" />
+        <AlertIcon className="size-5" />
         {dot}
       </button>
 

@@ -133,12 +133,12 @@ const UNIT_SPECIAL_KEYS = [
 ];
 
 /** Eloquent `integer` cast of a text column. */
+/** `num_unit`: a number when it is only digits (old integer cast), else the text ("12A", "A-1"). */
 const asInteger = (value: string | null): number | string | null => {
   if (value === null) {
     return null;
   }
-  const parsed = Number.parseInt(value, 10);
-  return Number.isNaN(parsed) ? value : parsed;
+  return /^\d+$/.test(value.trim()) ? Number.parseInt(value, 10) : value;
 };
 
 /** Turns Prisma rows into the JSON the old Eloquent models produced. */

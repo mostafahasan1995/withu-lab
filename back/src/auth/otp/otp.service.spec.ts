@@ -100,4 +100,11 @@ describe('OtpService', () => {
       expect(onWrong).not.toHaveBeenCalled();
     });
   });
+
+  it('knows when a stored code was issued (its expiry minus the lifetime)', () => {
+    const expiresAt = new Date('2026-01-01T10:03:00Z');
+    expect(serviceWith().issuedAt({ expiresAt })).toEqual(
+      new Date('2026-01-01T10:00:00Z'),
+    );
+  });
 });

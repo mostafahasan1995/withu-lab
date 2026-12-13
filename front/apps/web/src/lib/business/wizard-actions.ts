@@ -1,12 +1,13 @@
 "use server";
 
 import { defaultLocale, isLocale, type Locale } from "@withu/i18n";
-import { businessClient } from "./data";
+import { businessClient, getData } from "./data";
 import { editUnitHref, noPropertyFilters, propertiesHref } from "./properties";
 import { getWizardLookups, PROPERTIES, sendData, sendPhotos } from "./properties-data";
 import { backendFailure, type FormError } from "./properties-form";
 import { createdIdsOf } from "./properties-map";
 import { isUuid } from "./query";
+import { unitNumberTaken } from "./unit-number";
 import {
   PHOTO_FIELDS,
   PHOTOS_MAX_TOTAL_BYTES,
@@ -24,6 +25,7 @@ import {
   stepOfBackendField,
   wizardBody,
   WIZARD_STEPS,
+  type WizardErrorCode,
 } from "./wizard";
 import { VIDEO_FIELD, videoProblem } from "./wizard-media";
 
@@ -51,6 +53,8 @@ export type WizardResult =
       message?: string;
       /** The step to show again. */
       step?: number;
+      /** Draft fields to mark on that step (a unit number another unit has). */
+      fields?: Partial<Record<string, WizardErrorCode>>;
     };
 
 const localeOf = (value: FormDataEntryValue | null): Locale =>
@@ -89,6 +93,19 @@ export async function submitWizardAction(form: FormData): Promise<WizardResult> 
 
   const client = await businessClient(locale);
   if (!client) return { ok: false, error: "session" };
+
+  // A unit of an existing property: its number must be free there (the backend checks it too).
+  if (draft.mode === "unit") {
+    const property = await getData(client, `${PROPERTIES}/show/${draft.propertyId}`, "");
+    if (property.ok && unitNumberTaken(property.data, draft.unitNumber)) {
+      return {
+        ok: false,
+        error: "invalid",
+        step: WIZARD_STEPS.indexOf("classification") + 1,
+        fields: { unitNumber: "taken" },
+      };
+    }
+  }
 
   const saved =
     draft.newServices.length > 0 ? ((await getWizardLookups(locale))?.services ?? []) : [];

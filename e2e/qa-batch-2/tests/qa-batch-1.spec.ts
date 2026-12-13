@@ -70,6 +70,9 @@ async function unitOf(title: string, values: Json, property = PROPERTY_NAME) {
     reservation_type: "auto",
     num_unit: "101",
     num_person_guest: 4,
+    // A complete unit has its check-in and check-out times (QA batch 2, B4).
+    access_time: "16:00",
+    leaving_time: "12:00",
     deposit: 20,
     ...lookups,
     ...values,
@@ -130,7 +133,11 @@ test("1. B7 unit edit saves without new photos", async ({ page }) => {
 
 test("2. B12 admin approves a waiting unit and it goes public", async ({ page }) => {
   const waiting = `وحدة بانتظار الموافقة ${STAMP}`;
-  const { unit } = await unitOf(waiting, { status: "wait", accept_by_admin: null }, `عقار جديد ${STAMP}`);
+  const { unit } = await unitOf(
+    waiting,
+    { status: "wait", accept_by_admin: null },
+    `عقار جديد ${STAMP}`,
+  );
   await uploadPhotos(owner.token, unit, "stay-3.webp", []);
   const before = await api("", "GET", `showUnitById/${unit}`);
   expect(before.status).not.toBe(200);
@@ -152,7 +159,9 @@ test("2. B12 admin approves a waiting unit and it goes public", async ({ page })
   await expect(dialog.locator("[data-photos] img")).toHaveCount(1);
   await snap(page, "b12-admin-unit-details");
   await dialog.locator('[data-action="accept"]').click();
-  await expect(page.locator('[data-notice="true"]')).toHaveText("تم قبول الوحدة، وأصبحت ظاهرة للضيوف.");
+  await expect(page.locator('[data-notice="true"]')).toHaveText(
+    "تم قبول الوحدة، وأصبحت ظاهرة للضيوف.",
+  );
   await expect(page.locator(`tr[data-unit="${unit}"]`)).toHaveCount(0);
   await snap(page, "b12-admin-approved");
 
@@ -212,7 +221,9 @@ test("3. B13 sales e-invoice without a product saves", async ({ page }) => {
   await snap(page, "b13-purchase-product-hint");
 });
 
-test("4. B16 double click saves one employee, B20 permission tree and eye icon", async ({ page }) => {
+test("4. B16 double click saves one employee, B20 permission tree and eye icon", async ({
+  page,
+}) => {
   const type = (await rows("SELECT id FROM employee_types LIMIT 1"))[0];
   if (!type) await insert("employee_types", { name: "موظف" });
   await signInBusiness(page, OWNER_PHONE, "/ar/business/hr/employees");
@@ -268,13 +279,18 @@ test("4. B16 double click saves one employee, B20 permission tree and eye icon",
 test("5. B14 add booking stops a taken period at the dates", async ({ page }) => {
   // An existing desk booking: nights +20 and +21.
   const from = addDays(today, 20);
-  const quote = await api(owner.token, "POST", "business/reservation/CalculateTheReservationPrice", {
-    reservation_source: "reception",
-    status: "day",
-    unit_ids: [unitId],
-    from,
-    to: addDays(today, 22),
-  });
+  const quote = await api(
+    owner.token,
+    "POST",
+    "business/reservation/CalculateTheReservationPrice",
+    {
+      reservation_source: "reception",
+      status: "day",
+      unit_ids: [unitId],
+      from,
+      to: addDays(today, 22),
+    },
+  );
   expect(quote.status, JSON.stringify(quote.body)).toBe(200);
   const added = await api(owner.token, "POST", "business/reservation/add", {
     reservationPrice_id: (quote.body?.data as Json).reservation_price_id,
@@ -301,13 +317,18 @@ test("5. B14 add booking stops a taken period at the dates", async ({ page }) =>
   await expect(page.locator('[data-step="booking"]')).toBeVisible();
   await snap(page, "b14-booking-taken-dates");
   // The backend's quote refuses it too, in Arabic (the message the form shows when it asks).
-  const refused = await api(owner.token, "POST", "business/reservation/CalculateTheReservationPrice", {
-    reservation_source: "reception",
-    status: "day",
-    unit_ids: [unitId],
-    from: addDays(today, 19),
-    to: addDays(today, 21),
-  });
+  const refused = await api(
+    owner.token,
+    "POST",
+    "business/reservation/CalculateTheReservationPrice",
+    {
+      reservation_source: "reception",
+      status: "day",
+      unit_ids: [unitId],
+      from: addDays(today, 19),
+      to: addDays(today, 21),
+    },
+  );
   expect(refused.status).toBe(400);
   expect(refused.body?.message).toBe(
     "الوحدات المختارة غير متاحة للحجز في هذه الفترة. اختر تواريخ أخرى.",
@@ -340,7 +361,9 @@ test("6. B11 overlapping offer is refused in Arabic", async ({ page }) => {
   await page.locator("#promo-type").selectOption("percent");
   await page.locator("#promo-value").fill("15");
   await page.locator("[data-save-promo]").click();
-  await expect(page.getByText("تواريخ العرض تتعارض مع عرض آخر لنفس الوحدة. اختر فترة أخرى.")).toBeVisible();
+  await expect(
+    page.getByText("تواريخ العرض تتعارض مع عرض آخر لنفس الوحدة. اختر فترة أخرى."),
+  ).toBeVisible();
   await snap(page, "b11-offer-overlap-arabic");
   const offers = await rows("SELECT id FROM offers WHERE unit_id = $1", [unitId]);
   expect(offers).toHaveLength(1);
@@ -377,7 +400,8 @@ test("7. B17 payroll takes the monthly instalment from the start month", async (
   expect(advance.status, JSON.stringify(advance.body)).toBe(201);
 
   await signInBusiness(page, OWNER_PHONE, "/ar/business/hr/salaries");
-  const cell = (column: string) => page.locator(`tr[data-row="${employeeId}"] [data-cell="${column}"]`);
+  const cell = (column: string) =>
+    page.locator(`tr[data-row="${employeeId}"] [data-cell="${column}"]`);
   // This month: the repayment has not started, nothing is taken.
   await expect(cell("advances")).toContainText("0.00");
   await expect(cell("advances")).not.toContainText("1,500");
