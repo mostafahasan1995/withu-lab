@@ -12,9 +12,11 @@ import {
   NumberCell,
   Pager,
 } from "@/components/business/customers/list-parts";
-import { GlobeIcon, PencilIcon, type IconComponent } from "@/components/business/icons";
+import { GlobeIcon, PencilIcon, PlusIcon, type IconComponent } from "@/components/business/icons";
+import { primaryLink } from "@/components/business/properties/parts";
 import { Link } from "@/i18n/navigation";
 import { formatDay, money } from "@/lib/business/format";
+import { inventoryRoutes } from "@/lib/business/routes";
 import {
   noWarehouseFilters,
   productsPage,
@@ -203,6 +205,17 @@ export function WarehouseProducts({
           icon={<BoxIcon className="size-6" />}
           title={t("empty.title")}
           body={t("empty.body")}
+          action={
+            // Products are added on the products page (QA B18).
+            <Link
+              href={`${inventoryRoutes.items}?add=1`}
+              data-add-product="true"
+              className={cn(primaryLink, "mt-2")}
+            >
+              <PlusIcon className="size-4" />
+              {t("empty.add")}
+            </Link>
+          }
         />
       ) : (
         <div className="overflow-x-auto">

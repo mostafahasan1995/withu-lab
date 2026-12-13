@@ -57,9 +57,13 @@ export const eInvoicingRoutes = {
   bankAccounts: "/business/bank-accounts",
 } as const;
 
-/** Inventory ("المخزون") section: the inventory group's pages (built on another branch). */
+/** Inventory ("المخزون") section: the inventory group's pages. */
 export const inventoryRoutes = {
   warehouses: "/business/inventory/warehouses",
+  /** The owner's products (list, add, edit, delete). */
+  items: "/business/inventory/items",
+  /** Product settings hub; its units, categories and brands lists are under it. */
+  products: "/business/inventory/products",
 } as const;
 
 /** Account settings ("اعدادات الحساب") section of the sidebar (pages built on another branch). */

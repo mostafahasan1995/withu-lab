@@ -6,6 +6,7 @@ import {
   overtimeMinutes,
   PayrollInput,
   ruleAmount,
+  socialInsurance,
   workHours,
 } from './payroll.calculator';
 
@@ -280,5 +281,78 @@ describe('advanceInstalment', () => {
     expect(december.totalSalary.toFixed(2)).toBe('5900.00');
     expect(january.totalAdvances.toFixed(2)).toBe('500.00');
     expect(january.totalSalary.toFixed(2)).toBe('5400.00');
+  });
+});
+
+describe('socialInsurance (GOSI)', () => {
+  it('takes the employee share of basic + housing: 9.75% of 5000 + 1250 = 609.38', () => {
+    // 6250 * 9.75% = 609.375, rounded half up like the rest of payroll.
+    expect(socialInsurance('5000.00', '1250.00', '9.75').toFixed(2)).toBe(
+      '609.38',
+    );
+  });
+
+  it('counts only the basic salary and the housing allowance', () => {
+    const result = calculatePayroll({
+      ...EMPLOYEE,
+      salary: '5000.00',
+      housingAllowance: '1250.00',
+      transportationAllowance: '700.00',
+      profitCommission: '300.00',
+      socialInsuranceShare: '9.75',
+    });
+    expect(result.totalSocialInsurance.toFixed(2)).toBe('609.38');
+  });
+
+  it('is 0 without a plan or with a 0 share', () => {
+    expect(socialInsurance('5000.00', '1250.00', null).toFixed(2)).toBe('0.00');
+    expect(socialInsurance('5000.00', '1250.00', undefined).toFixed(2)).toBe(
+      '0.00',
+    );
+    expect(socialInsurance('5000.00', '1250.00', '0').toFixed(2)).toBe('0.00');
+    const noPlan = calculatePayroll({ ...EMPLOYEE });
+    expect(noPlan.totalSocialInsurance.toFixed(2)).toBe('0.00');
+    // The same net as before social insurance was added.
+    expect(noPlan.totalSalary.toFixed(2)).toBe('7100.50');
+  });
+
+  it('is 0 for an employee without salary or housing', () => {
+    expect(socialInsurance(null, null, '9.75').toFixed(2)).toBe('0.00');
+  });
+
+  it('is taken from the net with the advance instalment (the tester case, B17)', () => {
+    const advance = {
+      amount: '1500.00',
+      instalment: '500.00',
+      start: new Date('2027-01-01T00:00:00Z'),
+      end: new Date('2027-03-31T00:00:00Z'),
+    };
+    const base: PayrollInput = {
+      ...EMPLOYEE,
+      attendances: [],
+      rewards: [],
+      discounts: [],
+      pledges: [],
+      transportationAllowance: null,
+      salary: '5000.00',
+      housingAllowance: '1250.00',
+      socialInsuranceShare: '9.75',
+    };
+    const december = calculatePayroll({
+      ...base,
+      advances: [advanceInstalment(advance, 2026, 12)],
+    });
+    const january = calculatePayroll({
+      ...base,
+      advances: [advanceInstalment(advance, 2027, 1)],
+    });
+    // 5000 + 1250 - 609.38
+    expect(december.totalSocialInsurance.toFixed(2)).toBe('609.38');
+    expect(december.totalAdvances.toFixed(2)).toBe('0.00');
+    expect(december.totalSalary.toFixed(2)).toBe('5640.62');
+    // 5000 + 1250 - 609.38 - 500
+    expect(january.totalSocialInsurance.toFixed(2)).toBe('609.38');
+    expect(january.totalAdvances.toFixed(2)).toBe('500.00');
+    expect(january.totalSalary.toFixed(2)).toBe('5140.62');
   });
 });

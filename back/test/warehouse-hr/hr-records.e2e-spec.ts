@@ -573,6 +573,8 @@ describe('HR settings, advances, attendance, end of service and payroll (e2e)', 
           total_discounts: '50',
           total_advances: '100',
           total_pledges: '0',
+          // No social insurance plan linked.
+          total_social_insurance: '0',
           // 4800 + 300 + 500 + 0 + 300.5 + 1800 - 50 - 100 - 150
           total_salary: '7400.5',
         },
@@ -607,6 +609,66 @@ describe('HR settings, advances, attendance, end of service and payroll (e2e)', 
         await advances(2027, 4),
       ]).toEqual(['0', '500', '500', '500', '0']);
       await world.prisma.advance.delete({ where: { id: created.id } });
+    });
+
+    it('takes the employee share of the linked social insurance plan from basic + housing (GOSI)', async () => {
+      const plan = await request(server())
+        .post(`${base}/socialInsurance`)
+        .set(world.headers)
+        .send({
+          name: 'GOSI',
+          employee_share: 9.75,
+          company_share: 11.75,
+          account_tree_deductions: world.accountId,
+          account_tree_expenses: world.accountId,
+        })
+        .expect(201);
+      const planId = plan.body.data.id as string;
+      // Another owner's plan, with a share that would show if it were used.
+      const foreign = await world.prisma.socialInsurancePlan.create({
+        data: {
+          userId: world.otherUserId,
+          name: 'Other GOSI',
+          employeeShare: '50',
+        },
+      });
+      const link = (socialWelfare: string | null) =>
+        world.prisma.employee.update({
+          where: { id: employeeId },
+          data: { socialWelfare },
+        });
+      // January 2024: no attendance, rewards, deductions or advances; 4800 + 300 + 500 = 5600.
+      const line = async () => {
+        const res = await request(server())
+          .get(`${base}/payroll?year=2024&month=1`)
+          .set(world.headers)
+          .expect(200);
+        const row = res.body.data[0] as Record<string, string>;
+        return [row.total_social_insurance, row.total_salary];
+      };
+
+      expect(await line()).toEqual(['0', '5600']);
+      await link(planId);
+      // (4800 + 500) * 9.75% = 516.75 (transport is not counted); 5600 - 516.75.
+      expect(await line()).toEqual(['516.75', '5083.25']);
+      // Another owner's plan id, an old free-text value and an unknown id mean no plan.
+      for (const value of [foreign.id, '9.75', randomUUID()]) {
+        await link(value);
+        expect(await line()).toEqual(['0', '5600']);
+      }
+      // A share of 0: nothing taken.
+      await link(planId);
+      await request(server())
+        .put(`${base}/socialInsurance/${planId}`)
+        .set(world.headers)
+        .send({ employee_share: 0 })
+        .expect(200);
+      expect(await line()).toEqual(['0', '5600']);
+
+      await link(null);
+      await world.prisma.socialInsurancePlan.deleteMany({
+        where: { id: { in: [planId, foreign.id] } },
+      });
     });
 
     it('lists the employees with zeros when the month or year is missing', async () => {

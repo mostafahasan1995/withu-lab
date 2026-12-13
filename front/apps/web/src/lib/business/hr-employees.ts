@@ -14,6 +14,9 @@ import { hrRoutes } from "./routes";
  * - DELETE employee/delete/:id/0                   400 while the employee is another one's manager
  * - GET    employeeType/index?per_page=100          employee types (kept by the admins)
  * - GET    permission/index                         permission tree: department > section > permission
+ * - GET    socialInsurance?per_page=100             the owner's social insurance plans: step 05 links
+ *          the employee to one (`social_welfare` = the plan id; payroll takes the plan's employee
+ *          share of basic + housing). An older value that is not one of the plans means no plan.
  * Every choice of the list is a URL search param: `?search=&hide=&page=` and one dialog at a
  * time: `?add=1`, `?edit=<id>` or `?delete=<id>`.
  */
@@ -72,6 +75,7 @@ export type EmployeeRow = {
   transportationAllowance: string;
   ratio: string;
   profitCommission: string;
+  /** The social insurance plan id (`social_welfare`); older rows may hold other text. */
   socialWelfare: string;
   calculationMethod: string;
   managerId: string | null;
@@ -242,7 +246,7 @@ export function toEmployeeRow(raw: unknown): EmployeeRow | null {
     transportationAllowance: amount(raw.transportation_allowance),
     ratio: amount(raw.ratio),
     profitCommission: amount(raw.profit_commission),
-    socialWelfare: amount(raw.social_welfare) || text(raw.social_welfare),
+    socialWelfare: text(raw.social_welfare).trim(),
     calculationMethod: text(raw.calculation_method),
     managerId: str(raw.manager_id),
     loginName,
@@ -276,12 +280,44 @@ export type PermissionNode = {
   sections: { id: string; name: string; permissions: { id: string; name: string }[] }[];
 };
 
+/** A social insurance plan of the owner (step 05 select). */
+export type InsurancePlanOption = {
+  id: string;
+  name: string;
+  /** Employee share %, taken from basic + housing each month; null when unknown. */
+  employeeShare: number | null;
+};
+
 export type EmployeeLookups = {
   types: EmployeeOption[];
   /** The owner's employees (the manager select). */
   managers: EmployeeOption[];
   permissions: PermissionNode[];
+  /** The owner's social insurance plans (first 100, newest first). */
+  plans: InsurancePlanOption[];
 };
+
+/** `socialInsurance` page -> the plans of the step 05 select. */
+export function insurancePlansOf(body: unknown): InsurancePlanOption[] {
+  const list =
+    isRow(body) && Array.isArray(body.data) ? body.data : Array.isArray(body) ? body : [];
+  return list.flatMap((raw) => {
+    if (!isRow(raw)) return [];
+    const id = str(raw.id);
+    if (!id) return [];
+    const share = Number(raw.employee_share);
+    return [
+      {
+        id,
+        name: text(raw.name).trim() || id,
+        employeeShare:
+          raw.employee_share !== null && raw.employee_share !== "" && Number.isFinite(share)
+            ? share
+            : null,
+      },
+    ];
+  });
+}
 
 /** `employeeType/index` page -> options. */
 export function employeeTypesOf(body: unknown): EmployeeOption[] {
@@ -479,8 +515,15 @@ export function emptyEmployeeDraft(lookups: Pick<EmployeeLookups, "types">): Emp
   };
 }
 
-/** The dialog's values of a saved employee (the password is never shown). */
-export function employeeDraftOf(row: EmployeeRow): EmployeeDraft {
+/**
+ * The dialog's values of a saved employee (the password is never shown). The social insurance
+ * stays only when it is one of the owner's `plans`: an older value (a percent, yes / no) or a
+ * removed plan means no plan.
+ */
+export function employeeDraftOf(
+  row: EmployeeRow,
+  plans: readonly Pick<InsurancePlanOption, "id">[] = [],
+): EmployeeDraft {
   return {
     firstName: row.firstName,
     lastName: row.lastName,
@@ -505,7 +548,7 @@ export function employeeDraftOf(row: EmployeeRow): EmployeeDraft {
     overtime: Boolean(row.overtimeStart || row.overtimeEnd),
     overtimeStart: row.overtimeStart,
     overtimeEnd: row.overtimeEnd,
-    socialWelfare: row.socialWelfare,
+    socialWelfare: plans.some((plan) => plan.id === row.socialWelfare) ? row.socialWelfare : "",
     calculationMethod: row.calculationMethod,
     dashboard: row.loginName !== null,
     loginName: row.loginName ?? "",
@@ -523,7 +566,8 @@ export type EmployeeFieldError =
   | "date"
   | "time"
   | "phone"
-  | "password_min";
+  | "password_min"
+  | "plan";
 export type EmployeeErrors = Partial<Record<keyof EmployeeDraft, EmployeeFieldError>>;
 
 /** Fields of each step (the order of the form, for the focus on an error). */
@@ -549,14 +593,16 @@ const TEXT_MAX = 255;
 const NUMBER = /^\d+(\.\d{1,2})?$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const PLAN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const PASSWORD_MIN = 8;
 
 /**
  * Errors of one step. The rules are the backend's (`EmployeeDto`): texts up to 255, amounts
- * >= 0, the ratio and the social insurance are percents (0-100), `H:i` times, a password of 8+
- * characters; plus what the dialog needs: a first name and a type (the list shows the name; the
- * type is required by the backend), a login name and, for a new login, a password when the
- * dashboard switch is on, both overtime times when its switch is on.
+ * >= 0, the ratio is a percent (0-100), `H:i` times, a password of 8+ characters; the social
+ * insurance is one of the owner's plans (its id) or none; plus what the dialog needs: a first
+ * name and a type (the list shows the name; the type is required by the backend), a login name
+ * and, for a new login, a password when the dashboard switch is on, both overtime times when its
+ * switch is on.
  */
 export function stepErrors(
   step: EmployeeStep,
@@ -616,7 +662,7 @@ export function stepErrors(
       }
       break;
     case "insurance":
-      amountField("socialWelfare", d.socialWelfare, true);
+      if (d.socialWelfare && !PLAN_ID.test(d.socialWelfare)) e.socialWelfare = "plan";
       textField("calculationMethod", d.calculationMethod);
       break;
     case "dashboard":

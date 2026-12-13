@@ -24,6 +24,7 @@ import {
   type PermissionNode,
 } from "@/lib/business/hr-employees";
 import { saveEmployeeAction, type SaveEmployeeResult } from "@/lib/business/hr-employees-actions";
+import { hrRoutes } from "@/lib/business/routes";
 import { EyeIcon, EyeOffIcon } from "./hr-icons";
 
 const inputClass =
@@ -655,12 +656,47 @@ function HoursStep(props: StepProps) {
   );
 }
 
+/**
+ * Step 05: one of the owner's social insurance plans (or none). Payroll takes the plan's employee
+ * share of basic salary + housing allowance from the net each month.
+ */
 function InsuranceStep(props: StepProps) {
-  const { amount, text } = useField(props);
+  const { t, text, select } = useField(props);
+  const { lookups, draft } = props;
+  const share = (value: number | null) => String(value ?? 0);
+  const plan = lookups.plans.find((p) => p.id === draft.socialWelfare);
   return (
     <div className={grid}>
-      {amount("socialWelfare", "percent")}
+      {select(
+        "socialWelfare",
+        lookups.plans.map((p) => ({
+          value: p.id,
+          label: t("planOption", { name: p.name, share: share(p.employeeShare) }),
+        })),
+        t("noPlan"),
+      )}
       {text("calculationMethod")}
+      <p
+        className="text-xs text-muted-foreground sm:col-span-2"
+        data-plan-hint={plan ? "plan" : "none"}
+      >
+        {plan ? t("planHint", { share: share(plan.employeeShare) }) : t("noPlanHint")}
+      </p>
+      {lookups.plans.length === 0 ? (
+        <p
+          role="note"
+          data-no-plans="true"
+          className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground sm:col-span-2"
+        >
+          {t("noPlans")}{" "}
+          <Link
+            href={`${hrRoutes.insurance}?add=1`}
+            className="font-bold text-primary underline-offset-2 hover:underline"
+          >
+            {t("addPlan")}
+          </Link>
+        </p>
+      ) : null}
     </div>
   );
 }

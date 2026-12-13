@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { Client } from "pg";
 
-/** Shared pieces of the QA batch 1 and batch 2 scenarios. */
+/** Shared pieces of the QA batch 1, batch 2 and batch 3 scenarios. */
 
 export const API = process.env.API_URL ?? "http://localhost:4000";
 export const ADMIN_URL = process.env.ADMIN_URL ?? "http://localhost:3001";

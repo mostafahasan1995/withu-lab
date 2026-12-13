@@ -34,6 +34,11 @@ export interface PayrollInput {
   advances: MoneyInput[];
   pledges: MoneyInput[];
   rules: PayRule[];
+  /**
+   * Employee share % of the employee's social insurance plan (`employee_share`); 0 or null
+   * without a plan.
+   */
+  socialInsuranceShare?: MoneyInput;
 }
 
 export interface TimeBucket {
@@ -51,6 +56,8 @@ export interface PayrollResult {
   totalDiscounts: Decimal;
   totalAdvances: Decimal;
   totalPledges: Decimal;
+  /** The employee's social insurance (GOSI) share of the month, taken from the net. */
+  totalSocialInsurance: Decimal;
   totalSalary: Decimal;
 }
 
@@ -177,6 +184,23 @@ export function advanceInstalment(
   return round2(Decimal.min(instalment, amount.minus(repaid)));
 }
 
+/**
+ * The employee's social insurance (GOSI) of a month: the plan's employee share % of the basic
+ * salary plus the housing allowance, rounded to 2 decimals like the rest of payroll. Nothing else
+ * counts (transport, commission, rewards, overtime). 0 without a plan or with a 0 share.
+ */
+export function socialInsurance(
+  salary: MoneyInput,
+  housingAllowance: MoneyInput,
+  share: MoneyInput,
+): Decimal {
+  const percent = money(share);
+  if (percent.lte(0)) {
+    return money(0);
+  }
+  return round2(sum([salary, housingAllowance]).times(percent).div(100));
+}
+
 /** Monthly payroll line of one employee. */
 export function calculatePayroll(input: PayrollInput): PayrollResult {
   const delays = bucket(
@@ -190,6 +214,11 @@ export function calculatePayroll(input: PayrollInput): PayrollResult {
   const totalRewards = sum(input.rewards);
   const totalDiscounts = sum(input.discounts);
   const totalAdvances = sum(input.advances);
+  const totalSocialInsurance = socialInsurance(
+    input.salary,
+    input.housingAllowance,
+    input.socialInsuranceShare,
+  );
 
   const totalSalary = sum([
     input.salary,
@@ -201,6 +230,7 @@ export function calculatePayroll(input: PayrollInput): PayrollResult {
   ])
     .minus(totalDiscounts)
     .minus(totalAdvances)
+    .minus(totalSocialInsurance)
     .minus(delays.totalAmount);
 
   return {
@@ -211,6 +241,7 @@ export function calculatePayroll(input: PayrollInput): PayrollResult {
     totalDiscounts,
     totalAdvances,
     totalPledges: sum(input.pledges),
+    totalSocialInsurance,
     totalSalary: round2(totalSalary),
   };
 }

@@ -85,6 +85,8 @@ export function salaryCell(row: SalaryRow, column: HrColumn, labels: CellLabels)
       return money(row.rewards);
     case "discounts":
       return money(row.discounts);
+    case "socialInsurance":
+      return money(row.socialInsurance);
     case "advances":
       return money(row.advances);
     case "pledges":

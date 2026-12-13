@@ -1,7 +1,7 @@
 {
-  "name": "withu-lab-qa-batch-2-e2e",
+  "name": "withu-lab-qa-batch-3-e2e",
   "private": true,
-  "description": "Browser end-to-end proof of the QA batch 2 fixes, with the batch 1 scenarios again (web sign-in, business area, admin, real backend).",
+  "description": "Browser end-to-end proof of the QA batch 3 work, with the batch 1 and batch 2 scenarios again (web sign-in, business area, admin, real backend).",
   "scripts": {
     "test": "playwright test"
   },
