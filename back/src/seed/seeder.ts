@@ -2,6 +2,7 @@ import { hash } from 'bcryptjs';
 import {
   presentCategory,
   presentFeature,
+  presentMainInfo,
   presentType,
   presentTypeHosting,
 } from '../catalog/common/row-presenters';
@@ -43,6 +44,15 @@ export class Seeder {
     await this.seedAdmin(admin);
     await this.seedUnitSetup();
     await this.seedLookups();
+    await this.runNames();
+  }
+
+  /**
+   * Only the names (`npm run seed:names`): the Arabic names of the lookups that exist and the
+   * English names of the known cities. No admin, no new rows, safe to run again on a shared
+   * server.
+   */
+  async runNames(): Promise<void> {
     await this.seedArabicNames();
     await this.seedCityNames();
   }
@@ -73,7 +83,10 @@ export class Seeder {
       UNIT_TYPES.map((type) => type.name),
       prisma.unitType,
     );
-    const infos = await this.ensureNamed(UNIT_MAIN_INFOS, prisma.unitMainInfo);
+    const infos = await this.ensureNamed(
+      UNIT_MAIN_INFOS.map((info) => info.name),
+      prisma.unitMainInfo,
+    );
     for (const unitTypeId of types) {
       for (const unitMainInfoId of infos) {
         await prisma.unitTypeUnitMainInfoPivot.upsert({
@@ -137,6 +150,11 @@ export class Seeder {
       'AllFeatures',
       (await prisma.allFeature.findMany()).map(presentFeature),
       FEATURES,
+    );
+    await this.saveArabic(
+      'UnitMainInfos',
+      (await prisma.unitMainInfo.findMany()).map(presentMainInfo),
+      UNIT_MAIN_INFOS,
     );
     await this.saveArabic(
       'TypeHostings',

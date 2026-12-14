@@ -166,6 +166,38 @@ describe('Electronic invoices', () => {
       ).expect(201);
       expect(res.body.data.total_including_VAT).toBe('46.00');
     });
+
+    it('saves a sales line without a product (a service): line price, no stock moves', async () => {
+      const before = await f.prisma.product.findUniqueOrThrow({
+        where: { id: f.productId },
+      });
+      const res = await post(
+        invoiceBody(f, {
+          items: [
+            {
+              price: 50,
+              quantity: 2,
+              unit: 'x',
+              item_name: 'Cleaning',
+              tax_id: f.taxId,
+              category_name: 'Services',
+            },
+          ],
+          payment_method: [{ id: f.methods.Cash, amount: 115 }],
+        }),
+      ).expect(201);
+      expect(res.body.data.total_including_VAT).toBe('115.00');
+      const lines = await f.prisma.electronicInvoiceProduct.findMany({
+        where: { invoiceableId: res.body.data.id },
+      });
+      expect(lines.map((line) => [line.itemId, line.itemName])).toEqual([
+        [null, 'Cleaning'],
+      ]);
+      const after = await f.prisma.product.findUniqueOrThrow({
+        where: { id: f.productId },
+      });
+      expect(after.count).toEqual(before.count);
+    });
   });
 
   describe('validation (400 messages)', () => {

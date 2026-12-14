@@ -55,6 +55,13 @@ export interface LoadedPricing {
 }
 
 /** Reads what the price engine needs from the database (no calculation happens here). */
+/** A unit to price is gone (deleted, or never there) by the time its pricing data is read. */
+export class UnitNotPriceableError extends Error {
+  constructor(readonly unitId: string) {
+    super(`Unit ${unitId} not found`);
+  }
+}
+
 @Injectable()
 export class PriceDataLoader {
   constructor(private readonly prisma: PrismaService) {}
@@ -201,7 +208,7 @@ export class PriceDataLoader {
     const units = unitIds.map((id): UnitPricingInput => {
       const row = byId.get(id);
       if (!row) {
-        throw new Error(`Unit ${id} not found`);
+        throw new UnitNotPriceableError(id);
       }
       const offer = row.offers.find((o) => o.remainingUsage < o.numUsage);
       const hasPromotion = row.longTimePrices.some(

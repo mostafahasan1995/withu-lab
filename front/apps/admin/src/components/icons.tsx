@@ -113,6 +113,14 @@ export const BellIcon = (props: IconProps) => (
   </Icon>
 );
 
+/** A warning triangle: alerts that need attention (the bell is for notifications). */
+export const AlertIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M10.3 4.2 2.9 17a2 2 0 0 0 1.7 3h14.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0" />
+    <path d="M12 9.5v4M12 17h.01" />
+  </Icon>
+);
+
 export const MenuIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M4 6h16M4 12h16M4 18h16" />

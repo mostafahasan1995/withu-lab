@@ -75,7 +75,12 @@ export function usePaymentLabel() {
   return (name: string) => (METHOD_KEYS.includes(name) ? t(name) : name);
 }
 
-/** The expanded card (design 01): guest, unit, payment and location boxes. */
+/**
+ * The expanded card (design 01): guest, unit, payment and location boxes. The payment box is the
+ * same for every booking (reception or WithU): the methods, the source, one line per payment
+ * (with its bank), the total, the platform fee when there is one, the VAT, then final, received
+ * and remaining.
+ */
 export function BookingExpanded({
   booking: b,
   side = "owner",
@@ -93,6 +98,10 @@ export function BookingExpanded({
   const location = [b.location.street, b.city].filter(Boolean).join(sep) || "-";
   const ids = (name: string) => `booking-${b.id}-${name}`;
   const remaining = b.price.remaining ?? 0;
+  // One line per payment taken (a deferred line without an amount is only in the method list).
+  const paid = b.payments.filter((p) => p.amount !== null);
+  // The platform fee of a WithU booking (none at the reception).
+  const fee = b.summary.commission;
 
   return (
     <div className="flex flex-col gap-4 px-4 py-4 sm:px-5" data-expanded-body={b.id}>
@@ -147,16 +156,38 @@ export function BookingExpanded({
               ? [...new Set(b.payments.map((p) => methodLabel(p.name)))].join(sep)
               : "-"}
           </InfoLine>
-          <InfoLine label={t("source")}>{b.source ? tb(`source.${b.source}`) : "-"}</InfoLine>
-          <InfoLine label={t("total")}>{money(b.price.total, currency)}</InfoLine>
-          <InfoLine label={t("tax")}>{money(b.price.tax, currency)}</InfoLine>
+          <InfoLine label={t("source")} field="source">
+            {b.source ? tb(`source.${b.source}`) : "-"}
+          </InfoLine>
+          {paid.map((p, i) => (
+            <InfoLine
+              key={`${p.name}-${i}`}
+              label={p.bank ? `${methodLabel(p.name)} — ${p.bank}` : methodLabel(p.name)}
+              field="payment-line"
+            >
+              {money(p.amount, currency)}
+            </InfoLine>
+          ))}
           <div className="my-1 border-t border-border" />
-          <InfoLine label={t("finalPrice")} strong>
+          <InfoLine label={t("total")} field="total">
+            {money(b.price.total, currency)}
+          </InfoLine>
+          {fee !== null ? (
+            <InfoLine label={t("platformFee")} field="platform-fee">
+              {money(fee, currency)}
+            </InfoLine>
+          ) : null}
+          <InfoLine label={t("tax")} field="tax">
+            {money(b.price.tax, currency)}
+          </InfoLine>
+          <div className="my-1 border-t border-border" />
+          <InfoLine label={t("finalPrice")} strong field="final">
             {money(b.price.final, currency)}
           </InfoLine>
           <InfoLine label={t("received")} strong field="received">
             {money(b.price.received, currency)}
           </InfoLine>
+          <div className="my-1 border-t border-border" />
           <InfoLine label={t("remaining")} strong field="remaining">
             {money(b.price.remaining, currency)}
           </InfoLine>

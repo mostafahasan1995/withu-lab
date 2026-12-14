@@ -124,8 +124,11 @@ export type RentLine = {
   total: number | null;
 };
 
-/** A payment of the booking: the desk method (`Cash`, `Bank`, …) or the online provider. */
-export type PaymentLine = { name: string; amount: number | null };
+/**
+ * A payment of the booking: the desk method (`Cash`, `Bank`, …) or the online provider, and the
+ * owner's bank it went to (bank transfer and card lines).
+ */
+export type PaymentLine = { name: string; amount: number | null; bank: string | null };
 
 /** A person on the booking page (the lessor or the guest). */
 export type Party = {

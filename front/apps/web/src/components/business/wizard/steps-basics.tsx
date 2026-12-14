@@ -129,12 +129,16 @@ export function ClassificationStep({ draft, set, errors }: StepProps) {
           />
         </div>
       </fieldset>
-      <Field id="wizard-unit-number" label={t("unitNumber")} error={errors.unitNumber}>
+      <Field id="wizard-unit-number" label={t("unitNumber")} error={errors.unitNumber} required>
         <input
           id="wizard-unit-number"
           value={draft.unitNumber}
           onChange={(e) => set({ unitNumber: e.currentTarget.value })}
           placeholder={t("unitNumberPlaceholder")}
+          maxLength={100}
+          required
+          aria-invalid={errors.unitNumber && errors.unitNumber !== "required" ? true : undefined}
+          aria-describedby={errors.unitNumber ? "wizard-unit-number-error" : undefined}
           className={inputClass}
         />
       </Field>
@@ -460,7 +464,12 @@ export function TitleStep({ draft, set, errors }: StepProps) {
   const t = useTranslations(`${T}.title`);
   return (
     <StepLayout title={t("title")} text={t("text")}>
-      <Field id="wizard-title" label={t("label")} error={draft.title ? errors.title : undefined}>
+      <Field
+        id="wizard-title"
+        label={t("label")}
+        error={draft.title ? errors.title : undefined}
+        required
+      >
         <input
           id="wizard-title"
           value={draft.title}
@@ -611,6 +620,7 @@ export function AddressStep({ draft, set, errors }: StepProps) {
           id={`wizard-${name}`}
           label={t(name)}
           error={draft[name] ? errors[name] : undefined}
+          required={name === "city"}
         >
           <input
             id={`wizard-${name}`}

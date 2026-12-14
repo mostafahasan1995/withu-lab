@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import Decimal from 'decimal.js';
 import { PageRequest, paginateOrAll } from '../../common/pagination/paginate';
+import { toLaravelTimestamp } from '../../common/serialization/to-api-row';
 import { isUuid } from '../../common/validation/is-uuid';
 import {
   ReservationMode,
@@ -442,7 +443,10 @@ export class UnitSearchService {
     );
   }
 
-  /** `GET admin/unit/notAccepted`: units waiting for a decision, newest first. */
+  /**
+   * `GET admin/unit/notAccepted`: units waiting for a decision, newest first. New (additive):
+   * `created_at`, the day the owner added the unit (the unit model hides it elsewhere).
+   */
   async notAccepted(query: object, page: PageRequest) {
     const where: Prisma.UnitWhereInput = {
       deletedAt: null,
@@ -472,8 +476,8 @@ export class UnitSearchService {
           }),
         );
         return Promise.all(
-          units.map((unit) =>
-            this.presenter.unit(
+          units.map(async (unit) => ({
+            ...(await this.presenter.unit(
               {
                 ...unit,
                 property: unit.property && {
@@ -482,8 +486,9 @@ export class UnitSearchService {
                 },
               },
               { longPrices: 'search' },
-            ),
-          ),
+            )),
+            created_at: toLaravelTimestamp(unit.createdAt),
+          })),
         );
       },
       () => this.prisma.unit.count({ where }),

@@ -214,6 +214,7 @@ export function PropertyCard({
                     <span className="truncate text-sm font-bold text-foreground">{u.title}</span>
                     <span className="truncate text-xs text-muted-foreground">
                       {joined([
+                        u.unitNumber ? t("unitNumber", { number: u.unitNumber }) : null,
                         u.category,
                         u.guests !== null ? t("guests", { count: u.guests }) : null,
                       ])}
@@ -272,9 +273,14 @@ export function PropertyCard({
                           >
                             {u.title}
                           </Link>
-                          {u.code ? (
-                            <span className="text-[0.6875rem]" dir="ltr">
-                              #{u.code}
+                          {u.unitNumber || u.code ? (
+                            <span className="flex flex-wrap gap-x-2 text-[0.6875rem]">
+                              {u.unitNumber ? (
+                                <span data-unit-number={u.unitNumber}>
+                                  {t("unitNumber", { number: u.unitNumber })}
+                                </span>
+                              ) : null}
+                              {u.code ? <span dir="ltr">#{u.code}</span> : null}
                             </span>
                           ) : null}
                         </span>

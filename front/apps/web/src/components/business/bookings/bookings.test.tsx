@@ -143,8 +143,8 @@ describe("expanded booking", () => {
       "3 ليالٍ",
       "2026-11-26",
       "2026-11-29",
-      "نقدي، تحويل بنكي",
-      "حجز استقبال",
+      "نقدي · Cash، تحويل بنكي",
+      "استقبال",
       "85.5 ر.س",
       "200 ر.س",
       "455.5 ر.س",
@@ -157,6 +157,40 @@ describe("expanded booking", () => {
     expect(html).not.toContain("style=");
   });
 
+  it("lists each payment with its bank, and the platform fee only when there is one", () => {
+    const html = render(<BookingExpanded booking={full} />);
+    expect(countOf(html, 'data-field="payment-line"')).toBe(2);
+    expect(html).toMatch(/نقدي · Cash<\/dt><dd[^>]*>150 ر\.س/);
+    expect(html).toMatch(/تحويل بنكي — بنك الراجحي<\/dt><dd[^>]*>50 ر\.س/);
+    expect(html).not.toContain('data-field="platform-fee"');
+    // A WithU booking: its provider's payment and the platform fee (tenant commission).
+    const online = toBookingFull(
+      {
+        ...reservationRow,
+        reservation_source: "with_u",
+        tenant_commission: 2,
+        tenant_commission_amount: "21",
+        payment_lines: [{ name: "moyasar", amount: "386.4", bank_id: null }],
+      },
+      "ar",
+    )!;
+    const withU = render(<BookingExpanded booking={online} />);
+    expect(withU).toContain('data-field="platform-fee"');
+    expect(withU).toMatch(/رسوم المنصة<\/dt><dd[^>]*>21 ر\.س/);
+    expect(withU).toMatch(/moyasar<\/dt><dd[^>]*>386\.4 ر\.س/);
+    // A deferred line without an amount is a method, not a payment line.
+    const deferred = toBookingFull(
+      {
+        ...reservationRow,
+        payment_lines: [{ name: "DeferredPayment", amount: null, bank_id: null }],
+      },
+      "ar",
+    )!;
+    const later = render(<BookingExpanded booking={deferred} />);
+    expect(later).toContain("آجل");
+    expect(countOf(later, 'data-field="payment-line"')).toBe(0);
+  });
+
   it("says when the booking is gone or failed, in English too", () => {
     expect(render(<ExpandedBody result={{ state: "not_found" }} />)).toContain(
       "لم يتم العثور على هذا الحجز.",
@@ -164,6 +198,8 @@ describe("expanded booking", () => {
     const en = render(<BookingExpanded booking={toBookingFull(reservationRow, "en")!} />, "en");
     expect(en).toContain("Guest information");
     expect(en).toContain("Cash, Bank transfer");
+    expect(en).toContain("Bank transfer — بنك الراجحي");
+    expect(en).toContain("Reception");
   });
 });
 
@@ -349,7 +385,9 @@ describe("add booking form", () => {
     ]) {
       expect(html).toContain(text);
     }
-    expect(html).toContain("أكمل الحجز والعميل لعرض السعر.");
+    // No price yet: the summary shows the booking, the dates and the guest only (design 05).
+    expect(html).not.toContain('data-summary="final"');
+    expect(html).not.toContain("السعر النهائي");
     expect(html).not.toContain("style=");
   });
 
@@ -380,6 +418,34 @@ describe("add booking form", () => {
     expect(html).toContain("100 ر.س");
     expect(html).toContain("245 ر.س");
     expect(html).toContain("مبلغ الضريبة 15%");
+  });
+
+  it("names the nights of each rent line", () => {
+    const html = render(
+      <BookingSummary
+        draft={{ ...emptyDraft(), unitIds: ["0b6c1c9e-0000-4000-8000-0000000000a1"] }}
+        data={data}
+        quote={{
+          state: "ok",
+          quote: {
+            lines: [
+              { kind: "saturday", title: null, count: 1, price: 300, total: 300 },
+              { kind: "other_days", title: null, count: 3, price: 300, total: 900 },
+              { kind: "service", title: "تقديم وجبات", count: 1, price: 100, total: 100 },
+            ],
+            total: 1300,
+            discount: 0,
+            tax: 0,
+            taxRate: null,
+            insurance: 0,
+            final: 1300,
+          },
+        }}
+      />,
+    );
+    expect(html).toContain('السبت <span dir="ltr">300 × 1</span> ليلة');
+    expect(html).toContain('الأيام الأخرى <span dir="ltr">300 × 3</span> ليالٍ');
+    expect(html).toContain('تقديم وجبات <span dir="ltr">100 × 1</span></dt>');
   });
 });
 

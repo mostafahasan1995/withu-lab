@@ -132,6 +132,18 @@
         "signUp": "Sign up as a service provider",
         "switch": "Not a service provider?",
         "switchLink": "User sign in"
+      },
+      "resend": "Resend code",
+      "resendIn": "Resend in {seconds}s",
+      "errors": {
+        "phoneRequired": "Enter your mobile number.",
+        "phoneInvalid": "Enter a valid Saudi mobile number starting with 05 (10 digits).",
+        "emailRequired": "Enter your email.",
+        "emailInvalid": "This email address is not valid.",
+        "passwordRequired": "Enter your password.",
+        "codeRequired": "Enter the verification code.",
+        "codeInvalid": "The verification code has 4 digits.",
+        "codeWrong": "The code is wrong or has expired."
       }
     },
     "providerSignup": {
@@ -748,6 +760,8 @@
         "inventorySection": "Inventory",
         "inventory": "Inventory",
         "warehouses": "Warehouses",
+        "items": "Products",
+        "products": "Product settings",
         "accountSettingsSection": "Account settings",
         "security": "Login & security",
         "location": "Site information",
@@ -922,7 +936,8 @@
           "map": "{place} on the map",
           "notFound": "This booking was not found.",
           "error": "Could not load the booking details.",
-          "remainingNote": "The remaining amount is paid to the host on arrival"
+          "remainingNote": "The remaining amount is paid to the host on arrival",
+          "platformFee": "Platform fee"
         },
         "rentKinds": {
           "deal": "Special deal",
@@ -1043,15 +1058,15 @@
           "hours": "Hours",
           "escorts": "Companions",
           "escortsChild": "Children",
-          "guestLimit": "The chosen units take at most {count} guests",
+          "guestLimit": "At most {count} companions (for the {unitCount, plural, one {unit} other {units}} {units}).",
           "contractTemplate": "Contract template",
           "pickContract": "Choose a contract template",
           "noContracts": "No contract templates",
           "contractText": "Contract text",
-          "chars": "{count} characters",
-          "words": "{count} words",
+          "contractPlaceholder": "Write the contract or pick a contract template",
+
           "unitPrice": "Price of the unit ({unit})",
-          "requiredServices": "Included with the booking",
+          "requiredServices": "Included with the booking ( {unit} )",
           "services": "Extra services",
           "noServices": "These units have no extra services.",
           "discountQ": "Is there a discount?",
@@ -1084,7 +1099,8 @@
             "total": "The payments are more than the final price.",
             "customer": "Choose a customer or add a new one.",
             "units_required": "Choose at least one unit.",
-            "units_invalid": "The chosen units have another booking type."
+            "units_invalid": "The chosen units have another booking type.",
+            "taken": "The chosen units are booked or blocked on: {days}. Choose other dates."
           },
           "customer": {
             "search": "Search the customer by name or number",
@@ -1126,7 +1142,6 @@
             "escorts": "Companions",
             "booking": "Booking information",
             "loading": "Pricing…",
-            "idle": "Complete the booking and customer step to see the price.",
             "discount": "Rent discount",
             "tax": "Tax amount",
             "taxRate": "Tax amount {rate}%",
@@ -1134,8 +1149,14 @@
             "total": "Total",
             "final": "Final price",
             "paid": "Amount paid",
-            "remaining": "Remaining"
-          }
+            "remaining": "Remaining",
+            "per": {
+              "night": "{count, plural, one {night} other {nights}}",
+              "hour": "{count, plural, one {hour} other {hours}}"
+            }
+          },
+          "bookedDays": "Booked or blocked days of the chosen units:",
+          "someHours": "{day} (hours: {hours})"
         },
         "filters": {
           "clear": "Clear filters"
@@ -1166,7 +1187,7 @@
         },
         "source": {
           "with_u": "Online (With U)",
-          "reception": "Reception booking"
+          "reception": "Reception"
         },
         "drawer": {
           "title": "Booking details",
@@ -1258,7 +1279,7 @@
         },
         "columns": {
           "unit": "Unit",
-          "category": "Category",
+          "category": "Place type",
           "guests": "Capacity",
           "price": "Price",
           "status": "Status",
@@ -1334,9 +1355,10 @@
             "description": "Description"
           },
           "fields": {
-            "code": "Unit number",
+            "code": "System code",
+            "unitNumber": "Unit number",
             "property": "Property",
-            "category": "Category",
+            "category": "Place type",
             "unitType": "Unit type",
             "hosting": "Hosting type",
             "entryMethod": "Entry method",
@@ -1395,6 +1417,10 @@
             "hints": {
               "description": "Guests see it on the unit page.",
               "coordinates": "Optional: the property on the map, e.g. 24.7136 and 46.6753."
+            },
+            "placeholders": {
+              "lat": "e.g. 24.7136",
+              "lng": "e.g. 46.6753"
             }
           },
           "unit": {
@@ -1414,8 +1440,9 @@
             },
             "fields": {
               "title": "Unit name",
+              "unitNumber": "Unit number",
               "description": "Description",
-              "category": "Category",
+              "category": "Place type",
               "unitType": "Unit type",
               "hosting": "Hosting type",
               "entryMethod": "Entry method",
@@ -1433,7 +1460,7 @@
             },
             "hints": {
               "price": "A whole number, no decimals.",
-              "rooms": "Room counts are saved with the unit type.",
+              "rooms": "How many bedrooms, bathrooms and beds the unit has.",
               "approval": "An admin reviews new units before guests can see them.",
               "photos": "JPG, PNG or WebP, up to 5 MB each and 20 MB per save. The cover is shown first on the cards.",
               "coverReplace": "Pick a photo to replace the current cover.",
@@ -1463,7 +1490,9 @@
             "photo_type": "Pick JPG, PNG or WebP photos.",
             "photo_size": "A photo is larger than 5 MB.",
             "photo_count": "Too many photos for one save.",
-            "photo_total": "The photos are larger than 20 MB together; save them in parts."
+            "photo_total": "The photos are larger than 20 MB together; save them in parts.",
+            "letters": "Use at least one letter (Arabic or English), not only symbols or numbers.",
+            "unit_number_taken": "Another unit of this property has this number. Choose another number."
           },
           "failure": {
             "invalid": "Check the marked fields and try again.",
@@ -1474,7 +1503,8 @@
             "session": "Your session ended. Please sign in again.",
             "photos": "The unit's data was saved, but not its photos."
           }
-        }
+        },
+        "unitNumber": "Unit {number}"
       },
       "prices": {
         "title": "Price list",
@@ -1510,7 +1540,7 @@
           "priceList": "Price list",
           "perDay": "Per day:",
           "perHour": "Per hour:",
-          "week": "Price for every 7 days:",
+          "week": "7-day stay discount:",
           "deposit": "Deposit",
           "depositPercent": "Deposit percent:",
           "edit": "Edit the prices of {name}"
@@ -1816,7 +1846,9 @@
           "photo_count": "Too many gallery photos.",
           "photo_total": "The photos together are larger than 20 MB.",
           "video_type": "Choose an MP4, WebM or MOV video.",
-          "video_size": "The video is larger than 25 MB."
+          "video_size": "The video is larger than 25 MB.",
+          "letters": "Use at least one letter (Arabic or English), not only symbols or numbers.",
+          "taken": "Another unit of this property has this number. Choose another number."
         },
         "failure": {
           "invalid": "Check this step and try again.",
@@ -1828,7 +1860,8 @@
           "photos": "The unit was saved, but its photos were not.",
           "video": "The unit was saved, but the video could not be uploaded.",
           "continue": "Continue to my properties"
-        }
+        },
+        "requiredMark": "required"
       },
       "terms": {
         "title": "Property terms",
@@ -2209,7 +2242,8 @@
           "foldLine": "Fold item {number}",
           "unfoldLine": "Open item {number}",
           "noCustomers": "No customers yet. Add one on the customers page first.",
-          "noProducts": "No products yet. Add one in the inventory first.",
+          "noProducts": "No products yet. A product is optional on a sales invoice: type the item name and price, then save.",
+          "addProduct": "Add a product",
           "create": "Create invoice",
           "creating": "Creating…",
           "types": {
@@ -2239,12 +2273,12 @@
             "coupon": "Coupon",
             "line": {
               "name": "Item name",
-              "product": "Product",
+              "product": "Product (optional)",
               "quantity": "Quantity",
               "unit": "Unit",
               "price": "Price",
               "tax": "Tax",
-              "category": "Item name"
+              "category": "Item category"
             }
           },
           "placeholders": {
@@ -2265,12 +2299,12 @@
             "hasCoupon": "",
             "line": {
               "name": "Item name",
-              "product": "Product",
+              "product": "No product",
               "quantity": "Quantity",
               "unit": "Unit",
               "price": "Price",
               "tax": "Tax",
-              "category": "Item name"
+              "category": "Item category"
             }
           },
           "clientCard": "Customer details",
@@ -2918,6 +2952,7 @@
             "overtimeAmount": "Overtime amount",
             "rewards": "Total bonuses",
             "discounts": "Total deductions",
+            "socialInsurance": "Social insurance",
             "advances": "Total advances",
             "pledges": "Total custody",
             "net": "Net salary"
@@ -3336,7 +3371,7 @@
               "overtime": "Are there extra shifts?",
               "overtimeStart": "Overtime start",
               "overtimeEnd": "Overtime end",
-              "socialWelfare": "Social insurance",
+              "socialWelfare": "Social insurance plan",
               "calculationMethod": "Calculation method",
               "dashboard": "Has a dashboard login?",
               "loginName": "Username",
@@ -3379,6 +3414,13 @@
             "choose": "Choose",
             "noTypes": "No employee types",
             "noPermissions": "No permissions are defined yet.",
+            "noPlan": "No social insurance",
+            "planOption": "{name} ({share}%)",
+            "planHint": "Each month {share}% of (salary + housing allowance) is taken from the net salary.",
+            "noPlanHint": "No plan: no social insurance is taken from the salary.",
+            "noPlans": "No social insurance plans yet.",
+            "addPlan": "Add a plan",
+            "permissionWorkspace": "Owner workspace",
             "showPassword": "Show password",
             "hidePassword": "Hide password",
             "cancel": "Cancel",
@@ -3395,7 +3437,8 @@
               "date": "Enter a valid date.",
               "time": "Enter a valid time.",
               "phone": "Enter a valid mobile number.",
-              "password_min": "At least 8 characters."
+              "password_min": "At least 8 characters.",
+              "plan": "Choose a plan from the list."
             },
             "failure": {
               "invalid": "Check the marked fields.",
@@ -3614,7 +3657,9 @@
             "session": "Your session ended. Sign in again.",
             "lookups": "Suppliers, products and payment terms could not be loaded. Reload the page and try again."
           },
-          "editTitle": "Edit invoice"
+          "editTitle": "Edit invoice",
+          "productRequired": "A purchase invoice needs a product on every line, and there are no products yet. Add the products first, then create the invoice.",
+          "addProduct": "Add a product"
         },
         "details": {
           "title": "Invoice details",
@@ -3870,7 +3915,7 @@
           "title": "Custody",
           "filtersLabel": "Search custody",
           "search": "Search custody by number, employee name, job title or receiving place",
-          "add": "Add invoice",
+          "add": "Add custody",
           "count": "{count} custody records",
           "shown": "Showing {count} of {total} custody records",
           "error": "Could not load the custody records.",
@@ -4028,7 +4073,8 @@
           "shown": "Showing {count} of {total} products",
           "empty": {
             "title": "No products in this warehouse",
-            "body": "Products added to this warehouse show here."
+            "body": "Products added to this warehouse show here.",
+            "add": "Add a product"
           },
           "columns": {
             "number": "ID",
@@ -4192,8 +4238,7 @@
             },
             "reminders": {
               "title": "Reminders",
-              "note": "Get important reminders about your bookings, listings and account activity.",
-              "channelTitle": "Reminders"
+              "note": "Get important reminders about your bookings, listings and account activity."
             },
             "messages": {
               "title": "Guest and host messages",
@@ -4201,7 +4246,7 @@
               "channelTitle": "Messages"
             }
           },
-          "smsNote": "By subscribing to text messages, you agree to receive automated marketing messages from With U at <phone></phone>. To receive messages on a different number, update your phone number settings on the personal information page."
+          "smsNote": "By subscribing to text messages, you agree to receive automated marketing messages from With U at <phone></phone>. To receive messages on a different number, change your mobile number on the <link>Login and security</link> page."
         }
       },
       "calendar": {
@@ -4295,6 +4340,271 @@
         "error": {
           "title": "The calendar could not be loaded.",
           "retry": "Try again"
+        }
+      },
+      "productSettings": {
+        "title": "Product settings",
+        "crumb": "Product settings",
+        "filtersLabel": "Search and columns",
+        "add": "Add",
+        "actionsOf": "Actions of {name}",
+        "edit": "Edit",
+        "delete": "Delete",
+        "close": "Close",
+        "confirm": "Confirm",
+        "cancel": "Cancel",
+        "imageOf": "Image of {name}",
+        "noImage": "No image",
+        "columns": {
+          "number": "ID",
+          "name": "Name",
+          "symbol": "Short name",
+          "image": "Image",
+          "description": "Description",
+          "actions": "Action"
+        },
+        "empty": {
+          "filteredTitle": "Nothing matches the search",
+          "filteredBody": "Try another name or number, or clear the search.",
+          "clear": "Clear search"
+        },
+        "kinds": {
+          "units": {
+            "title": "Units",
+            "count": "{count, plural, =0 {No units} one {# unit} other {# units}}",
+            "shown": "Showing {count} of {total, plural, one {# unit} other {# units}}",
+            "error": "Units could not be loaded",
+            "empty": {
+              "title": "No units yet",
+              "body": "Add units of measure (piece, box…) to pick them on your products."
+            },
+            "notice": {
+              "created": "The unit was added.",
+              "updated": "The unit's changes were saved.",
+              "deleted": "The unit was deleted."
+            },
+            "form": {
+              "addTitle": "Add unit",
+              "addBody": "Fill in the following to add a unit to the system.",
+              "editTitle": "Edit unit",
+              "editBody": "Edit the unit's data"
+            },
+            "delete": {
+              "title": "Are you sure you want to delete the unit?",
+              "body": "You cannot restore the unit after deleting it!"
+            }
+          },
+          "categories": {
+            "title": "Categories",
+            "count": "{count, plural, =0 {No categories} one {# category} other {# categories}}",
+            "shown": "Showing {count} of {total, plural, one {# category} other {# categories}}",
+            "error": "Categories could not be loaded",
+            "empty": {
+              "title": "No categories yet",
+              "body": "Add categories to group your products."
+            },
+            "notice": {
+              "created": "The category was added.",
+              "updated": "The category's changes were saved.",
+              "deleted": "The category was deleted."
+            },
+            "form": {
+              "addTitle": "Add category",
+              "addBody": "Fill in the following to add a category to the system.",
+              "editTitle": "Edit category",
+              "editBody": "Edit the category's data"
+            },
+            "delete": {
+              "title": "Are you sure you want to delete the category?",
+              "body": "You cannot restore the category after deleting it!"
+            }
+          },
+          "brands": {
+            "title": "Brands",
+            "count": "{count, plural, =0 {No brands} one {# brand} other {# brands}}",
+            "shown": "Showing {count} of {total, plural, one {# brand} other {# brands}}",
+            "error": "Brands could not be loaded",
+            "empty": {
+              "title": "No brands yet",
+              "body": "Add your products' brands, each with its image."
+            },
+            "notice": {
+              "created": "The brand was added.",
+              "updated": "The brand's changes were saved.",
+              "deleted": "The brand was deleted."
+            },
+            "form": {
+              "addTitle": "Add brand",
+              "addBody": "Fill in the following to add a brand to the system.",
+              "editTitle": "Edit brand",
+              "editBody": "Edit the brand's data"
+            },
+            "delete": {
+              "title": "Are you sure you want to delete the brand?",
+              "body": "You cannot restore the brand after deleting it!"
+            }
+          }
+        },
+        "form": {
+          "save": "Save",
+          "saving": "Saving…",
+          "cancel": "Cancel",
+          "fields": {
+            "name": "Name",
+            "symbol": "Short name",
+            "description": "Description"
+          },
+          "placeholders": {
+            "name": "Name",
+            "symbol": "Short name",
+            "description": "Enter the description"
+          },
+          "image": {
+            "label": "Image",
+            "choose": "Choose the file from your device",
+            "browse": "Browse files",
+            "change": "Change the image",
+            "remove": "Remove the image",
+            "preview": "Image preview"
+          },
+          "errors": {
+            "required": "This field is required.",
+            "tooLong": "The text is longer than {max} characters.",
+            "file_type": "Choose a JPG, PNG or WebP image.",
+            "file_size": "The image is larger than {max} MB."
+          },
+          "failure": {
+            "invalid": "Check the marked fields and try again.",
+            "backend": "The server did not accept the data.",
+            "not_found": "The record was not found. It may have been deleted.",
+            "unavailable": "The server could not be reached. Try again.",
+            "rate_limited": "Too many requests. Wait a moment and try again.",
+            "session": "Your session ended. Sign in again."
+          }
+        },
+        "deleteFailure": {
+          "invalid": "The record could not be deleted.",
+          "backend": "The server refused the delete.",
+          "not_found": "The record was not found. It may have been deleted.",
+          "unavailable": "The server could not be reached. Try again.",
+          "rate_limited": "Too many requests. Wait a moment and try again.",
+          "session": "Your session ended. Sign in again."
+        }
+      },
+      "productList": {
+        "title": "Products",
+        "filtersLabel": "Search and columns",
+        "add": "Add",
+        "settings": "Product settings",
+        "actionsOf": "Actions for {name}",
+        "edit": "Edit",
+        "delete": "Delete",
+        "deleteDialog": {
+          "title": "Delete this product?",
+          "body": "The product leaves the lists; invoices that used it stay as they are."
+        },
+        "close": "Close",
+        "confirm": "Confirm",
+        "cancel": "Cancel",
+        "count": "{count, plural, =0 {No products} one {# product} other {# products}}",
+        "shown": "Showing {count} of {total, plural, one {# product} other {# products}}",
+        "error": "Could not load the products",
+        "empty": {
+          "title": "No products yet",
+          "body": "Add your products to pick them on purchase and sales invoices.",
+          "filteredTitle": "No products match the search",
+          "filteredBody": "Try another name or code, or clear the search.",
+          "clear": "Clear search"
+        },
+        "notice": {
+          "created": "The product was added.",
+          "updated": "The product changes were saved.",
+          "deleted": "The product was deleted."
+        },
+        "columns": {
+          "number": "ID",
+          "name": "Product name",
+          "code": "Product code",
+          "category": "Category",
+          "brand": "Brand",
+          "unit": "Sale unit",
+          "warehouse": "Warehouse",
+          "purchasePrice": "Purchase price",
+          "sellingPrice": "Selling price",
+          "quantity": "Quantity",
+          "actions": "Actions"
+        },
+        "form": {
+          "addTitle": "Add product",
+          "addBody": "Fill in the details below to add a product.",
+          "editTitle": "Edit product",
+          "editBody": "Edit the product details",
+          "save": "Save",
+          "saving": "Saving…",
+          "cancel": "Cancel",
+          "choose": "Choose",
+          "fields": {
+            "name": "Product name",
+            "code": "Product code",
+            "details": "Product details",
+            "categoryId": "Category",
+            "brandId": "Brand",
+            "purchaseUnitId": "Purchase unit",
+            "unitId": "Sale unit",
+            "warehouseId": "Warehouse",
+            "accountId": "Account",
+            "purchasePrice": "Purchase price (SAR)",
+            "alertQuantity": "Low stock alert quantity",
+            "forSale": "For sale",
+            "sellingPrice": "Selling price (SAR)",
+            "taxId": "Tax",
+            "taxType": "Tax type"
+          },
+          "placeholders": {
+            "name": "Product name",
+            "code": "e.g. COLA-330",
+            "details": "A short description of the product"
+          },
+          "taxTypes": {
+            "excluded": "Price excludes tax",
+            "included": "Price includes tax"
+          },
+          "hints": {
+            "forSale": "Shown at its selling price on sales invoices.",
+            "sellingRequired": "A selling price is required because the product is for sale.",
+            "sellingOptional": "The selling price is optional while the product is not for sale."
+          },
+          "needs": {
+            "body": "To add a product you first need:",
+            "units": "Add a unit",
+            "categories": "Add a category",
+            "brands": "Add a brand",
+            "warehouses": "Add a warehouse"
+          },
+          "errors": {
+            "required": "This field is required.",
+            "tooLong": "The text is longer than {max} characters.",
+            "number": "Enter a valid amount (2 decimals at most).",
+            "integer": "Enter a whole number.",
+            "choice": "Choose from the list."
+          },
+          "failure": {
+            "invalid": "Check the marked fields and try again.",
+            "backend": "The server did not accept the data.",
+            "not_found": "The product was not found. It may have been deleted.",
+            "unavailable": "Could not reach the server. Try again.",
+            "rate_limited": "Too many requests. Wait a moment and try again.",
+            "session": "Your session ended. Sign in again.",
+            "choices": "Could not load the units, categories, brands and warehouses. Try again."
+          }
+        },
+        "deleteFailure": {
+          "invalid": "Could not delete.",
+          "backend": "The server refused the delete.",
+          "not_found": "The product was not found. It may have been deleted.",
+          "unavailable": "Could not reach the server. Try again.",
+          "rate_limited": "Too many requests. Wait a moment and try again.",
+          "session": "Your session ended. Sign in again."
         }
       }
     },

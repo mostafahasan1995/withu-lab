@@ -30,7 +30,7 @@ import { onlineAmount, planBooking, type BookingPlan } from './booking-plan';
 import {
   BookingRequestChecks,
   PRICE_INVALID,
-  UNITS_TAKEN,
+  unitsTaken,
   type BookedUnit,
   type BookingCaller,
 } from './booking-request-checks';
@@ -207,9 +207,7 @@ export class BookingService {
   private async ensureStillFree(tx: Db, plan: BookingPlan): Promise<void> {
     const check = await this.calculator.recheck(plan.details, new Date(), tx);
     const issues: ValidationIssue[] = [
-      ...(check.unavailableUnitIds.length
-        ? customFailure('unit_ids', UNITS_TAKEN).issues
-        : []),
+      ...(check.unavailableUnitIds.length ? unitsTaken().issues : []),
       ...(check.unavailableOfferIds.length
         ? customFailure(
             'offer_ids',

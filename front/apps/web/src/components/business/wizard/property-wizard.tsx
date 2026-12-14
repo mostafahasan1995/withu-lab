@@ -30,6 +30,7 @@ import {
   type WizardCity,
   type WizardContext,
   type WizardDraft,
+  type WizardErrors,
   type WizardLookups,
 } from "@/lib/business/wizard";
 import { submitWizardAction, uploadWizardVideoAction } from "@/lib/business/wizard-actions";
@@ -88,6 +89,8 @@ export function PropertyWizard({ lookups, cities, accountId, propertyId }: Props
   const [pickProblem, setPickProblem] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
+  /** Field errors the server answered (a taken unit number), until the field changes. */
+  const [answered, setAnswered] = useState<WizardErrors>({});
   const [doneHref, setDoneHref] = useState<string | null>(null);
 
   // Resume a saved draft (after the first render, so the server and the browser agree).
@@ -102,11 +105,19 @@ export function PropertyWizard({ lookups, cities, accountId, propertyId }: Props
     [lookups, files],
   );
   const step = draft.step;
-  const errors = useMemo(() => stepErrors(step, draft, ctx), [step, draft, ctx]);
-  const ready = canProceed(step, draft, ctx);
+  const errors = useMemo(
+    () => ({ ...stepErrors(step, draft, ctx), ...answered }),
+    [step, draft, ctx, answered],
+  );
+  // A unit number the server refused keeps "Next" off until it changes.
+  const ready =
+    canProceed(step, draft, ctx) && !(stepName(step) === "classification" && answered.unitNumber);
 
   const set = (patch: Partial<WizardDraft>) => {
     setFailure(null);
+    setAnswered((a) =>
+      Object.fromEntries(Object.entries(a).filter(([field]) => !(field in patch))),
+    );
     setDraft((d) => ({ ...d, ...patch }));
   };
   const go = (to: number) => {
@@ -168,6 +179,7 @@ export function PropertyWizard({ lookups, cities, accountId, propertyId }: Props
       const result = await submitWizardAction(form);
       if (!result.ok) {
         if (result.step) setDraft((d) => ({ ...d, step: result.step ?? d.step }));
+        if (result.fields) setAnswered(result.fields);
         setFailure({ error: result.error, ...(result.message ? { message: result.message } : {}) });
         return;
       }

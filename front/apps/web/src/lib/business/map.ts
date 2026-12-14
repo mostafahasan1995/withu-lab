@@ -391,11 +391,15 @@ export function summaryOf(row: Row, locale: Locale): MoneySummary {
   };
 }
 
-/** `payment_lines` of a reservation (backend: the invoice's desk payments, else paid online payments). */
+/**
+ * `payment_lines` of a reservation (backend: the invoice's desk payments, else paid online
+ * payments), each with the name of its bank (`bank_name`, else `account_name`) when it has one.
+ */
 function paymentsOf(value: unknown): PaymentLine[] {
   return rows(value).flatMap((line) => {
     const name = str(line.name);
-    return name ? [{ name, amount: num(line.amount) }] : [];
+    const bank = str(line.bank_name) ?? str(line.account_name);
+    return name ? [{ name, amount: num(line.amount), bank }] : [];
   });
 }
 

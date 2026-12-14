@@ -73,8 +73,31 @@ export function wizardCitiesOf(data: unknown): WizardCity[] {
 }
 
 /**
- * The map search: `lat, lng` typed as numbers, else the first city whose name contains the
- * text (case and accents of Latin names ignored). Null when nothing matches.
+ * A place name as the search compares it: case, accents and Arabic marks ignored, the Arabic
+ * letter variants made one (أ إ آ ٱ -> ا, ة -> ه, ى -> ي, ؤ -> و, ئ -> ي), tatweel dropped and
+ * the article "ال" taken off each word, so "رياض" finds "الرياض" and "مكه" finds "مكة".
+ */
+export function placeKey(name: string): string {
+  return name
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .replace(/\u0640/g, "")
+    .replace(/[\u0622\u0623\u0625\u0671]/g, "\u0627")
+    .replace(/\u0629/g, "\u0647")
+    .replace(/\u0649/g, "\u064A")
+    .replace(/\u0624/g, "\u0648")
+    .replace(/\u0626/g, "\u064A")
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => (word.length > 3 && word.startsWith("\u0627\u0644") ? word.slice(2) : word))
+    .join(" ");
+}
+
+/**
+ * The map search: `lat, lng` typed as numbers, else the first city whose name matches the
+ * text (the same name first, then one that contains it; see `placeKey`). Null when nothing
+ * matches.
  */
 export function findPlace(query: string, cities: WizardCity[]): WizardCity | null {
   const text = query.trim();
@@ -85,9 +108,11 @@ export function findPlace(query: string, cities: WizardCity[]): WizardCity | nul
     const lng = Number(coords[2]);
     return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { name: text, lat, lng } : null;
   }
-  const norm = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-  const q = norm(text);
+  const q = placeKey(text);
+  if (!q) return null;
   return (
-    cities.find((c) => norm(c.name) === q) ?? cities.find((c) => norm(c.name).includes(q)) ?? null
+    cities.find((c) => placeKey(c.name) === q) ??
+    cities.find((c) => placeKey(c.name).includes(q)) ??
+    null
   );
 }

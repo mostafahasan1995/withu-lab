@@ -1,0 +1,14 @@
+{
+  "name": "withu-lab-reception-booking-e2e",
+  "private": true,
+  "description": "Browser end-to-end test of the reception booking v2 (the business add-booking wizard and the booking's payment box), with the booking requests (job 1) and the QA batch 1 add-booking scenarios again, on the web app and the real backend.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.15.0",
+    "pg": "^8.16.0"
+  }
+}

@@ -1,33 +1,33 @@
-# Browser end-to-end test of the booking requests (design A-12) and the guest's "حجوزاتي" (design
-# "user bookings"): the owner accepts a request (confirmation) and its card waits for the payment with
-# the server's countdown; the guest sees "ادفع الآن" and the countdown, pays the deposit in the
-# "اتمام الدفع" window through the fake payment provider (the test signs its webhook and follows the
-# return URL back to "حجوزاتي") and gets the confirming and confirmed windows; the owner sees «مقبول».
-# The owner refuses with a reason (the designed dialog) and both sides see «ملغي»; the backend's
-# accept refusals in Arabic; a failed payment, its window and the retry; the 24 h deadline passing
-# (moved into the past in the database) and the backend's unpaid job cancelling the booking; English
-# and phone width. The real backend (Postgres + Redis, seeded, fake env, OTP 0000) and the web app,
-# driven by Playwright in Arabic at 1440 px. Screenshots, videos, traces and the HTML report are
-# uploaded as artifacts.
-name: booking-requests-e2e
+# Browser end-to-end test of the reception booking v2 (design "إضافة حجز استقبال"): the owner's
+# "إضافة حجز" wizard (two daily units, the hourly unit of another booking type disabled, the
+# contract template in the rich editor, the mandatory and additional services, a discount, VAT and
+# a coupon, cash and bank transfer with its bank at once, the paid and remaining amounts), saved and
+# read back from the database and the API, and the expanded card's «معلومات الدفع» (each payment
+# with its bank, «استقبال», paid, remaining; «رسوم المنصة» of a WithU booking); English. With it, the
+# job 1 booking requests scenarios (accept / refuse, pay now, the countdown, the result windows, the
+# 24 h deadline) and the QA batch 1 add-booking (B14 booked days) and offers (B11) scenarios again.
+# The real backend (Postgres + Redis, seeded, fake env, OTP 0000) and the web app, driven by
+# Playwright in Arabic at 1440 px. Screenshots, videos, traces and the HTML report are uploaded as
+# artifacts.
+name: reception-booking-e2e
 
 on:
   push:
     paths:
       - "back/**"
       - "front/**"
-      - "e2e/booking-requests/**"
-      - ".github/workflows/booking-requests-e2e.yml"
+      - "e2e/reception-booking/**"
+      - ".github/workflows/reception-booking-e2e.yml"
   pull_request:
     paths:
       - "back/**"
       - "front/**"
-      - "e2e/booking-requests/**"
-      - ".github/workflows/booking-requests-e2e.yml"
+      - "e2e/reception-booking/**"
+      - ".github/workflows/reception-booking-e2e.yml"
   workflow_dispatch:
 
 concurrency:
-  group: booking-requests-e2e-${{ github.ref }}
+  group: reception-booking-e2e-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -40,7 +40,7 @@ env:
 jobs:
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     services:
       postgres:
         image: postgres:16-alpine
@@ -103,12 +103,12 @@ jobs:
           cat /tmp/web.log; exit 1
 
       - name: playwright - install
-        working-directory: e2e/booking-requests
+        working-directory: e2e/reception-booking
         run: |
           npm install --no-audit --no-fund
           npx playwright install --with-deps chromium
-      - name: playwright - booking requests scenarios
-        working-directory: e2e/booking-requests
+      - name: playwright - reception booking v2, booking requests and QA batch 1 add-booking scenarios
+        working-directory: e2e/reception-booking
         env:
           WEB_URL: http://localhost:3000
           API_URL: http://localhost:4000
@@ -123,19 +123,19 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: booking-requests-screenshots
+          name: reception-booking-screenshots
           path: |
-            e2e/booking-requests/shots/
-            e2e/booking-requests/videos/
+            e2e/reception-booking/shots/
+            e2e/reception-booking/videos/
           if-no-files-found: warn
       - name: upload - playwright report, videos and traces
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: booking-requests-playwright-report
+          name: reception-booking-playwright-report
           path: |
-            e2e/booking-requests/playwright-report/
-            e2e/booking-requests/test-results/
+            e2e/reception-booking/playwright-report/
+            e2e/reception-booking/test-results/
           if-no-files-found: warn
       - name: logs
         if: always()
