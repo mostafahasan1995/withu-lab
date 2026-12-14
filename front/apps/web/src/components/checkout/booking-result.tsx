@@ -11,6 +11,7 @@ import {
   UNPAID_HOURS,
   type FailureReason,
   type PayChoice,
+  type PayReturn,
   type ResultBooking,
   type ResultState,
 } from "@/lib/stays/checkout";
@@ -89,12 +90,18 @@ export function BookingResult({
   booking: b,
   retry,
   reason,
+  back = "result",
+  headingId,
 }: {
   view: ResultView;
   booking: ResultBooking;
   /** The choice "إعادة المحاولة" pays again with (failed payments). */
   retry: PayChoice;
   reason: FailureReason | null;
+  /** Where a retry comes back: this page, or the My Bookings window. */
+  back?: PayReturn;
+  /** Id of the title (the window is labelled by it). */
+  headingId?: string;
 }) {
   const t = useTranslations("web.bookingResult");
   const locale = useLocale();
@@ -144,7 +151,9 @@ export function BookingResult({
           >
             {icon[view]}
           </span>
-          <h1 className="text-2xl font-bold text-foreground sm:text-3xl">{t(`${view}.title`)}</h1>
+          <h1 id={headingId} className="text-2xl font-bold text-foreground sm:text-3xl">
+            {t(`${view}.title`)}
+          </h1>
           <p className="max-w-[26rem] text-sm leading-7 text-muted-foreground">
             {t(`${view}.body`)}
           </p>
@@ -258,7 +267,7 @@ export function BookingResult({
 
         <div className="flex flex-wrap items-center gap-3">
           {view === "failed" ? (
-            <RetryPayment reservationId={b.id} pay={retry} label={t("failed.retry")} />
+            <RetryPayment reservationId={b.id} pay={retry} label={t("failed.retry")} back={back} />
           ) : (
             <Link href={accountRoutes.bookings} className={primary} data-my-bookings>
               {view === "requested" ? t("requested.follow") : t("myBookings")}

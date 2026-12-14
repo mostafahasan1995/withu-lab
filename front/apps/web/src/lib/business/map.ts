@@ -105,7 +105,16 @@ export function toBookingRow(row: Row, locale: Locale, names?: CustomerNames): B
     source: sourceOf(row.reservation_source),
     createdAt: str(row.created_at),
     received: num(row.received_amount),
+    paymentDueIn: status === "payment_pending" ? dueIn(row.payment_due_in) : null,
+    refused: status === "cancel" && str(row.refused_at) !== null,
+    refusalReason: status === "cancel" ? str(row.refusal_reason) : null,
   };
+}
+
+/** `payment_due_in`: whole seconds, never below 0; null without one. */
+function dueIn(value: unknown): number | null {
+  const seconds = num(value);
+  return seconds === null ? null : Math.max(0, Math.floor(seconds));
 }
 
 export function toBookingDetails(

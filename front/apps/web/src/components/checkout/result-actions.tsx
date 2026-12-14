@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { payBookingAction, type PayResult } from "@/lib/stays/checkout-actions";
-import { POLL_MAX, POLL_MS, type PayChoice } from "@/lib/stays/checkout";
+import { POLL_MAX, POLL_MS, type PayChoice, type PayReturn } from "@/lib/stays/checkout";
 
 /**
  * While the provider has not confirmed the payment, the page renders again every few seconds
@@ -39,11 +39,14 @@ export function RetryPayment({
   pay,
   label,
   className,
+  back = "result",
 }: {
   reservationId: string;
   pay: PayChoice;
   label: string;
   className?: string;
+  /** Where the provider sends the guest back: the result page, or the My Bookings window. */
+  back?: PayReturn;
 }) {
   const t = useTranslations("web.bookingResult.failed");
   const te = useTranslations("web.checkout.errors");
@@ -61,7 +64,7 @@ export function RetryPayment({
         aria-busy={pending || leaving}
         onClick={() =>
           start(async () => {
-            const sent = await payBookingAction({ locale, reservationId, pay });
+            const sent = await payBookingAction({ locale, reservationId, pay, back });
             setResult(sent);
             if (sent.ok) {
               setLeaving(true);

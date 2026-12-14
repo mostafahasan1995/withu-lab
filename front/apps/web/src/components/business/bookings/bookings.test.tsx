@@ -15,6 +15,8 @@ import { BookingForm } from "./new/booking-form";
 import { BookingSummary } from "./new/booking-summary";
 import { EditBooking } from "./edit-booking";
 import { RefundFields } from "./refund-fields";
+import { OwnerBookingBanner, PaymentDueBanner, RefusedBanner } from "./booking-banners";
+import { RequestActions, RequestDialog } from "./request-actions";
 import { RowMenu } from "./row-menu";
 
 vi.mock("@/i18n/navigation", () => import("@/test/navigation-mock"));
@@ -27,6 +29,8 @@ vi.mock("./location-block", () => ({
   LocationBlock: ({ label }: { label: string }) => <div data-map="true" aria-label={label} />,
 }));
 vi.mock("@/lib/business/bookings-actions", () => ({
+  acceptBookingAction: vi.fn(),
+  refuseBookingAction: vi.fn(),
   cancelBookingAction: vi.fn(),
   refundOptionsAction: vi.fn(async () => ({ methods: null, methodsProblem: null, banks: [] })),
   updateBookingAction: vi.fn(),
@@ -388,5 +392,159 @@ describe("drawer frame (properties)", () => {
     );
     expect(html).toContain('role="dialog"');
     expect(countOf(html, 'href="/business/properties/p1"')).toBe(2);
+  });
+});
+
+describe("booking requests (design A-12)", () => {
+  const request = {
+    id: "r1",
+    code: "BN000123",
+    guest: "محمد علي",
+    checkIn: "2026-12-15 15:00:00",
+    checkOut: "2026-12-18 12:00:00",
+    amount: 1407.6,
+  };
+
+  it("shows accept / refuse before the amount of an expanded request only", () => {
+    const html = render(
+      <BookingsCards
+        list={list}
+        filters={noFilters}
+        expanded="b2"
+        details={<p>details</p>}
+        lead={(b, open) => (open && b.status === "pending" ? <RequestActions booking={b} /> : null)}
+      />,
+    );
+    expect(countOf(html, "data-request-actions=")).toBe(1);
+    expect(html).toContain('data-request-actions="b2"');
+    expect(html).toContain('data-request-action="accept"');
+    expect(html).toContain(">قبول<");
+    expect(html).toContain(">رفض<");
+    expect(html.indexOf("data-request-actions")).toBeLessThan(
+      html.indexOf('data-amount="true"', html.indexOf('data-booking="b2"')),
+    );
+  });
+
+  it("strips a booking waiting for its payment in the brand colour and notes it under the line", () => {
+    const html = render(
+      <BookingsCards
+        list={{ ...list, rows: [{ ...row("p1", "payment_pending"), paymentDueIn: 85491 }] }}
+        filters={noFilters}
+        expanded={null}
+        details={null}
+        notice={(b) => <p data-note={b.id}>note</p>}
+      />,
+    );
+    expect(html).toMatch(
+      /data-status="payment_pending" class="[^"]*bg-primary text-primary-foreground/,
+    );
+    expect(html).toContain('data-note="p1"');
+  });
+
+  it("shows «غير معروض» instead of an amount the booking does not have yet", () => {
+    const html = render(
+      <BookingsCards
+        list={{
+          ...list,
+          rows: [
+            { ...row("n1", "pending"), amount: null },
+            { ...row("n2", "accept"), amount: 0 },
+          ],
+        }}
+        filters={noFilters}
+        expanded={null}
+        details={null}
+      />,
+    );
+    expect(countOf(html, "data-no-price")).toBe(2);
+    expect(html).toContain("غير معروض");
+    expect(html).not.toContain('data-amount="true"');
+  });
+
+  it("notes the time left to pay, by the server's seconds", () => {
+    const html = render(<PaymentDueBanner seconds={85491} title="بانتظار الدفع" body="body" />);
+    expect(html).toContain('data-banner="payment_due"');
+    expect(html).toContain("23 : 44 : 51");
+    expect(html).toContain('data-countdown="85491"');
+    expect(html).toContain('role="timer"');
+  });
+
+  it("notes a refusal with its reason, and the owner's waiting-for-payment note", () => {
+    const refused = render(<RefusedBanner reason="الوحدة تحت الصيانة" />);
+    expect(refused).toContain("ملغي");
+    expect(refused).toContain("تم رفض الطلب من المؤجر");
+    expect(refused).toContain("السبب: الوحدة تحت الصيانة");
+    expect(render(<RefusedBanner reason={null} />)).not.toContain("data-refusal-reason");
+
+    const waiting = render(
+      <OwnerBookingBanner booking={{ status: "payment_pending", paymentDueIn: 3600 }} />,
+    );
+    expect(waiting).toContain("بانتظار الدفع");
+    expect(waiting).toContain("ويُلغى الحجز تلقائياً إذا لم يتم الدفع خلال 24 ساعة");
+    expect(waiting).toContain("01 : 00 : 00");
+    expect(
+      render(
+        <OwnerBookingBanner booking={{ status: "cancel", refused: true, refusalReason: null }} />,
+      ),
+    ).toContain('data-banner="refused"');
+    // A cancellation that was no refusal, and a confirmed booking, have no note.
+    expect(render(<OwnerBookingBanner booking={{ status: "cancel", refused: false }} />)).toBe("");
+    expect(render(<OwnerBookingBanner booking={{ status: "accept", paymentDueIn: null }} />)).toBe(
+      "",
+    );
+  });
+
+  it("puts the owner's note in the expanded card, and the arrival note in the guest's", () => {
+    const owner = render(
+      <BookingExpanded booking={{ ...full, status: "payment_pending", paymentDueIn: 60 }} />,
+    );
+    expect(owner).toContain('data-banner="payment_due"');
+    expect(owner).not.toContain("data-remaining-note");
+    const guest = render(
+      <BookingExpanded
+        side="guest"
+        booking={{ ...full, status: "accept", price: { ...full.price, remaining: 200 } }}
+      />,
+    );
+    expect(guest).toContain("يتم دفع المبلغ المتبقي للمؤجر عند الوصول");
+    expect(guest).not.toContain("data-banner");
+    const nothingLeft = render(
+      <BookingExpanded
+        side="guest"
+        booking={{ ...full, status: "accept", price: { ...full.price, remaining: 0 } }}
+      />,
+    );
+    expect(nothingLeft).not.toContain("data-remaining-note");
+  });
+
+  it("asks before refusing (design 04): the booking, an optional reason, cancel / back", () => {
+    const html = render(<RequestDialog kind="refuse" booking={request} onClose={() => {}} />);
+    expect(html).toContain('data-request-dialog="refuse"');
+    expect(html).toContain("إلغاء الحجز");
+    expect(html).toContain("سيتم رفض طلب الحجز وتغيير حالته إلى «ملغي».");
+    expect(html).toContain("محمد علي");
+    expect(html).toContain("#BN000123");
+    expect(html).toContain("2026-12-15 – 2026-12-18");
+    expect(html).toContain("1,407.6 ر.س");
+    expect(html).toContain("سبب الرفض (اختياري)");
+    expect(html).toContain('maxLength="500"');
+    expect(html).toContain(">الغاء الحجز<");
+    expect(html).toContain(">رجوع<");
+  });
+
+  it("asks before accepting: the 24 hours the guest has to pay", () => {
+    const html = render(
+      <RequestDialog
+        kind="accept"
+        booking={{ ...request, checkOut: "2026-12-15 19:00:00", hourly: true }}
+        onClose={() => {}}
+      />,
+      "en",
+    );
+    expect(html).toContain("Accept the booking request");
+    expect(html).toContain("within 24 hours");
+    expect(html).toContain("2026-12-15 15:00 – 2026-12-15 19:00");
+    expect(html).toContain(">Accept request<");
+    expect(html).not.toContain("data-refusal-reason-input");
   });
 });

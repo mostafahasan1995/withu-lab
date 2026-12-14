@@ -18,6 +18,7 @@ import {
   PriceSnapshotService,
 } from '../../pricing/snapshot/price-snapshot.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { paymentDueFrom } from '../common/payment-deadline';
 import {
   aboutReservation,
   NEW_RESERVATION,
@@ -127,19 +128,26 @@ export class BookingService {
     const received = business
       ? sum((dto.payment_method ?? []).map((line) => line.amount ?? 0))
       : money(0);
+    const status = this.statusOf(business, units[0], plan, dto);
     const reservation = await tx.reservation.create({
-      data: reservationData({
-        plan,
-        lessorId,
-        propertyId: units[0].propertyId,
-        tenantId: business ? (dto.user_ordinary_id ?? null) : caller.id,
-        status: this.statusOf(business, units[0], plan, dto),
-        received,
-        escorts: dto.escorts,
-        escortsChild: dto.escorts_child,
-        contract: dto.contract ?? null,
-        keepLessorDiscount: business,
-      }),
+      data: {
+        ...reservationData({
+          plan,
+          lessorId,
+          propertyId: units[0].propertyId,
+          tenantId: business ? (dto.user_ordinary_id ?? null) : caller.id,
+          status,
+          received,
+          escorts: dto.escorts,
+          escortsChild: dto.escorts_child,
+          contract: dto.contract ?? null,
+          keepLessorDiscount: business,
+        }),
+        // An instant booking waits for its payment from now on (../common/payment-deadline.ts).
+        ...(status === 'payment_pending' && {
+          paymentDueAt: paymentDueFrom(new Date()),
+        }),
+      },
     });
     await this.reserveUnits(tx, reservation.id, plan);
     await this.takePromotions(tx, plan, lessorId);

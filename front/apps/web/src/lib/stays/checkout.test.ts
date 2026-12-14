@@ -3,11 +3,14 @@ import { payOptionsOf } from "@/lib/account/bookings";
 import {
   checkGift,
   failureReasonOf,
+  isPayReturn,
+  myBookingsReturnUrl,
   parseCheckout,
   paymentReturnUrl,
   problemOf,
   receivedAmountOf,
   resultStateOf,
+  resultViewOf,
   retryChoiceOf,
   safeCheckoutUrl,
   toBookingChoice,
@@ -203,6 +206,17 @@ describe("paying", () => {
     );
   });
 
+  it("returns a payment opened from My Bookings to My Bookings (its result window)", () => {
+    expect(myBookingsReturnUrl("https://withu.sa//", "ar", "full")).toBe(
+      "https://withu.sa/ar/account/bookings?choice=full",
+    );
+    expect([isPayReturn("result"), isPayReturn("bookings"), isPayReturn("https://x")]).toEqual([
+      true,
+      true,
+      false,
+    ]);
+  });
+
   it("opens only http(s) checkout pages", () => {
     expect(safeCheckoutUrl("https://pay.fake.local/checkout/x?ref=1")).toBe(
       "https://pay.fake.local/checkout/x?ref=1",
@@ -312,6 +326,12 @@ describe("result pages", () => {
     expect(resultStateOf({ status: "payment_pending" }, failed)).toBe("failed");
     expect(resultStateOf({ status: "payment_pending" }, null)).toBe("failed");
     expect(toPaymentState({ id: SNAPSHOT, status: "weird" })).toBeNull();
+    // The page's and the window's view: a request not accepted yet; a payment that cannot be read.
+    expect(resultViewOf({ status: "pending" }, pending)).toBe("requested");
+    expect(resultViewOf({ status: "payment_pending" }, "error")).toBe("pending");
+    expect(resultViewOf({ status: "payment_pending" }, "missing")).toBe("failed");
+    expect(resultViewOf({ status: "payment_pending" }, failed)).toBe("failed");
+    expect(resultViewOf({ status: "accept" }, "missing")).toBe("success");
   });
 
   it("retries with the same choice", () => {

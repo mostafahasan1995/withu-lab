@@ -1,5 +1,5 @@
 import type { Locale } from "@withu/i18n";
-import { payOptionsOf, type PayOptions } from "@/lib/account/bookings";
+import { payOptionsOf, payUnitOf, type PayOptions, type PayUnit } from "@/lib/account/bookings";
 import { isRow, num, obj, str, toBookingFull } from "@/lib/business/map";
 import type { BookingFull, BookingStatus } from "@/lib/business/types";
 import { unitCoverOf } from "@/lib/media";
@@ -187,6 +187,18 @@ export const receivedAmountOf = (choice: PayChoice | null) =>
 export const paymentReturnUrl = (appUrl: string, locale: string, choice: PayChoice) =>
   `${appUrl.replace(/\/+$/, "")}/${locale}/booking/payment?choice=${choice}`;
 
+/**
+ * Where a payment opened from My Bookings ("ادفع الآن", or "إعادة المحاولة" of its window) comes
+ * back: My Bookings, which shows the result in a window (owner decision: a new booking from the
+ * stay page keeps the full result page).
+ */
+export const myBookingsReturnUrl = (appUrl: string, locale: string, choice: PayChoice) =>
+  `${appUrl.replace(/\/+$/, "")}/${locale}/account/bookings?choice=${choice}`;
+
+/** Where the guest comes back to after paying: the result page, or the My Bookings window. */
+export type PayReturn = "result" | "bookings";
+export const isPayReturn = (v: unknown): v is PayReturn => v === "result" || v === "bookings";
+
 /** Only an http(s) checkout page of the provider is opened. */
 export function safeCheckoutUrl(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -298,6 +310,8 @@ export type ResultBooking = BookingFull & {
   hostName: string;
   /** What "ادفع الآن" / "إعادة المحاولة" can pay: the deposit (null without one) or everything. */
   pay: PayOptions | null;
+  /** The unit as the pay window shows it. */
+  unitCard: PayUnit | null;
 };
 
 /** `GET ordinaries/reservation/:id` `data` -> the result pages' booking; null when it is not one. */
@@ -313,6 +327,7 @@ export function toResultBooking(data: unknown, locale: Locale): ResultBooking | 
     photo: unitCoverOf(unit),
     hostName: str(host.company_name) ?? str(host.username) ?? "",
     pay: payOptionsOf(data),
+    unitCard: payUnitOf(data, locale),
   };
 }
 
@@ -354,6 +369,19 @@ export function resultStateOf(
   if (!payment) return "failed";
   if (payment.status === "failed" || payment.status === "cancelled") return "failed";
   return "pending";
+}
+
+/**
+ * What the result page or window says for the booking and the payment read (`missing`: none or
+ * another booking's; `error`: the backend could not be read, the page asks again).
+ */
+export function resultViewOf(
+  booking: { status: BookingStatus },
+  paid: PaymentState | "missing" | "error",
+): ResultState | "requested" {
+  if (booking.status === "pending") return "requested";
+  if (paid === "error" && booking.status === "payment_pending") return "pending";
+  return resultStateOf(booking, typeof paid === "object" ? paid : null);
 }
 
 /** The choice of a retry: the one in the return URL, else the one the failed amount shows. */

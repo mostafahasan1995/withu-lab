@@ -9,7 +9,7 @@ import { siteContainer } from "@/components/site/container";
 import { loginHref } from "@/lib/login-routes";
 import {
   failureReasonOf,
-  resultStateOf,
+  resultViewOf,
   retryChoiceOf,
   type PaymentState,
 } from "@/lib/stays/checkout";
@@ -60,12 +60,7 @@ export default async function PaymentResultPage({ params, searchParams }: Props)
   const booking = read.booking;
   // A payment of another booking is not this page's.
   const payment: PaymentState | null = typeof paid === "object" ? paid : null;
-  const state =
-    booking.status === "pending"
-      ? "requested"
-      : paid === "error" && booking.status === "payment_pending"
-        ? "pending"
-        : resultStateOf(booking, payment);
+  const state = resultViewOf(booking, paid);
   return (
     <main className={cn(siteContainer, "flex-1 py-10 sm:py-16")}>
       <BookingResult

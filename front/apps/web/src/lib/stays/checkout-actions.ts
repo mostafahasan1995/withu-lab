@@ -10,6 +10,8 @@ import {
   checkGift,
   COUPON_MAX,
   isPayChoice,
+  isPayReturn,
+  myBookingsReturnUrl,
   NOTE_MAX,
   paymentReturnUrl,
   problemOf,
@@ -20,6 +22,7 @@ import {
   type CheckoutQuote,
   type GiftInput,
   type PayChoice,
+  type PayReturn,
 } from "./checkout";
 import type { RentMode } from "./stay-details";
 
@@ -174,22 +177,31 @@ export type PayResult = { ok: true; checkoutUrl: string } | ({ ok: false } & Pro
 
 /**
  * "ادفع الآن" (My Bookings) and "حاول مرة أخرى" (failed payment): opens a new online payment of a
- * booking that waits for it (`complete`), the deposit or the full amount.
+ * booking that waits for it (`complete`), the deposit or the full amount. The provider sends the
+ * guest back to the result page, or to My Bookings (its result window) when paid from there.
  */
 export async function payBookingAction(input: {
   locale: string;
   reservationId: string;
   pay: PayChoice;
+  /** Default: the result page. */
+  back?: PayReturn;
 }): Promise<PayResult> {
   const locale = localeOf(input.locale);
-  if (!isUuid(String(input.reservationId)) || !isPayChoice(input.pay)) {
+  const back = input.back ?? "result";
+  if (!isUuid(String(input.reservationId)) || !isPayChoice(input.pay) || !isPayReturn(back)) {
     return { ok: false, problem: "invalid" };
   }
   const client = await ordinaryClient(locale);
   if (!client) return { ok: false, problem: "session" };
+  const returnUrl = (back === "bookings" ? myBookingsReturnUrl : paymentReturnUrl)(
+    env().APP_URL,
+    locale,
+    input.pay,
+  );
   const sent = await send(client, "PUT", `${RESERVATIONS}/complete/${input.reservationId}`, {
     received_amount_tenant: input.pay === "full",
-    return_url: paymentReturnUrl(env().APP_URL, locale, input.pay),
+    return_url: returnUrl,
   });
   if (!sent.ok) return { ok: false, ...problemOf(sent.status, sent.body) };
   const checkoutUrl = isRow(sent.data) ? safeCheckoutUrl(sent.data.checkout_url) : null;

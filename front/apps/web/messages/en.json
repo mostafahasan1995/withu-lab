@@ -302,13 +302,14 @@
         "payNow": "Pay now",
         "pay": {
           "label": "Pay now for booking {code}",
-          "title": "Pay now",
-          "body": "Choose what you pay now on the secure payment page.",
+          "title": "Complete payment",
+          "body": "Payment for the booking",
           "deadline": "The booking is cancelled automatically if it is not paid within {hours} hours.",
           "submit": "Pay",
           "working": "Opening the payment page…",
           "cancel": "Cancel",
-          "close": "Close"
+          "close": "Close",
+          "unit": "Unit summary"
         },
         "money": {
           "title": "Payment",
@@ -316,6 +317,11 @@
           "remaining": "Remaining",
           "remainingNote": "The remaining amount is paid to the host on arrival.",
           "waiting": "This booking waits for its payment."
+        },
+        "due": {
+          "acceptedTitle": "Your booking request was accepted",
+          "waitingTitle": "Awaiting payment",
+          "body": "Complete the payment before the time runs out to confirm your stay."
         }
       },
       "reviews": {
@@ -822,7 +828,8 @@
         "card": {
           "guest": "Guest:",
           "expand": "Show details of booking {code}",
-          "collapse": "Hide details of booking {code}"
+          "collapse": "Hide details of booking {code}",
+          "noPrice": "Not shown"
         },
         "menu": {
           "label": "Options of booking {code}",
@@ -914,7 +921,8 @@
           "zipCode": "Postal code",
           "map": "{place} on the map",
           "notFound": "This booking was not found.",
-          "error": "Could not load the booking details."
+          "error": "Could not load the booking details.",
+          "remainingNote": "The remaining amount is paid to the host on arrival"
         },
         "rentKinds": {
           "deal": "Special deal",
@@ -1180,6 +1188,41 @@
             "from": "The check-in is not valid.",
             "to": "The check-out is not valid.",
             "order": "The check-out must be after the check-in."
+          }
+        },
+        "countdown": {
+          "label": "Time left to pay: {hours} h {minutes} min {seconds} s"
+        },
+        "banner": {
+          "refused": {
+            "title": "Cancelled",
+            "body": "The host refused the request",
+            "reason": "Reason: {reason}"
+          },
+          "paymentDue": {
+            "title": "Awaiting payment",
+            "body": "The request was accepted. The booking is cancelled automatically if it is not paid within {hours} hours."
+          }
+        },
+        "request": {
+          "accept": "Accept",
+          "refuse": "Refuse",
+          "acceptLabel": "Accept booking request {code}",
+          "refuseLabel": "Refuse booking request {code}",
+          "acceptTitle": "Accept the booking request",
+          "acceptBody": "The request will be accepted and its status changed to “Awaiting payment”. It is cancelled automatically if the guest does not pay within {hours} hours.",
+          "acceptConfirm": "Accept request",
+          "refuseTitle": "Cancel booking",
+          "refuseBody": "The booking request will be refused and its status changed to “Cancelled”.",
+          "refuseConfirm": "Cancel booking",
+          "reason": "Reason for refusing (optional)",
+          "reasonPlaceholder": "Write the reason",
+          "close": "Close",
+          "back": "Back",
+          "working": "Working…",
+          "problems": {
+            "passed": "A request cannot be refused after its start date.",
+            "already_cancelled": "This request is already cancelled."
           }
         }
       },

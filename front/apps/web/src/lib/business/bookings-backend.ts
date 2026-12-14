@@ -21,7 +21,8 @@ import { isRow, str } from "./map";
  * - POST   /business/CustomerList/add                               a new customer
  * - POST   /business/reservation/CalculateTheReservationPrice       quote (one-use snapshot id)
  * - POST   /business/reservation/add                                the booking
- * - POST   /business/reservation/cancellation/:id/false             cancel now (+ refund lines)
+ * - GET    /business/reservation/accept/:id                         accept a request (a GET that changes state)
+ * - POST   /business/reservation/cancellation/:id/false             cancel now (+ refund lines); refuse a request (+ reason)
  * - PUT    /business/reservation/update/:id                         new dates and/or note
  * - DELETE /business/reservation/:id                                delete a cancelled booking
  */
@@ -31,10 +32,13 @@ const TIMEOUT_MS = 10_000;
 
 export type Sent = { ok: true; data: unknown } | { ok: false; status: number; body: unknown };
 
-/** POST a JSON body or DELETE; the envelope's `data`, or the status and error body (0: no answer). */
+/**
+ * POST / PUT a JSON body, DELETE, or a GET that changes state (`accept/:id`); the envelope's
+ * `data`, or the status and error body (0: no answer).
+ */
 export async function send(
   client: Client,
-  method: "POST" | "PUT" | "DELETE",
+  method: "GET" | "POST" | "PUT" | "DELETE",
   path: string,
   body?: Record<string, unknown>,
 ): Promise<Sent> {
@@ -42,24 +46,29 @@ export async function send(
     const signal = AbortSignal.timeout(TIMEOUT_MS);
     // Swagger has no request or response schema for these routes: the paths are cast.
     const { data, error, response } =
-      method === "POST"
-        ? await client.POST(path as "/api/v1/business/reservation/add", {
-            body: (body ?? {}) as never,
+      method === "GET"
+        ? await client.GET(path as typeof RESERVATIONS, {
+            params: { query: {} as never },
             signal,
           })
-        : method === "PUT"
-          ? await client.PUT(
-              path as "/api/v1/business/CustomerList/updateCustomerInfo/{user_ordinary_id}",
-              {
-                params: { path: { user_ordinary_id: "" } } as never,
-                body: (body ?? {}) as never,
-                signal,
-              },
-            )
-          : await client.DELETE(path as "/api/v1/business/reservation/{id}", {
-              params: { path: { id: "" } } as never,
+        : method === "POST"
+          ? await client.POST(path as "/api/v1/business/reservation/add", {
+              body: (body ?? {}) as never,
               signal,
-            });
+            })
+          : method === "PUT"
+            ? await client.PUT(
+                path as "/api/v1/business/CustomerList/updateCustomerInfo/{user_ordinary_id}",
+                {
+                  params: { path: { user_ordinary_id: "" } } as never,
+                  body: (body ?? {}) as never,
+                  signal,
+                },
+              )
+            : await client.DELETE(path as "/api/v1/business/reservation/{id}", {
+                params: { path: { id: "" } } as never,
+                signal,
+              });
     const ok: unknown = data;
     if (response.ok) return { ok: true, data: isRow(ok) ? ok.data : null };
     return { ok: false, status: response.status, body: error };

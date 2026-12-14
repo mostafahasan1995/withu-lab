@@ -19,7 +19,13 @@ export function MyBookingPayment({ booking: b }: { booking: ResultBooking }) {
           <p className="font-bold text-foreground">{t("money.waiting")}</p>
           <p className="mt-1 text-warning">{t("pay.deadline", { hours: UNPAID_HOURS })}</p>
         </div>
-        <PayNowButton id={b.id} code={b.code} options={b.pay} className="h-11 px-6" />
+        <PayNowButton
+          id={b.id}
+          code={b.code}
+          options={b.pay}
+          unit={b.unitCard}
+          className="h-11 px-6"
+        />
       </section>
     );
   }

@@ -55,6 +55,15 @@ export type BookingRow = {
   createdAt: string | null;
   /** Amount received so far in SAR (what a cancel can pay back). */
   received?: number | null;
+  /**
+   * Seconds left to pay a booking that waits for its payment, counted by the server when it
+   * answered (`payment_due_in`); null otherwise. The countdowns start from it.
+   */
+  paymentDueIn?: number | null;
+  /** The owner refused the request (`refused_at`): a cancelled booking that was never accepted. */
+  refused?: boolean;
+  /** The owner's optional reason for the refusal. */
+  refusalReason?: string | null;
 };
 
 /** Everything the details drawer shows. */

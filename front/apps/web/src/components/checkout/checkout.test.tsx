@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { MyBookingPayment } from "@/components/account/my-booking-payment";
+import { PayWindow } from "@/components/account/pay-now";
+import { PaymentResultWindow } from "@/components/account/payment-result-window";
 import { toResultBooking, type ResultBooking } from "@/lib/stays/checkout";
 import type { StayDetails } from "@/lib/stays/stay-details";
 import { countOf, render } from "@/test/render";
@@ -260,5 +262,59 @@ describe("checkout page", () => {
     expect(hourly).toContain('data-mode="hour"');
     expect(hourly).toContain("12/12/2026");
     expect(hourly).toContain("4:00 م - 6:00 م");
+  });
+});
+
+describe("pay now from My Bookings (designs حجوزاتي 02-05)", () => {
+  it("opens «اتمام الدفع»: the unit, deposit or full, what is left for later, pay / cancel", () => {
+    const b = booking({
+      property: { name: "عقار", location: { city: "جدة", neighborhood: "حي الشاطئ" } },
+      units: [
+        {
+          id: UNIT,
+          title: "شقة سكنية كسوة ديلوكس",
+          "main-image": "images/PropertySection/Unit/a.webp",
+          rating_details: { current_overall_rating: 3.8 },
+        },
+      ],
+    });
+    const html = render(
+      <PayWindow id={ID} options={b.pay!} unit={b.unitCard} onClose={() => {}} />,
+    );
+    expect(html).toContain('data-dialog="pay-now"');
+    expect(html).toContain("اتمام الدفع");
+    expect(html).toContain("الدفع من اجل الحجز");
+    expect(html).toContain("ملخص الوحدة");
+    expect(html).toContain("شقة سكنية كسوة ديلوكس");
+    expect(html).toContain("جدة · حي الشاطئ");
+    expect(html).toContain("3.8");
+    expect(html).toContain("دفع العربون فقط");
+    expect(html).toContain("دفع المبلغ كاملاً");
+    expect(html).toContain('data-amount="1152.9"');
+    expect(html).toContain('data-amount="3833.05"');
+    expect(html).toContain("المتبقي لاحقاً");
+    expect(html).toContain('data-amount="2680.15"');
+    expect(html).toContain("data-pay-submit");
+  });
+
+  it("shows the payment result in a window over My Bookings, the retry coming back there", () => {
+    const html = render(
+      <PaymentResultWindow closeHref="/account/bookings" labelledBy="payment-result-title">
+        <BookingResult
+          view="failed"
+          booking={booking()}
+          retry="deposit"
+          reason={null}
+          back="bookings"
+          headingId="payment-result-title"
+        />
+      </PaymentResultWindow>,
+    );
+    expect(html).toContain('data-dialog="payment-result"');
+    expect(html).toContain('aria-labelledby="payment-result-title"');
+    expect(html).toContain('id="payment-result-title"');
+    expect(html).toContain('data-result="failed"');
+    expect(html).toContain('data-retry="deposit"');
+    expect(html).toContain("لديك 24 ساعة لإتمام الدفع");
   });
 });

@@ -3,8 +3,15 @@ import type { ReactNode } from "react";
 import { BuildingIcon, MapPinIcon } from "@/components/business/icons";
 import { money, riyadhDayOf } from "@/lib/business/format";
 import type { BookingFull, BookingFullResult } from "@/lib/business/types";
+import { OwnerBookingBanner } from "./booking-banners";
 import { CardIcon, UserIcon } from "./booking-icons";
 import { LocationBlock } from "./location-block";
+
+/**
+ * Whose card it is: the owner's (business bookings: the refused / waiting-for-payment notes) or
+ * the guest's ("حجوزاتي": the note that the rest is paid to the owner on arrival).
+ */
+export type ExpandedSide = "owner" | "guest";
 
 /** Label and value of an info box line (value at the end, like the design). */
 export function InfoLine({
@@ -69,7 +76,13 @@ export function usePaymentLabel() {
 }
 
 /** The expanded card (design 01): guest, unit, payment and location boxes. */
-export function BookingExpanded({ booking: b }: { booking: BookingFull }) {
+export function BookingExpanded({
+  booking: b,
+  side = "owner",
+}: {
+  booking: BookingFull;
+  side?: ExpandedSide;
+}) {
   const t = useTranslations("web.business.bookings.expanded");
   const tb = useTranslations("web.business.bookings");
   const currency = useTranslations("web.business")("currencyShort");
@@ -79,6 +92,7 @@ export function BookingExpanded({ booking: b }: { booking: BookingFull }) {
   const count = b.duration?.count ?? 0;
   const location = [b.location.street, b.city].filter(Boolean).join(sep) || "-";
   const ids = (name: string) => `booking-${b.id}-${name}`;
+  const remaining = b.price.remaining ?? 0;
 
   return (
     <div className="flex flex-col gap-4 px-4 py-4 sm:px-5" data-expanded-body={b.id}>
@@ -94,6 +108,8 @@ export function BookingExpanded({ booking: b }: { booking: BookingFull }) {
           <p className="text-xl font-extrabold text-foreground">{money(b.price.final, currency)}</p>
         </div>
       </div>
+
+      {side === "owner" ? <OwnerBookingBanner booking={b} /> : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <InfoBox id={ids("guest")} title={t("guest")} icon={<UserIcon className="size-4" />}>
@@ -144,6 +160,11 @@ export function BookingExpanded({ booking: b }: { booking: BookingFull }) {
           <InfoLine label={t("remaining")} strong field="remaining">
             {money(b.price.remaining, currency)}
           </InfoLine>
+          {side === "guest" && b.status === "accept" && remaining > 0 ? (
+            <p className="pt-1 text-sm font-bold text-warning" data-remaining-note>
+              {t("remainingNote")}
+            </p>
+          ) : null}
         </InfoBox>
 
         <InfoBox
@@ -170,9 +191,15 @@ export function BookingExpanded({ booking: b }: { booking: BookingFull }) {
 }
 
 /** The expanded card's body for a result: details, or a short note. */
-export function ExpandedBody({ result }: { result: BookingFullResult }) {
+export function ExpandedBody({
+  result,
+  side = "owner",
+}: {
+  result: BookingFullResult;
+  side?: ExpandedSide;
+}) {
   const t = useTranslations("web.business.bookings.expanded");
-  if (result.state === "ok") return <BookingExpanded booking={result.booking} />;
+  if (result.state === "ok") return <BookingExpanded booking={result.booking} side={side} />;
   return (
     <p role="alert" className="px-5 py-6 text-sm text-destructive" data-state={result.state}>
       {result.state === "not_found" ? t("notFound") : t("error")}

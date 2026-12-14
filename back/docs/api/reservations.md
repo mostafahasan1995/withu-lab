@@ -170,3 +170,27 @@ Additive; old clients (the mobile app included) keep working: every new field is
   for any other: `{ id, reservation_id, status: pending|paid|failed|cancelled, amount, currency, failure_reason,
   paid_at, created_at }`. The web result page polls it until it is no longer `pending`; the reservation itself
   (`accept` after a paid webhook) is still read from `GET ordinaries/reservation/{id}`.
+
+## Changes for the web booking requests (accept / refuse) and the payment deadline
+
+Additive; old clients (the mobile app included) keep working: the new fields are extra keys, the routes are the same.
+
+- Payment deadline: a reservation that waits for its payment (`payment_pending`) must be paid within 24 hours from
+  the moment it starts to wait: the lessor's acceptance (`GET business/reservation/accept/{id}`), or the creation of
+  an instant booking made without its payment. It is stored in `reservations.payment_due_at`; rows from before that
+  column count from their `created_at`. The rule is in one place: `src/reservations/common/payment-deadline.ts`.
+- Every reservation answer (`presentReservation`: business, ordinary and admin lists and details, `add`) has two new
+  keys: `payment_due_at` (ISO time) and `payment_due_in` (whole seconds left when the answer was made, 0 once
+  passed); both null unless the status is `payment_pending`. Clients count down from `payment_due_in`, so their
+  countdowns follow the server's clock.
+- The unpaid job runs every 15 minutes (was 01:00 and 13:00, counting from `created_at`) and cancels the
+  `payment_pending` reservations whose deadline passed. Each one is read again under its row lock, so a booking paid
+  in the meantime is left alone.
+- `GET business/reservation/accept/{id}`: the refusals are now translated (`lang: ar` / `en`, field `id`):
+  arrival time passed (`validation.reservation_accept_time_passed`), not `pending` any more
+  (`validation.reservation_accept_not_pending`), the units are held by another booking for these dates
+  (`validation.reservation_units_taken`). The English texts are unchanged.
+- Refusal: `POST business/reservation/cancellation/{id}/false` on a reservation that is still `pending` (a request
+  the lessor has not accepted) is a refusal: besides the cancellation, `refused_at` is set and the optional `reason`
+  of the body is kept in `refusal_reason` (trimmed; null without one). Both are new keys of every reservation answer
+  (null otherwise), so both sides can tell a refusal from other cancellations.

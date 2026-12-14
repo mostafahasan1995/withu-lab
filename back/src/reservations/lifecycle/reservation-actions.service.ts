@@ -30,6 +30,11 @@ import {
   ReservationQueries,
   type ReservationScope,
 } from '../queries/reservation-queries.service';
+import {
+  isOverdue,
+  overdueWhere,
+  paymentDueFrom,
+} from '../common/payment-deadline';
 import { cancellationBlocker } from './cancellation-rules';
 import { CancelReservationService } from './cancel-reservation.service';
 import type {
@@ -44,6 +49,10 @@ type Db = Prisma.TransactionClient;
 const NOT_OWNED = 'The attribute does not belong to the authenticated user';
 export const DELETE_NOT_CANCELLED =
   'Only a cancelled reservation can be deleted. Cancel it first.';
+/** Why the lessor cannot accept a request (translated keys of `validation.json`). */
+export const ACCEPT_TIME_PASSED =
+  'The reservation cannot be accepted because the time has passed.';
+export const ACCEPT_NOT_PENDING = 'The reservation cannot be accepted.';
 
 export interface Canceller {
   actor: 'business' | 'ordinary';
@@ -112,18 +121,27 @@ export class ReservationActions {
         throw notOwned('id');
       }
       if (reservation.from && reservation.from.getTime() < Date.now()) {
-        throw fail(
+        throw ruleKeyFailure(
           'id',
-          'The reservation cannot be accepted because the time has passed.',
+          'reservation_accept_time_passed',
+          ACCEPT_TIME_PASSED,
         );
       }
       if (reservation.status !== 'pending') {
-        throw fail('id', 'The reservation cannot be accepted.');
+        throw ruleKeyFailure(
+          'id',
+          'reservation_accept_not_pending',
+          ACCEPT_NOT_PENDING,
+        );
       }
       await this.requireFree(tx, reservation);
+      // The tenant's time to pay starts now (../common/payment-deadline.ts).
       await tx.reservation.update({
         where: { id },
-        data: { status: 'payment_pending' },
+        data: {
+          status: 'payment_pending',
+          paymentDueAt: paymentDueFrom(new Date()),
+        },
       });
       if (reservation.userOrdinaryId) {
         outbox.push(
@@ -243,11 +261,26 @@ export class ReservationActions {
         return;
       }
       await tx.$queryRaw`SELECT id FROM reservations WHERE id = ${reservation.id}::uuid FOR UPDATE`;
+      const before = await tx.reservation.findUniqueOrThrow({
+        where: { id: reservation.id },
+        select: { status: true },
+      });
       const other = this.otherSide(caller, reservation);
       await this.cancellation.cancel(tx, [reservation.id], outbox, {
         notify: other,
         payments: lines,
       });
+      // The lessor cancelling a request that still waits for them is a refusal: kept with its
+      // optional reason, so both sides can tell it from other cancellations.
+      if (caller.actor === 'business' && before.status === 'pending') {
+        await tx.reservation.update({
+          where: { id: reservation.id },
+          data: {
+            refusedAt: new Date(),
+            refusalReason: dto.reason?.trim() || null,
+          },
+        });
+      }
     });
     await this.send(outbox);
     const scope: ReservationScope = { kind: caller.actor, id: caller.id };
@@ -318,21 +351,22 @@ export class ReservationActions {
     return true;
   }
 
-  /** Cancels the reservations that waited for their payment more than `hours` hours (the 12 h job). */
-  async cancelUnpaid(hours: number, now = new Date()): Promise<number> {
+  /**
+   * Cancels the bookings whose payment deadline is `now` or earlier (the job every 15 minutes;
+   * the deadline: ../common/payment-deadline.ts). Each one is read again under its lock, so a
+   * booking paid in the meantime is left alone.
+   */
+  async cancelUnpaid(now = new Date()): Promise<number> {
     const stale = await this.prisma.reservation.findMany({
-      where: {
-        status: 'payment_pending',
-        deletedAt: null,
-        createdAt: { lte: new Date(now.getTime() - hours * 3_600_000) },
-      },
+      where: overdueWhere(now),
       select: { id: true },
     });
     let cancelled = 0;
     for (const { id } of stale) {
       const outbox: Outbox = [];
       await this.prisma.$transaction(async (tx) => {
-        await tx.$queryRaw`SELECT id FROM reservations WHERE id = ${id}::uuid FOR UPDATE`;
+        const locked = await this.lock(tx, id);
+        if (!locked || !isOverdue(locked, now)) return;
         cancelled += (await this.cancellation.cancel(tx, [id], outbox)).length;
       });
       await this.send(outbox);
@@ -570,7 +604,7 @@ export class ReservationActions {
       },
     });
     if (own.length && taken > 0) {
-      throw fail('id', UNITS_TAKEN);
+      throw ruleKeyFailure('id', 'reservation_units_taken', UNITS_TAKEN);
     }
   }
 

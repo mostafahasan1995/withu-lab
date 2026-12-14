@@ -14,7 +14,7 @@ import { RowMenu } from "./row-menu";
 const stripTone: Record<BookingStatus, string> = {
   accept: "bg-success text-success-foreground",
   pending: "bg-highlight text-highlight-foreground",
-  payment_pending: "bg-info text-info-foreground",
+  payment_pending: "bg-primary text-primary-foreground",
   cancel: "bg-destructive text-destructive-foreground",
 };
 
@@ -59,7 +59,14 @@ type Props = {
   menu?: (booking: BookingRow) => ReactNode;
   /** Status names of the strip (default: the business ones; the guest's list has its own). */
   statusLabel?: (status: BookingStatus) => string;
+  /** Buttons before the amount (the owner's "قبول" / "رفض" of an open request). */
+  lead?: (booking: BookingRow, open: boolean) => ReactNode;
+  /** A note under the card's first line (the guest's countdown to pay). */
+  notice?: (booking: BookingRow) => ReactNode;
 };
+
+/** No price to show yet: none from the backend, or zero. */
+const hasPrice = (amount: number | null): amount is number => amount !== null && amount > 0;
 
 /**
  * The bookings as cards (design 00): booking number, guest, unit, booking day, amount, a status
@@ -74,6 +81,8 @@ export function BookingsCards({
   hrefOf = bookingsHref,
   menu,
   statusLabel,
+  lead,
+  notice,
 }: Props) {
   const t = useTranslations("web.business.bookings");
   const currency = useTranslations("web.business")("currencyShort");
@@ -90,6 +99,7 @@ export function BookingsCards({
       <ul className="flex flex-col gap-3">
         {list.rows.map((b) => {
           const open = expanded === b.id;
+          const note = notice?.(b);
           return (
             <li key={b.id} data-booking={b.id} data-expanded={open ? "true" : undefined}>
               <article
@@ -114,10 +124,24 @@ export function BookingsCards({
                         </Meta>
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <p className="me-2 text-lg font-extrabold text-foreground" data-amount="true">
-                        {money(b.amount, currency)}
-                      </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {lead?.(b, open)}
+                      {hasPrice(b.amount) ? (
+                        <p
+                          className="me-2 text-lg font-extrabold text-foreground"
+                          data-amount="true"
+                        >
+                          {money(b.amount, currency)}
+                        </p>
+                      ) : (
+                        <p
+                          className="me-2 inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground"
+                          data-no-price
+                        >
+                          <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+                          {t("card.noPrice")}
+                        </p>
+                      )}
                       {menu ? (
                         menu(b)
                       ) : (
@@ -126,6 +150,7 @@ export function BookingsCards({
                           code={b.code}
                           status={b.status}
                           received={b.received ?? 0}
+                          request={{ ...b, hourly: b.duration?.unit === "hours" }}
                         />
                       )}
                       <Link
@@ -139,6 +164,7 @@ export function BookingsCards({
                       </Link>
                     </div>
                   </div>
+                  {note ? <div className="px-4 pb-4 sm:px-5">{note}</div> : null}
                   {open ? <div className="border-t border-border">{details}</div> : null}
                 </div>
               </article>
