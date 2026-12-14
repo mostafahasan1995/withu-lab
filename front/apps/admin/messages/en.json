@@ -43,7 +43,6 @@
       "privacy": "Privacy policy",
       "terms": "Terms and conditions",
       "contactUs": "Contact us",
-      "contactMessages": "Contact messages",
       "footer": "Footer",
       "badge": "{count} awaiting action"
     },
@@ -527,65 +526,6 @@
       "deleteSocial": {
         "title": "Are you sure you want to delete the social link?",
         "body": "You cannot restore {name} after deleting it!"
-      }
-    },
-    "contactMessages": {
-      "search": {
-        "label": "Search the messages",
-        "placeholder": "Search by name, email or mobile",
-        "submit": "Search"
-      },
-      "filters": {
-        "label": "Message status",
-        "all": "All",
-        "unread": "Unread",
-        "read": "Read",
-        "clear": "Clear search and filter"
-      },
-      "results": "{from}–{to} of {total}",
-      "columns": {
-        "name": "Name",
-        "email": "Email",
-        "phone": "Mobile",
-        "date": "Date",
-        "status": "Status",
-        "actions": "Actions"
-      },
-      "status": {
-        "read": "Read",
-        "unread": "Unread"
-      },
-      "view": "Read the message from {name}",
-      "delete": "Delete the message from {name}",
-      "dialog": {
-        "title": "Message from {name}",
-        "received": "Received on {date}",
-        "email": "Email",
-        "phone": "Mobile",
-        "message": "Message",
-        "delete": "Delete message",
-        "close": "Close",
-        "notFound": "The message was not found; it may have been deleted.",
-        "error": "The message could not be opened. Please try again."
-      },
-      "deleteDialog": {
-        "title": "Delete this message?",
-        "body": "You cannot restore the message after deleting it!"
-      },
-      "notice": {
-        "deleted": "The message was deleted"
-      },
-      "empty": {
-        "title": "No messages yet",
-        "body": "Messages that visitors send from the website's Contact us page show here.",
-        "filteredTitle": "No matching messages",
-        "filteredBody": "Change the search or the filter to see other messages."
-      },
-      "pagination": {
-        "label": "Message pages",
-        "previous": "Previous",
-        "next": "Next",
-        "page": "Page {page}"
       }
     }
   }

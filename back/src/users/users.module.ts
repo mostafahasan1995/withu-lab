@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { HostResponseModule } from '../chat/host-response.module';
 import { AdminUsersController } from './admin-users.controller';
 import {
   BusinessProfileController,
@@ -13,6 +14,7 @@ import { PhoneChangeService } from './phone-change.service';
 
 /** Profiles, provider sign-up, phone change and admin management of business and ordinary users. */
 @Module({
+  imports: [HostResponseModule],
   controllers: [
     PublicBusinessProfileController,
     BusinessProfileController,

@@ -40,6 +40,7 @@ describe("business nav", () => {
       "terms",
       "contracts",
       "pricing",
+      "calendar",
       "reviews",
       "customers",
       "hr",
@@ -77,6 +78,7 @@ describe("business nav", () => {
     expect(currentPage("/business/contracts/abc/edit")?.key).toBe("contracts");
     expect(currentPage("/business/pricing/coupons")?.key).toBe("coupons");
     expect(currentPage("/business/pricing/deals")?.key).toBe("deals");
+    expect(currentPage("/business/calendar")?.key).toBe("calendar");
     expect(currentPage("/business/reviews/units")?.key).toBe("unitReviews");
     expect(currentPage("/business/reviews/experiences")?.key).toBe("experienceReviews");
     expect(currentPage("/business/customers/abc")?.key).toBe("customers");

@@ -8,7 +8,7 @@ No employee login route exists: the `api_employees` guard is configured in `conf
 
 | Method | Path | Actor + middleware | Controller@method | Request | Status | Success message | Notes | Source |
 |---|---|---|---|---|---|---|---|---|
-| GET | `/api/v1/profile/{id?}` | public (no `localization`) | `BusinessController@getProfile` | none | 404 / 200 | key `backend.ok` | With `{id}`: user + `reviews.userOrdinary(id,username,company_name,image)`, phone hidden; unknown id → `success:true`, `data:{user:null}` with **status 404**. Without `{id}`: current user. `data` = `{user, review_count, average_rating}`. Public route without auth: calling it without `{id}` → `Auth::id()` null → 500. | api/api.php:56 |
+| GET | `/api/v1/profile/{id?}` | public (no `localization`) | `BusinessController@getProfile` | none | 404 / 200 | key `backend.ok` | With `{id}`: user + `reviews.userOrdinary(id,username,company_name,image)` (reviews newest first), phone hidden; a deactivated account (`deleted_at` set) is unknown; the private fields are null (`email`, `identity_residence`, `identity_type`, `tax_number`, `commercial_registration_no`, `national_address_*`); unknown id → `success:true`, `data:{user:null}` with **status 404**. Without `{id}`: current user. `data` = `{user, review_count, average_rating}`. `user.response_rate` (0-100) and `user.response_time` (`within_hour` ≤ 1 h, `within_few_hours` ≤ 6 h, `within_day` ≤ 24 h, `more_than_day`): how fast the host answers guests in chat, from the host's chats of the last 90 days (see `showUnitById`); both null with fewer than 3 such chats. Public route without auth: calling it without `{id}` → `Auth::id()` null → 500. | api/api.php:56 |
 
 ## Business login (phone OTP) (2)
 

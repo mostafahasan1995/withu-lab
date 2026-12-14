@@ -3,7 +3,7 @@ import { emptyDraft, type BookingFormData } from "@/lib/business/booking-form";
 import { toBookingFull } from "@/lib/business/map";
 import { noFilters } from "@/lib/business/query";
 import type { BookingRow, BookingsList } from "@/lib/business/types";
-import { BOOKING_ID, reservationRow } from "@/test/business-bookings";
+import { BOOKING_ID, designRow, reservationRow } from "@/test/business-bookings";
 import { countOf, render } from "@/test/render";
 import { BookingDetailsPage } from "./booking-details";
 import { DrawerFrame } from "./booking-drawer";
@@ -194,6 +194,85 @@ describe("booking page", () => {
     expect(html).toContain('aria-label="رمز QR للحجز BN000010"');
     expect(html).toMatch(/<path d="M\d/);
     expect(html).not.toContain("style=");
+  });
+});
+
+describe("booking page v2 (design)", () => {
+  const design = toBookingFull(designRow, "ar")!;
+  const html = render(<BookingDetailsPage booking={design} />);
+
+  it("shows the money card in the design's order, the struck total and the colours", () => {
+    const order = [
+      'data-line="rent"',
+      'data-line="discount"',
+      'data-line="tax"',
+      'data-line="received"',
+      'data-line="remaining"',
+    ].map((needle) => html.indexOf(needle));
+    expect(order.every((at) => at > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(html).toContain("<bdi>شقة غير مفروشة</bdi> × 17 ليلة");
+    expect(html).toContain("قيمة الخصم 10%");
+    expect(html).toContain("الضريبة 15%");
+    expect(html).toMatch(/data-field="final"[^>]*>9,056.25</);
+    expect(html).toMatch(/<del[^>]*data-field="before-discount"[^>]*>.*10,062.5<\/del>/);
+    expect(html).toMatch(/text-success[^"]*"><span data-amount="200">200</);
+    expect(html).toMatch(/text-destructive[^"]*"><span data-amount="8856.25">8,856.25</);
+    // No insurance line (not part of the total), no booking type, no "null".
+    expect(html).not.toContain("التأمين");
+    expect(html).not.toContain("نوع الحجز");
+    expect(html).not.toContain("null");
+    const plain = render(
+      <BookingDetailsPage
+        booking={{ ...design, summary: { ...design.summary, beforeDiscount: null } }}
+      />,
+    );
+    expect(plain).not.toContain("before-discount");
+  });
+
+  it("groups the rent rows, shows the unit price column and the feature chips", () => {
+    expect(html).toContain("السعر الافرادي");
+    expect(countOf(html, "data-rent-row=")).toBe(4);
+    expect(html).toMatch(/data-cell="label">الخميس<\/span> <span[^>]*>3×750</);
+    expect(html).toMatch(/data-cell="label">الأيام الأخرى<\/span> <span[^>]*>8×250</);
+    expect(html).toContain("2,250 ر.س");
+    // No unit name under the rows.
+    expect(countOf(html.slice(html.indexOf("data-rent-table")), "شقة غير مفروشة")).toBe(1);
+    expect(countOf(html, "data-feature=")).toBe(6);
+    expect(html).toContain("md:grid-cols-3");
+    expect(html).toContain('data-field="stay" data-stay-unit="nights">17 ليلة<');
+    expect(html).toContain('data-status="accept"');
+    expect(html).toContain("صقلية-سعودية");
+  });
+
+  it("says days for a day use, and reads in English", () => {
+    const dayUse = toBookingFull(
+      {
+        ...designRow,
+        units: [{ ...designRow.units[0], access_time: "08:00", leaving_time: "22:00" }],
+      },
+      "ar",
+    )!;
+    const days = render(<BookingDetailsPage booking={dayUse} />);
+    expect(days).toContain(">17 يوم<");
+    expect(days).toContain("<bdi>شقة غير مفروشة</bdi> × 17 يوم");
+    const en = render(<BookingDetailsPage booking={toBookingFull(designRow, "en")!} />, "en");
+    expect(en).toContain("Unit price");
+    expect(en).toContain("Discount 10%");
+    expect(en).toContain("× 17 nights");
+    expect(en).toContain("Total before discount");
+  });
+
+  it("renders the full cancellation policy formatted, without inline styles", () => {
+    const policy =
+      "<h2>سياسة الإلغاء للعقارات المؤجرة</h2><h3>أولاً: التعريفات</h3><ul><li><strong>المنصة:</strong> الجهة المشغلة.</li><li><strong>المؤجر:</strong> مالك العقار.</li></ul>";
+    const page = render(
+      <BookingDetailsPage
+        booking={{ ...design, terms: { ...design.terms, cancellationPolicy: policy } }}
+      />,
+    );
+    expect(page).toContain(policy);
+    expect(page).not.toContain("style=");
   });
 });
 

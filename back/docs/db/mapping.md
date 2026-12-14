@@ -32,7 +32,7 @@ for *.prisma files"). The generator output is relative to `schema.prisma`:
 | `schema.prisma` | generator, datasource, shared enums | 0 | 6 | db-schema |
 | `auth.prisma` | users, admins, tenants, OTP codes, employee permissions, notifications | 10 | 2 | auth |
 | `catalog.prisma` | properties, units, lookups, features, rules, services, media, prices, long-stay discounts, blocked dates | 25 | 6 | catalog |
-| `cms.prisma` | banners, pages, site pages (terms, privacy, contact) and their items, contact messages, menus, footer, cities, languages, exchange rates, banks, complaint reasons | 15 | 3 | catalog (src/cms) |
+| `cms.prisma` | banners, pages, site pages (terms, privacy, contact) and their items, menus, footer, cities, languages, exchange rates, banks, complaint reasons | 14 | 3 | catalog (src/cms) |
 | `social.prisma` | favorites, reviews, comments, complaints | 6 | 0 | catalog (src/social) |
 | `pricing.prisma` | coupons, offers, deals, price snapshots | 4 | 0 | reservations |
 | `reservations.prisma` | reservations, reserved units, notes, cancellations, WithU invoices, contracts, lessor terms, gateway payments | 8 | 6 | reservations |
@@ -44,7 +44,7 @@ for *.prisma files"). The generator output is relative to `schema.prisma`:
 | `hr.prisma` | employees, HR settings, rewards, discounts, insurance, salary accounts, attendance, advances, end of service | 10 | 4 | warehouse-hr |
 | `experiences.prisma` | exciting experiences and their lookups | 11 | 1 | not in the brief (see Open questions) |
 | `infra.prisma` | temp media, cached lookup translations | 2 | 0 | infra |
-| **Total** | | **135** | **47** | |
+| **Total** | | **134** | **47** | |
 
 Split decisions (differences from the brief):
 - `experiences.prisma` is new: the experiences feature (routes in `apiAdmin`/`apiBusiness`) did not fit any listed domain.
@@ -185,7 +185,6 @@ Legend: **+col** = column added (no old data unless noted), **−col** = column 
 | pages | Page | |
 | - | SitePage → **site_pages** | New (admin terms / privacy / contact pages): one row per `key` with the hero and contact details. |
 | - | SitePageItem → **site_page_items** | New: ordered clauses of the terms and privacy pages (`position` 1, 2, ...). |
-| - | ContactMessage → **contact_messages** | New: messages of the website's contact form (`name`, `email`, `phone` stored as `9665` + 8 digits, `message`, `read_at` set when the admin first opens it). |
 | menus | Menu | **+`translate_file_path`** (the translation job writes it for this model; the column was missing, so the write failed). |
 | footers | Footer | **+`translate_file_path`** (same reason). |
 | groups | Group | **+`translate_file_path`** (same reason). |
@@ -226,6 +225,7 @@ Legend: **+col** = column added (no old data unless noted), **−col** = column 
 | services | Service | type: price → Decimal(12,2). |
 | unit_service_pivots | UnitServicePivot | uq (unit_id, service_id). −`unique_id`. |
 | blocked_dates | BlockedDate | uq (unit_id, blocked_date) (`updateOrCreate` key). |
+| unit_day_prices | UnitDayPrice | New (business calendar): price of one date of a unit, uq (unit_id, date). |
 
 ### social.prisma
 
@@ -506,7 +506,8 @@ checks deferred.
   creditor_notices.deleted_at, creditor_e_invoices.deleted_at, menus / footers / groups / items
   `.translate_file_path`.
 - Tables: employee_permissions (data from model_has_permissions), reservation_payments,
-  zatca_settings, zatca_documents, hr_settings_files (files of the web HR settings page).
+  zatca_settings, zatca_documents, hr_settings_files (files of the web HR settings page),
+  unit_day_prices (per-date prices of the business calendar).
 
 ## 12. Open questions
 

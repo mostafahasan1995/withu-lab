@@ -136,7 +136,11 @@ export function SearchBar({
   return (
     <div ref={rootRef} className={cn("w-full", className)}>
       {tabs ? (
-        <div role="tablist" aria-label={t("tabsLabel")} className="mb-3 flex gap-2.5">
+        <div
+          role="tablist"
+          aria-label={t("tabsLabel")}
+          className="tab-bar tab-bar-pill mb-3 flex gap-2.5"
+        >
           {(["stays", "experiences"] as const).map((key) => {
             const Icon = key === "stays" ? HomeIcon : LuggageIcon;
             const active = tab === key;
@@ -148,7 +152,7 @@ export function SearchBar({
                 aria-selected={active}
                 onClick={() => setTab(key)}
                 className={cn(
-                  "flex h-[2.375rem] items-center gap-2 rounded-full border px-4 text-sm font-bold transition-colors duration-(--duration-fast)",
+                  "flex h-[2.375rem] items-center gap-2 rounded-full border px-4 text-sm font-bold",
                   active
                     ? "border-card bg-card text-primary"
                     : "border-overlay-foreground/35 bg-scrim/45 text-overlay-foreground hover:bg-scrim/60",

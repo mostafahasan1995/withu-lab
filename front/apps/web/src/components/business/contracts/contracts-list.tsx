@@ -311,7 +311,8 @@ export function ContractsTable({
       </header>
 
       <nav aria-label={t("filters.status")} className="overflow-x-auto px-5 lg:px-6">
-        <ul className="flex w-max gap-6">
+        {/* tab-bar: the underline slides to the new status (packages/theme/interaction.css). */}
+        <ul className="tab-bar tab-bar-line flex w-max gap-6">
           {tabsOf.map((status) => {
             const active = filters.status === status;
             return (
@@ -321,10 +322,10 @@ export function ContractsTable({
                   aria-current={active ? "page" : undefined}
                   data-status-tab={status ?? "all"}
                   className={cn(
-                    "inline-flex h-12 items-center border-b-2 text-sm whitespace-nowrap transition-colors",
+                    "inline-flex h-12 items-center text-sm whitespace-nowrap",
                     active
-                      ? "border-primary font-bold text-primary"
-                      : "border-transparent font-medium text-muted-foreground hover:text-foreground",
+                      ? "font-bold text-primary"
+                      : "font-medium text-muted-foreground hover:text-foreground",
                   )}
                 >
                   {status ? t(`status.${status}`) : t("filters.all")}
@@ -335,80 +336,83 @@ export function ContractsTable({
         </ul>
       </nav>
 
-      {list.rows.length === 0 ? (
-        <ContractsEmpty filters={filters} />
-      ) : (
-        // Scrolls sideways on phones; from lg up it fits, and the row menus may overflow it.
-        <div className="overflow-x-auto lg:overflow-visible">
-          <table className="w-full min-w-[40rem] border-collapse">
-            <thead className="bg-muted">
-              <tr>
-                {show("number") ? (
-                  <th scope="col" className={cn(head, "ps-5 lg:ps-6")}>
-                    {t("columns.number")}
-                  </th>
-                ) : null}
-                {show("name") ? (
-                  <th scope="col" className={head}>
-                    {t("columns.name")}
-                  </th>
-                ) : null}
-                {show("description") ? (
-                  <th scope="col" className={head}>
-                    {t("columns.description")}
-                  </th>
-                ) : null}
-                {show("status") ? (
-                  <th scope="col" className={head}>
-                    {t("columns.status")}
-                  </th>
-                ) : null}
-                <th scope="col" className={cn(head, "w-20 pe-5 lg:pe-6")}>
-                  {t("columns.actions")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.rows.map((row) => (
-                <tr
-                  key={row.id}
-                  data-contract={row.id}
-                  className="border-b border-border last:border-b-0"
-                >
+      {/* Re-mounted per status, so the new rows fade in. */}
+      <div key={filters.status ?? "all"} className="tab-panel" data-tab-panel>
+        {list.rows.length === 0 ? (
+          <ContractsEmpty filters={filters} />
+        ) : (
+          // Scrolls sideways on phones; from lg up it fits, and the row menus may overflow it.
+          <div className="overflow-x-auto lg:overflow-visible">
+            <table className="w-full min-w-[40rem] border-collapse">
+              <thead className="bg-muted">
+                <tr>
                   {show("number") ? (
-                    <td className={cn(cell, "ps-5 whitespace-nowrap lg:ps-6")}>
-                      <span dir="ltr" className="font-bold text-primary">
-                        {row.number ? `#${row.number}` : "-"}
-                      </span>
-                    </td>
+                    <th scope="col" className={cn(head, "ps-5 lg:ps-6")}>
+                      {t("columns.number")}
+                    </th>
                   ) : null}
                   {show("name") ? (
-                    <td className={cn(cell, "font-medium text-foreground")}>{row.name}</td>
+                    <th scope="col" className={head}>
+                      {t("columns.name")}
+                    </th>
                   ) : null}
                   {show("description") ? (
-                    <td className={cn(cell, "max-w-80")}>
-                      <span className="line-clamp-2">{row.description}</span>
-                    </td>
+                    <th scope="col" className={head}>
+                      {t("columns.description")}
+                    </th>
                   ) : null}
                   {show("status") ? (
-                    <td className={cell}>
-                      <StatusSwitch
-                        id={row.id}
-                        active={row.active}
-                        back={back}
-                        label={t("statusSwitch", { name: row.name })}
-                      />
-                    </td>
+                    <th scope="col" className={head}>
+                      {t("columns.status")}
+                    </th>
                   ) : null}
-                  <td className={cn(cell, "pe-5 lg:pe-6")}>
-                    <RowActions row={row} filters={filters} />
-                  </td>
+                  <th scope="col" className={cn(head, "w-20 pe-5 lg:pe-6")}>
+                    {t("columns.actions")}
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                {list.rows.map((row) => (
+                  <tr
+                    key={row.id}
+                    data-contract={row.id}
+                    className="border-b border-border last:border-b-0"
+                  >
+                    {show("number") ? (
+                      <td className={cn(cell, "ps-5 whitespace-nowrap lg:ps-6")}>
+                        <span dir="ltr" className="font-bold text-primary">
+                          {row.number ? `#${row.number}` : "-"}
+                        </span>
+                      </td>
+                    ) : null}
+                    {show("name") ? (
+                      <td className={cn(cell, "font-medium text-foreground")}>{row.name}</td>
+                    ) : null}
+                    {show("description") ? (
+                      <td className={cn(cell, "max-w-80")}>
+                        <span className="line-clamp-2">{row.description}</span>
+                      </td>
+                    ) : null}
+                    {show("status") ? (
+                      <td className={cell}>
+                        <StatusSwitch
+                          id={row.id}
+                          active={row.active}
+                          back={back}
+                          label={t("statusSwitch", { name: row.name })}
+                        />
+                      </td>
+                    ) : null}
+                    <td className={cn(cell, "pe-5 lg:pe-6")}>
+                      <RowActions row={row} filters={filters} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       <ContractsFooter list={list} filters={filters} />
     </section>

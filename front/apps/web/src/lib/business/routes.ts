@@ -12,6 +12,8 @@ export const businessRoutes = {
   coupons: "/business/pricing/coupons",
   offers: "/business/pricing/offers",
   deals: "/business/pricing/deals",
+  // Business calendar ("التقويم"), between the pricing group and the reviews group.
+  calendar: "/business/calendar",
   // Reviews ("التقييمات") group and the customer list ("العملاء").
   unitReviews: "/business/reviews/units",
   experienceReviews: "/business/reviews/experiences",

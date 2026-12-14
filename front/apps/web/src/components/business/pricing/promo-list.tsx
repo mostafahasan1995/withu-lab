@@ -364,7 +364,8 @@ export function PromoCard({
       </header>
 
       <nav aria-label={t("common.filters.status")} className="overflow-x-auto px-5 lg:px-6">
-        <ul className="flex w-max gap-6">
+        {/* tab-bar: the underline slides to the new status (packages/theme/interaction.css). */}
+        <ul className="tab-bar tab-bar-line flex w-max gap-6">
           {tabsOf.map((status) => {
             const active = filters.status === status;
             return (
@@ -374,10 +375,10 @@ export function PromoCard({
                   aria-current={active ? "page" : undefined}
                   data-status-tab={status ?? "all"}
                   className={cn(
-                    "inline-flex h-12 items-center border-b-2 text-sm whitespace-nowrap transition-colors",
+                    "inline-flex h-12 items-center text-sm whitespace-nowrap",
                     active
-                      ? "border-primary font-bold text-primary"
-                      : "border-transparent font-medium text-muted-foreground hover:text-foreground",
+                      ? "font-bold text-primary"
+                      : "font-medium text-muted-foreground hover:text-foreground",
                   )}
                 >
                   {status ? t(`${kind}.status.${status}`) : t("common.filters.all")}
@@ -388,12 +389,15 @@ export function PromoCard({
         </ul>
       </nav>
 
-      {list.rows.length === 0 ? (
-        <PromoEmpty kind={kind} filters={filters} addLabel={addLabel} />
-      ) : (
-        // Scrolls sideways on phones and tablets; from xl up it fits and the menus may overflow.
-        <div className="overflow-x-auto xl:overflow-visible">{children}</div>
-      )}
+      {/* Re-mounted per status, so the new rows fade in. */}
+      <div key={filters.status ?? "all"} className="tab-panel" data-tab-panel>
+        {list.rows.length === 0 ? (
+          <PromoEmpty kind={kind} filters={filters} addLabel={addLabel} />
+        ) : (
+          // Scrolls sideways on phones and tablets; from xl up it fits and the menus may overflow.
+          <div className="overflow-x-auto xl:overflow-visible">{children}</div>
+        )}
+      </div>
 
       <PromoFooter kind={kind} list={list} filters={filters} />
     </section>

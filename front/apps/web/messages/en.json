@@ -689,6 +689,7 @@
         "coupons": "Discount codes",
         "offers": "Offers",
         "deals": "Deals",
+        "calendar": "Calendar",
         "site": "Back to the site",
         "reviews": "Reviews",
         "unitReviews": "Property reviews",
@@ -924,7 +925,6 @@
           "unitTitle": "Unit",
           "unitNumber": "Unit number",
           "source": "Booking source",
-          "rentType": "Booking type",
           "from": "Check-in",
           "to": "Check-out",
           "features": "Unit features",
@@ -932,14 +932,24 @@
           "rent": "Rent details",
           "noRent": "No rent details.",
           "description": "Description",
-          "rentValue": "Rent",
+          "unitPrice": "Unit price",
           "lineTotal": "Total",
           "summary": "Financial summary",
           "final": "Total",
+          "beforeDiscount": "Total before discount",
+          "rentOf": {
+            "nights": "<name>{unit}</name> × {count, plural, one {# night} other {# nights}}",
+            "days": "<name>{unit}</name> × {count, plural, one {# day} other {# days}}",
+            "hours": "<name>{unit}</name> × {count, plural, one {# hour} other {# hours}}"
+          },
+          "services": "Extra services",
+          "coupon": "Coupon discount",
           "discount": "Discount",
+          "discountRate": "Discount {rate}%",
+          "commission": "Platform fee",
+          "commissionRate": "Platform fee {rate}%",
           "tax": "Tax",
           "taxRate": "Tax {rate}%",
-          "insurance": "Insurance",
           "received": "Amount received",
           "remaining": "Remaining",
           "terms": "Terms and cancellation policy",
@@ -1119,6 +1129,7 @@
         },
         "duration": {
           "nights": "{count, plural, one {# night} other {# nights}}",
+          "days": "{count, plural, one {# day} other {# days}}",
           "hours": "{count, plural, one {# hour} other {# hours}}"
         },
         "source": {
@@ -4125,85 +4136,356 @@
           },
           "smsNote": "By subscribing to text messages, you agree to receive automated marketing messages from With U at <phone></phone>. To receive messages on a different number, update your phone number settings on the personal information page."
         }
+      },
+      "calendar": {
+        "title": "Calendar",
+        "metaTitle": "Calendar",
+        "monthLabel": "Month shown",
+        "discountsCount": "Discounts: {count}",
+        "prevMonth": "Previous month",
+        "nextMonth": "Next month",
+        "today": "Today",
+        "pickUnit": "Choose unit",
+        "currency": "SAR",
+        "weekdays": {
+          "sunday": "Sun",
+          "monday": "Mon",
+          "tuesday": "Tue",
+          "wednesday": "Wed",
+          "thursday": "Thu",
+          "friday": "Fri",
+          "saturday": "Sat"
+        },
+        "day": {
+          "label": "{date}, {price}",
+          "noPrice": "no price",
+          "price": "{price} SAR",
+          "today": "today",
+          "blocked": "blocked",
+          "selected": "selected",
+          "past": "past day",
+          "booked": "booking {code} for {guest}, open the booking",
+          "guestUnknown": "guest"
+        },
+        "settings": {
+          "title": "Settings",
+          "tabsLabel": "Unit settings",
+          "tabs": {
+            "availability": "Availability",
+            "pricing": "Pricing"
+          },
+          "duration": "Booking length",
+          "minNights": "Minimum nights",
+          "maxNights": "Maximum nights",
+          "noLimit": "-",
+          "window": "Availability",
+          "windowValue": "{count, plural, one {# month ahead} other {# months ahead}}",
+          "windowHint": "How many months ahead guests can book",
+          "edit": "Edit {name}",
+          "basePrice": "Base price · per night",
+          "basePriceHour": "Base price · per hour",
+          "discounts": "Discounts",
+          "enabledCount": "{count} on",
+          "discountsHint": "Adjust prices to attract more guests.",
+          "discountOff": "-",
+          "save": "Save",
+          "cancel": "Cancel"
+        },
+        "night": {
+          "title": "Night",
+          "range": "{count, plural, one {# night} other {# nights}}",
+          "dayTitle": "Day",
+          "dayRange": "{count, plural, one {# day} other {# days}}",
+          "close": "Close",
+          "statusLabel": "Status of the selected days",
+          "available": "Available",
+          "blocked": "Blocked",
+          "price": "Price",
+          "pricePlaceholder": "Mixed",
+          "skipped": "{count, plural, one {# day has a booking and will not change.} other {# days have a booking and will not change.}}",
+          "nothing": "No day in the selection can change."
+        },
+        "saved": "Saved",
+        "errors": {
+          "required": "Enter a value.",
+          "number": "Enter a valid number (2 decimals at most).",
+          "integer": "Enter a whole number.",
+          "min": "The value is too small.",
+          "max": "The value is too large.",
+          "maxAfterMin": "Maximum nights must be more than minimum nights.",
+          "invalid": "Check the value and try again.",
+          "session": "Your session ended, sign in again.",
+          "not_found": "This unit was not found.",
+          "rate_limited": "Too many requests, try again in a minute.",
+          "backend": "Could not save.",
+          "unavailable": "The server is not available now, try again later."
+        },
+        "empty": {
+          "title": "No units yet",
+          "text": "Add a property with a complete unit to see it in the calendar.",
+          "action": "Properties and units"
+        },
+        "error": {
+          "title": "The calendar could not be loaded.",
+          "retry": "Try again"
+        }
       }
     },
-    "content": {
-      "badge": "With you every step · WithU",
-      "updated": "Last updated: <b>{date}</b>",
-      "contents": "On this page",
-      "empty": "This page has no content yet.",
-      "errorTitle": "The page could not be loaded",
-      "error": "The page could not be loaded right now. Please try again shortly.",
-      "terms": {
-        "meta": {
-          "title": "Terms and conditions",
-          "description": "The terms that govern the use of the WithU platform, and your rights and responsibilities before using our services."
-        },
-        "heroTitle": "A clear experience.. <hl>and transparent terms</hl>",
-        "heroDescription": "Read the terms that govern the use of the WithU platform, and learn your rights and responsibilities before using our services.",
-        "title": "Terms and conditions",
-        "subtitle": "The terms that govern your use of the WithU platform and its services."
+    "stay": {
+      "meta": {
+        "fallbackTitle": "Stay details",
+        "notFoundTitle": "Stay not available"
       },
-      "privacy": {
-        "meta": {
-          "title": "Privacy policy",
-          "description": "How WithU handles your information, keeps it private, and what your rights are."
+      "breadcrumb": {
+        "label": "Breadcrumb",
+        "home": "Home",
+        "stays": "All stays",
+        "current": "Stay details"
+      },
+      "eyebrow": "Stay details / WITHU STAYS",
+      "save": "Save",
+      "saved": "Saved",
+      "saveHint": "Sign in to save this stay to your favourites",
+      "favouritesList": "Favourites",
+      "share": "Share",
+      "copied": "Link copied",
+      "gallery": {
+        "label": "Photos of the stay",
+        "counter": "{current} / {total}",
+        "allPhotos": "Show photos",
+        "video": "Show video",
+        "videoTitle": "Video of the stay",
+        "photosTitle": "Photos of the stay ({count})",
+        "photo": "Photo {n} of {total}",
+        "prev": "Previous photo",
+        "next": "Next photo",
+        "close": "Close",
+        "noPhotos": "No photos of this stay yet"
+      },
+      "instant": "Instant booking",
+      "onRequest": "Booking on request",
+      "upTo": "Up to {count, plural, =1 {1 guest} other {# guests}}",
+      "guestsCount": "Guests",
+      "countsLabel": "About the stay",
+      "sections": {
+        "description": "Description",
+        "mainItems": "Highlights",
+        "facilities": "Facilities",
+        "rules": "Rules and exceptions",
+        "times": "Check-in and check-out",
+        "price": "Price and discounts",
+        "services": "Extra services",
+        "rating": "Rating details",
+        "location": "Where you will stay",
+        "reviews": "Guest reviews",
+        "host": "Meet your host",
+        "terms": "Terms and policies"
+      },
+      "facilities": {
+        "features": "Features",
+        "safety": "Safety",
+        "exceptional": "Exceptional features"
+      },
+      "rules": {
+        "text": "Rules",
+        "exceptions": "Exceptions"
+      },
+      "times": {
+        "checkIn": "Check-in",
+        "checkOut": "Check-out",
+        "entry": "Entry method"
+      },
+      "price": {
+        "label": "Price",
+        "perNight": "night",
+        "perHour": "hour",
+        "offer": "Discount offer",
+        "offerPercent": "{value}% off until {date}",
+        "offerFixed": "{value} SAR off until {date}",
+        "deal": "Deal",
+        "dealText": "First night at {price} SAR until {date}",
+        "deposit": "Deposit"
+      },
+      "services": {
+        "required": "Required",
+        "optional": "Optional"
+      },
+      "rating": {
+        "stay": "Stay rating",
+        "outOf": "Rated {rating} out of 5",
+        "accuracy": "Accuracy",
+        "checkIn": "Check-in",
+        "communication": "Communication",
+        "cleanliness": "Cleanliness",
+        "value": "Value"
+      },
+      "map": {
+        "label": "Location of the stay on the map",
+        "zoomIn": "Zoom in",
+        "zoomOut": "Zoom out",
+        "loading": "Loading the map…"
+      },
+      "reviews": {
+        "prev": "Previous reviews",
+        "next": "Next reviews",
+        "none": "No reviews yet",
+        "stars": "{rating} out of 5"
+      },
+      "host": {
+        "details": "Host details",
+        "role": "Host",
+        "responseRate": "Response rate {rate}%",
+        "responseTime": {
+          "within_hour": "Responds within an hour",
+          "within_few_hours": "Responds within a few hours",
+          "within_day": "Responds within a day",
+          "more_than_day": "Responds in more than a day"
         },
-        "heroTitle": "<hl>Your privacy</hl> matters to us",
-        "heroDescription": "We believe clarity and trust are the basis of every great experience. Learn about our policies, know your rights, and contact us whenever you need.",
-        "title": "Privacy policy",
-        "subtitle": "How we handle your information and keep it private while you use the WithU platform."
+        "contact": "Contact the host"
       },
       "contact": {
-        "meta": {
-          "title": "Contact us",
-          "description": "Send your question or note to the WithU team, or reach us by email and phone."
+        "title": "Contact {name}",
+        "body": "Write your question about this stay. The host's reply reaches you in the WithU app.",
+        "label": "Your message",
+        "placeholder": "Hello, I would like to ask about…",
+        "send": "Send",
+        "sending": "Sending…",
+        "cancel": "Cancel",
+        "close": "Close",
+        "sent": "Your message was sent to the host. Replies reach you in the WithU app.",
+        "empty": "Write your message first"
+      },
+      "terms": {
+        "conditions": "Conditions",
+        "insurance": "Refundable insurance",
+        "insuranceText": "{amount} SAR insurance, refunded after the stay; not part of the booking total.",
+        "policy": "Cancellation policy",
+        "freeCancellation": "Free cancellation",
+        "freeCancellationText": "Free cancellation up to {days, plural, =1 {1 day} other {# days}} before arrival."
+      },
+      "report": {
+        "link": "Report this listing",
+        "title": "Report this listing",
+        "reason": "Reason",
+        "choose": "Choose a reason",
+        "details": "Details (optional)",
+        "send": "Send report",
+        "sending": "Sending…",
+        "cancel": "Cancel",
+        "close": "Close",
+        "sent": "Thank you, your report was sent and will be reviewed.",
+        "noReasons": "No report reasons are available right now.",
+        "pickReason": "Choose a reason for the report"
+      },
+      "box": {
+        "label": "Book the stay",
+        "perNight": "night",
+        "perHour": "hour",
+        "reviews": "({count})",
+        "modeLabel": "Booking type",
+        "byDay": "By day",
+        "byHour": "By hour",
+        "checkIn": "Check-in",
+        "checkOut": "Check-out",
+        "date": "Date",
+        "datePlaceholder": "YY/MM/DD",
+        "startHour": "Start hour",
+        "endHour": "End hour",
+        "hourPlaceholder": "--:--",
+        "calendarTitle": "Choose your dates",
+        "calendarDayTitle": "Choose the day",
+        "clearDates": "Clear dates",
+        "done": "Done",
+        "adults": "Adults",
+        "adultsHint": "13 years or older",
+        "children": "Children",
+        "childrenHint": "2 to 12 years",
+        "increase": "Add {label}",
+        "decrease": "Remove {label}",
+        "extras": "Extra services",
+        "book": "Book",
+        "request": "Request to book",
+        "notCharged": "You won't be charged yet",
+        "pickDates": "Choose your dates to see the price",
+        "pickHours": "Choose the day and the start and end hours to see the price",
+        "pickAdult": "Add at least one adult",
+        "minStay": "The shortest stay is {count, plural, =1 {1 night} other {# nights}}",
+        "maxStay": "The longest stay is {count, plural, =1 {1 night} other {# nights}}",
+        "quoting": "Calculating the price…",
+        "quoteError": "The price could not be calculated, try again.",
+        "rateLimited": "Too many requests, wait a minute and try again.",
+        "nights": "{count, plural, =1 {1 night} other {# nights}}",
+        "hours": "{count, plural, =1 {1 hour} other {# hours}}",
+        "line": "{label} {count} × {price}",
+        "groups": {
+          "deal": "Deal price",
+          "sunday": "Sunday",
+          "monday": "Monday",
+          "tuesday": "Tuesday",
+          "wednesday": "Wednesday",
+          "thursday": "Thursday",
+          "friday": "Friday",
+          "saturday": "Saturday"
         },
-        "heroTitle": "We are here <hl>to listen</hl>",
-        "heroDescription": "The WithU team is ready to help you and answer your questions. Send us your message and we will be happy to get in touch.",
-        "title": "Contact us",
-        "subtitle": "We are glad to hear from you. Send your question and we will help you as soon as possible.",
-        "team": "WithU team",
-        "form": {
-          "label": "Contact form",
-          "name": "Full name",
-          "namePlaceholder": "Write your full name",
-          "email": "Email",
-          "emailPlaceholder": "name@example.com",
-          "phone": "Mobile number",
-          "phonePlaceholder": "05XXXXXXXX",
-          "message": "Your message",
-          "messagePlaceholder": "Write the details of your question here...",
-          "submit": "Send message",
-          "sending": "Sending...",
-          "sent": "Your message was sent. We will get back to you soon.",
-          "errors": {
-            "fields": "Check the highlighted fields and send again.",
-            "rate_limited": "Too many requests in a short time. Please try again in a minute.",
-            "unavailable": "Your message could not be sent right now. Please try again.",
-            "name": {
-              "required": "Enter your full name.",
-              "tooLong": "The name is longer than 255 characters."
-            },
-            "email": {
-              "invalid": "Enter a valid email, like name@example.com."
-            },
-            "phone": {
-              "invalid": "Enter a valid mobile number, like 05XXXXXXXX."
-            },
-            "message": {
-              "required": "Write your message.",
-              "tooLong": "The message is longer than 5000 characters."
-            }
-          }
-        },
-        "side": {
-          "title": "Let us hear from you",
-          "body": "Whether you have a question, a note or need help, you can reach us through our official support channels.",
-          "email": "Email",
-          "phone": "Phone",
-          "hours": "Working hours"
-        }
+        "discounts": "Automatic discounts",
+        "fee": "WithU fee",
+        "vat": "VAT {percent}%",
+        "total": "Total",
+        "payNow": "Due now (deposit)",
+        "payLater": "Remaining later"
+      },
+      "notFound": {
+        "title": "This stay is not available",
+        "body": "It may have been removed or is no longer open for booking.",
+        "back": "Browse stays"
+      },
+      "error": {
+        "title": "The stay could not be shown",
+        "body": "A connection error happened, try again in a moment."
+      }
+    },
+    "host": {
+      "meta": {
+        "fallbackTitle": "Host profile",
+        "notFoundTitle": "Host not found"
+      },
+      "breadcrumb": {
+        "label": "Breadcrumb",
+        "home": "Home",
+        "stays": "All stays",
+        "stay": "Stay details",
+        "current": "Host profile"
+      },
+      "role": "Host",
+      "photo": "Photo of {name}",
+      "reviewCount": "{count, plural, =0 {No reviews} one {# review} other {# reviews}}",
+      "ratingOutOf": "Rated {rating} out of 5",
+      "responseLabel": "Average response time",
+      "about": "About the host",
+      "units": {
+        "title": "Host's properties",
+        "search": "Search by property name",
+        "clear": "Clear search",
+        "empty": "This host has no available properties right now.",
+        "noMatch": "No properties with this name.",
+        "error": "Couldn't load the host's properties",
+        "errorHint": "A connection error occurred. Please try again shortly.",
+        "retry": "Try again"
+      },
+      "reviews": {
+        "title": "Guest reviews",
+        "none": "No reviews yet",
+        "stars": "{rating} out of 5",
+        "more": "Show more"
+      },
+      "notFound": {
+        "title": "This host doesn't exist",
+        "body": "The account may have been removed or is no longer available.",
+        "back": "Browse stays"
+      },
+      "error": {
+        "title": "Couldn't load the host profile",
+        "body": "A connection error occurred. Please try again shortly."
       }
     }
   }

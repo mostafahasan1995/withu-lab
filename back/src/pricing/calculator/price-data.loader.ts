@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type Decimal from 'decimal.js';
 import { dateColumn, localToday } from '../../catalog/common/app-days';
+import { dateToString } from '../../catalog/common/values';
 import { isUuid } from '../../common/validation/is-uuid';
 import { PrismaService } from '../../prisma/prisma.service';
 import type {
@@ -26,6 +27,23 @@ export function basePriceOf(
 ): Decimal.Value {
   const hour = rentType === 'hour' ? price?.hourPrice : null;
   return hour ?? price?.price ?? 0;
+}
+
+/**
+ * Date prices (business calendar) replace `price` on their date, so they count for day bookings,
+ * and for hour bookings only when those take `price` (the unit has no `hour_price`).
+ */
+export function datePricesApply(
+  price: { hourPrice: Decimal.Value | null } | null,
+  rentType: RentKind,
+): boolean {
+  return rentType === 'day' || (price?.hourPrice ?? null) === null;
+}
+
+/** The booked period (`Y-m-d` or `Y-m-d H:i:s`): only its date prices are read. */
+export interface PricedPeriod {
+  from: string;
+  to: string;
 }
 
 export interface LoadedPricing {
@@ -143,6 +161,7 @@ export class PriceDataLoader {
     serviceIds: string[],
     rentType: RentKind,
     now = new Date(),
+    period?: PricedPeriod,
   ): Promise<LoadedPricing> {
     const today = dateColumn(localToday(now));
     const rows = await this.prisma.unit.findMany({
@@ -151,6 +170,16 @@ export class PriceDataLoader {
         property: { select: { userId: true } },
         price: true,
         priceLastWeek: true,
+        dayPrices: period
+          ? {
+              where: {
+                date: {
+                  gte: dateColumn(period.from.slice(0, 10)),
+                  lte: dateColumn(period.to.slice(0, 10)),
+                },
+              },
+            }
+          : true,
         longTimePrices: { include: { longPrice: true } },
         services: {
           include: { service: true },
@@ -191,6 +220,11 @@ export class PriceDataLoader {
         weekendPrices: Object.fromEntries(
           row.priceLastWeek.map((p) => [p.day, p.price]),
         ),
+        dayPrices: datePricesApply(row.price, rentType)
+          ? Object.fromEntries(
+              row.dayPrices.map((p) => [dateToString(p.date), p.price]),
+            )
+          : {},
         deal:
           rentType === 'day' && row.deals[0]
             ? { id: row.deals[0].id, price: row.deals[0].price }

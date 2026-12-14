@@ -41,7 +41,6 @@ describe("admin nav config", () => {
       { key: "privacy", href: "/settings/privacy" },
       { key: "terms", href: "/settings/terms" },
       { key: "contactUs", href: "/settings/contact-us" },
-      { key: "contactMessages", href: "/settings/contact-messages" },
       { key: "footer", href: "/settings/footer" },
     ]);
     // No other item has pages under it.
@@ -50,12 +49,7 @@ describe("admin nav config", () => {
 
   it("has a page file for every route (privacy, terms and contact-us are built on their own branch)", () => {
     const app = new URL("../../app/[locale]/(app)/", import.meta.url).pathname;
-    const built = [
-      ...Object.values(routes),
-      settingsRoutes.banners,
-      settingsRoutes.footer,
-      settingsRoutes.contactMessages,
-    ];
+    const built = [...Object.values(routes), settingsRoutes.banners, settingsRoutes.footer];
     for (const path of built) {
       expect(existsSync(`${app}${path === "/" ? "" : path.slice(1)}/page.tsx`), path).toBe(true);
     }
@@ -80,7 +74,6 @@ describe("admin nav config", () => {
     expect(breadcrumbOf("/settings/privacy")).toEqual(["privacy", "settings"]);
     expect(breadcrumbOf("/settings/terms")).toEqual(["terms", "settings"]);
     expect(breadcrumbOf("/settings/contact-us")).toEqual(["contactUs", "settings"]);
-    expect(breadcrumbOf("/settings/contact-messages")).toEqual(["contactMessages", "settings"]);
     expect(breadcrumbOf("/bookings/42")).toEqual(["bookings"]);
     expect(breadcrumbOf("/unknown")).toEqual([]);
   });
@@ -103,10 +96,9 @@ describe("sidebar", () => {
     for (const label of ["لوحة التحكم", "عقاراتي ووحداتي", "القوائم والإعدادات المرجعية"]) {
       expect(html).toContain(label);
     }
-    // 12 items (الإعدادات included) and its 6 pages (the contact messages included).
-    expect(countOf(html, "<li")).toBe(18);
+    // 12 items (الإعدادات included) and its 5 pages.
+    expect(countOf(html, "<li")).toBe(17);
     expect(html).toContain("الإعدادات");
-    expect(html).toContain("رسائل تواصل معنا");
   });
 
   it("lists the settings pages under الإعدادات, open on one of them", () => {

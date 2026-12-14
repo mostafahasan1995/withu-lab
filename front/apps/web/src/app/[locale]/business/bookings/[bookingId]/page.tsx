@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-/** One booking (design 04), printable. Guarded by ../../layout.tsx. */
+/** One booking (design "booking details v2"), printable. Guarded by ../../layout.tsx. */
 export default async function BookingPage({ params }: Props) {
   const { locale, bookingId } = await params;
   if (!isLocale(locale)) notFound();
@@ -44,6 +44,8 @@ export default async function BookingPage({ params }: Props) {
         actions={
           result.state === "ok" ? (
             <>
+              {/* Print first (the start side), then the outline "تعديل" beside it, as designed. */}
+              <PrintButton label={t("page.print")} />
               {editable(result.booking) ? (
                 <EditBooking
                   id={result.booking.id}
@@ -52,7 +54,6 @@ export default async function BookingPage({ params }: Props) {
                   datesAllowed={result.booking.source === "reception"}
                 />
               ) : null}
-              <PrintButton label={t("page.print")} />
             </>
           ) : null
         }

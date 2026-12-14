@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reservationRow } from "@/test/business-bookings";
+import { designRow, reservationRow } from "@/test/business-bookings";
 import {
   addBody,
   draftProblem,
@@ -29,7 +29,14 @@ import {
   refundLines,
   refundProblem,
 } from "./booking-edit";
-import { plainText, rentLinesOf, toBookingFull } from "./map";
+import {
+  cleanAddress,
+  groupedRentLines,
+  plainText,
+  rentLinesOf,
+  summaryOf,
+  toBookingFull,
+} from "./map";
 import { displayHtml } from "./rich-html";
 import { backendQuery, bookingsHref, noFilters, parseFilters } from "./query";
 
@@ -179,6 +186,153 @@ describe("booking details mapping", () => {
     const bare = toBookingFull({ ...reservationRow, customer: null, payment_lines: "junk" }, "ar")!;
     expect(bare.guestInfo).toMatchObject({ phone: "966550610408", identity: null });
     expect(bare.payments).toEqual([]);
+  });
+});
+
+describe("booking details v2", () => {
+  const design = toBookingFull(designRow, "ar")!;
+  const sum = (values: (number | null)[]) =>
+    Math.round(values.reduce<number>((a, b) => a + (b ?? 0), 0) * 100) / 100;
+
+  it("adds up the money card from the API and strikes the total before the discount", () => {
+    const s = design.summary;
+    expect(s).toMatchObject({
+      rent: [{ title: "شقة غير مفروشة", count: 17, total: 8750 }],
+      services: null,
+      coupon: null,
+      discount: 875,
+      discountPercent: 10,
+      commission: null,
+      tax: 1181.25,
+      final: 9056.25,
+      // 8,750 x 1.15, as in the design (10,062.5 struck).
+      beforeDiscount: 10062.5,
+      received: 200,
+      remaining: 8856.25,
+    });
+    expect(sum([...s.rent.map((r) => r.total), s.services, -(s.discount ?? 0), s.tax])).toBe(
+      s.final,
+    );
+    expect(sum([s.received, s.remaining])).toBe(s.final);
+    // Insurance is not part of the total (backend price-engine.ts): no line for it.
+    expect(Object.keys(s)).not.toContain("insurance");
+  });
+
+  it("has no struck total without a discount, and shows services, coupon and platform fee", () => {
+    const plain = summaryOf({ ...designRow, rent_discount_amount: "0", rent_discount: "0" }, "ar");
+    expect(plain.beforeDiscount).toBeNull();
+    expect(plain.discountPercent).toBeNull();
+    // Online booking: 8,750 rent + 100 service, coupon 10% (885), platform fee 2%, VAT 15%.
+    const online = summaryOf(
+      {
+        ...designRow,
+        reservation_source: "with_u",
+        rent_discount_type: "fixed",
+        rent_discount: "0",
+        rent_discount_amount: "0",
+        tenant_commission: 2,
+        tenant_commission_amount: "159.3",
+        state_tax_amount: "1218.64",
+        final_price: "9342.94",
+        received_amount: "0",
+        remaining_amount: "9342.94",
+        price_calculation_details: {
+          ...designRow.price_calculation_details,
+          final_unit_price: 7965,
+          details_unit_prices: [
+            {
+              ...designRow.price_calculation_details.details_unit_prices[0],
+              services: [{ name: "تنظيف", price: 100, required: 0 }],
+              total_unit_price: 8850,
+            },
+          ],
+        },
+      },
+      "ar",
+    );
+    expect(online).toMatchObject({
+      services: 100,
+      coupon: 885,
+      discount: 0,
+      commission: 159.3,
+      commissionRate: 2,
+      beforeDiscount: Math.round(8850 * 1.02 * 1.15 * 100) / 100,
+    });
+    expect(sum([8750, online.services, -(online.coupon ?? 0), online.commission, online.tax])).toBe(
+      online.final,
+    );
+  });
+
+  it("groups the rent rows by day and price across units, services last, no unit names", () => {
+    const lines = rentLinesOf(
+      {
+        details_unit_prices: [
+          {
+            title: "A",
+            days: {
+              other_days: { afterPrice: 250, count: 2, total_price_after: 500 },
+              thursday: { afterPrice: 750, count: 1, total_price_after: 750 },
+            },
+            services: [{ name: "تنظيف", price: 50 }],
+          },
+          {
+            title: "B",
+            days: {
+              thursday: { afterPrice: 750, count: 1, total_price_after: 750 },
+              other_days: { afterPrice: 300, count: 2, total_price_after: 600 },
+            },
+            services: [{ name: "تنظيف", price: 50 }],
+          },
+        ],
+      },
+      "ar",
+    );
+    expect(groupedRentLines(lines)).toEqual([
+      { kind: "thursday", title: null, count: 2, price: 750, total: 1500 },
+      { kind: "other_days", title: null, count: 2, price: 250, total: 500 },
+      { kind: "other_days", title: null, count: 2, price: 300, total: 600 },
+      { kind: "service", title: "تنظيف", count: 2, price: 50, total: 100 },
+    ]);
+  });
+
+  it("counts nights for an overnight unit, days for a day use, hours for hourly rent", () => {
+    expect(design.stay).toEqual({ unit: "nights", count: 17 });
+    const dayUse = {
+      ...designRow,
+      units: [{ ...designRow.units[0], access_time: "08:00", leaving_time: "22:00" }],
+    };
+    expect(toBookingFull(dayUse, "ar")!.stay).toEqual({ unit: "days", count: 17 });
+    const noTimes = { ...designRow, units: [{ ...reservationRow.units[0] }] };
+    expect(toBookingFull(noTimes, "ar")!.stay).toEqual({ unit: "nights", count: 17 });
+    const hourly = {
+      ...reservationRow,
+      rent_type: "hour",
+      num_days: 0,
+      num_hours: 4,
+      price_calculation_details: { details_unit_prices: [{ title: "Hall", num_hours: 4 }] },
+    };
+    expect(toBookingFull(hourly, "ar")!.stay).toEqual({ unit: "hours", count: 4 });
+  });
+
+  it("never shows null in an address", () => {
+    expect(design.guestInfo.address).toBe("صقلية-سعودية");
+    expect(cleanAddress("null-صقلية-سعودية")).toBe("صقلية-سعودية");
+    expect(cleanAddress("الرياض، null، العليا")).toBe("الرياض، العليا");
+    expect(cleanAddress(" null ")).toBeNull();
+    expect(cleanAddress("Al-Olaya, Riyadh")).toBe("Al-Olaya, Riyadh");
+    const parts = toBookingFull(
+      {
+        ...reservationRow,
+        customer: { ...reservationRow.customer, city: "null", country: "", full_address: null },
+        property: {
+          ...reservationRow.property,
+          location: { ...reservationRow.property.location, neighborhood: "null" },
+        },
+      },
+      "ar",
+    )!;
+    expect(parts.guestInfo.address).toBeNull();
+    expect(parts.address).toBe("الرياض، شارع العليا");
   });
 });
 

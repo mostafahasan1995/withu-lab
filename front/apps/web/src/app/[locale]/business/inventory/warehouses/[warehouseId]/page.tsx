@@ -59,17 +59,20 @@ export default async function BusinessWarehousePage({ params, searchParams }: Pr
         <>
           <WarehouseInfo warehouse={result.warehouse} />
           <WarehouseTabs id={warehouseId} tab={tab} />
-          {sales && purchases ? (
-            <WarehouseInvoices
-              id={warehouseId}
-              sales={sales}
-              purchases={purchases}
-              page={page}
-              ppage={ppage}
-            />
-          ) : (
-            <WarehouseProducts warehouse={result.warehouse} page={page} />
-          )}
+          {/* Re-mounted per tab, so the new tab's content fades in. */}
+          <div key={tab} className="tab-panel flex flex-col gap-6" data-tab-panel>
+            {sales && purchases ? (
+              <WarehouseInvoices
+                id={warehouseId}
+                sales={sales}
+                purchases={purchases}
+                page={page}
+                ppage={ppage}
+              />
+            ) : (
+              <WarehouseProducts warehouse={result.warehouse} page={page} />
+            )}
+          </div>
         </>
       ) : (
         <ListError

@@ -35,7 +35,8 @@ async function Results({
   const result = await getBookings(locale, filters);
   if (result.state === "error") return <BookingsError filters={filters} />;
   return (
-    <div data-source={result.source}>
+    // Mounted afresh for each status tab (the Suspense below is keyed by the list URL): fades in.
+    <div data-source={result.source} className="tab-panel" data-tab-panel>
       {result.rows.length === 0 ? (
         <BookingsEmpty filters={filters} />
       ) : (

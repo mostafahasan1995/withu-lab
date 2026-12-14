@@ -17,7 +17,7 @@ import { ToNumber } from '../common/dto-helpers';
 import { IfFilled } from '../units/unit.dto';
 
 /** Laravel `regex:/^\d+(\.\d{1,2})?$/` on the number's text (money with at most two decimals). */
-function IsMoneyText(options?: ValidationOptions) {
+export function IsMoneyText(options?: ValidationOptions) {
   return ValidateBy(
     {
       // Same constraint name as `@Matches()`, so the error maps to the `regex` rule.

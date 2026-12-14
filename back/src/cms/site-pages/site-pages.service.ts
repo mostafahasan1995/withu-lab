@@ -82,10 +82,7 @@ export class SitePagesService {
     return this.read(this.prisma, pageKey);
   }
 
-  /**
-   * Deletes a clause; the ones after it move up one position. The page row is touched, so the
-   * website's «آخر تحديث» counts the deletion too.
-   */
+  /** Deletes a clause; the ones after it move up one position. */
   async removeItem(key: string, id: string) {
     const pageKey = requireKey(key);
     return this.prisma.$transaction(async (tx) => {
@@ -94,10 +91,6 @@ export class SitePagesService {
       await tx.sitePageItem.updateMany({
         where: { sitePageId: item.sitePageId, position: { gt: item.position } },
         data: { position: { decrement: 1 } },
-      });
-      await tx.sitePage.update({
-        where: { id: item.sitePageId },
-        data: { updatedAt: new Date() },
       });
       return this.read(tx, pageKey);
     });

@@ -70,6 +70,7 @@ export class PriceCalculator {
       dto.additional_services ?? [],
       dto.status,
       now,
+      { from: dto.from, to: dto.to },
     );
     const input: PriceInput = {
       rentType: dto.status,

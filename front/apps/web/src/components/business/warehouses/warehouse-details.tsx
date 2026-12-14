@@ -128,7 +128,8 @@ export function WarehouseTabs({ id, tab }: { id: string; tab: WarehouseTab }) {
   ];
   return (
     <nav aria-label={t("tabsLabel")} className="border-b border-border">
-      <ul className="flex gap-6">
+      {/* tab-bar: the underline slides to the new tab (packages/theme/interaction.css). */}
+      <ul className="tab-bar tab-bar-line flex gap-6">
         {tabs.map(({ key, icon: Icon }) => {
           const active = key === tab;
           return (
@@ -138,10 +139,10 @@ export function WarehouseTabs({ id, tab }: { id: string; tab: WarehouseTab }) {
                 aria-current={active ? "page" : undefined}
                 data-tab={key}
                 className={cn(
-                  "inline-flex h-12 items-center gap-2 border-b-2 text-sm whitespace-nowrap transition-colors",
+                  "inline-flex h-12 items-center gap-2 text-sm whitespace-nowrap",
                   active
-                    ? "border-primary font-bold text-primary"
-                    : "border-transparent font-medium text-muted-foreground hover:text-foreground",
+                    ? "font-bold text-primary"
+                    : "font-medium text-muted-foreground hover:text-foreground",
                 )}
               >
                 <Icon className="size-4" />

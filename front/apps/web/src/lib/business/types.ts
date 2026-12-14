@@ -129,6 +129,39 @@ export type Party = {
   taxNumber: string | null;
 };
 
+/**
+ * How the booking page counts the stay: nights for an overnight stay, days for a day use (the
+ * unit's check-out time is later than its check-in time on the same day), hours for hourly rent.
+ */
+export type Stay = { unit: "nights" | "days" | "hours"; count: number };
+
+/**
+ * The money card of the booking page, every amount from the API (the reservation and its price
+ * snapshot `price_calculation_details`): rent per unit + services - coupon - discount + platform
+ * fee + VAT = final; received + remaining = final.
+ */
+export type MoneySummary = {
+  /** Rent of each unit (its nights or hours after the night offers), with its count. */
+  rent: { title: string | null; count: number; total: number | null }[];
+  /** Extra services of all units; null when the booking has none. */
+  services: number | null;
+  /** Coupon discount; null when there is none. */
+  coupon: number | null;
+  /** The lessor's discount (`rent_discount_amount`). */
+  discount: number | null;
+  /** Its percent when the lessor gave a percent discount. */
+  discountPercent: number | null;
+  /** Platform fee of online bookings (`tenant_commission_amount`); null when there is none. */
+  commission: number | null;
+  commissionRate: number | null;
+  tax: number | null;
+  final: number | null;
+  /** What the final price would be without the coupon and the discount; null without them. */
+  beforeDiscount: number | null;
+  received: number | null;
+  remaining: number | null;
+};
+
 /** Everything the expanded card and the booking page show (GET /business/reservation/:id). */
 export type BookingFull = BookingDetails & {
   rentType: "day" | "hour" | null;
@@ -145,6 +178,9 @@ export type BookingFull = BookingDetails & {
   };
   features: string[];
   rentLines: RentLine[];
+  /** The stay as the booking page counts it (null without a period). */
+  stay: Stay | null;
+  summary: MoneySummary;
   payments: PaymentLine[];
   /** Percent of the VAT, when the booking has VAT. */
   taxRate: number | null;

@@ -208,6 +208,9 @@ export class SearchQuery {
   @IsOptional() get_offer?: unknown;
   @IsOptional() get_deal?: unknown;
   @IsOptional() asc?: unknown;
+  /** One host's units (the web host profile): the owner's id and a part of the title. */
+  @IsOptional() owner_id?: unknown;
+  @IsOptional() search?: unknown;
   @IsOptional() per_page?: unknown;
   @IsOptional() page?: unknown;
 }

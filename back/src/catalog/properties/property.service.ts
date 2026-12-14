@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PageRequest, paginateOrAll } from '../../common/pagination/paginate';
 import { isUuid } from '../../common/validation/is-uuid';
 import { presentBusiness } from '../../users/user.presenter';
-import { UnitStatus } from '../../generated/prisma/client';
+import { UnitAdminDecision, UnitStatus } from '../../generated/prisma/client';
 import type { Prisma } from '../../generated/prisma/client';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -110,11 +110,15 @@ export class PropertyService {
     );
   }
 
-  /** Owner list (`business/property`) and public list of a business user (`property/{id}`). */
+  /**
+   * Owner list (`business/property`) and public list of a business user (`property/{id}`).
+   * The public list (`publicView`) shows only the units an admin accepted.
+   */
   list(
     page: PageRequest,
     filters: { search?: string; status?: string; created_at?: string },
     userId: string,
+    publicView = false,
   ) {
     const created = filters.created_at ? dayBounds(filters.created_at) : null;
     const where: Prisma.PropertyWhereInput = !isUuid(userId)
@@ -139,6 +143,7 @@ export class PropertyService {
     const unitFilter: Prisma.UnitWhereInput = {
       deletedAt: null,
       isComplete: true,
+      ...(publicView && { acceptByAdmin: UnitAdminDecision.accepted }),
       ...(filters.status &&
         (isUnitStatus(filters.status)
           ? { status: filters.status }

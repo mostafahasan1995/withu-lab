@@ -5,6 +5,7 @@ import { isUuid } from '../../common/validation/is-uuid';
 import {
   ReservationMode,
   RentType,
+  UnitAdminDecision,
   UnitStatus,
 } from '../../generated/prisma/client';
 import type { Prisma } from '../../generated/prisma/client';
@@ -33,6 +34,7 @@ import { UnitExtras } from '../units/unit-extras.service';
 import { SearchQuery } from '../units/unit.dto';
 import { asList, filled, type Filters, isFilled } from './filters';
 import { GeoCondition, propertyIdsInArea, toCoordinate } from './geo-filter';
+import { HOST_UNIT_KEYS, hostUnitFilters } from './host-unit-filters';
 import { EXTRA_UNIT_KEYS, unitExtraFilters } from './unit-extra-filters';
 
 const NO_UNITS = { id: { in: [] } } satisfies Prisma.UnitWhereInput;
@@ -59,6 +61,7 @@ const SEARCH_KEYS = [
   'get_offer',
   'get_deal',
   'asc',
+  ...HOST_UNIT_KEYS,
 ];
 
 const OWNER_KEYS = [
@@ -237,6 +240,7 @@ export class UnitSearchService {
       );
     }
     and.push(...unitExtraFilters(f));
+    and.push(...hostUnitFilters(f));
 
     if (startDate && endDate) {
       const start = parseLocal(startDate);
@@ -346,6 +350,8 @@ export class UnitSearchService {
     const where: Prisma.UnitWhereInput = {
       deletedAt: null,
       status: UnitStatus.active,
+      // Only units an admin accepted are public, whatever their status says.
+      acceptByAdmin: UnitAdminDecision.accepted,
       isComplete: true,
       property: {
         is: {
