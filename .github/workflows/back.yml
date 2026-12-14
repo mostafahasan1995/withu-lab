@@ -128,7 +128,7 @@ jobs:
     env:
       # Tests that are flaky on the imported GitLab code itself (see the last step): left out of the gating
       # step by name, run on their own below.
-      KNOWN_FLAKY: "cancels bookings that waited for payment more than 24 hours|gives a one-use coupon to one booking and rolls the other back whole"
+      KNOWN_FLAKY: "cancels bookings that waited for payment more than 24 hours|gives a one-use coupon to one booking and rolls the other back whole|switches off expired and used-up offers and coupons, and is safe to repeat"
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -159,7 +159,11 @@ jobs:
       #   database, so payment_pending bookings of suites running in parallel make the count 2+ instead of 1.
       # - booking-race "gives a one-use coupon...": its reservedUnit count (from >= day 49) also counts the
       #   day-65 booking of the webhook test on the same unit whenever the day unit is the one refused.
+      # - promotion-usage "switches off expired and used-up offers and coupons...": deactivateExpired() counts every
+      #   promotion in the database, so the expired / used-up offers and coupons of offers / coupons / booking-race
+      #   running in the other worker at the same time make it 5 instead of 3 (passes alone and in band).
+      # Run one file at a time here, so they do not count each other's rows.
       - name: e2e tests (known flaky, pre-existing)
         if: ${{ !cancelled() }}
         continue-on-error: true
-        run: npm run test:e2e -- --ci --forceExit --testPathPatterns "test/reservations/(reservation-lifecycle|booking-race)\.e2e-spec\.ts"
+        run: npm run test:e2e -- --ci --runInBand --forceExit --testPathPatterns "test/(reservations/(reservation-lifecycle|booking-race)|pricing/promotion-usage)\.e2e-spec\.ts"
