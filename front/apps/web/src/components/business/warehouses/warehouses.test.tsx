@@ -196,12 +196,6 @@ describe("warehouse details", () => {
       expect(products).toContain(text);
     }
     expect(products).toContain("منتج واحد");
-    expect(products).not.toContain("data-add-product");
-    // No products yet: the empty tab links to the products page (QA B18).
-    const empty = render(<WarehouseProducts warehouse={{ ...detail, products: [] }} page={1} />);
-    expect(empty).toContain("لا توجد منتجات في هذا المستودع");
-    expect(empty).toContain('href="/business/inventory/items?add=1"');
-    expect(empty).toContain("أضف منتجًا");
   });
 
   it("lists the sales and purchase invoices with this warehouse's lines, each labelled", () => {

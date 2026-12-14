@@ -111,18 +111,9 @@ export function UnitDetailsView({
       <div className="flex items-center justify-between gap-3 rounded-lg bg-muted px-4 py-3">
         <span className="flex min-w-0 flex-col">
           <span className="text-base font-extrabold break-words text-foreground">{u.title}</span>
-          {u.unitNumber || u.code ? (
-            <span className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
-              {u.unitNumber ? (
-                <span data-unit-number={u.unitNumber}>
-                  {f("unitNumber")}: <span dir="ltr">{u.unitNumber}</span>
-                </span>
-              ) : null}
-              {u.code ? (
-                <span>
-                  {f("code")}: <span dir="ltr">#{u.code}</span>
-                </span>
-              ) : null}
+          {u.code ? (
+            <span className="text-xs text-muted-foreground">
+              {f("code")}: <span dir="ltr">#{u.code}</span>
             </span>
           ) : null}
         </span>

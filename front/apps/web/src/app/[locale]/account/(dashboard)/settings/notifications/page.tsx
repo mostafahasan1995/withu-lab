@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { SettingsTitle } from "@/components/account/account-parts";
 import { NotificationsInfo } from "@/components/business/account-settings/notifications";
-import { accountRoutes } from "@/lib/account/routes";
 import { getMyProfile } from "@/lib/account/data";
 
 type Props = { params: Promise<{ locale: string }> };
@@ -30,10 +29,7 @@ export default async function MyNotificationsPage({ params }: Props) {
   return (
     <div className="mx-auto flex max-w-[77.5rem] flex-col gap-4">
       <SettingsTitle page="notifications" />
-      <NotificationsInfo
-        phone={result.state === "ok" ? result.profile.phone : null}
-        securityHref={accountRoutes.security}
-      />
+      <NotificationsInfo phone={result.state === "ok" ? result.profile.phone : null} />
     </div>
   );
 }

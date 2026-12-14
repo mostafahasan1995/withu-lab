@@ -21,9 +21,8 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
 /**
  * The month's salaries ("الرواتب", design hr-salaries): one line per employee with every amount
  * computed by the backend's payroll (base, allowances, delays, overtime, rewards, deductions,
- * social insurance, advances, custody and the net). Year and month (this month by default), name
- * search, columns, pages and the ⋮ export menu (all the month's lines). Guarded by the business
- * layout.
+ * advances, custody and the net). Year and month (this month by default), name search,
+ * columns, pages and the ⋮ export menu (all the month's lines). Guarded by the business layout.
  */
 export default async function BusinessSalariesPage({ params, searchParams }: Props) {
   const { locale } = await params;

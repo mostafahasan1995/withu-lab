@@ -27,13 +27,9 @@ export type PhotoErrorCode = "photo_type" | "photo_size" | "photo_count" | "phot
 
 type FileLike = { name: string; size: number; type: string };
 
-/**
- * Picked files only: an empty file input still posts one empty file, and its name and type vary
- * (a server action receives it as "undefined", application/octet-stream), so only a file with
- * content counts.
- */
+/** Picked files only: an empty file input still posts one nameless, empty file. */
 export function pickedFiles<T extends FileLike>(files: T[]): T[] {
-  return files.filter((file) => file.size > 0);
+  return files.filter((file) => file.name !== "" || file.size > 0);
 }
 
 export const totalBytes = (files: FileLike[]) => files.reduce((sum, f) => sum + f.size, 0);

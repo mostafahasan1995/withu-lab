@@ -32,10 +32,7 @@ export class BusinessLoginDto extends SendCodeDto {
   phone: string;
 }
 
-/**
- * Old `Authentication\LoginRequest`: a leading `+` is dropped. The service then takes a Saudi
- * mobile only and normalises it to `9665…` (400 `incorrect number` otherwise).
- */
+/** Old `Authentication\LoginRequest`: a leading `+` is dropped. */
 export class OrdinaryLoginDto extends SendCodeDto {
   @ApiProperty({ example: '966512345678' })
   @Trimmed()

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PageRequest, paginateOrAll } from '../../common/pagination/paginate';
 import { isUuid } from '../../common/validation/is-uuid';
 import { presentBusiness } from '../../users/user.presenter';
-import { UnitAdminDecision, UnitStatus } from '../../generated/prisma/client';
+import { UnitStatus } from '../../generated/prisma/client';
 import type { Prisma } from '../../generated/prisma/client';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -23,7 +23,6 @@ import { UnitManagementService } from '../units/unit-management.service';
 import { hourPriceValue, UnitParts } from '../units/unit-parts.service';
 import type { LongPriceInput } from '../units/unit-parts.service';
 import { UpdateWizardDto } from '../units/unit.dto';
-import { assertLetters, locationTexts } from '../units/unit-rules';
 import { isOne, toText, trimDecimal } from '../common/values';
 import { toLocationData } from './location-data';
 
@@ -77,7 +76,7 @@ export class PropertyService {
     const allUnits = rows.flatMap((row) => row.units);
     const withImages = await this.queries.withImages(allUnits);
     const imagesOf = new Map(withImages.map((unit) => [unit.id, unit.images]));
-    const presented = await Promise.all(
+    return Promise.all(
       rows.map(async (row) => {
         const units: UnitRow[] = row.units.map((unit) => ({
           ...unit,
@@ -109,21 +108,13 @@ export class PropertyService {
         return out;
       }),
     );
-    await this.extras.translateUnitLookups(
-      presented.flatMap((property) => property.units ?? []),
-    );
-    return presented;
   }
 
-  /**
-   * Owner list (`business/property`) and public list of a business user (`property/{id}`).
-   * The public list (`publicView`) shows only the units an admin accepted.
-   */
+  /** Owner list (`business/property`) and public list of a business user (`property/{id}`). */
   list(
     page: PageRequest,
     filters: { search?: string; status?: string; created_at?: string },
     userId: string,
-    publicView = false,
   ) {
     const created = filters.created_at ? dayBounds(filters.created_at) : null;
     const where: Prisma.PropertyWhereInput = !isUuid(userId)
@@ -148,7 +139,6 @@ export class PropertyService {
     const unitFilter: Prisma.UnitWhereInput = {
       deletedAt: null,
       isComplete: true,
-      ...(publicView && { acceptByAdmin: UnitAdminDecision.accepted }),
       ...(filters.status &&
         (isUnitStatus(filters.status)
           ? { status: filters.status }
@@ -286,12 +276,7 @@ export class PropertyService {
           },
         })
       : null;
-    if (!row) {
-      return null;
-    }
-    const property = await this.presenter.property(row);
-    await this.extras.translateUnitLookups(property.units ?? []);
-    return property;
+    return row && this.presenter.property(row);
   }
 
   /** Properties of the owner that still have units to finish in the wizard. */
@@ -396,10 +381,6 @@ export class PropertyService {
     if (!current) {
       throw problem();
     }
-    assertLetters([
-      ['nameProperty', body.nameProperty],
-      ...locationTexts(body.location),
-    ]);
     const result = await this.prisma.$transaction(async (db) => {
       const property = await db.property.update({
         where: { id: current.id },

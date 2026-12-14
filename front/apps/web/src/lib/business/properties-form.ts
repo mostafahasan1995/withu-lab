@@ -8,7 +8,6 @@ import {
   type UnitDetails,
 } from "./properties";
 import { isUuid } from "./query";
-import { hasLetter } from "./wizard";
 
 /**
  * Validation of the property and unit forms, and their backend bodies.
@@ -39,10 +38,6 @@ export const FIELD_ERRORS = [
   "photo_size",
   "photo_count",
   "photo_total",
-  /** A name or address line without any letter (".."). */
-  "letters",
-  /** Another unit of the property has this unit number. */
-  "unit_number_taken",
 ] as const;
 export type FieldErrorCode = (typeof FIELD_ERRORS)[number];
 /** A message key of the form, or a backend text shown as is. */
@@ -77,12 +72,6 @@ const SHORT_MAX = 100;
 
 const optionalText = (max: number) => z.string().trim().max(max, "too_long");
 const requiredText = (max: number) => z.string().trim().min(1, "required").max(max, "too_long");
-/** Names and address lines: when filled, at least one Arabic or Latin letter (QA B5). */
-const namedText = (max: number, required: boolean) =>
-  (required ? requiredText(max) : optionalText(max)).refine(
-    (v) => v === "" || hasLetter(v),
-    "letters",
-  );
 const optionalId = z
   .string()
   .trim()
@@ -111,20 +100,18 @@ const decimalText = (min: number, max: number, decimals: number) => {
 
 /** `HH:MM` (the backend's `H:i`); a browser may add seconds, they are dropped. */
 const TIME = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
-/** Check-in and check-out are required (owner-approved, QA B4). */
 const timeText = z
   .string()
   .trim()
-  .min(1, "required")
   .refine((v) => v === "" || TIME.test(v), "time")
   .transform((v) => v.slice(0, 5));
 
 const propertySchema = z.object({
-  name: namedText(TEXT_MAX, true),
+  name: requiredText(TEXT_MAX),
   description: optionalText(LONG_TEXT_MAX),
-  city: namedText(SHORT_MAX, true),
+  city: requiredText(SHORT_MAX),
   neighborhood: optionalText(SHORT_MAX),
-  street: namedText(TEXT_MAX, false),
+  street: optionalText(TEXT_MAX),
   building: optionalText(SHORT_MAX),
   zipCode: optionalText(20),
   lat: decimalText(-90, 90, 8),
@@ -133,9 +120,7 @@ const propertySchema = z.object({
 export type PropertyInput = z.infer<typeof propertySchema>;
 
 const unitSchema = z.object({
-  title: namedText(TEXT_MAX, true),
-  /** The owner's own number, unique within the property (QA B1 + B8). */
-  unitNumber: requiredText(SHORT_MAX),
+  title: requiredText(TEXT_MAX),
   description: optionalText(LONG_TEXT_MAX),
   categoryId: optionalId,
   unitTypeId: optionalId,
@@ -153,7 +138,6 @@ const unitSchema = z.object({
 
 export type UnitInput = {
   title: string;
-  unitNumber: string;
   description: string;
   categoryId: string;
   unitTypeId: string;
@@ -240,11 +224,8 @@ export function parseUnitForm(form: FormData): Parsed<UnitInput> {
     else if (value !== "" && Number(value) > 0) rooms.push({ id, count: Number(value) });
   }
   // The backend needs the unit type with room counts (`unit_type_id` required_with `mainInfo`).
-  // The wizard never asks it, so the form posts the unit's own type, or one that has these rooms.
-  if (rooms.length > 0 && !values.unitTypeId) {
-    const fallback = text(form, "roomsTypeId");
-    if (isUuid(fallback)) values.unitTypeId = fallback;
-    else if (!errors.unitTypeId) errors.unitTypeId = { code: "type_for_rooms" };
+  if (rooms.length > 0 && !values.unitTypeId && !errors.unitTypeId) {
+    errors.unitTypeId = { code: "type_for_rooms" };
   }
 
   if (!parsed.success || Object.keys(errors).length > 0) {
@@ -255,7 +236,6 @@ export function parseUnitForm(form: FormData): Parsed<UnitInput> {
     ok: true,
     data: {
       ...d,
-      unitTypeId: typeof values.unitTypeId === "string" ? values.unitTypeId : d.unitTypeId,
       guests: Number(d.guests),
       price: Number(d.price),
       features: [...new Set(features)],
@@ -305,7 +285,6 @@ export function propertyUpdateBody(input: PropertyInput) {
 
 function unitFields(input: UnitInput) {
   return {
-    num_unit: input.unitNumber,
     unit_category_id: orUndefined(input.categoryId),
     unit_type_id: orUndefined(input.unitTypeId),
     type_hosting_id: orUndefined(input.hostingId),
@@ -362,7 +341,6 @@ export const PROPERTY_BACKEND_FIELDS: Record<string, string> = {
 export const UNIT_BACKEND_FIELDS: Record<string, string> = {
   nameUnit: "title",
   title: "title",
-  num_unit: "unitNumber",
   descriptionUnit: "description",
   description: "description",
   unit_category_id: "categoryId",
@@ -446,7 +424,6 @@ export function propertyFormValues(property: PropertyDetails | null): FormValues
 export function unitFormValues(unit: UnitDetails | null): FormValues {
   const values: FormValues = {
     title: unit?.raw.title ?? "",
-    unitNumber: unit?.unitNumber ?? "",
     description: unit?.raw.description ?? "",
     categoryId: unit?.categoryId ?? "",
     unitTypeId: unit?.unitTypeId ?? "",

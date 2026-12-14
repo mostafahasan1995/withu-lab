@@ -34,7 +34,7 @@ export function PerformanceCard({ performance }: { performance: Performance }) {
           <div
             role="tablist"
             aria-label={t("performance.tabs")}
-            className="tab-bar tab-bar-segment flex shrink-0 rounded-lg border border-border bg-muted p-1"
+            className="flex shrink-0 rounded-lg border border-border bg-muted p-1"
           >
             {METRICS.map((m) => (
               <button
@@ -44,9 +44,10 @@ export function PerformanceCard({ performance }: { performance: Performance }) {
                 aria-selected={metric === m}
                 onClick={() => setMetric(m)}
                 className={cn(
-                  "h-8 rounded-md px-3 text-xs font-bold",
-                  // The raised card behind the selected tab comes from .tab-bar-segment.
-                  metric === m ? "text-primary" : "text-muted-foreground hover:text-foreground",
+                  "h-8 rounded-md px-3 text-xs font-bold transition-colors",
+                  metric === m
+                    ? "bg-card text-primary shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 {t(`performance.${m}`)}
@@ -67,13 +68,11 @@ export function PerformanceCard({ performance }: { performance: Performance }) {
         </li>
       </ul>
 
-      {/* Re-mounted per tab (key), so the new chart fades in. */}
       <svg
-        key={metric}
         viewBox={`0 0 ${chartBox.width} ${chartBox.height}`}
         role="img"
         aria-label={t("performance.chartLabel", { metric: t(`performance.${metric}`) })}
-        className="tab-panel h-auto w-full overflow-visible"
+        className="h-auto w-full overflow-visible"
       >
         <defs>
           <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">

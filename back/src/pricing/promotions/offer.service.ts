@@ -1,10 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { dateColumn } from '../../catalog/common/app-days';
-import {
-  customFailure,
-  problem,
-  ruleKeyFailure,
-} from '../../catalog/common/failures';
+import { customFailure, problem } from '../../catalog/common/failures';
 import { presentOffer } from '../../catalog/common/row-presenters';
 import { paginateOrAll } from '../../common/pagination/paginate';
 import type { PageRequest } from '../../common/pagination/paginate';
@@ -246,7 +242,7 @@ export class OfferService {
       select: { id: true },
     });
     if (clash) {
-      throw ruleKeyFailure('from', 'offer_dates_conflict', CONFLICT);
+      throw customFailure('from', CONFLICT);
     }
   }
 

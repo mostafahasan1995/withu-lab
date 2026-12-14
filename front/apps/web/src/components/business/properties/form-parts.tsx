@@ -139,8 +139,7 @@ export function TextField({
           autoComplete={autoComplete ?? "off"}
           required={common.required}
           defaultValue={valueOf(common.values, common.name)}
-          // Numbers and codes keep LTR digits but sit at the start (right) of an Arabic form.
-          className={cn(inputClass, dir === "ltr" && "rtl:text-end")}
+          className={inputClass}
         />
       )}
     </FieldShell>

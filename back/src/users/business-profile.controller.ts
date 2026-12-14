@@ -33,7 +33,7 @@ const FILE_FIELDS = ['image', 'logo', 'seal'].map((name) => ({
   maxCount: 1,
 }));
 
-/** Public profile of a business user: no phone, and its private fields are null. */
+/** Public profile of a business user, without the phone. */
 @ApiTags('Business profile')
 @Controller('profile')
 export class PublicBusinessProfileController {
@@ -49,7 +49,7 @@ export class PublicBusinessProfileController {
     if (!id) {
       throw new UnauthorizedException('auth.unauthenticated');
     }
-    return profileOrNotFound(await this.users.profile(id, true, true), res);
+    return profileOrNotFound(await this.users.profile(id, true), res);
   }
 }
 

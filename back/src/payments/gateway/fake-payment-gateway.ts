@@ -21,8 +21,7 @@ export const signFakeWebhook = (secret: string, body: string | Buffer) =>
   createHmac('sha256', secret).update(body).digest('hex');
 
 /**
- * Development and test provider: checkouts point to a local URL (with the return URL in
- * `return_url`, so a test can play the provider and send the payer back) and webhooks are
+ * Development and test provider: checkouts point to a local URL and webhooks are
  * `{ provider_payment_id, status, amount?, reason? }` signed with `PAYMENT_WEBHOOK_SECRET`.
  */
 @Injectable()
@@ -35,11 +34,9 @@ export class FakePaymentGateway implements PaymentGateway {
 
   createCheckout(request: CheckoutRequest): Promise<Checkout> {
     const providerPaymentId = `fake_${randomUUID()}`;
-    const query = new URLSearchParams({ ref: request.reference });
-    if (request.returnUrl) query.set('return_url', request.returnUrl);
     return Promise.resolve({
       providerPaymentId,
-      checkoutUrl: `https://pay.fake.local/checkout/${providerPaymentId}?${query.toString()}`,
+      checkoutUrl: `https://pay.fake.local/checkout/${providerPaymentId}?ref=${request.reference}`,
     });
   }
 

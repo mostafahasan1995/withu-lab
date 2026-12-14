@@ -7,7 +7,6 @@ import {
   IsUUID,
   MaxLength,
 } from 'class-validator';
-import { IsBooleanLike } from '../../common/validation/laravel-rules';
 import { Sometimes } from '../../common/validation/sometimes.decorator';
 import { Trimmed } from '../../common/validation/trimmed.decorator';
 
@@ -62,11 +61,6 @@ export class BrandUpdateDto {
   @Trimmed()
   @IsString()
   description?: string;
-
-  /** `1` / `true`: removes the brand's image (ignored when a new `image` file is sent). */
-  @IsOptional()
-  @IsBooleanLike()
-  remove_image?: boolean | number | string;
 }
 
 export const SUPPLIER_PAYMENT_METHODS = ['cache', 'delivery'] as const;

@@ -108,9 +108,7 @@ describe("stamp and logo (design 02)", () => {
 
 describe("notifications (design 03)", () => {
   it("lists the channels and masks the phone", () => {
-    const html = render(
-      <NotificationsInfo phone="966551233357" securityHref="/business/settings/security" />,
-    );
+    const html = render(<NotificationsInfo phone="966551233357" />);
     for (const text of [
       "نشاط الحساب",
       "نشاط المسكن",
@@ -124,22 +122,14 @@ describe("notifications (design 03)", () => {
     }
     expect(html).not.toContain("Airbnb");
     expect(html).toContain("With U");
-    // "التذكيرات" once (QA B19); the SMS note sends to the page where the phone changes.
-    expect(html.match(/التذكيرات/g)).toHaveLength(1);
-    expect(html).not.toContain("المعلومات الشخصية");
-    expect(html).toMatch(
-      /<a [^>]*href="\/business\/settings\/security"[^>]*>تسجيل الدخول والامان<\/a>/,
-    );
-    expect(html).not.toMatch(/role="switch"|type="checkbox"/);
+    // The design's order: the reminders and messages blocks name their channel line.
+    expect(html.match(/التذكيرات/g)).toHaveLength(2);
+    expect(html).toContain("حدّث إعدادات رقم هاتفك في صفحة المعلومات الشخصية.");
   });
 
-  it("renders in English, with the user area's security page", () => {
-    const html = render(
-      <NotificationsInfo phone={null} securityHref="/account/settings/security" />,
-      "en",
-    );
+  it("renders in English", () => {
+    const html = render(<NotificationsInfo phone={null} />, "en");
     expect(html).toContain("Account activity");
-    expect(html).toContain('href="/account/settings/security"');
-    expect(html).toContain("Login and security</a> page.");
+    expect(html).toContain("personal information page");
   });
 });

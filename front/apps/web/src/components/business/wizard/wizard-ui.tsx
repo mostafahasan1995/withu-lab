@@ -80,28 +80,18 @@ export function Field({
   label,
   error,
   hint,
-  required = false,
   children,
 }: {
   id: string;
   label: string;
   error?: WizardErrorCode;
   hint?: ReactNode;
-  /** Marks the label: "Next" waits until the field is filled. */
-  required?: boolean;
   children: ReactNode;
 }) {
-  const t = useTranslations("web.business.wizard");
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <label htmlFor={id} className={labelClass}>
         {label}
-        {required ? (
-          <span className="ms-1 text-destructive" title={t("requiredMark")}>
-            <span aria-hidden="true">*</span>
-            <span className="sr-only">{` (${t("requiredMark")})`}</span>
-          </span>
-        ) : null}
       </label>
       {children}
       {hint}

@@ -1,10 +1,5 @@
 import { Prisma } from '../../generated/prisma/client';
-import {
-  paymentLinesOf,
-  searchWhere,
-  SEARCH_MAX,
-  withBankNames,
-} from './reservation-search';
+import { paymentLinesOf, searchWhere, SEARCH_MAX } from './reservation-search';
 
 const lessor = { kind: 'business' as const, id: 'lessor-1' };
 const like = (contains: string) => ({ contains, mode: 'insensitive' });
@@ -97,46 +92,5 @@ describe('paymentLinesOf', () => {
       ]),
     ).toEqual([{ name: 'moyasar', amount: '120', bank_id: null }]);
     expect(paymentLinesOf(undefined, [])).toEqual([]);
-  });
-});
-
-describe('withBankNames', () => {
-  it('names the bank of each line that has one, and nothing for the others', () => {
-    expect(
-      withBankNames(
-        [
-          { name: 'Cash', amount: '200', bank_id: null },
-          { name: 'Bank', amount: '200', bank_id: 'b1' },
-          { name: 'Network', amount: '50', bank_id: 'gone' },
-        ],
-        [
-          { id: 'b1', bankName: 'بنك الراجحي', accountName: 'حساب الشركة' },
-          { id: 'b2', bankName: 'البنك الأهلي', accountName: null },
-        ],
-      ),
-    ).toEqual([
-      {
-        name: 'Cash',
-        amount: '200',
-        bank_id: null,
-        bank_name: null,
-        account_name: null,
-      },
-      {
-        name: 'Bank',
-        amount: '200',
-        bank_id: 'b1',
-        bank_name: 'بنك الراجحي',
-        account_name: 'حساب الشركة',
-      },
-      {
-        name: 'Network',
-        amount: '50',
-        bank_id: 'gone',
-        bank_name: null,
-        account_name: null,
-      },
-    ]);
-    expect(withBankNames([], [])).toEqual([]);
   });
 });

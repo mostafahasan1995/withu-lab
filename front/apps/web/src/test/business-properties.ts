@@ -32,8 +32,6 @@ const location = {
 export const backendUnit = {
   id: UNIT_ID,
   unique_id: "1",
-  // The owner's own unit number: an integer when it is only digits.
-  num_unit: 101,
   property_id: PROPERTY_ID,
   title: "شاليه أريج ١",
   description: "شاليه بمسبح خاص وغرفتي نوم.",
@@ -56,7 +54,6 @@ export const backendPendingUnit = {
   ...backendUnit,
   id: UNIT_2_ID,
   unique_id: "4",
-  num_unit: "B-2",
   title: "استوديو الحديقة",
   status: "wait",
   num_person_guest: 2,
@@ -161,7 +158,6 @@ export const validProperty = {
 
 export const validUnit = {
   title: "شاليه البحر",
-  unitNumber: "102",
   description: "",
   categoryId: CATEGORY_ID,
   unitTypeId: TYPE_ID,

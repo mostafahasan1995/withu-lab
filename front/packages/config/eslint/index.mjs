@@ -11,8 +11,6 @@ const ignores = globalIgnores([
   "**/coverage/**",
   "**/next-env.d.ts",
   "**/src/schema.d.ts",
-  // Third-party build served as is (map labels: Arabic shaping).
-  "**/public/map/mapbox-gl-rtl-text.js",
 ]);
 
 /** The other app of the monorepo: apps never import each other, only packages. */

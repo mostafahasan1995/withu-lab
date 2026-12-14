@@ -61,7 +61,6 @@ const salaries = pageOf(
       overtime_hours: { hours: "0", minutes: "0", total_amount: "10", ratePerMinute: "0" },
       total_rewards: "10",
       total_discounts: "10",
-      total_social_insurance: "609.38",
       total_advances: "10",
       total_pledges: "10",
       total_salary: "10",
@@ -172,7 +171,7 @@ describe("attendance page", () => {
 });
 
 describe("salaries page", () => {
-  it("shows the 16 payroll columns (social insurance next to the deductions), year and month, export menu and no add button", () => {
+  it("shows the 15 payroll columns, year and month, export menu and no add button", () => {
     const filters = noHrFilters("salaries", NOW);
     const html = render(
       <>
@@ -198,12 +197,10 @@ describe("salaries page", () => {
       "مبلغ الإضافي",
       "إجمالي المكافآت",
       "إجمالي الخصومات",
-      "التأمينات الاجتماعية",
       "إجمالي السلف",
       "إجمالي التعهدات",
       "صافي الراتب",
       "10.00 ر.س",
-      "609.38 ر.س",
       "0h 0m",
       "ديسمبر",
       "طباعة",
@@ -213,10 +210,7 @@ describe("salaries page", () => {
     ]) {
       expect(html).toContain(text);
     }
-    expect(countOf(html, "<th ")).toBe(16);
-    // The social insurance column comes right after the deductions.
-    expect(html.indexOf("إجمالي الخصومات")).toBeLessThan(html.indexOf("التأمينات الاجتماعية"));
-    expect(html.indexOf("التأمينات الاجتماعية")).toBeLessThan(html.indexOf("إجمالي السلف"));
+    expect(countOf(html, "<th ")).toBe(15);
     expect(html).toContain('href="/business/hr/salaries?year=2025&amp;month=12"');
     expect(html).toContain('href="/business/hr/salaries?year=2026&amp;month=3"');
     expect(html).not.toContain("add=1");
@@ -227,7 +221,7 @@ describe("salaries page", () => {
     const html = render(<SalariesTable rows={salaries.rows} filters={filters} />);
     expect(html).not.toContain("إجمالي التعهدات");
     expect(html).not.toContain("صافي الراتب");
-    expect(countOf(html, "<th ")).toBe(14);
+    expect(countOf(html, "<th ")).toBe(13);
   });
 });
 

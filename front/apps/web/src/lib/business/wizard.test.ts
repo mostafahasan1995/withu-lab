@@ -27,7 +27,7 @@ import {
   type WizardDraft,
   type WizardLookups,
 } from "./wizard";
-import { findPlace, placeKey, toWizardLookups, wizardCitiesOf } from "./wizard-lookups";
+import { findPlace, toWizardLookups, wizardCitiesOf } from "./wizard-lookups";
 import { videoProblem } from "./wizard-media";
 
 const MAIN_ID = "1e4c8b2a-6f2d-4c55-9a0e-7f00a0000001";
@@ -210,27 +210,6 @@ describe("wizard steps", () => {
     expect(stepErrors(stepOf("host"), { ...d, checkIn: "25:00" }, ctx)).toEqual({
       checkIn: "time",
     });
-  });
-
-  it("needs the unit number, check-in and check-out, and letters in names (QA B1, B4, B5)", () => {
-    const d = complete();
-    expect(stepErrors(stepOf("classification"), { ...d, unitNumber: " " }, ctx)).toEqual({
-      unitNumber: "required",
-    });
-    expect(stepErrors(stepOf("classification"), { ...d, unitNumber: "101" }, ctx)).toEqual({});
-    expect(stepErrors(stepOf("host"), { ...d, checkIn: "", checkOut: "" }, ctx)).toEqual({
-      checkIn: "required",
-      checkOut: "required",
-    });
-    expect(canProceed(stepOf("host"), { ...d, checkOut: "" }, ctx)).toBe(false);
-    expect(stepErrors(stepOf("title"), { ...d, title: ".." }, ctx)).toEqual({ title: "letters" });
-    expect(stepErrors(stepOf("title"), { ...d, title: "Villa 7" }, ctx)).toEqual({});
-    expect(stepErrors(stepOf("address"), { ...d, city: "..", street: "12" }, ctx)).toEqual({
-      city: "letters",
-      street: "letters",
-    });
-    expect(stepErrors(stepOf("address"), { ...d, street: "" }, ctx)).toEqual({});
-    expect(stepErrors(stepOf("address"), { ...d, street: "شارع 15" }, ctx)).toEqual({});
   });
 
   it("finds the first step with a problem, skipping the address of a unit", () => {
@@ -453,22 +432,6 @@ describe("wizard lookups", () => {
     expect(findPlace("24.1, 46.2", cities)).toEqual({ name: "24.1, 46.2", lat: 24.1, lng: 46.2 });
     expect(findPlace("95, 46", cities)).toBeNull();
     expect(findPlace("مكة", cities)).toBeNull();
-  });
-
-  it("finds an Arabic city without its article and with letter variants (QA B2)", () => {
-    const cities = [
-      { name: "الرياض", lat: 24.7, lng: 46.7 },
-      { name: "مكة المكرمة", lat: 21.4, lng: 39.8 },
-      { name: "الأحساء", lat: 25.4, lng: 49.6 },
-    ];
-    expect(findPlace("رياض", cities)?.name).toBe("الرياض");
-    expect(findPlace("الرياض", cities)?.name).toBe("الرياض");
-    expect(findPlace("مكه", cities)?.name).toBe("مكة المكرمة");
-    expect(findPlace("المكرمه", cities)?.name).toBe("مكة المكرمة");
-    expect(findPlace("الاحساء", cities)?.name).toBe("الأحساء");
-    expect(findPlace("احساء", cities)?.name).toBe("الأحساء");
-    expect(findPlace("جدة", cities)).toBeNull();
-    expect(placeKey("الرِّياض")).toBe("رياض");
   });
 
   it("keeps the video to common types under the action limit", () => {

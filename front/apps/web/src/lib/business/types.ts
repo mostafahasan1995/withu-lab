@@ -55,15 +55,6 @@ export type BookingRow = {
   createdAt: string | null;
   /** Amount received so far in SAR (what a cancel can pay back). */
   received?: number | null;
-  /**
-   * Seconds left to pay a booking that waits for its payment, counted by the server when it
-   * answered (`payment_due_in`); null otherwise. The countdowns start from it.
-   */
-  paymentDueIn?: number | null;
-  /** The owner refused the request (`refused_at`): a cancelled booking that was never accepted. */
-  refused?: boolean;
-  /** The owner's optional reason for the refusal. */
-  refusalReason?: string | null;
 };
 
 /** Everything the details drawer shows. */
@@ -124,11 +115,8 @@ export type RentLine = {
   total: number | null;
 };
 
-/**
- * A payment of the booking: the desk method (`Cash`, `Bank`, …) or the online provider, and the
- * owner's bank it went to (bank transfer and card lines).
- */
-export type PaymentLine = { name: string; amount: number | null; bank: string | null };
+/** A payment of the booking: the desk method (`Cash`, `Bank`, …) or the online provider. */
+export type PaymentLine = { name: string; amount: number | null };
 
 /** A person on the booking page (the lessor or the guest). */
 export type Party = {
@@ -139,39 +127,6 @@ export type Party = {
   nationality: string | null;
   commercialRegister: string | null;
   taxNumber: string | null;
-};
-
-/**
- * How the booking page counts the stay: nights for an overnight stay, days for a day use (the
- * unit's check-out time is later than its check-in time on the same day), hours for hourly rent.
- */
-export type Stay = { unit: "nights" | "days" | "hours"; count: number };
-
-/**
- * The money card of the booking page, every amount from the API (the reservation and its price
- * snapshot `price_calculation_details`): rent per unit + services - coupon - discount + platform
- * fee + VAT = final; received + remaining = final.
- */
-export type MoneySummary = {
-  /** Rent of each unit (its nights or hours after the night offers), with its count. */
-  rent: { title: string | null; count: number; total: number | null }[];
-  /** Extra services of all units; null when the booking has none. */
-  services: number | null;
-  /** Coupon discount; null when there is none. */
-  coupon: number | null;
-  /** The lessor's discount (`rent_discount_amount`). */
-  discount: number | null;
-  /** Its percent when the lessor gave a percent discount. */
-  discountPercent: number | null;
-  /** Platform fee of online bookings (`tenant_commission_amount`); null when there is none. */
-  commission: number | null;
-  commissionRate: number | null;
-  tax: number | null;
-  final: number | null;
-  /** What the final price would be without the coupon and the discount; null without them. */
-  beforeDiscount: number | null;
-  received: number | null;
-  remaining: number | null;
 };
 
 /** Everything the expanded card and the booking page show (GET /business/reservation/:id). */
@@ -190,9 +145,6 @@ export type BookingFull = BookingDetails & {
   };
   features: string[];
   rentLines: RentLine[];
-  /** The stay as the booking page counts it (null without a period). */
-  stay: Stay | null;
-  summary: MoneySummary;
   payments: PaymentLine[];
   /** Percent of the VAT, when the booking has VAT. */
   taxRate: number | null;

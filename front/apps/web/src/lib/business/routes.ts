@@ -12,8 +12,6 @@ export const businessRoutes = {
   coupons: "/business/pricing/coupons",
   offers: "/business/pricing/offers",
   deals: "/business/pricing/deals",
-  // Business calendar ("التقويم"), between the pricing group and the reviews group.
-  calendar: "/business/calendar",
   // Reviews ("التقييمات") group and the customer list ("العملاء").
   unitReviews: "/business/reviews/units",
   experienceReviews: "/business/reviews/experiences",
@@ -57,13 +55,9 @@ export const eInvoicingRoutes = {
   bankAccounts: "/business/bank-accounts",
 } as const;
 
-/** Inventory ("المخزون") section: the inventory group's pages. */
+/** Inventory ("المخزون") section: the inventory group's pages (built on another branch). */
 export const inventoryRoutes = {
   warehouses: "/business/inventory/warehouses",
-  /** The owner's products (list, add, edit, delete). */
-  items: "/business/inventory/items",
-  /** Product settings hub; its units, categories and brands lists are under it. */
-  products: "/business/inventory/products",
 } as const;
 
 /** Account settings ("اعدادات الحساب") section of the sidebar (pages built on another branch). */

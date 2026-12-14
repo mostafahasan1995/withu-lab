@@ -1,5 +1,5 @@
 import { ReservationActions } from './reservation-actions.service';
-import { ReservationScheduler, UNPAID_JOB_CRON } from './reservation-scheduler';
+import { ReservationScheduler, UNPAID_HOURS } from './reservation-scheduler';
 
 describe('ReservationScheduler', () => {
   const cancelUnpaid = jest.fn();
@@ -9,10 +9,11 @@ describe('ReservationScheduler', () => {
 
   beforeEach(() => cancelUnpaid.mockReset());
 
-  it('cancels the bookings whose payment deadline passed', async () => {
+  it('cancels bookings unpaid for 24 hours', async () => {
     cancelUnpaid.mockResolvedValue(2);
     await scheduler.cancelUnpaid();
-    expect(cancelUnpaid).toHaveBeenCalledWith();
+    expect(cancelUnpaid).toHaveBeenCalledWith(UNPAID_HOURS);
+    expect(UNPAID_HOURS).toBe(24);
   });
 
   it('survives a failing run so the next one still happens', async () => {
@@ -20,7 +21,7 @@ describe('ReservationScheduler', () => {
     await expect(scheduler.cancelUnpaid()).resolves.toBeUndefined();
   });
 
-  it('runs every 15 minutes', () => {
+  it('runs twice a day, at 01:00 and 13:00 like the old twiceDaily()', () => {
     const options = Reflect.getMetadata(
       'SCHEDULE_CRON_OPTIONS',
       Object.getOwnPropertyDescriptor(
@@ -28,7 +29,6 @@ describe('ReservationScheduler', () => {
         'cancelUnpaid',
       )?.value as object,
     ) as { cronTime: string };
-    expect(options.cronTime).toBe('*/15 * * * *');
-    expect(UNPAID_JOB_CRON).toBe('*/15 * * * *');
+    expect(options.cronTime).toBe('0 1,13 * * *');
   });
 });

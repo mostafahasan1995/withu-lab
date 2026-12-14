@@ -193,11 +193,7 @@ export type WizardErrorCode =
   | "time"
   | "invalid"
   | "photos_min"
-  | "order"
-  /** A name or address line without any letter (".."). */
-  | "letters"
-  /** The unit number is used by another unit of the property (answered on submit). */
-  | "taken";
+  | "order";
 export type WizardErrors = Partial<Record<string, WizardErrorCode>>;
 
 /** Address steps belong to the property: a unit of an existing property skips them. */
@@ -259,23 +255,6 @@ function textProblem(value: string, max: number, required: boolean): WizardError
   return v.length > max ? "too_long" : null;
 }
 
-/** One Arabic or Latin letter: names and address lines need one (owner-approved, QA B5). */
-const LETTER = /(?=\p{L})[\p{Script=Arabic}\p{Script=Latin}]/u;
-export const hasLetter = (value: string) => LETTER.test(value);
-
-/** `textProblem`, then a filled value without a letter is refused. */
-function namedProblem(value: string, max: number, required: boolean): WizardErrorCode | null {
-  const problem = textProblem(value, max, required);
-  if (problem) return problem;
-  return value.trim() !== "" && !hasLetter(value) ? "letters" : null;
-}
-
-/** `HH:MM`, required (owner-approved, QA B4). */
-function timeProblem(value: string): WizardErrorCode | null {
-  if (value === "") return "required";
-  return TIME.test(value) ? null : "time";
-}
-
 /** A choice of a lookup: required when the list has options, and one of them. */
 function choiceProblem(id: string, options: Option[] | null): WizardErrorCode | null {
   if (options === null) return id === "" || isUuid(id) ? null : "invalid";
@@ -309,7 +288,7 @@ export function stepErrors(step: number, d: WizardDraft, ctx: WizardContext): Wi
       break;
     case "classification":
       if (d.furnishing === null) errors.furnishing = "required";
-      put(errors, "unitNumber", textProblem(d.unitNumber, SHORT_MAX, true));
+      put(errors, "unitNumber", textProblem(d.unitNumber, SHORT_MAX, false));
       break;
     case "stayType":
       put(errors, "categoryId", choiceProblem(d.categoryId, l?.categories ?? null));
@@ -326,7 +305,7 @@ export function stepErrors(step: number, d: WizardDraft, ctx: WizardContext): Wi
       if (ctx.photos.gallery < MIN_GALLERY) errors.gallery = "photos_min";
       break;
     case "title":
-      put(errors, "title", namedProblem(d.title, TITLE_MAX, true));
+      put(errors, "title", textProblem(d.title, TITLE_MAX, true));
       put(errors, "description", textProblem(d.description, DESCRIPTION_MAX, false));
       break;
     case "location":
@@ -335,9 +314,9 @@ export function stepErrors(step: number, d: WizardDraft, ctx: WizardContext): Wi
       if ((d.lat.trim() === "") !== (d.lng.trim() === "")) errors.lat = "invalid";
       break;
     case "address":
-      put(errors, "street", namedProblem(d.street, TEXT_MAX, false));
+      put(errors, "street", textProblem(d.street, TEXT_MAX, false));
       put(errors, "building", textProblem(d.building, SHORT_MAX, false));
-      put(errors, "city", namedProblem(d.city, SHORT_MAX, true));
+      put(errors, "city", textProblem(d.city, SHORT_MAX, true));
       put(errors, "neighborhood", textProblem(d.neighborhood, SHORT_MAX, false));
       put(errors, "zipCode", textProblem(d.zipCode, 20, false));
       break;
@@ -393,8 +372,8 @@ export function stepErrors(step: number, d: WizardDraft, ctx: WizardContext): Wi
       break;
     case "host":
       put(errors, "hostingId", choiceProblem(d.hostingId, l?.hostings ?? null));
-      put(errors, "checkIn", timeProblem(d.checkIn));
-      put(errors, "checkOut", timeProblem(d.checkOut));
+      if (d.checkIn !== "" && !TIME.test(d.checkIn)) errors.checkIn = "time";
+      if (d.checkOut !== "" && !TIME.test(d.checkOut)) errors.checkOut = "time";
       put(errors, "houseRules", textProblem(d.houseRules, RULES_MAX, false));
       break;
     default:

@@ -37,7 +37,6 @@ export const HR_COLUMNS = {
     "overtimeAmount",
     "rewards",
     "discounts",
-    "socialInsurance",
     "advances",
     "pledges",
     "net",

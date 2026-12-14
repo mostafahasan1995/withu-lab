@@ -3,6 +3,8 @@ import { BanksController } from './banks/banks.controller';
 import { BanksService } from './banks/banks.service';
 import { BannersController } from './banners/banners.controller';
 import { BannersService } from './banners/banners.service';
+import { ContactMessagesController } from './contact-messages/contact-messages.controller';
+import { ContactMessagesService } from './contact-messages/contact-messages.service';
 import { FooterController } from './footer/footer.controller';
 import { FooterService } from './footer/footer.service';
 import { LookupsController } from './lookups.controller';
@@ -16,7 +18,7 @@ import { SitePagesService } from './site-pages/site-pages.service';
 
 /**
  * Site content and lookups: config data, banners, pages, the fixed site pages (terms, privacy,
- * contact), footer, menus and banks.
+ * contact), the contact form's messages, footer, menus and banks.
  */
 @Module({
   controllers: [
@@ -24,6 +26,7 @@ import { SitePagesService } from './site-pages/site-pages.service';
     BannersController,
     PagesController,
     SitePagesController,
+    ContactMessagesController,
     FooterController,
     MenusController,
     BanksController,
@@ -33,6 +36,7 @@ import { SitePagesService } from './site-pages/site-pages.service';
     BannersService,
     PagesService,
     SitePagesService,
+    ContactMessagesService,
     FooterService,
     MenusService,
     BanksService,

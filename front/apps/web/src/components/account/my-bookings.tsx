@@ -19,7 +19,7 @@ const control =
 
 export function MyBookingsToolbar({ filters }: { filters: BookingFilters }) {
   const t = useTranslations("web.userDashboard.bookings");
-  const status = useTranslations("web.userDashboard.bookings.statusUser");
+  const status = useTranslations("web.business.bookings.status");
   const locale = useLocale();
   return (
     <Form

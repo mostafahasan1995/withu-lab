@@ -217,10 +217,6 @@ describe("savePropertyAction", () => {
 
 describe("saveUnitAction", () => {
   const fields = { ...validUnit, locale: "ar", propertyId: PROPERTY_ID };
-  // The property with every unit: the unit number is checked against the others (QA B8).
-  beforeEach(() => {
-    backend.state.routes[`${P}/show/${PROPERTY_ID}`] = backendProperty;
-  });
 
   it("adds a unit to the owner's own property only", async () => {
     backend.state.routes[`${P}/show/${PROPERTY_ID}`] = backendProperty;
@@ -265,24 +261,6 @@ describe("saveUnitAction", () => {
     });
   });
 
-  it("refuses a unit number another unit of the property has, next to the field", async () => {
-    for (const unitNumber of ["101", " b-2 "]) {
-      const state = await saveUnitAction({}, formOf({ ...fields, unitNumber }));
-      expect(state).toMatchObject({
-        error: "invalid",
-        fieldErrors: { unitNumber: { code: "unit_number_taken" } },
-        values: { unitNumber },
-      });
-    }
-    expect(backend.state.sent).toEqual([]);
-    // A unit keeps its own number.
-    backend.state.writes[`PUT ${P}/updatePropertyUnit`] = { data: { unit: {} } };
-    await expect(
-      saveUnitAction({}, formOf({ ...fields, unitId: UNIT_ID, unitNumber: "101" })),
-    ).rejects.toThrow("redirect /ar/business/properties?saved=unit_updated");
-    expect(backend.state.sent[0]).toMatchObject({ body: { unit_id: UNIT_ID, num_unit: "101" } });
-  });
-
   it("rejects ids that are not uuids before calling the backend", async () => {
     const state = await saveUnitAction({}, formOf({ ...fields, unitId: "1;drop" }));
     expect(state.error).toBe("not_found");
@@ -293,9 +271,6 @@ describe("saveUnitAction", () => {
 
 describe("saveUnitAction with photos", () => {
   const fields = { ...validUnit, locale: "ar", propertyId: PROPERTY_ID };
-  beforeEach(() => {
-    backend.state.routes[`${P}/show/${PROPERTY_ID}`] = backendProperty;
-  });
   const U = "/api/v1/business/unit";
   const IMAGE_ID = "7d2b5c1e-0000-4000-8000-000000000031";
   const jpeg = (name: string, size = 2000) =>

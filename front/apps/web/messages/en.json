@@ -132,18 +132,6 @@
         "signUp": "Sign up as a service provider",
         "switch": "Not a service provider?",
         "switchLink": "User sign in"
-      },
-      "resend": "Resend code",
-      "resendIn": "Resend in {seconds}s",
-      "errors": {
-        "phoneRequired": "Enter your mobile number.",
-        "phoneInvalid": "Enter a valid Saudi mobile number starting with 05 (10 digits).",
-        "emailRequired": "Enter your email.",
-        "emailInvalid": "This email address is not valid.",
-        "passwordRequired": "Enter your password.",
-        "codeRequired": "Enter the verification code.",
-        "codeInvalid": "The verification code has 4 digits.",
-        "codeWrong": "The code is wrong or has expired."
       }
     },
     "providerSignup": {
@@ -304,36 +292,6 @@
           "metaTitle": "Booking {code}",
           "print": "Print",
           "error": "The booking could not be loaded."
-        },
-        "statusUser": {
-          "accept": "Confirmed",
-          "pending": "Pending",
-          "payment_pending": "Awaiting payment",
-          "cancel": "Cancelled"
-        },
-        "payNow": "Pay now",
-        "pay": {
-          "label": "Pay now for booking {code}",
-          "title": "Complete payment",
-          "body": "Payment for the booking",
-          "deadline": "The booking is cancelled automatically if it is not paid within {hours} hours.",
-          "submit": "Pay",
-          "working": "Opening the payment page…",
-          "cancel": "Cancel",
-          "close": "Close",
-          "unit": "Unit summary"
-        },
-        "money": {
-          "title": "Payment",
-          "paid": "Paid",
-          "remaining": "Remaining",
-          "remainingNote": "The remaining amount is paid to the host on arrival.",
-          "waiting": "This booking waits for its payment."
-        },
-        "due": {
-          "acceptedTitle": "Your booking request was accepted",
-          "waitingTitle": "Awaiting payment",
-          "body": "Complete the payment before the time runs out to confirm your stay."
         }
       },
       "reviews": {
@@ -731,7 +689,6 @@
         "coupons": "Discount codes",
         "offers": "Offers",
         "deals": "Deals",
-        "calendar": "Calendar",
         "site": "Back to the site",
         "reviews": "Reviews",
         "unitReviews": "Property reviews",
@@ -760,8 +717,6 @@
         "inventorySection": "Inventory",
         "inventory": "Inventory",
         "warehouses": "Warehouses",
-        "items": "Products",
-        "products": "Product settings",
         "accountSettingsSection": "Account settings",
         "security": "Login & security",
         "location": "Site information",
@@ -842,8 +797,7 @@
         "card": {
           "guest": "Guest:",
           "expand": "Show details of booking {code}",
-          "collapse": "Hide details of booking {code}",
-          "noPrice": "Not shown"
+          "collapse": "Hide details of booking {code}"
         },
         "menu": {
           "label": "Options of booking {code}",
@@ -935,9 +889,7 @@
           "zipCode": "Postal code",
           "map": "{place} on the map",
           "notFound": "This booking was not found.",
-          "error": "Could not load the booking details.",
-          "remainingNote": "The remaining amount is paid to the host on arrival",
-          "platformFee": "Platform fee"
+          "error": "Could not load the booking details."
         },
         "rentKinds": {
           "deal": "Special deal",
@@ -972,6 +924,7 @@
           "unitTitle": "Unit",
           "unitNumber": "Unit number",
           "source": "Booking source",
+          "rentType": "Booking type",
           "from": "Check-in",
           "to": "Check-out",
           "features": "Unit features",
@@ -979,24 +932,14 @@
           "rent": "Rent details",
           "noRent": "No rent details.",
           "description": "Description",
-          "unitPrice": "Unit price",
+          "rentValue": "Rent",
           "lineTotal": "Total",
           "summary": "Financial summary",
           "final": "Total",
-          "beforeDiscount": "Total before discount",
-          "rentOf": {
-            "nights": "<name>{unit}</name> × {count, plural, one {# night} other {# nights}}",
-            "days": "<name>{unit}</name> × {count, plural, one {# day} other {# days}}",
-            "hours": "<name>{unit}</name> × {count, plural, one {# hour} other {# hours}}"
-          },
-          "services": "Extra services",
-          "coupon": "Coupon discount",
           "discount": "Discount",
-          "discountRate": "Discount {rate}%",
-          "commission": "Platform fee",
-          "commissionRate": "Platform fee {rate}%",
           "tax": "Tax",
           "taxRate": "Tax {rate}%",
+          "insurance": "Insurance",
           "received": "Amount received",
           "remaining": "Remaining",
           "terms": "Terms and cancellation policy",
@@ -1058,15 +1001,15 @@
           "hours": "Hours",
           "escorts": "Companions",
           "escortsChild": "Children",
-          "guestLimit": "At most {count} companions (for the {unitCount, plural, one {unit} other {units}} {units}).",
+          "guestLimit": "The chosen units take at most {count} guests",
           "contractTemplate": "Contract template",
           "pickContract": "Choose a contract template",
           "noContracts": "No contract templates",
           "contractText": "Contract text",
-          "contractPlaceholder": "Write the contract or pick a contract template",
-
+          "chars": "{count} characters",
+          "words": "{count} words",
           "unitPrice": "Price of the unit ({unit})",
-          "requiredServices": "Included with the booking ( {unit} )",
+          "requiredServices": "Included with the booking",
           "services": "Extra services",
           "noServices": "These units have no extra services.",
           "discountQ": "Is there a discount?",
@@ -1099,8 +1042,7 @@
             "total": "The payments are more than the final price.",
             "customer": "Choose a customer or add a new one.",
             "units_required": "Choose at least one unit.",
-            "units_invalid": "The chosen units have another booking type.",
-            "taken": "The chosen units are booked or blocked on: {days}. Choose other dates."
+            "units_invalid": "The chosen units have another booking type."
           },
           "customer": {
             "search": "Search the customer by name or number",
@@ -1142,6 +1084,7 @@
             "escorts": "Companions",
             "booking": "Booking information",
             "loading": "Pricing…",
+            "idle": "Complete the booking and customer step to see the price.",
             "discount": "Rent discount",
             "tax": "Tax amount",
             "taxRate": "Tax amount {rate}%",
@@ -1149,14 +1092,8 @@
             "total": "Total",
             "final": "Final price",
             "paid": "Amount paid",
-            "remaining": "Remaining",
-            "per": {
-              "night": "{count, plural, one {night} other {nights}}",
-              "hour": "{count, plural, one {hour} other {hours}}"
-            }
-          },
-          "bookedDays": "Booked or blocked days of the chosen units:",
-          "someHours": "{day} (hours: {hours})"
+            "remaining": "Remaining"
+          }
         },
         "filters": {
           "clear": "Clear filters"
@@ -1182,12 +1119,11 @@
         },
         "duration": {
           "nights": "{count, plural, one {# night} other {# nights}}",
-          "days": "{count, plural, one {# day} other {# days}}",
           "hours": "{count, plural, one {# hour} other {# hours}}"
         },
         "source": {
           "with_u": "Online (With U)",
-          "reception": "Reception"
+          "reception": "Reception booking"
         },
         "drawer": {
           "title": "Booking details",
@@ -1209,41 +1145,6 @@
             "from": "The check-in is not valid.",
             "to": "The check-out is not valid.",
             "order": "The check-out must be after the check-in."
-          }
-        },
-        "countdown": {
-          "label": "Time left to pay: {hours} h {minutes} min {seconds} s"
-        },
-        "banner": {
-          "refused": {
-            "title": "Cancelled",
-            "body": "The host refused the request",
-            "reason": "Reason: {reason}"
-          },
-          "paymentDue": {
-            "title": "Awaiting payment",
-            "body": "The request was accepted. The booking is cancelled automatically if it is not paid within {hours} hours."
-          }
-        },
-        "request": {
-          "accept": "Accept",
-          "refuse": "Refuse",
-          "acceptLabel": "Accept booking request {code}",
-          "refuseLabel": "Refuse booking request {code}",
-          "acceptTitle": "Accept the booking request",
-          "acceptBody": "The request will be accepted and its status changed to “Awaiting payment”. It is cancelled automatically if the guest does not pay within {hours} hours.",
-          "acceptConfirm": "Accept request",
-          "refuseTitle": "Cancel booking",
-          "refuseBody": "The booking request will be refused and its status changed to “Cancelled”.",
-          "refuseConfirm": "Cancel booking",
-          "reason": "Reason for refusing (optional)",
-          "reasonPlaceholder": "Write the reason",
-          "close": "Close",
-          "back": "Back",
-          "working": "Working…",
-          "problems": {
-            "passed": "A request cannot be refused after its start date.",
-            "already_cancelled": "This request is already cancelled."
           }
         }
       },
@@ -1279,7 +1180,7 @@
         },
         "columns": {
           "unit": "Unit",
-          "category": "Place type",
+          "category": "Category",
           "guests": "Capacity",
           "price": "Price",
           "status": "Status",
@@ -1355,10 +1256,9 @@
             "description": "Description"
           },
           "fields": {
-            "code": "System code",
-            "unitNumber": "Unit number",
+            "code": "Unit number",
             "property": "Property",
-            "category": "Place type",
+            "category": "Category",
             "unitType": "Unit type",
             "hosting": "Hosting type",
             "entryMethod": "Entry method",
@@ -1417,10 +1317,6 @@
             "hints": {
               "description": "Guests see it on the unit page.",
               "coordinates": "Optional: the property on the map, e.g. 24.7136 and 46.6753."
-            },
-            "placeholders": {
-              "lat": "e.g. 24.7136",
-              "lng": "e.g. 46.6753"
             }
           },
           "unit": {
@@ -1440,9 +1336,8 @@
             },
             "fields": {
               "title": "Unit name",
-              "unitNumber": "Unit number",
               "description": "Description",
-              "category": "Place type",
+              "category": "Category",
               "unitType": "Unit type",
               "hosting": "Hosting type",
               "entryMethod": "Entry method",
@@ -1460,7 +1355,7 @@
             },
             "hints": {
               "price": "A whole number, no decimals.",
-              "rooms": "How many bedrooms, bathrooms and beds the unit has.",
+              "rooms": "Room counts are saved with the unit type.",
               "approval": "An admin reviews new units before guests can see them.",
               "photos": "JPG, PNG or WebP, up to 5 MB each and 20 MB per save. The cover is shown first on the cards.",
               "coverReplace": "Pick a photo to replace the current cover.",
@@ -1490,9 +1385,7 @@
             "photo_type": "Pick JPG, PNG or WebP photos.",
             "photo_size": "A photo is larger than 5 MB.",
             "photo_count": "Too many photos for one save.",
-            "photo_total": "The photos are larger than 20 MB together; save them in parts.",
-            "letters": "Use at least one letter (Arabic or English), not only symbols or numbers.",
-            "unit_number_taken": "Another unit of this property has this number. Choose another number."
+            "photo_total": "The photos are larger than 20 MB together; save them in parts."
           },
           "failure": {
             "invalid": "Check the marked fields and try again.",
@@ -1503,8 +1396,7 @@
             "session": "Your session ended. Please sign in again.",
             "photos": "The unit's data was saved, but not its photos."
           }
-        },
-        "unitNumber": "Unit {number}"
+        }
       },
       "prices": {
         "title": "Price list",
@@ -1540,7 +1432,7 @@
           "priceList": "Price list",
           "perDay": "Per day:",
           "perHour": "Per hour:",
-          "week": "7-day stay discount:",
+          "week": "Price for every 7 days:",
           "deposit": "Deposit",
           "depositPercent": "Deposit percent:",
           "edit": "Edit the prices of {name}"
@@ -1846,9 +1738,7 @@
           "photo_count": "Too many gallery photos.",
           "photo_total": "The photos together are larger than 20 MB.",
           "video_type": "Choose an MP4, WebM or MOV video.",
-          "video_size": "The video is larger than 25 MB.",
-          "letters": "Use at least one letter (Arabic or English), not only symbols or numbers.",
-          "taken": "Another unit of this property has this number. Choose another number."
+          "video_size": "The video is larger than 25 MB."
         },
         "failure": {
           "invalid": "Check this step and try again.",
@@ -1860,8 +1750,7 @@
           "photos": "The unit was saved, but its photos were not.",
           "video": "The unit was saved, but the video could not be uploaded.",
           "continue": "Continue to my properties"
-        },
-        "requiredMark": "required"
+        }
       },
       "terms": {
         "title": "Property terms",
@@ -2242,8 +2131,7 @@
           "foldLine": "Fold item {number}",
           "unfoldLine": "Open item {number}",
           "noCustomers": "No customers yet. Add one on the customers page first.",
-          "noProducts": "No products yet. A product is optional on a sales invoice: type the item name and price, then save.",
-          "addProduct": "Add a product",
+          "noProducts": "No products yet. Add one in the inventory first.",
           "create": "Create invoice",
           "creating": "Creating…",
           "types": {
@@ -2273,12 +2161,12 @@
             "coupon": "Coupon",
             "line": {
               "name": "Item name",
-              "product": "Product (optional)",
+              "product": "Product",
               "quantity": "Quantity",
               "unit": "Unit",
               "price": "Price",
               "tax": "Tax",
-              "category": "Item category"
+              "category": "Item name"
             }
           },
           "placeholders": {
@@ -2299,12 +2187,12 @@
             "hasCoupon": "",
             "line": {
               "name": "Item name",
-              "product": "No product",
+              "product": "Product",
               "quantity": "Quantity",
               "unit": "Unit",
               "price": "Price",
               "tax": "Tax",
-              "category": "Item category"
+              "category": "Item name"
             }
           },
           "clientCard": "Customer details",
@@ -2952,7 +2840,6 @@
             "overtimeAmount": "Overtime amount",
             "rewards": "Total bonuses",
             "discounts": "Total deductions",
-            "socialInsurance": "Social insurance",
             "advances": "Total advances",
             "pledges": "Total custody",
             "net": "Net salary"
@@ -3371,7 +3258,7 @@
               "overtime": "Are there extra shifts?",
               "overtimeStart": "Overtime start",
               "overtimeEnd": "Overtime end",
-              "socialWelfare": "Social insurance plan",
+              "socialWelfare": "Social insurance",
               "calculationMethod": "Calculation method",
               "dashboard": "Has a dashboard login?",
               "loginName": "Username",
@@ -3414,13 +3301,6 @@
             "choose": "Choose",
             "noTypes": "No employee types",
             "noPermissions": "No permissions are defined yet.",
-            "noPlan": "No social insurance",
-            "planOption": "{name} ({share}%)",
-            "planHint": "Each month {share}% of (salary + housing allowance) is taken from the net salary.",
-            "noPlanHint": "No plan: no social insurance is taken from the salary.",
-            "noPlans": "No social insurance plans yet.",
-            "addPlan": "Add a plan",
-            "permissionWorkspace": "Owner workspace",
             "showPassword": "Show password",
             "hidePassword": "Hide password",
             "cancel": "Cancel",
@@ -3437,8 +3317,7 @@
               "date": "Enter a valid date.",
               "time": "Enter a valid time.",
               "phone": "Enter a valid mobile number.",
-              "password_min": "At least 8 characters.",
-              "plan": "Choose a plan from the list."
+              "password_min": "At least 8 characters."
             },
             "failure": {
               "invalid": "Check the marked fields.",
@@ -3657,9 +3536,7 @@
             "session": "Your session ended. Sign in again.",
             "lookups": "Suppliers, products and payment terms could not be loaded. Reload the page and try again."
           },
-          "editTitle": "Edit invoice",
-          "productRequired": "A purchase invoice needs a product on every line, and there are no products yet. Add the products first, then create the invoice.",
-          "addProduct": "Add a product"
+          "editTitle": "Edit invoice"
         },
         "details": {
           "title": "Invoice details",
@@ -3915,7 +3792,7 @@
           "title": "Custody",
           "filtersLabel": "Search custody",
           "search": "Search custody by number, employee name, job title or receiving place",
-          "add": "Add custody",
+          "add": "Add invoice",
           "count": "{count} custody records",
           "shown": "Showing {count} of {total} custody records",
           "error": "Could not load the custody records.",
@@ -4073,8 +3950,7 @@
           "shown": "Showing {count} of {total} products",
           "empty": {
             "title": "No products in this warehouse",
-            "body": "Products added to this warehouse show here.",
-            "add": "Add a product"
+            "body": "Products added to this warehouse show here."
           },
           "columns": {
             "number": "ID",
@@ -4238,7 +4114,8 @@
             },
             "reminders": {
               "title": "Reminders",
-              "note": "Get important reminders about your bookings, listings and account activity."
+              "note": "Get important reminders about your bookings, listings and account activity.",
+              "channelTitle": "Reminders"
             },
             "messages": {
               "title": "Guest and host messages",
@@ -4246,792 +4123,87 @@
               "channelTitle": "Messages"
             }
           },
-          "smsNote": "By subscribing to text messages, you agree to receive automated marketing messages from With U at <phone></phone>. To receive messages on a different number, change your mobile number on the <link>Login and security</link> page."
-        }
-      },
-      "calendar": {
-        "title": "Calendar",
-        "metaTitle": "Calendar",
-        "monthLabel": "Month shown",
-        "discountsCount": "Discounts: {count}",
-        "prevMonth": "Previous month",
-        "nextMonth": "Next month",
-        "today": "Today",
-        "pickUnit": "Choose unit",
-        "currency": "SAR",
-        "weekdays": {
-          "sunday": "Sun",
-          "monday": "Mon",
-          "tuesday": "Tue",
-          "wednesday": "Wed",
-          "thursday": "Thu",
-          "friday": "Fri",
-          "saturday": "Sat"
-        },
-        "day": {
-          "label": "{date}, {price}",
-          "noPrice": "no price",
-          "price": "{price} SAR",
-          "today": "today",
-          "blocked": "blocked",
-          "selected": "selected",
-          "past": "past day",
-          "booked": "booking {code} for {guest}, open the booking",
-          "guestUnknown": "guest"
-        },
-        "settings": {
-          "title": "Settings",
-          "tabsLabel": "Unit settings",
-          "tabs": {
-            "availability": "Availability",
-            "pricing": "Pricing"
-          },
-          "duration": "Booking length",
-          "minNights": "Minimum nights",
-          "maxNights": "Maximum nights",
-          "noLimit": "-",
-          "window": "Availability",
-          "windowValue": "{count, plural, one {# month ahead} other {# months ahead}}",
-          "windowHint": "How many months ahead guests can book",
-          "edit": "Edit {name}",
-          "basePrice": "Base price · per night",
-          "basePriceHour": "Base price · per hour",
-          "discounts": "Discounts",
-          "enabledCount": "{count} on",
-          "discountsHint": "Adjust prices to attract more guests.",
-          "discountOff": "-",
-          "save": "Save",
-          "cancel": "Cancel"
-        },
-        "night": {
-          "title": "Night",
-          "range": "{count, plural, one {# night} other {# nights}}",
-          "dayTitle": "Day",
-          "dayRange": "{count, plural, one {# day} other {# days}}",
-          "close": "Close",
-          "statusLabel": "Status of the selected days",
-          "available": "Available",
-          "blocked": "Blocked",
-          "price": "Price",
-          "pricePlaceholder": "Mixed",
-          "skipped": "{count, plural, one {# day has a booking and will not change.} other {# days have a booking and will not change.}}",
-          "nothing": "No day in the selection can change."
-        },
-        "saved": "Saved",
-        "errors": {
-          "required": "Enter a value.",
-          "number": "Enter a valid number (2 decimals at most).",
-          "integer": "Enter a whole number.",
-          "min": "The value is too small.",
-          "max": "The value is too large.",
-          "maxAfterMin": "Maximum nights must be more than minimum nights.",
-          "invalid": "Check the value and try again.",
-          "session": "Your session ended, sign in again.",
-          "not_found": "This unit was not found.",
-          "rate_limited": "Too many requests, try again in a minute.",
-          "backend": "Could not save.",
-          "unavailable": "The server is not available now, try again later."
-        },
-        "empty": {
-          "title": "No units yet",
-          "text": "Add a property with a complete unit to see it in the calendar.",
-          "action": "Properties and units"
-        },
-        "error": {
-          "title": "The calendar could not be loaded.",
-          "retry": "Try again"
-        }
-      },
-      "productSettings": {
-        "title": "Product settings",
-        "crumb": "Product settings",
-        "filtersLabel": "Search and columns",
-        "add": "Add",
-        "actionsOf": "Actions of {name}",
-        "edit": "Edit",
-        "delete": "Delete",
-        "close": "Close",
-        "confirm": "Confirm",
-        "cancel": "Cancel",
-        "imageOf": "Image of {name}",
-        "noImage": "No image",
-        "columns": {
-          "number": "ID",
-          "name": "Name",
-          "symbol": "Short name",
-          "image": "Image",
-          "description": "Description",
-          "actions": "Action"
-        },
-        "empty": {
-          "filteredTitle": "Nothing matches the search",
-          "filteredBody": "Try another name or number, or clear the search.",
-          "clear": "Clear search"
-        },
-        "kinds": {
-          "units": {
-            "title": "Units",
-            "count": "{count, plural, =0 {No units} one {# unit} other {# units}}",
-            "shown": "Showing {count} of {total, plural, one {# unit} other {# units}}",
-            "error": "Units could not be loaded",
-            "empty": {
-              "title": "No units yet",
-              "body": "Add units of measure (piece, box…) to pick them on your products."
-            },
-            "notice": {
-              "created": "The unit was added.",
-              "updated": "The unit's changes were saved.",
-              "deleted": "The unit was deleted."
-            },
-            "form": {
-              "addTitle": "Add unit",
-              "addBody": "Fill in the following to add a unit to the system.",
-              "editTitle": "Edit unit",
-              "editBody": "Edit the unit's data"
-            },
-            "delete": {
-              "title": "Are you sure you want to delete the unit?",
-              "body": "You cannot restore the unit after deleting it!"
-            }
-          },
-          "categories": {
-            "title": "Categories",
-            "count": "{count, plural, =0 {No categories} one {# category} other {# categories}}",
-            "shown": "Showing {count} of {total, plural, one {# category} other {# categories}}",
-            "error": "Categories could not be loaded",
-            "empty": {
-              "title": "No categories yet",
-              "body": "Add categories to group your products."
-            },
-            "notice": {
-              "created": "The category was added.",
-              "updated": "The category's changes were saved.",
-              "deleted": "The category was deleted."
-            },
-            "form": {
-              "addTitle": "Add category",
-              "addBody": "Fill in the following to add a category to the system.",
-              "editTitle": "Edit category",
-              "editBody": "Edit the category's data"
-            },
-            "delete": {
-              "title": "Are you sure you want to delete the category?",
-              "body": "You cannot restore the category after deleting it!"
-            }
-          },
-          "brands": {
-            "title": "Brands",
-            "count": "{count, plural, =0 {No brands} one {# brand} other {# brands}}",
-            "shown": "Showing {count} of {total, plural, one {# brand} other {# brands}}",
-            "error": "Brands could not be loaded",
-            "empty": {
-              "title": "No brands yet",
-              "body": "Add your products' brands, each with its image."
-            },
-            "notice": {
-              "created": "The brand was added.",
-              "updated": "The brand's changes were saved.",
-              "deleted": "The brand was deleted."
-            },
-            "form": {
-              "addTitle": "Add brand",
-              "addBody": "Fill in the following to add a brand to the system.",
-              "editTitle": "Edit brand",
-              "editBody": "Edit the brand's data"
-            },
-            "delete": {
-              "title": "Are you sure you want to delete the brand?",
-              "body": "You cannot restore the brand after deleting it!"
-            }
-          }
-        },
-        "form": {
-          "save": "Save",
-          "saving": "Saving…",
-          "cancel": "Cancel",
-          "fields": {
-            "name": "Name",
-            "symbol": "Short name",
-            "description": "Description"
-          },
-          "placeholders": {
-            "name": "Name",
-            "symbol": "Short name",
-            "description": "Enter the description"
-          },
-          "image": {
-            "label": "Image",
-            "choose": "Choose the file from your device",
-            "browse": "Browse files",
-            "change": "Change the image",
-            "remove": "Remove the image",
-            "preview": "Image preview"
-          },
-          "errors": {
-            "required": "This field is required.",
-            "tooLong": "The text is longer than {max} characters.",
-            "file_type": "Choose a JPG, PNG or WebP image.",
-            "file_size": "The image is larger than {max} MB."
-          },
-          "failure": {
-            "invalid": "Check the marked fields and try again.",
-            "backend": "The server did not accept the data.",
-            "not_found": "The record was not found. It may have been deleted.",
-            "unavailable": "The server could not be reached. Try again.",
-            "rate_limited": "Too many requests. Wait a moment and try again.",
-            "session": "Your session ended. Sign in again."
-          }
-        },
-        "deleteFailure": {
-          "invalid": "The record could not be deleted.",
-          "backend": "The server refused the delete.",
-          "not_found": "The record was not found. It may have been deleted.",
-          "unavailable": "The server could not be reached. Try again.",
-          "rate_limited": "Too many requests. Wait a moment and try again.",
-          "session": "Your session ended. Sign in again."
-        }
-      },
-      "productList": {
-        "title": "Products",
-        "filtersLabel": "Search and columns",
-        "add": "Add",
-        "settings": "Product settings",
-        "actionsOf": "Actions for {name}",
-        "edit": "Edit",
-        "delete": "Delete",
-        "deleteDialog": {
-          "title": "Delete this product?",
-          "body": "The product leaves the lists; invoices that used it stay as they are."
-        },
-        "close": "Close",
-        "confirm": "Confirm",
-        "cancel": "Cancel",
-        "count": "{count, plural, =0 {No products} one {# product} other {# products}}",
-        "shown": "Showing {count} of {total, plural, one {# product} other {# products}}",
-        "error": "Could not load the products",
-        "empty": {
-          "title": "No products yet",
-          "body": "Add your products to pick them on purchase and sales invoices.",
-          "filteredTitle": "No products match the search",
-          "filteredBody": "Try another name or code, or clear the search.",
-          "clear": "Clear search"
-        },
-        "notice": {
-          "created": "The product was added.",
-          "updated": "The product changes were saved.",
-          "deleted": "The product was deleted."
-        },
-        "columns": {
-          "number": "ID",
-          "name": "Product name",
-          "code": "Product code",
-          "category": "Category",
-          "brand": "Brand",
-          "unit": "Sale unit",
-          "warehouse": "Warehouse",
-          "purchasePrice": "Purchase price",
-          "sellingPrice": "Selling price",
-          "quantity": "Quantity",
-          "actions": "Actions"
-        },
-        "form": {
-          "addTitle": "Add product",
-          "addBody": "Fill in the details below to add a product.",
-          "editTitle": "Edit product",
-          "editBody": "Edit the product details",
-          "save": "Save",
-          "saving": "Saving…",
-          "cancel": "Cancel",
-          "choose": "Choose",
-          "fields": {
-            "name": "Product name",
-            "code": "Product code",
-            "details": "Product details",
-            "categoryId": "Category",
-            "brandId": "Brand",
-            "purchaseUnitId": "Purchase unit",
-            "unitId": "Sale unit",
-            "warehouseId": "Warehouse",
-            "accountId": "Account",
-            "purchasePrice": "Purchase price (SAR)",
-            "alertQuantity": "Low stock alert quantity",
-            "forSale": "For sale",
-            "sellingPrice": "Selling price (SAR)",
-            "taxId": "Tax",
-            "taxType": "Tax type"
-          },
-          "placeholders": {
-            "name": "Product name",
-            "code": "e.g. COLA-330",
-            "details": "A short description of the product"
-          },
-          "taxTypes": {
-            "excluded": "Price excludes tax",
-            "included": "Price includes tax"
-          },
-          "hints": {
-            "forSale": "Shown at its selling price on sales invoices.",
-            "sellingRequired": "A selling price is required because the product is for sale.",
-            "sellingOptional": "The selling price is optional while the product is not for sale."
-          },
-          "needs": {
-            "body": "To add a product you first need:",
-            "units": "Add a unit",
-            "categories": "Add a category",
-            "brands": "Add a brand",
-            "warehouses": "Add a warehouse"
-          },
-          "errors": {
-            "required": "This field is required.",
-            "tooLong": "The text is longer than {max} characters.",
-            "number": "Enter a valid amount (2 decimals at most).",
-            "integer": "Enter a whole number.",
-            "choice": "Choose from the list."
-          },
-          "failure": {
-            "invalid": "Check the marked fields and try again.",
-            "backend": "The server did not accept the data.",
-            "not_found": "The product was not found. It may have been deleted.",
-            "unavailable": "Could not reach the server. Try again.",
-            "rate_limited": "Too many requests. Wait a moment and try again.",
-            "session": "Your session ended. Sign in again.",
-            "choices": "Could not load the units, categories, brands and warehouses. Try again."
-          }
-        },
-        "deleteFailure": {
-          "invalid": "Could not delete.",
-          "backend": "The server refused the delete.",
-          "not_found": "The product was not found. It may have been deleted.",
-          "unavailable": "Could not reach the server. Try again.",
-          "rate_limited": "Too many requests. Wait a moment and try again.",
-          "session": "Your session ended. Sign in again."
+          "smsNote": "By subscribing to text messages, you agree to receive automated marketing messages from With U at <phone></phone>. To receive messages on a different number, update your phone number settings on the personal information page."
         }
       }
     },
-    "stay": {
-      "meta": {
-        "fallbackTitle": "Stay details",
-        "notFoundTitle": "Stay not available"
-      },
-      "breadcrumb": {
-        "label": "Breadcrumb",
-        "home": "Home",
-        "stays": "All stays",
-        "current": "Stay details"
-      },
-      "eyebrow": "Stay details / WITHU STAYS",
-      "save": "Save",
-      "saved": "Saved",
-      "saveHint": "Sign in to save this stay to your favourites",
-      "favouritesList": "Favourites",
-      "share": "Share",
-      "copied": "Link copied",
-      "gallery": {
-        "label": "Photos of the stay",
-        "counter": "{current} / {total}",
-        "allPhotos": "Show photos",
-        "video": "Show video",
-        "videoTitle": "Video of the stay",
-        "photosTitle": "Photos of the stay ({count})",
-        "photo": "Photo {n} of {total}",
-        "prev": "Previous photo",
-        "next": "Next photo",
-        "close": "Close",
-        "noPhotos": "No photos of this stay yet"
-      },
-      "instant": "Instant booking",
-      "onRequest": "Booking on request",
-      "upTo": "Up to {count, plural, =1 {1 guest} other {# guests}}",
-      "guestsCount": "Guests",
-      "countsLabel": "About the stay",
-      "sections": {
-        "description": "Description",
-        "mainItems": "Highlights",
-        "facilities": "Facilities",
-        "rules": "Rules and exceptions",
-        "times": "Check-in and check-out",
-        "price": "Price and discounts",
-        "services": "Extra services",
-        "rating": "Rating details",
-        "location": "Where you will stay",
-        "reviews": "Guest reviews",
-        "host": "Meet your host",
-        "terms": "Terms and policies"
-      },
-      "facilities": {
-        "features": "Features",
-        "safety": "Safety",
-        "exceptional": "Exceptional features"
-      },
-      "rules": {
-        "text": "Rules",
-        "exceptions": "Exceptions"
-      },
-      "times": {
-        "checkIn": "Check-in",
-        "checkOut": "Check-out",
-        "entry": "Entry method"
-      },
-      "price": {
-        "label": "Price",
-        "perNight": "night",
-        "perHour": "hour",
-        "offer": "Discount offer",
-        "offerPercent": "{value}% off until {date}",
-        "offerFixed": "{value} SAR off until {date}",
-        "deal": "Deal",
-        "dealText": "First night at {price} SAR until {date}",
-        "deposit": "Deposit"
-      },
-      "services": {
-        "required": "Required",
-        "optional": "Optional"
-      },
-      "rating": {
-        "stay": "Stay rating",
-        "outOf": "Rated {rating} out of 5",
-        "accuracy": "Accuracy",
-        "checkIn": "Check-in",
-        "communication": "Communication",
-        "cleanliness": "Cleanliness",
-        "value": "Value"
-      },
-      "map": {
-        "label": "Location of the stay on the map",
-        "zoomIn": "Zoom in",
-        "zoomOut": "Zoom out",
-        "loading": "Loading the map…"
-      },
-      "reviews": {
-        "prev": "Previous reviews",
-        "next": "Next reviews",
-        "none": "No reviews yet",
-        "stars": "{rating} out of 5"
-      },
-      "host": {
-        "details": "Host details",
-        "role": "Host",
-        "responseRate": "Response rate {rate}%",
-        "responseTime": {
-          "within_hour": "Responds within an hour",
-          "within_few_hours": "Responds within a few hours",
-          "within_day": "Responds within a day",
-          "more_than_day": "Responds in more than a day"
+    "content": {
+      "badge": "With you every step · WithU",
+      "updated": "Last updated: <b>{date}</b>",
+      "contents": "On this page",
+      "empty": "This page has no content yet.",
+      "errorTitle": "The page could not be loaded",
+      "error": "The page could not be loaded right now. Please try again shortly.",
+      "terms": {
+        "meta": {
+          "title": "Terms and conditions",
+          "description": "The terms that govern the use of the WithU platform, and your rights and responsibilities before using our services."
         },
-        "contact": "Contact the host"
+        "heroTitle": "A clear experience.. <hl>and transparent terms</hl>",
+        "heroDescription": "Read the terms that govern the use of the WithU platform, and learn your rights and responsibilities before using our services.",
+        "title": "Terms and conditions",
+        "subtitle": "The terms that govern your use of the WithU platform and its services."
+      },
+      "privacy": {
+        "meta": {
+          "title": "Privacy policy",
+          "description": "How WithU handles your information, keeps it private, and what your rights are."
+        },
+        "heroTitle": "<hl>Your privacy</hl> matters to us",
+        "heroDescription": "We believe clarity and trust are the basis of every great experience. Learn about our policies, know your rights, and contact us whenever you need.",
+        "title": "Privacy policy",
+        "subtitle": "How we handle your information and keep it private while you use the WithU platform."
       },
       "contact": {
-        "title": "Contact {name}",
-        "body": "Write your question about this stay. The host's reply reaches you in the WithU app.",
-        "label": "Your message",
-        "placeholder": "Hello, I would like to ask about…",
-        "send": "Send",
-        "sending": "Sending…",
-        "cancel": "Cancel",
-        "close": "Close",
-        "sent": "Your message was sent to the host. Replies reach you in the WithU app.",
-        "empty": "Write your message first"
-      },
-      "terms": {
-        "conditions": "Conditions",
-        "insurance": "Refundable insurance",
-        "insuranceText": "{amount} SAR insurance, refunded after the stay; not part of the booking total.",
-        "policy": "Cancellation policy",
-        "freeCancellation": "Free cancellation",
-        "freeCancellationText": "Free cancellation up to {days, plural, =1 {1 day} other {# days}} before arrival."
-      },
-      "report": {
-        "link": "Report this listing",
-        "title": "Report this listing",
-        "reason": "Reason",
-        "choose": "Choose a reason",
-        "details": "Details (optional)",
-        "send": "Send report",
-        "sending": "Sending…",
-        "cancel": "Cancel",
-        "close": "Close",
-        "sent": "Thank you, your report was sent and will be reviewed.",
-        "noReasons": "No report reasons are available right now.",
-        "pickReason": "Choose a reason for the report"
-      },
-      "box": {
-        "label": "Book the stay",
-        "perNight": "night",
-        "perHour": "hour",
-        "reviews": "({count})",
-        "modeLabel": "Booking type",
-        "byDay": "By day",
-        "byHour": "By hour",
-        "checkIn": "Check-in",
-        "checkOut": "Check-out",
-        "date": "Date",
-        "datePlaceholder": "YY/MM/DD",
-        "startHour": "Start hour",
-        "endHour": "End hour",
-        "hourPlaceholder": "--:--",
-        "calendarTitle": "Choose your dates",
-        "calendarDayTitle": "Choose the day",
-        "clearDates": "Clear dates",
-        "done": "Done",
-        "adults": "Adults",
-        "adultsHint": "13 years or older",
-        "children": "Children",
-        "childrenHint": "2 to 12 years",
-        "increase": "Add {label}",
-        "decrease": "Remove {label}",
-        "extras": "Extra services",
-        "book": "Book",
-        "request": "Request to book",
-        "notCharged": "You won't be charged yet",
-        "pickDates": "Choose your dates to see the price",
-        "pickHours": "Choose the day and the start and end hours to see the price",
-        "pickAdult": "Add at least one adult",
-        "minStay": "The shortest stay is {count, plural, =1 {1 night} other {# nights}}",
-        "maxStay": "The longest stay is {count, plural, =1 {1 night} other {# nights}}",
-        "quoting": "Calculating the price…",
-        "quoteError": "The price could not be calculated, try again.",
-        "rateLimited": "Too many requests, wait a minute and try again.",
-        "nights": "{count, plural, =1 {1 night} other {# nights}}",
-        "hours": "{count, plural, =1 {1 hour} other {# hours}}",
-        "line": "{label} {count} × {price}",
-        "groups": {
-          "deal": "Deal price",
-          "sunday": "Sunday",
-          "monday": "Monday",
-          "tuesday": "Tuesday",
-          "wednesday": "Wednesday",
-          "thursday": "Thursday",
-          "friday": "Friday",
-          "saturday": "Saturday"
+        "meta": {
+          "title": "Contact us",
+          "description": "Send your question or note to the WithU team, or reach us by email and phone."
         },
-        "discounts": "Automatic discounts",
-        "fee": "WithU fee",
-        "vat": "VAT {percent}%",
-        "total": "Total",
-        "payNow": "Due now (deposit)",
-        "payLater": "Remaining later"
-      },
-      "notFound": {
-        "title": "This stay is not available",
-        "body": "It may have been removed or is no longer open for booking.",
-        "back": "Browse stays"
-      },
-      "error": {
-        "title": "The stay could not be shown",
-        "body": "A connection error happened, try again in a moment."
-      }
-    },
-    "checkout": {
-      "meta": {
-        "title": "Review your booking"
-      },
-      "breadcrumb": {
-        "label": "Breadcrumb",
-        "home": "Home",
-        "stays": "All stays",
-        "stay": "Stay details",
-        "current": "Booking"
-      },
-      "eyebrow": "Booking",
-      "title": "Review your booking details",
-      "subtitle": "Check the details before you complete the booking.",
-      "unit": {
-        "title": "Unit summary",
-        "rating": "Rating {rating}"
-      },
-      "trip": {
-        "title": "Dates and guests",
-        "edit": "Edit",
-        "dates": "Stay dates",
-        "date": "Booking date",
-        "hours": "Hours",
-        "guests": "Guests",
-        "guestsValue": "{total, plural, one {# guest} other {# guests}} · {adults} {adults, plural, one {adult} other {adults}} · {children} {children, plural, one {child} other {children}}",
-        "editTitle": "Edit dates and guests",
-        "apply": "Apply",
-        "cancel": "Cancel",
-        "pickDates": "Pick the check-in and check-out days",
-        "pickHours": "Pick the day and the start and end hours",
-        "pickAdult": "Add at least one adult"
-      },
-      "services": {
-        "title": "Extra services",
-        "hint": "Pick what suits you",
-        "required": "Required service",
-        "optional": "Optional service"
-      },
-      "coupon": {
-        "title": "Discount code",
-        "label": "Discount code",
-        "placeholder": "Enter the discount code",
-        "apply": "Apply",
-        "remove": "Remove",
-        "applied": "The coupon was applied",
-        "invalid": "This coupon is not valid, has expired or is no longer available.",
-        "empty": "Type the discount code first."
-      },
-      "note": {
-        "title": "Note to the host",
-        "optional": "Optional",
-        "label": "Note to the host",
-        "placeholder": "Write a note to the host (e.g. we arrive after 10 pm)"
-      },
-      "gift": {
-        "title": "Book for someone else",
-        "hint": "Gift · optional",
-        "toggle": "This booking is for someone else",
-        "name": "Name",
-        "namePlaceholder": "Guest name",
-        "company": "Company name",
-        "companyPlaceholder": "Company name",
-        "phone": "Mobile number",
-        "phonePlaceholder": "5XXXXXXXX",
-        "countryCode": "+966",
-        "identity": "ID / iqama number",
-        "identityPlaceholder": "ID / iqama number",
-        "errors": {
-          "phoneRequired": "The mobile number is required.",
-          "phoneInvalid": "Enter a valid 9-digit Saudi mobile starting with 5.",
-          "identityRequired": "The ID / iqama number is required.",
-          "identityInvalid": "The ID / iqama number is too long."
+        "heroTitle": "We are here <hl>to listen</hl>",
+        "heroDescription": "The WithU team is ready to help you and answer your questions. Send us your message and we will be happy to get in touch.",
+        "title": "Contact us",
+        "subtitle": "We are glad to hear from you. Send your question and we will help you as soon as possible.",
+        "team": "WithU team",
+        "form": {
+          "label": "Contact form",
+          "name": "Full name",
+          "namePlaceholder": "Write your full name",
+          "email": "Email",
+          "emailPlaceholder": "name@example.com",
+          "phone": "Mobile number",
+          "phonePlaceholder": "05XXXXXXXX",
+          "message": "Your message",
+          "messagePlaceholder": "Write the details of your question here...",
+          "submit": "Send message",
+          "sending": "Sending...",
+          "sent": "Your message was sent. We will get back to you soon.",
+          "errors": {
+            "fields": "Check the highlighted fields and send again.",
+            "rate_limited": "Too many requests in a short time. Please try again in a minute.",
+            "unavailable": "Your message could not be sent right now. Please try again.",
+            "name": {
+              "required": "Enter your full name.",
+              "tooLong": "The name is longer than 255 characters."
+            },
+            "email": {
+              "invalid": "Enter a valid email, like name@example.com."
+            },
+            "phone": {
+              "invalid": "Enter a valid mobile number, like 05XXXXXXXX."
+            },
+            "message": {
+              "required": "Write your message.",
+              "tooLong": "The message is longer than 5000 characters."
+            }
+          }
+        },
+        "side": {
+          "title": "Let us hear from you",
+          "body": "Whether you have a question, a note or need help, you can reach us through our official support channels.",
+          "email": "Email",
+          "phone": "Phone",
+          "hours": "Working hours"
         }
-      },
-      "terms": {
-        "title": "Terms and cancellation policy",
-        "agree": "I agree to the booking's <terms>terms</terms> and <policy>cancellation policy</policy>.",
-        "required": "Agree to the terms and the cancellation policy first.",
-        "conditions": "Host terms",
-        "policy": "Cancellation policy",
-        "none": "The host added no text here.",
-        "freeCancel": "Free cancellation up to {count, plural, one {# day} other {# days}} before arrival.",
-        "close": "Close"
-      },
-      "price": {
-        "title": "Price details",
-        "discounts": "Automatic discounts",
-        "coupon": "Coupon ({code})",
-        "fee": "WithU fee",
-        "vat": "VAT {percent}%",
-        "total": "Total",
-        "quoting": "Calculating the price…",
-        "insurance": "Refundable insurance of {amount} SAR: not in the total and not paid online; settled with the host under their terms.",
-        "error": "The price could not be calculated.",
-        "retry": "Try again",
-        "label": "Price summary"
-      },
-      "pay": {
-        "title": "Payment method",
-        "deposit": "Pay the deposit only",
-        "full": "Pay the full amount",
-        "later": "Remaining later",
-        "laterNote": "The rest is paid to the host on arrival.",
-        "requestNote": "Nothing is charged now: you choose the deposit or the full amount after the host accepts."
-      },
-      "submit": {
-        "pay": "Pay",
-        "request": "Request to book",
-        "working": "Working…",
-        "opening": "Opening the payment page…"
-      },
-      "errors": {
-        "title": "The booking was not completed",
-        "coupon": "The coupon is no longer available. Remove it or try another code.",
-        "expired": "The price is no longer valid (30 minutes passed or an offer changed). Refresh the price, then book.",
-        "refresh": "Refresh the price",
-        "taken": "The unit is no longer available on these dates: someone else just booked it.",
-        "otherDates": "Pick other dates",
-        "gateway": "The payment page could not be opened now. If the booking was created, it waits for its payment in “My bookings”, where you can pay it.",
-        "myBookings": "My bookings",
-        "not_payable": "This booking no longer waits for a payment.",
-        "session": "Your session ended. Sign in again.",
-        "rate_limited": "Too many requests, wait a minute and try again.",
-        "unavailable": "The server could not be reached, try again.",
-        "invalid": "Check the booking details and try again.",
-        "backend": "The booking was not made.",
-        "giftFailed": "The booking was created, but the other person's details could not be saved.",
-        "continuePay": "Continue to payment",
-        "viewRequest": "View the request"
-      },
-      "notFound": {
-        "title": "This booking cannot be completed",
-        "body": "The booking link is not valid or has expired. Pick the dates and guests on the stay page.",
-        "back": "Back to the stay"
-      },
-      "bar": {
-        "total": "Total",
-        "now": "Due now"
-      }
-    },
-    "bookingResult": {
-      "meta": {
-        "payment": "Payment result",
-        "requested": "Request sent"
-      },
-      "number": "Booking number",
-      "details": "Booking details",
-      "requested": {
-        "title": "Your request was sent to the host",
-        "body": "Your request reached the host and waits for their review. You do not pay now: you can pay once the request is accepted, and we will notify you as soon as the status changes.",
-        "badge": "Waiting for the host",
-        "notice": "You will be notified when the host accepts the request. After that, you can pay the deposit or the full amount from My bookings.",
-        "follow": "Go to my bookings"
-      },
-      "pending": {
-        "title": "Confirming your payment",
-        "body": "You are back from the payment gateway. We are checking the payment now; please do not close the page or pay again.",
-        "badge": "Checking the status",
-        "notice": "Confirming the payment may take a few moments. Do not pay again before the result shows, to avoid paying twice.",
-        "slow": "We are still waiting for the payment gateway. The result will show in “My bookings” as soon as it arrives."
-      },
-      "success": {
-        "title": "Your booking is confirmed!",
-        "body": "The payment was received and your booking is confirmed. You can now follow your stay's details and contact the host.",
-        "badge": "Accepted",
-        "amounts": "Amounts",
-        "paid": "Amount paid",
-        "remaining": "Amount remaining",
-        "remainingNote": "The remaining amount is paid to the host on arrival.",
-        "notice": "Your booking is confirmed. Every detail and update of your stay is in My bookings."
-      },
-      "failed": {
-        "title": "The payment was not completed",
-        "body": "We could not confirm the payment. It may have been cancelled or an error happened while paying. Your booking still waits for its payment and you can try again.",
-        "badge": "Awaiting payment",
-        "notice": "<b>You have {hours} hours to complete the payment.</b> The booking waits for its payment during this time; after it, the booking is cancelled automatically.",
-        "retry": "Try again",
-        "working": "Opening the payment page…",
-        "reason": "Reason: {reason}",
-        "reasons": {
-          "checkout_failed": "The payment gateway did not open.",
-          "amount_mismatch": "The amount paid does not match the booking.",
-          "card_declined": "The card was declined."
-        }
-      },
-      "cancelled": {
-        "title": "The booking was cancelled",
-        "body": "This booking was cancelled before its payment was completed, so it cannot be paid now. You can book new dates on the stay page.",
-        "badge": "Cancelled"
-      },
-      "arrival": "Check-in",
-      "departure": "Check-out",
-      "nights": "Nights",
-      "hoursCount": "Hours",
-      "day": "Date",
-      "from": "From",
-      "to": "To",
-      "nightsValue": "{count, plural, one {# night} other {# nights}}",
-      "hoursValue": "{count, plural, one {# hour} other {# hours}}",
-      "myBookings": "View my bookings",
-      "contact": "Message the host",
-      "notFound": {
-        "title": "Booking not found",
-        "body": "We could not find this booking in your account.",
-        "back": "My bookings"
-      },
-      "error": {
-        "title": "The booking could not be shown",
-        "body": "A connection error happened, try again shortly.",
-        "retry": "Try again"
       }
     }
   }

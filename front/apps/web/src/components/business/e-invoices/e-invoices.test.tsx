@@ -290,11 +290,8 @@ describe("e-invoices page", () => {
       expect(html).toContain(`name="${name}"`);
     }
     expect(html).toContain('<input type="hidden" name="hasVat" value="1"/>');
-    // The line's category (the backend's category name) no longer reads as a second "اسم البند",
-    // the supply date is named, and the product is optional (QA B13).
-    expect(html).toMatch(/<label for="line\.0\.category"[^>]*>تصنيف البند/);
-    expect(html).toMatch(/<label for="supplyDate"[^>]*>تاريخ التوريد/);
-    expect(html).toMatch(/<label for="line\.0\.product"[^>]*>المنتج \(اختياري\)<\/label>/);
+    // The design's second "اسم البند" of a line (the backend's category name).
+    expect(html).toMatch(/<label for="line\.0\.category"[^>]*>اسم البند/);
     expect(html).toContain('min="2026-12-05"');
     expect(html).not.toContain(">*<");
     expect(html).toContain('<input type="hidden" name="hasDiscount" value="0"/>');

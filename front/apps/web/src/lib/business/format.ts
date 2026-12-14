@@ -42,15 +42,3 @@ export function riyadhDayOf(value: string | Date | null): string | null {
 export function initialOf(name: string): string {
   return Array.from(name.trim())[0] ?? "?";
 }
-
-const two = (n: number) => String(n).padStart(2, "0");
-
-/** Seconds -> the two-digit hours, minutes and seconds of a countdown (`23`, `44`, `51`). */
-export function countdownParts(total: number): { hours: string; minutes: string; secs: string } {
-  const s = Number.isFinite(total) ? Math.max(0, Math.floor(total)) : 0;
-  return {
-    hours: two(Math.floor(s / 3600)),
-    minutes: two(Math.floor((s % 3600) / 60)),
-    secs: two(s % 60),
-  };
-}

@@ -10,7 +10,6 @@ import {
   type UploadedFile,
 } from '../../infra/storage/storage.types';
 import { PrismaService } from '../../prisma/prisma.service';
-import { lookupSearch } from '../lookups/lookups.service';
 import { assertOwned } from '../warehouse-support';
 import {
   CombinedItemDto,
@@ -26,15 +25,6 @@ const toBool = (value: unknown): boolean =>
   [true, 'true', 1, '1'].includes(value as never);
 const decimal = (value?: number | string) =>
   value === undefined ? undefined : String(value);
-
-/** Names of the lookups a list row refers to (new, additive: the web products list shows them). */
-const NAMED = {
-  productUnit: { select: { id: true, name: true, symbol: true } },
-  purchaseUnit: { select: { id: true, name: true, symbol: true } },
-  productCategory: { select: { id: true, name: true } },
-  productBrand: { select: { id: true, name: true } },
-  wareHouse: { select: { id: true, name: true } },
-} as const;
 
 /** Tables a product refers to, for the `exists` rules. */
 type Reference =
@@ -53,26 +43,21 @@ export class ProductsService {
     @Inject(FILE_STORAGE) private readonly storage: StorageAdapter,
   ) {}
 
-  /**
-   * `type` (any value) lists only products that can be sold now, with their unit prices.
-   * `search` (new): part of the name or the code, or the readable id (`#12` or `12`). Each row
-   * also carries its units, category, brand and warehouse as `{ id, name }` (new, additive).
-   */
-  list(userId: string, page: PageRequest, type?: string, search?: unknown) {
+  /** `type` (any value) lists only products that can be sold now, with their unit prices. */
+  list(userId: string, page: PageRequest, type?: string) {
     const where: Prisma.ProductWhereInput = {
       userId,
       deletedAt: null,
       ...(type
         ? { count: { gt: 0 }, forSale: true, productType: 'product' }
         : {}),
-      ...lookupSearch(search, ['name', 'code']),
     };
     return paginateOrAll(
       async (skip, take) =>
         this.withUnitPrices(
           await this.prisma.product.findMany({
             where,
-            include: { ...NAMED, ...(type ? { unitPrices: true } : {}) },
+            include: type ? { unitPrices: true } : undefined,
             orderBy: { createdAt: 'desc' },
             skip,
             take,
@@ -195,8 +180,6 @@ export class ProductsService {
       userId,
     );
     await this.checkReferences([
-      ['account_tree_id', 'accountTree', dto.account_tree_id],
-      ['tax_id', 'tax', dto.tax_id],
       ['purchase_unit_id', 'productUnit', dto.purchase_unit_id],
       ['product_unit_id', 'productUnit', dto.product_unit_id],
       ['product_brand_id', 'productBrand', dto.product_brand_id],
@@ -213,9 +196,6 @@ export class ProductsService {
         code: dto.code,
         purchasePrice: decimal(dto.purchase_price),
         forSale: dto.for_sale === undefined ? undefined : toBool(dto.for_sale),
-        sellingPrice: decimal(dto.selling_price),
-        taxId: dto.tax_id,
-        accountTreeId: dto.account_tree_id,
         purchaseUnitId: dto.purchase_unit_id,
         productUnitId: dto.product_unit_id,
         alertQuantity: dto.alert_quantity,
@@ -338,35 +318,20 @@ export class ProductsService {
   }
 
   private withUnitPrices(
-    products: (Prisma.ProductGetPayload<{ include: typeof NAMED }> & {
+    products: (Prisma.ProductGetPayload<object> & {
       unitPrices?: object[];
     })[],
     withPrices: boolean,
   ) {
-    return products.map(
-      ({
-        unitPrices,
-        productUnit,
-        purchaseUnit,
-        productCategory,
-        productBrand,
-        wareHouse,
-        ...row
-      }) => ({
-        ...apiRow(row),
-        product_unit: productUnit,
-        purchase_unit: purchaseUnit,
-        product_category: productCategory,
-        product_brand: productBrand,
-        ware_house: wareHouse,
-        ...(withPrices
-          ? {
-              product_units_pivot: (unitPrices ?? []).map((price) =>
-                apiRow(price),
-              ),
-            }
-          : {}),
-      }),
-    );
+    return products.map(({ unitPrices, ...row }) => ({
+      ...apiRow(row),
+      ...(withPrices
+        ? {
+            product_units_pivot: (unitPrices ?? []).map((price) =>
+              apiRow(price),
+            ),
+          }
+        : {}),
+    }));
   }
 }

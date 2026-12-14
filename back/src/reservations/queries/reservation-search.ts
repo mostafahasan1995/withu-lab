@@ -57,20 +57,6 @@ export interface PaymentLine {
   bank_id: string | null;
 }
 
-/** A payment line with the lessor's bank account it went to (bank transfer and card lines). */
-export interface NamedPaymentLine extends PaymentLine {
-  /** The bank of `bank_id` (`bank_accounts.bank_name`), null without one. */
-  bank_name: string | null;
-  /** Its account name (`bank_accounts.account_name`), null without one. */
-  account_name: string | null;
-}
-
-export interface BankNames {
-  id: string;
-  bankName: string | null;
-  accountName: string | null;
-}
-
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -109,23 +95,4 @@ export function paymentLinesOf(
         amount: trimDecimal(payment.amount),
         bank_id: null,
       }));
-}
-
-/**
- * The bank names of the lines that have a `bank_id`, from `banks` (the lessor's own bank
- * accounts, deleted ones included: the payment was made to it then). Unknown ids get none.
- */
-export function withBankNames(
-  lines: PaymentLine[],
-  banks: BankNames[],
-): NamedPaymentLine[] {
-  const byId = new Map(banks.map((bank) => [bank.id, bank]));
-  return lines.map((line) => {
-    const bank = line.bank_id ? byId.get(line.bank_id) : undefined;
-    return {
-      ...line,
-      bank_name: bank?.bankName ?? null,
-      account_name: bank?.accountName ?? null,
-    };
-  });
 }

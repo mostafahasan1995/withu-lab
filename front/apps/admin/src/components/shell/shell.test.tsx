@@ -41,6 +41,7 @@ describe("admin nav config", () => {
       { key: "privacy", href: "/settings/privacy" },
       { key: "terms", href: "/settings/terms" },
       { key: "contactUs", href: "/settings/contact-us" },
+      { key: "contactMessages", href: "/settings/contact-messages" },
       { key: "footer", href: "/settings/footer" },
     ]);
     // No other item has pages under it.
@@ -49,7 +50,12 @@ describe("admin nav config", () => {
 
   it("has a page file for every route (privacy, terms and contact-us are built on their own branch)", () => {
     const app = new URL("../../app/[locale]/(app)/", import.meta.url).pathname;
-    const built = [...Object.values(routes), settingsRoutes.banners, settingsRoutes.footer];
+    const built = [
+      ...Object.values(routes),
+      settingsRoutes.banners,
+      settingsRoutes.footer,
+      settingsRoutes.contactMessages,
+    ];
     for (const path of built) {
       expect(existsSync(`${app}${path === "/" ? "" : path.slice(1)}/page.tsx`), path).toBe(true);
     }
@@ -74,6 +80,7 @@ describe("admin nav config", () => {
     expect(breadcrumbOf("/settings/privacy")).toEqual(["privacy", "settings"]);
     expect(breadcrumbOf("/settings/terms")).toEqual(["terms", "settings"]);
     expect(breadcrumbOf("/settings/contact-us")).toEqual(["contactUs", "settings"]);
+    expect(breadcrumbOf("/settings/contact-messages")).toEqual(["contactMessages", "settings"]);
     expect(breadcrumbOf("/bookings/42")).toEqual(["bookings"]);
     expect(breadcrumbOf("/unknown")).toEqual([]);
   });
@@ -96,9 +103,10 @@ describe("sidebar", () => {
     for (const label of ["لوحة التحكم", "عقاراتي ووحداتي", "القوائم والإعدادات المرجعية"]) {
       expect(html).toContain(label);
     }
-    // 12 items (الإعدادات included) and its 5 pages.
-    expect(countOf(html, "<li")).toBe(17);
+    // 12 items (الإعدادات included) and its 6 pages (the contact messages included).
+    expect(countOf(html, "<li")).toBe(18);
     expect(html).toContain("الإعدادات");
+    expect(html).toContain("رسائل تواصل معنا");
   });
 
   it("lists the settings pages under الإعدادات, open on one of them", () => {
@@ -173,12 +181,6 @@ describe("admin shell", () => {
     expect(html).toContain("Ctrl K");
     expect(html).toContain('aria-label="الإشعارات"');
     expect(html).toContain('aria-label="التنبيهات"');
-    // Notifications and alerts have their own icons (QA A1).
-    const icon = (label: string) =>
-      new RegExp(`aria-label="${label}"[^>]*>(<svg[\\s\\S]*?</svg>)`).exec(html)?.[1];
-    expect(icon("الإشعارات")).toBeTruthy();
-    expect(icon("التنبيهات")).toBeTruthy();
-    expect(icon("الإشعارات")).not.toBe(icon("التنبيهات"));
     expect(html).toContain('aria-controls="admin-drawer"');
     // The drawer is closed until the menu button is pressed.
     expect(html).not.toContain('id="admin-drawer"');

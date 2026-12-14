@@ -4,15 +4,15 @@ import { loginAction, type LoginState } from "./auth-actions";
 const auth = vi.hoisted(() => ({
   requestPhoneCode: vi.fn(),
   checkPhoneCode: vi.fn(),
-  ordinaryEmailLogin: vi.fn(),
   startSession: vi.fn(),
 }));
 
-// The real modules need a Next.js request (cookies, env).
+// The real modules need a Next.js request (cookies, env); only the phone flow is tested here.
 vi.mock("@withu/auth", () => ({
   ...auth,
   backendLogout: vi.fn(),
   endSession: vi.fn(),
+  ordinaryEmailLogin: vi.fn(),
   readSession: vi.fn(),
   safeRedirectPath: (path: string | undefined, fallback: string) => path ?? fallback,
 }));
@@ -32,7 +32,6 @@ const codeSent: LoginState = {
   channel: "sms",
   phone: typed,
   sentTo: normalised,
-  sentAt: expect.any(Number) as unknown as number,
 };
 
 function form(fields: Record<string, string>): FormData {
@@ -46,58 +45,17 @@ describe("loginAction phone login", () => {
     vi.clearAllMocks();
   });
 
-  it("business sends the phone as 05… (what business/login takes) and shows the normalised one", async () => {
+  it("business send keeps the typed phone and shows the normalised one", async () => {
     auth.requestPhoneCode.mockResolvedValue({ ok: true, data: { phone: normalised } });
-    for (const phone of [typed, "551234599", normalised, `+${normalised}`, "٠٥٥١٢٣٤٥٩٩"]) {
-      const state = await loginAction({}, form({ ...send, phone }));
-      expect(auth.requestPhoneCode).toHaveBeenLastCalledWith(expect.anything(), "business", {
-        phone: typed,
-        type_message: "sms",
-      });
-      expect(state).toEqual(codeSent);
-    }
-  });
-
-  it("users send the phone as 9665…, the form the app and the backend use", async () => {
-    auth.requestPhoneCode.mockResolvedValue({ ok: true, data: { phone: normalised } });
-    const state = await loginAction({}, form({ ...send, actor: "ordinary", phone: "0551234599" }));
-    expect(auth.requestPhoneCode).toHaveBeenCalledWith(expect.anything(), "ordinary", {
-      phone: normalised,
+    const state = await loginAction({}, form(send));
+    expect(auth.requestPhoneCode).toHaveBeenCalledWith(expect.anything(), "business", {
+      phone: typed,
       type_message: "sms",
     });
-    expect(state).toEqual({ ...codeSent, actor: "ordinary", phone: normalised });
+    expect(state).toEqual(codeSent);
   });
 
-  it("refuses an empty or non-Saudi phone before calling the backend (one message per case)", async () => {
-    const empty = await loginAction({}, form({ ...send, phone: "" }));
-    expect(empty).toEqual({ actor: "business", channel: "sms", fields: { phone: "required" } });
-    for (const phone of ["0412345678", "abcde", "05123", "0512345678901"]) {
-      const state = await loginAction({}, form({ ...send, actor: "ordinary", phone }));
-      expect(state.fields).toEqual({ phone: "invalid" });
-      expect(state.step).toBeUndefined();
-    }
-    expect(auth.requestPhoneCode).not.toHaveBeenCalled();
-  });
-
-  it("a number the backend refuses is a phone error; too many requests is its own error", async () => {
-    auth.requestPhoneCode.mockResolvedValueOnce({ ok: false, code: "invalid_input", status: 400 });
-    expect((await loginAction({}, form(send))).fields).toEqual({ phone: "invalid" });
-    auth.requestPhoneCode.mockResolvedValueOnce({ ok: false, code: "rate_limited", status: 429 });
-    expect(await loginAction({}, form(send))).toEqual({
-      actor: "business",
-      channel: "sms",
-      error: "rate_limited",
-    });
-  });
-
-  it("a resend that is refused stays on the code step with its timer", async () => {
-    const onCodeStep = { ...codeSent, sentAt: 1000 };
-    auth.requestPhoneCode.mockResolvedValueOnce({ ok: false, code: "rate_limited", status: 429 });
-    const state = await loginAction(onCodeStep, form(send));
-    expect(state).toEqual({ ...onCodeStep, error: "rate_limited" });
-  });
-
-  it("verify posts the sent phone", async () => {
+  it("verify posts the typed phone, not the normalised one", async () => {
     auth.requestPhoneCode.mockResolvedValue({ ok: true, data: { phone: normalised } });
     auth.checkPhoneCode.mockResolvedValue({
       ok: true,
@@ -115,23 +73,16 @@ describe("loginAction phone login", () => {
     expect(auth.startSession).toHaveBeenCalledOnce();
   });
 
-  it("a wrong, empty or short code keeps both phones and the timer", async () => {
-    const onCodeStep = { ...codeSent, sentAt: 1000 };
+  it("a wrong code keeps both phones", async () => {
     auth.checkPhoneCode.mockResolvedValue({ ok: false, code: "invalid_credentials", status: 401 });
-    const verify = { ...send, intent: "verify" };
-    expect(await loginAction(onCodeStep, form({ ...verify, code: "1111" }))).toEqual({
-      ...onCodeStep,
-      error: "invalid_credentials",
-    });
-    expect(await loginAction(onCodeStep, form({ ...verify, code: "" }))).toEqual({
-      ...onCodeStep,
-      fields: { code: "required" },
-    });
-    expect(await loginAction(onCodeStep, form({ ...verify, code: "12" }))).toEqual({
-      ...onCodeStep,
-      fields: { code: "invalid" },
-    });
-    expect(auth.checkPhoneCode).toHaveBeenCalledOnce();
+    const state = await loginAction(codeSent, form({ ...send, intent: "verify", code: "1111" }));
+    expect(state).toEqual({ ...codeSent, error: "invalid_credentials" });
+  });
+
+  it("ordinary keeps the typed phone too", async () => {
+    auth.requestPhoneCode.mockResolvedValue({ ok: true, data: { phone: typed } });
+    const state = await loginAction({}, form({ ...send, actor: "ordinary" }));
+    expect(state).toEqual({ ...codeSent, actor: "ordinary", sentTo: typed });
   });
 
   it("an ordinary user lands on the account page, or on `next`", async () => {
@@ -144,38 +95,5 @@ describe("loginAction phone login", () => {
     await expect(loginAction({}, form({ ...verify, next: "/ar/stays?city=1" }))).rejects.toThrow(
       "redirect /ar/stays?city=1",
     );
-  });
-});
-
-describe("loginAction email login", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-  const login = { locale: "ar", intent: "email", email: "sara@example.com", password: "secret12" };
-
-  it("one message per field: required, bad email format; the email comes back", async () => {
-    expect(await loginAction({}, form({ ...login, email: "", password: "" }))).toEqual({
-      fields: { email: "required", password: "required" },
-      email: "",
-    });
-    expect(await loginAction({}, form({ ...login, email: "sara@" }))).toEqual({
-      fields: { email: "invalid" },
-      email: "sara@",
-    });
-    expect(auth.ordinaryEmailLogin).not.toHaveBeenCalled();
-  });
-
-  it("a wrong password or an unknown email is wrong credentials, from the backend", async () => {
-    auth.ordinaryEmailLogin.mockResolvedValueOnce({
-      ok: false,
-      code: "invalid_input",
-      status: 400,
-    });
-    expect(await loginAction({}, form(login))).toEqual({
-      error: "invalid_credentials",
-      email: login.email,
-    });
-    auth.ordinaryEmailLogin.mockResolvedValueOnce({ ok: false, code: "rate_limited", status: 429 });
-    expect((await loginAction({}, form(login))).error).toBe("rate_limited");
   });
 });

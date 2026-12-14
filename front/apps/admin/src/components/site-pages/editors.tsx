@@ -116,10 +116,7 @@ export function PolicyEditor({ initial }: { initial: SitePage }) {
 
   return (
     <div className="mx-auto flex max-w-[77.5rem] flex-col gap-6" data-site-page={initial.key}>
-      <PageHeader
-        title={t(`pages.${initial.key}`)}
-        description={t(`descriptions.${initial.key}`)}
-      />
+      <PageHeader title={t(`pages.${initial.key}`)} />
       <HeroCard form={form} />
       <ItemsToolbar
         query={query}
@@ -129,7 +126,6 @@ export function PolicyEditor({ initial }: { initial: SitePage }) {
         onAdd={() => setDialog({ type: "add" })}
       />
       <PolicyItems
-        page={initial.key === "terms" ? "terms" : "privacy"}
         items={items}
         query={query}
         columns={columns}
@@ -174,7 +170,7 @@ export function ContactEditor({ initial }: { initial: SitePage }) {
   );
   return (
     <div className="mx-auto flex max-w-[77.5rem] flex-col gap-6" data-site-page={initial.key}>
-      <PageHeader title={t("pages.contact")} description={t("descriptions.contact")} />
+      <PageHeader title={t("pages.contact")} />
       <HeroCard form={form} />
       <InfoCard form={form} />
       <SaveBar form={form} keyName={initial.key} />

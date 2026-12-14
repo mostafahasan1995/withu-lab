@@ -175,25 +175,6 @@ describe('HR employees, employee types and permissions (e2e)', () => {
       ).toEqual([...permissionIds].sort());
       expect(main.created_at).toBeUndefined();
       expect(main.sub_departments[0].main_department_id).toBeUndefined();
-      // The tree of prisma/sql/hr-permissions.sql (npm run db:setup): the sidebar's pages, each
-      // with view / add / edit / delete.
-      const hr = res.body.data.find(
-        (d: { name_main_department: string }) =>
-          d.name_main_department === 'الموارد البشرية',
-      );
-      expect(
-        hr.sub_departments.map(
-          (s: { name_sub_department: string }) => s.name_sub_department,
-        ),
-      ).toEqual(expect.arrayContaining(['الموظفين', 'السلف', 'الرواتب']));
-      expect(
-        hr.sub_departments[0].permissions.map((p: { name: string }) => p.name),
-      ).toEqual([
-        'show_hr_employees',
-        'add_hr_employees',
-        'edit_hr_employees',
-        'delete_hr_employees',
-      ]);
     });
   });
 

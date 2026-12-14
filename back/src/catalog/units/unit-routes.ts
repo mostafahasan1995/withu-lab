@@ -17,9 +17,7 @@ import { MSG, orNotFound, orNotFoundIfEmpty } from '../common/http';
 import { References } from '../common/references.service';
 import { UnitAccess } from '../common/unit-access.service';
 import type { UploadedFile } from '../../infra/storage/storage.types';
-import { PrismaService } from '../../prisma/prisma.service';
 import { UnitManagementService } from './unit-management.service';
-import { assertUnitChange } from './unit-rules';
 import { UnitReadService } from './unit-read.service';
 import {
   UpdateExceptionsDto,
@@ -47,7 +45,6 @@ export abstract class UnitRoutes {
   @Inject(UnitReadService) protected readonly reads: UnitReadService;
   @Inject(UnitAccess) protected readonly access: UnitAccess;
   @Inject(References) protected readonly references: References;
-  @Inject(PrismaService) protected readonly prisma: PrismaService;
 
   @Delete(':id')
   @ResponseMessage(MSG.deleted)
@@ -59,7 +56,7 @@ export abstract class UnitRoutes {
   @ResponseMessage(MSG.displayed)
   async show(@Param('id') id: string, @CurrentAuth() auth: AuthContext) {
     await this.reads.assertShowable(id, callerOf(auth));
-    return this.reads.show(id, null, false);
+    return this.reads.show(id, null);
   }
 
   @Put('update/:id')
@@ -74,7 +71,6 @@ export abstract class UnitRoutes {
     await this.references.require([
       ['type_hosting_id', 'type_hostings', dto.type_hosting_id],
     ]);
-    await assertUnitChange(this.prisma, id, dto);
     return orNotFound(await this.management.updateData(id, dto, caller));
   }
 
@@ -221,10 +217,9 @@ export abstract class UnitRoutes {
     @Body() dto: UpdateStatusDto,
     @CurrentAuth() auth: AuthContext,
   ) {
-    const caller = callerOf(auth);
-    await this.access.require(id, caller);
+    await this.access.require(id, callerOf(auth));
     return orNotFound(
-      (await this.management.updateStatus(id, dto.status, caller)) || null,
+      (await this.management.updateStatus(id, dto.status)) || null,
     );
   }
 }

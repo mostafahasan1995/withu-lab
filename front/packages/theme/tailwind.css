@@ -5,8 +5,6 @@
  * such as bg-blue-600 do not even exist; withu-lint-styles reports them as well.
  */
 @import "./tokens.css";
-/* Pointer cursor on clickables, tab bar and tab panel motion (see the file). */
-@import "./interaction.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 

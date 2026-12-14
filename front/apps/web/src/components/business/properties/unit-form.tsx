@@ -16,7 +16,6 @@ import {
   SubmitBar,
   TextAreaField,
   TextField,
-  valueOf,
 } from "./form-parts";
 import { UnitPhotosSection } from "./unit-photos-field";
 
@@ -88,14 +87,8 @@ export function UnitForm({
         hint={unitId ? undefined : t("hints.approval")}
       >
         <TextField {...field("title")} required maxLength={255} wide />
-        <TextField {...field("unitNumber")} required maxLength={100} />
         <SelectField {...field("categoryId", "category")} options={lookups.categories} />
-        {/* The wizard never asks the unit type: it stays as saved, and room counts of a unit
-            without one are saved with the type that has every room (properties-form.ts). */}
-        <input type="hidden" name="unitTypeId" value={valueOf(values, "unitTypeId")} />
-        {lookups.roomsTypeId ? (
-          <input type="hidden" name="roomsTypeId" value={lookups.roomsTypeId} />
-        ) : null}
+        <SelectField {...field("unitTypeId", "unitType")} options={lookups.unitTypes} />
         <SelectField {...field("hostingId", "hosting")} options={lookups.hostings} />
         <SelectField {...field("entryMethodId", "entryMethod")} options={lookups.entryMethods} />
         <TextAreaField {...field("description")} maxLength={5000} wide />
@@ -176,8 +169,8 @@ export function UnitForm({
       </FormSection>
 
       <FormSection id="unit-times" title={t("sections.times")}>
-        <TextField {...field("checkIn")} required type="time" dir="ltr" />
-        <TextField {...field("checkOut")} required type="time" dir="ltr" />
+        <TextField {...field("checkIn")} type="time" dir="ltr" />
+        <TextField {...field("checkOut")} type="time" dir="ltr" />
         <TextAreaField {...field("houseRules")} maxLength={5000} wide />
       </FormSection>
 

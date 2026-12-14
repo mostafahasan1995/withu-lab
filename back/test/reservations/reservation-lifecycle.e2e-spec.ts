@@ -341,23 +341,24 @@ describe('Cancellation, gifting, completion and the unpaid clean-up (e2e)', () =
       const unpaid = await w.prisma.reservation.findFirstOrThrow({
         where: { status: 'payment_pending', userOrdinaryId: tenant.id },
       });
-      const statusOf = async () =>
+      expect(await actions.cancelUnpaid(24)).toBe(0);
+      expect(
+        await actions.cancelUnpaid(24, new Date(Date.now() + 25 * 3_600_000)),
+      ).toBe(1);
+      expect(
         (
           await w.prisma.reservation.findUniqueOrThrow({
             where: { id: unpaid.id },
           })
-        ).status;
-      // Other suites share the database: this booking is looked at, not the job's count.
-      await actions.cancelUnpaid();
-      expect(await statusOf()).toBe('payment_pending');
-      expect(
-        await actions.cancelUnpaid(new Date(Date.now() + 25 * 3_600_000)),
-      ).toBeGreaterThanOrEqual(1);
-      expect(await statusOf()).toBe('cancel');
+        ).status,
+      ).toBe('cancel');
       expect(
         await w.prisma.reservedUnit.count({
           where: { reservationId: unpaid.id },
         }),
+      ).toBe(0);
+      expect(
+        await actions.cancelUnpaid(24, new Date(Date.now() + 25 * 3_600_000)),
       ).toBe(0);
     });
   });

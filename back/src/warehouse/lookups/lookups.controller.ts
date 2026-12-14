@@ -65,15 +65,10 @@ export class ProductCategoriesController {
     return this.service.removeCategory(user.id, id);
   }
 
-  /** `search`: the name or the readable id. */
   @Get()
   @ResponseMessage('ok')
-  list(
-    @CurrentUser() user: User,
-    @Page(ALL) page: PageRequest,
-    @Query('search') search?: string,
-  ) {
-    return this.service.listCategories(user.id, page, search);
+  list(@CurrentUser() user: User, @Page(ALL) page: PageRequest) {
+    return this.service.listCategories(user.id, page);
   }
 }
 
@@ -84,15 +79,10 @@ export class ProductCategoriesController {
 export class ProductBrandsController {
   constructor(private readonly service: LookupsService) {}
 
-  /** `search`: the name, the description or the readable id. */
   @Get()
   @ResponseMessage('ok')
-  list(
-    @CurrentUser() user: User,
-    @Page(ALL) page: PageRequest,
-    @Query('search') search?: string,
-  ) {
-    return this.service.listBrands(user.id, page, search);
+  list(@CurrentUser() user: User, @Page(ALL) page: PageRequest) {
+    return this.service.listBrands(user.id, page);
   }
 
   @Post()
@@ -130,15 +120,10 @@ export class ProductBrandsController {
 export class ProductUnitsController {
   constructor(private readonly service: LookupsService) {}
 
-  /** `search`: the name, the symbol (short name) or the readable id. */
   @Get()
   @ResponseMessage('ok')
-  list(
-    @CurrentUser() user: User,
-    @Page(ALL) page: PageRequest,
-    @Query('search') search?: string,
-  ) {
-    return this.service.listUnits(user.id, page, search);
+  list(@CurrentUser() user: User, @Page(ALL) page: PageRequest) {
+    return this.service.listUnits(user.id, page);
   }
 
   @Post()

@@ -21,9 +21,21 @@ export const DEFAULT_HERO_COLORS = {
   heroColorTo: '#644896',
 } as const;
 
+/** The latest change of the page or one of its items (the website's «آخر تحديث»); null if never saved. */
+export function lastUpdatedAt(
+  page: Pick<SitePage, 'updatedAt'> | null,
+  items: readonly Pick<SitePageItem, 'updatedAt'>[],
+): Date | null {
+  const times = [page, ...items].flatMap((row) =>
+    row ? [row.updatedAt.getTime()] : [],
+  );
+  return times.length ? new Date(Math.max(...times)) : null;
+}
+
 /**
- * The API shape of a page: the row's columns in snake_case and its items in order. A page that
- * was never saved has `id: null`, empty texts, the default colours and no items.
+ * The API shape of a page: the row's columns in snake_case, `last_updated_at` (the latest
+ * `updated_at` of the page and its items) and its items in order. A page that was never saved
+ * has `id: null`, empty texts, the default colours and no items.
  */
 export function presentSitePage(
   key: SitePageKey,
@@ -45,6 +57,7 @@ export function presentSitePage(
   };
   return {
     ...toApiRow(row),
+    ...toApiRow({ lastUpdatedAt: lastUpdatedAt(page, items) }),
     items: [...items]
       .sort((a, b) => a.position - b.position)
       .map((item) => toApiRow(item)),

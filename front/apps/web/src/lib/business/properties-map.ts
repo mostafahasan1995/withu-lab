@@ -1,7 +1,6 @@
 import type { Locale } from "@withu/i18n";
 import { firstCoverOf, mediaSrc, unitCoverOf, unitPhotosOf } from "@/lib/media";
 import { isRow, localized, num, obj, str, type Row } from "./map";
-import { unitNumberText } from "./unit-number";
 import {
   isUnitStatus,
   type Amenity,
@@ -70,7 +69,6 @@ export function toUnitRow(row: Row, locale: Locale): UnitRow | null {
   return {
     id,
     code: str(row.unique_id),
-    unitNumber: unitNumberText(row.num_unit),
     title: localized(row, "title", locale) ?? "-",
     category: nameOf(row.category),
     unitType: nameOf(row.unit_type),
@@ -113,7 +111,6 @@ function toUnitSummary(row: Row, locale: Locale): UnitSummary | null {
   return {
     id,
     code: str(row.unique_id),
-    unitNumber: unitNumberText(row.num_unit),
     title: localized(row, "title", locale) ?? "-",
     category: nameOf(row.category),
     hosting: nameOf(row.type_hosting),
@@ -168,7 +165,6 @@ export function toUnitDetails(row: Row, locale: Locale): UnitDetails | null {
   return {
     id,
     code: str(row.unique_id),
-    unitNumber: unitNumberText(row.num_unit),
     propertyId: str(row.property_id) ?? str(property.id),
     propertyName: isRow(row.property) ? localized(property, "name", locale) : null,
     title: localized(row, "title", locale) ?? "-",
@@ -220,10 +216,6 @@ export function toUnitLookups(data: unknown): UnitLookups {
       if (!rooms.has(room.id)) rooms.set(room.id, room);
     }
   }
-  const roomsType = types.find((type) => {
-    const own = new Set(optionsOf(type.main_infos).map((room) => room.id));
-    return [...rooms.keys()].every((id) => own.has(id));
-  });
   return {
     categories: optionsOf(d.category),
     unitTypes: optionsOf(types),
@@ -235,7 +227,6 @@ export function toUnitLookups(data: unknown): UnitLookups {
       ...amenitiesOf(list(d.safety_element), "safety_element"),
     ],
     rooms: [...rooms.values()],
-    roomsTypeId: rooms.size > 0 && roomsType ? str(roomsType.id) : null,
   };
 }
 

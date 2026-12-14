@@ -15,7 +15,7 @@ async function LoadError({ pageKey }: { pageKey: SitePageKey }) {
   const t = await getTranslations(NS);
   return (
     <div className="mx-auto flex max-w-[77.5rem] flex-col gap-6" data-site-page-error={pageKey}>
-      <PageHeader title={t(`pages.${pageKey}`)} description={t(`descriptions.${pageKey}`)} />
+      <PageHeader title={t(`pages.${pageKey}`)} />
       <section className="rounded-xl border border-dashed border-border bg-card px-6 py-16 text-center">
         <p className="font-bold text-foreground">{t("loadError.title")}</p>
         <p className="mt-2 text-sm text-muted-foreground">{t("loadError.body")}</p>

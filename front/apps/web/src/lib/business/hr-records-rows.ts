@@ -106,8 +106,6 @@ export type SalaryRow = {
   overtime: TimeAmount;
   rewards: number;
   discounts: number;
-  /** The employee's social insurance (GOSI) share of the month, already taken from the net. */
-  socialInsurance: number;
   advances: number;
   /** Custody amounts handed to the employee in the month (shown; not part of the net). */
   pledges: number;
@@ -143,7 +141,6 @@ export function toSalaryRow(raw: unknown): SalaryRow | null {
     overtime: timeAmountOf(raw.overtime_hours),
     rewards: money(raw.total_rewards),
     discounts: money(raw.total_discounts),
-    socialInsurance: money(raw.total_social_insurance),
     advances: money(raw.total_advances),
     pledges: money(raw.total_pledges),
     net: money(raw.total_salary),

@@ -129,31 +129,6 @@ describe('Lessor reception booking, invoices and cancellation (e2e)', () => {
     expect(posted).toHaveLength(2);
   });
 
-  it('refuses to quote a booked unit, with the booking message in the request language', async () => {
-    const body = {
-      reservation_source: 'reception',
-      status: 'day',
-      unit_ids: [w.world.dayUnitId],
-      from: dayFromNow(29),
-      to: dayFromNow(31),
-      tax_rate: true,
-    };
-    const quoteAs = (lang: string) =>
-      request(w.server())
-        .post(api('reservation/CalculateTheReservationPrice'))
-        .set({ ...lessor(), lang })
-        .send(body)
-        .expect(400);
-    expect((await quoteAs('en')).body.message).toBe(
-      'The selected unit(s) are no longer available for reservation.',
-    );
-    expect((await quoteAs('ar')).body.message).toBe(
-      'الوحدات المختارة غير متاحة للحجز في هذه الفترة. اختر تواريخ أخرى.',
-    );
-    // The night before the booking is still free.
-    await quote({ from: dayFromNow(29), to: dayFromNow(30) });
-  });
-
   it('refuses payments above the price and a missing payment method', async () => {
     const snapshot = await quote({ from: dayFromNow(35), to: dayFromNow(36) });
     const over = await add({
@@ -250,10 +225,9 @@ describe('Lessor reception booking, invoices and cancellation (e2e)', () => {
       .expect(404);
 
     // How it was paid and the guest as saved in the lessor's customer list.
-    const noBank = { bank_id: null, bank_name: null, account_name: null };
     expect(show.body.data.payment_lines).toEqual([
-      { name: 'Cash', amount: '50', ...noBank },
-      { name: 'DeferredPayment', amount: '0', ...noBank },
+      { name: 'Cash', amount: '50', bank_id: null },
+      { name: 'DeferredPayment', amount: '0', bank_id: null },
     ]);
     expect(show.body.data.customer).toMatchObject({
       user_ordinary_id: customerId,
@@ -659,71 +633,5 @@ describe('Lessor reception booking, invoices and cancellation (e2e)', () => {
       .delete(api(`reservation/${reservationId}`))
       .set(lessor())
       .expect(404);
-  });
-
-  it('names the bank of each desk payment (deleted accounts too)', async () => {
-    const [bankTree, networkTree] = await w.prisma.accountTree.findMany({
-      where: { userId: w.world.ownerId },
-      take: 2,
-    });
-    const bank = await w.prisma.bankAccount.create({
-      data: {
-        userId: w.world.ownerId,
-        bankName: 'بنك الراجحي',
-        accountName: 'حساب الاستقبال',
-        accountTreeBank: bankTree.id,
-        accountTreeNetwork: networkTree.id,
-      },
-    });
-    const methods = await request(w.server())
-      .get(api('reservation/payment-methods'))
-      .set(lessor())
-      .expect(200);
-    expect(methods.body.data.banks).toContainEqual({
-      id: bank.id,
-      account_name: 'حساب الاستقبال',
-      bank_name: 'بنك الراجحي',
-    });
-    const snapshot = await quote({ from: dayFromNow(60), to: dayFromNow(62) });
-    const added = await add({
-      reservationPrice_id: snapshot,
-      user_ordinary_id: customerId,
-      payment_method: [
-        { id: w.methods.Cash, amount: 20 },
-        { id: w.methods.Bank, amount: 30, bank_id: bank.id },
-      ],
-    }).expect(201);
-    const id = (added.body.data as Json).id as string;
-    const lines = [
-      {
-        name: 'Cash',
-        amount: '20',
-        bank_id: null,
-        bank_name: null,
-        account_name: null,
-      },
-      {
-        name: 'Bank',
-        amount: '30',
-        bank_id: bank.id,
-        bank_name: 'بنك الراجحي',
-        account_name: 'حساب الاستقبال',
-      },
-    ];
-    const show = await request(w.server())
-      .get(api(`reservation/${id}`))
-      .set(lessor())
-      .expect(200);
-    expect(show.body.data.payment_lines).toEqual(lines);
-    // A deleted account still names the payments made to it.
-    await w.prisma.bankAccount.update({
-      where: { id: bank.id },
-      data: { deletedAt: new Date() },
-    });
-    const later = await request(w.server())
-      .get(api(`reservation/${id}`))
-      .set(lessor())
-      .expect(200);
-    expect(later.body.data.payment_lines).toEqual(lines);
   });
 });

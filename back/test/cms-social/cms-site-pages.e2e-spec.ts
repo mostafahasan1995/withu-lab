@@ -100,6 +100,7 @@ describe('CMS site pages: terms, privacy and contact (e2e)', () => {
         working_hours: null,
         created_at: null,
         updated_at: null,
+        last_updated_at: null,
         items: [],
       };
       const pub = await publicRead('privacy');
@@ -337,6 +338,30 @@ describe('CMS site pages: terms, privacy and contact (e2e)', () => {
         .delete(admin$(`privacy/items/${ids[2]}`))
         .set(asAdmin())
         .expect(404);
+    });
+
+    it('answers the latest change of the page or its items as last_updated_at', async () => {
+      const before = (await publicRead('privacy')).body.data;
+      const page = await prisma.sitePage.findUniqueOrThrow({
+        where: { key: 'privacy' },
+        include: { items: true },
+      });
+      const latest = Math.max(
+        page.updatedAt.getTime(),
+        ...page.items.map((item) => item.updatedAt.getTime()),
+      );
+      expect(before.last_updated_at).toBe(
+        new Date(latest).toISOString().replace('Z', '000Z'),
+      );
+      // Deleting the last clause changes no other row: the page is touched.
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      await request(server())
+        .delete(admin$(`privacy/items/${ids[1]}`))
+        .set(asAdmin())
+        .expect(200);
+      const after = (await publicRead('privacy')).body.data;
+      expect(after.items).toHaveLength(1);
+      expect(after.last_updated_at > before.last_updated_at).toBe(true);
     });
 
     it('keeps the pages apart', async () => {

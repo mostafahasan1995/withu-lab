@@ -1,14 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mockActiveUnits, mockBusinessBookings } from "@/mocks/business";
-import {
-  countdownParts,
-  formatDay,
-  formatNumber,
-  initialOf,
-  money,
-  riyadhDayOf,
-  timeOf,
-} from "./format";
+import { formatDay, formatNumber, initialOf, money, riyadhDayOf, timeOf } from "./format";
 import { accountRedirect, businessRedirect } from "./guard";
 import {
   bookingRowsOf,
@@ -19,7 +11,6 @@ import {
   totalOf,
 } from "./map";
 import { confirmedRevenue, isUpcoming, mockOverview } from "./overview";
-import { isOpenRequest, refuseProblemOf } from "./requests";
 import {
   backendQuery,
   bookingsHref,
@@ -180,38 +171,6 @@ describe("backend reservation -> view models", () => {
       source: "reception",
       createdAt: null,
       received: null,
-      paymentDueIn: null,
-      refused: false,
-      refusalReason: null,
-    });
-  });
-
-  it("reads the payment deadline and the refusal of a booking request", () => {
-    const waiting = toBookingRow(
-      { ...listRow, status: "payment_pending", payment_due_in: 3599.7, refused_at: null },
-      "ar",
-    );
-    expect(waiting).toMatchObject({ paymentDueIn: 3599, refused: false, refusalReason: null });
-    expect(
-      toBookingRow({ ...listRow, status: "payment_pending", payment_due_in: -5 }, "ar"),
-    ).toMatchObject({ paymentDueIn: 0 });
-    // Only a booking waiting for its payment has a deadline; only a cancelled one a refusal.
-    expect(
-      toBookingRow({ ...listRow, status: "accept", payment_due_in: 10 }, "ar")?.paymentDueIn,
-    ).toBeNull();
-    expect(
-      toBookingRow(
-        {
-          ...listRow,
-          status: "cancel",
-          refused_at: "2026-12-14T10:00:00.000000Z",
-          refusal_reason: " مغلق للصيانة ",
-        },
-        "ar",
-      ),
-    ).toMatchObject({ refused: true, refusalReason: "مغلق للصيانة" });
-    expect(toBookingRow({ ...listRow, status: "cancel", refused_at: null }, "ar")).toMatchObject({
-      refused: false,
     });
   });
 
@@ -350,31 +309,5 @@ describe("formatting", () => {
     expect(money(null, "SAR")).toBe("-");
     expect(formatNumber(15040)).toBe("15,040");
     expect(initialOf(" عبدالله")).toBe("ع");
-  });
-});
-
-describe("booking requests and the payment countdown", () => {
-  it("splits the seconds left into two-digit hours, minutes and seconds", () => {
-    expect(countdownParts(85491)).toEqual({ hours: "23", minutes: "44", secs: "51" });
-    expect(countdownParts(86400)).toEqual({ hours: "24", minutes: "00", secs: "00" });
-    expect(countdownParts(59.9)).toEqual({ hours: "00", minutes: "00", secs: "59" });
-    expect(countdownParts(-3)).toEqual({ hours: "00", minutes: "00", secs: "00" });
-    expect(countdownParts(Number.NaN)).toEqual({ hours: "00", minutes: "00", secs: "00" });
-  });
-
-  it("only offers accept / refuse on a request that waits for the owner", () => {
-    expect(isOpenRequest({ status: "pending" })).toBe(true);
-    for (const status of ["accept", "payment_pending", "cancel"] as const) {
-      expect(isOpenRequest({ status })).toBe(false);
-    }
-  });
-
-  it("names the backend's refusals of a refusal", () => {
-    expect(refuseProblemOf("The reservation date has passed and cannot be canceled.")).toBe(
-      "passed",
-    );
-    expect(refuseProblemOf("The reservation has already been canceled.")).toBe("already_cancelled");
-    expect(refuseProblemOf("Something else")).toBeNull();
-    expect(refuseProblemOf(undefined)).toBeNull();
   });
 });

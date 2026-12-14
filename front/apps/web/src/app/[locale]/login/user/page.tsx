@@ -18,8 +18,7 @@ export default async function UserLoginPage({ params, searchParams }: Props) {
   const tab = (m: "phone" | "email") =>
     cn(
       "flex-1 rounded-md px-3 py-2 text-center text-sm font-medium",
-      // The raised background behind the chosen method comes from .tab-bar-segment.
-      m === method ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+      m === method ? "bg-background text-foreground shadow-sm" : "text-muted-foreground",
     );
   const query = (m: "phone" | "email") => ({
     ...(m === "email" ? { method: "email" } : {}),
@@ -28,10 +27,7 @@ export default async function UserLoginPage({ params, searchParams }: Props) {
 
   return (
     <AuthCard form="user" title={t("user.title")} subtitle={t("user.subtitle")}>
-      <nav
-        aria-label={t("methodLabel")}
-        className="tab-bar tab-bar-segment flex gap-1 rounded-lg bg-muted p-1 [--tab-marker:var(--background)]"
-      >
+      <nav aria-label={t("methodLabel")} className="flex gap-1 rounded-lg bg-muted p-1">
         {(["phone", "email"] as const).map((m) => (
           <Link
             key={m}
@@ -43,10 +39,13 @@ export default async function UserLoginPage({ params, searchParams }: Props) {
           </Link>
         ))}
       </nav>
-      {/* Re-mounted per method, so the other form fades in. */}
-      <div key={method} className="tab-panel" data-tab-panel>
-        <LoginForm locale={locale} next={next || undefined} actor="ordinary" method={method} />
-      </div>
+      <LoginForm
+        key={method}
+        locale={locale}
+        next={next || undefined}
+        actor="ordinary"
+        method={method}
+      />
       <AuthSwitch
         text={t("user.switch")}
         label={t("user.switchLink")}

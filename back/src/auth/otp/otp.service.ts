@@ -42,12 +42,6 @@ export class OtpService {
     };
   }
 
-  /** When a stored code was issued: its expiry minus the code lifetime. */
-  issuedAt(stored: Pick<StoredOtp, 'expiresAt'>): Date {
-    const ttl = this.config.get('OTP_TTL_SECONDS', { infer: true });
-    return new Date(stored.expiresAt.getTime() - ttl * 1000);
-  }
-
   /** `onWrongCode` lets the caller persist the failed attempt. */
   async verify(
     stored: StoredOtp | null,

@@ -2,10 +2,9 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import maplibregl, { type Map as MapLibreMap, type Marker } from "maplibre-gl";
-import { useLocale } from "next-intl";
 import { useEffect, useRef } from "react";
 import { MinusIcon, PlusIcon } from "@/components/site/icons";
-import { type MapColors, mapColorTokens, mapStyle, RTL_TEXT_PLUGIN } from "@/lib/map/style";
+import { type MapColors, mapColorTokens, mapStyle } from "@/lib/map/style";
 
 /** Riyadh, when the place has no pin yet. */
 const FALLBACK_CENTER: [number, number] = [46.6753, 24.7136];
@@ -30,20 +29,11 @@ function readColors(): MapColors {
 
 const round = (n: number) => Math.round(n * 1e6) / 1e6;
 
-/** Arabic street names need the RTL text plugin (letter shaping); loaded once, when needed. */
-function loadRtlText() {
-  if (maplibregl.getRTLTextPluginStatus() === "unavailable") {
-    void maplibregl.setRTLTextPlugin(RTL_TEXT_PLUGIN, true).catch(() => undefined);
-  }
-}
-
 /**
- * Map of the location step (and of the attendance form): a click (or a drag of the pin) sets
- * the place. Same flat style and same-origin tiles (/map/tiles) as the stays map, plus street and
- * area names in the page language (QA B2/B15). Client only, loaded lazily.
+ * Map of the location step: a click (or a drag of the pin) sets the place. Same flat style and
+ * same-origin tiles (/map/tiles) as the stays map. Client only, loaded lazily.
  */
 export default function LocationPicker({ value, focus, onPick, labels }: Props) {
-  const locale = useLocale() === "en" ? "en" : "ar";
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markerRef = useRef<Marker | null>(null);
@@ -55,11 +45,10 @@ export default function LocationPicker({ value, focus, onPick, labels }: Props) 
 
   useEffect(() => {
     if (!box.current) return;
-    loadRtlText();
     const start = startRef.current;
     const map = new maplibregl.Map({
       container: box.current,
-      style: mapStyle(window.location.origin, readColors(), { labels: locale }),
+      style: mapStyle(window.location.origin, readColors()),
       center: start ? [start.lng, start.lat] : FALLBACK_CENTER,
       zoom: start ? 14 : 10,
       attributionControl: false,
@@ -81,7 +70,7 @@ export default function LocationPicker({ value, focus, onPick, labels }: Props) 
       map.remove();
       mapRef.current = null;
     };
-  }, [locale]);
+  }, []);
 
   // The pin follows the value.
   useEffect(() => {

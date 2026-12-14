@@ -194,15 +194,8 @@ export class ProductDto {
   product_combined?: CombinedItemDto[];
 }
 
-/**
- * ProductRequest, update: nearly every field is nullable, `product_type` stays required. New
- * (optional, additive): `selling_price`, `tax_id` and `account_tree_id`, checked like the store.
- */
+/** ProductRequest, update: nearly every field is nullable, `product_type` stays required. */
 export class ProductUpdateDto {
-  @IsOptional()
-  @IsUUID()
-  account_tree_id?: string;
-
   @IsOptional()
   @Trimmed()
   @IsString()
@@ -229,15 +222,6 @@ export class ProductUpdateDto {
   @IsOptional()
   @IsBooleanLike()
   for_sale?: boolean;
-
-  @IsOptional()
-  @IsNumeric()
-  @Type(() => Number)
-  selling_price?: number;
-
-  @IsOptional()
-  @IsUUID()
-  tax_id?: string;
 
   @IsOptional()
   @IsUUID()

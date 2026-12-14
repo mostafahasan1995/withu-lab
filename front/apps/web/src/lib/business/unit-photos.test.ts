@@ -3,7 +3,6 @@ import { UNIT_ID } from "@/test/business-properties";
 import {
   parseUnitPhotos,
   photoProblem,
-  pickedFiles,
   PHOTO_MAX_BYTES,
   unitPhotosBody,
   type UnitPhotosInput,
@@ -14,8 +13,6 @@ const photo = (name: string, size = 1000, type = "image/jpeg") =>
   new File([new Uint8Array(size)], name, { type });
 /** What a browser posts for a file input nobody used. */
 const unused = () => new File([], "", { type: "application/octet-stream" });
-/** The same empty input as a server action receives it (QA B7: it has a name). */
-const unusedNamed = () => new File([], "undefined", { type: "application/octet-stream" });
 
 function formWith(fields: Record<string, (File | string)[]>): FormData {
   const form = new FormData();
@@ -60,16 +57,6 @@ describe("parseUnitPhotos", () => {
       ok: true,
       data: { cover: null, photos: [], remove: [] },
     });
-  });
-
-  it("ignores an empty file input that arrives with a name (unit edit without new photos)", () => {
-    const parsed = parseUnitPhotos(
-      formWith({ coverImage: [unusedNamed()], images: [unusedNamed()] }),
-    );
-    expect(parsed).toEqual({ ok: true, data: { cover: null, photos: [], remove: [] } });
-    expect(pickedFiles([unusedNamed(), unused(), photo("a.jpg")]).map((f) => f.name)).toEqual([
-      "a.jpg",
-    ]);
   });
 
   it("puts each broken rule on its field", () => {

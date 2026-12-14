@@ -1,6 +1,5 @@
 import { cn } from "@withu/ui";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
 import { maskedPhone } from "@/lib/business/account-settings";
 import { settingsCard } from "./settings-parts";
 
@@ -10,22 +9,14 @@ import { settingsCard } from "./settings-parts";
  * design's "Airbnb" reads "With U" (owner's choice); the phone is the owner's, masked.
  */
 
-// The reminders block names its channel line by its own title, so only messages repeats it.
 const GROUPS = [
   { key: "account", channels: "email", note: false, channelTitle: false },
   { key: "property", channels: "emailSms", note: false, channelTitle: false },
-  { key: "reminders", channels: "email", note: true, channelTitle: false },
+  { key: "reminders", channels: "email", note: true, channelTitle: true },
   { key: "messages", channels: "email", note: true, channelTitle: true },
 ] as const;
 
-/** `securityHref`: the "login and security" page of this area, where the phone changes. */
-export function NotificationsInfo({
-  phone,
-  securityHref,
-}: {
-  phone: string | null;
-  securityHref: string;
-}) {
+export function NotificationsInfo({ phone }: { phone: string | null }) {
   const t = useTranslations("web.business.accountSettings.notifications");
   const masked = maskedPhone(phone);
   return (
@@ -54,11 +45,6 @@ export function NotificationsInfo({
             <span dir="ltr" className="whitespace-nowrap">
               {masked ?? "-"}
             </span>
-          ),
-          link: (chunks) => (
-            <Link href={securityHref} className="font-medium text-primary hover:underline">
-              {chunks}
-            </Link>
           ),
         })}
       </p>

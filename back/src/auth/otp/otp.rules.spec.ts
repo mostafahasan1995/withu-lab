@@ -1,9 +1,4 @@
-import {
-  otpStatus,
-  randomOtpCode,
-  RESEND_COOLDOWN_SECONDS,
-  resendWaitSeconds,
-} from './otp.rules';
+import { otpStatus, randomOtpCode } from './otp.rules';
 
 describe('randomOtpCode', () => {
   it('always returns 4 digits', () => {
@@ -31,24 +26,5 @@ describe('otpStatus', () => {
 
   it('reports expiry before the lock', () => {
     expect(otpStatus({ attempts: 9, expiresAt: now }, now, 5)).toBe('expired');
-  });
-});
-
-describe('resendWaitSeconds', () => {
-  const issued = new Date('2026-01-01T10:00:00Z');
-  const after = (seconds: number) =>
-    new Date(issued.getTime() + seconds * 1000);
-
-  it('waits a whole minute after a code was sent', () => {
-    expect(RESEND_COOLDOWN_SECONDS).toBe(60);
-    expect(resendWaitSeconds(issued, issued)).toBe(60);
-    expect(resendWaitSeconds(issued, after(0.5))).toBe(60);
-    expect(resendWaitSeconds(issued, after(45))).toBe(15);
-    expect(resendWaitSeconds(issued, after(59.2))).toBe(1);
-  });
-
-  it('allows a new code from 60 seconds on', () => {
-    expect(resendWaitSeconds(issued, after(60))).toBe(0);
-    expect(resendWaitSeconds(issued, after(600))).toBe(0);
   });
 });

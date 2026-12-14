@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { designRow, reservationRow } from "@/test/business-bookings";
+import { reservationRow } from "@/test/business-bookings";
 import {
   addBody,
-  bankLabel,
-  bookedDaysOf,
-  deskMethods,
-  dayRanges,
   draftProblem,
   emptyDraft,
   firstInvalidStep,
@@ -13,7 +9,6 @@ import {
   paidOf,
   parseDraft,
   paymentOptionsOf,
-  periodClashes,
   periodCount,
   propertiesOf,
   quoteBody,
@@ -34,14 +29,7 @@ import {
   refundLines,
   refundProblem,
 } from "./booking-edit";
-import {
-  cleanAddress,
-  groupedRentLines,
-  plainText,
-  rentLinesOf,
-  summaryOf,
-  toBookingFull,
-} from "./map";
+import { plainText, rentLinesOf, toBookingFull } from "./map";
 import { displayHtml } from "./rich-html";
 import { backendQuery, bookingsHref, noFilters, parseFilters } from "./query";
 
@@ -194,153 +182,6 @@ describe("booking details mapping", () => {
   });
 });
 
-describe("booking details v2", () => {
-  const design = toBookingFull(designRow, "ar")!;
-  const sum = (values: (number | null)[]) =>
-    Math.round(values.reduce<number>((a, b) => a + (b ?? 0), 0) * 100) / 100;
-
-  it("adds up the money card from the API and strikes the total before the discount", () => {
-    const s = design.summary;
-    expect(s).toMatchObject({
-      rent: [{ title: "شقة غير مفروشة", count: 17, total: 8750 }],
-      services: null,
-      coupon: null,
-      discount: 875,
-      discountPercent: 10,
-      commission: null,
-      tax: 1181.25,
-      final: 9056.25,
-      // 8,750 x 1.15, as in the design (10,062.5 struck).
-      beforeDiscount: 10062.5,
-      received: 200,
-      remaining: 8856.25,
-    });
-    expect(sum([...s.rent.map((r) => r.total), s.services, -(s.discount ?? 0), s.tax])).toBe(
-      s.final,
-    );
-    expect(sum([s.received, s.remaining])).toBe(s.final);
-    // Insurance is not part of the total (backend price-engine.ts): no line for it.
-    expect(Object.keys(s)).not.toContain("insurance");
-  });
-
-  it("has no struck total without a discount, and shows services, coupon and platform fee", () => {
-    const plain = summaryOf({ ...designRow, rent_discount_amount: "0", rent_discount: "0" }, "ar");
-    expect(plain.beforeDiscount).toBeNull();
-    expect(plain.discountPercent).toBeNull();
-    // Online booking: 8,750 rent + 100 service, coupon 10% (885), platform fee 2%, VAT 15%.
-    const online = summaryOf(
-      {
-        ...designRow,
-        reservation_source: "with_u",
-        rent_discount_type: "fixed",
-        rent_discount: "0",
-        rent_discount_amount: "0",
-        tenant_commission: 2,
-        tenant_commission_amount: "159.3",
-        state_tax_amount: "1218.64",
-        final_price: "9342.94",
-        received_amount: "0",
-        remaining_amount: "9342.94",
-        price_calculation_details: {
-          ...designRow.price_calculation_details,
-          final_unit_price: 7965,
-          details_unit_prices: [
-            {
-              ...designRow.price_calculation_details.details_unit_prices[0],
-              services: [{ name: "تنظيف", price: 100, required: 0 }],
-              total_unit_price: 8850,
-            },
-          ],
-        },
-      },
-      "ar",
-    );
-    expect(online).toMatchObject({
-      services: 100,
-      coupon: 885,
-      discount: 0,
-      commission: 159.3,
-      commissionRate: 2,
-      beforeDiscount: Math.round(8850 * 1.02 * 1.15 * 100) / 100,
-    });
-    expect(sum([8750, online.services, -(online.coupon ?? 0), online.commission, online.tax])).toBe(
-      online.final,
-    );
-  });
-
-  it("groups the rent rows by day and price across units, services last, no unit names", () => {
-    const lines = rentLinesOf(
-      {
-        details_unit_prices: [
-          {
-            title: "A",
-            days: {
-              other_days: { afterPrice: 250, count: 2, total_price_after: 500 },
-              thursday: { afterPrice: 750, count: 1, total_price_after: 750 },
-            },
-            services: [{ name: "تنظيف", price: 50 }],
-          },
-          {
-            title: "B",
-            days: {
-              thursday: { afterPrice: 750, count: 1, total_price_after: 750 },
-              other_days: { afterPrice: 300, count: 2, total_price_after: 600 },
-            },
-            services: [{ name: "تنظيف", price: 50 }],
-          },
-        ],
-      },
-      "ar",
-    );
-    expect(groupedRentLines(lines)).toEqual([
-      { kind: "thursday", title: null, count: 2, price: 750, total: 1500 },
-      { kind: "other_days", title: null, count: 2, price: 250, total: 500 },
-      { kind: "other_days", title: null, count: 2, price: 300, total: 600 },
-      { kind: "service", title: "تنظيف", count: 2, price: 50, total: 100 },
-    ]);
-  });
-
-  it("counts nights for an overnight unit, days for a day use, hours for hourly rent", () => {
-    expect(design.stay).toEqual({ unit: "nights", count: 17 });
-    const dayUse = {
-      ...designRow,
-      units: [{ ...designRow.units[0], access_time: "08:00", leaving_time: "22:00" }],
-    };
-    expect(toBookingFull(dayUse, "ar")!.stay).toEqual({ unit: "days", count: 17 });
-    const noTimes = { ...designRow, units: [{ ...reservationRow.units[0] }] };
-    expect(toBookingFull(noTimes, "ar")!.stay).toEqual({ unit: "nights", count: 17 });
-    const hourly = {
-      ...reservationRow,
-      rent_type: "hour",
-      num_days: 0,
-      num_hours: 4,
-      price_calculation_details: { details_unit_prices: [{ title: "Hall", num_hours: 4 }] },
-    };
-    expect(toBookingFull(hourly, "ar")!.stay).toEqual({ unit: "hours", count: 4 });
-  });
-
-  it("never shows null in an address", () => {
-    expect(design.guestInfo.address).toBe("صقلية-سعودية");
-    expect(cleanAddress("null-صقلية-سعودية")).toBe("صقلية-سعودية");
-    expect(cleanAddress("الرياض، null، العليا")).toBe("الرياض، العليا");
-    expect(cleanAddress(" null ")).toBeNull();
-    expect(cleanAddress("Al-Olaya, Riyadh")).toBe("Al-Olaya, Riyadh");
-    const parts = toBookingFull(
-      {
-        ...reservationRow,
-        customer: { ...reservationRow.customer, city: "null", country: "", full_address: null },
-        property: {
-          ...reservationRow.property,
-          location: { ...reservationRow.property.location, neighborhood: "null" },
-        },
-      },
-      "ar",
-    )!;
-    expect(parts.guestInfo.address).toBeNull();
-    expect(parts.address).toBe("الرياض، شارع العليا");
-  });
-});
-
 describe("add booking form", () => {
   it("reads the units, properties, payments, contracts and customers of the backend", () => {
     expect(units.map((u) => [u.id, u.rentType, u.price, u.guests])).toEqual([
@@ -357,36 +198,11 @@ describe("add booking form", () => {
     expect(
       paymentOptionsOf({
         paymentMethods: [{ id: M1, name: "Cash" }, { name: "x" }],
-        banks: [
-          { id: "b1", account_name: "حساب الاستقبال", bank_name: "بنك الراجحي" },
-          { id: "b2", account_name: "حساب قديم" },
-          { id: "b3", account_name: null, bank_name: "البنك الأهلي" },
-          { id: "b4" },
-        ],
+        banks: [{ id: "b1", account_name: "بنك الراجحي" }],
       }),
-    ).toEqual({
-      methods: [{ id: M1, name: "Cash" }],
-      banks: [
-        { id: "b1", name: "حساب الاستقبال", bank: "بنك الراجحي" },
-        { id: "b2", name: "حساب قديم", bank: null },
-        { id: "b3", name: "البنك الأهلي", bank: "البنك الأهلي" },
-      ],
-    });
-    // The contract templates keep their formatting (clean HTML for the editor).
-    expect(
-      contractOptionsOf({
-        data: [
-          { id: "k1", name: "test", content: "نص" },
-          {
-            id: "k2",
-            name: "rich",
-            content: '<p onclick="x()">عقد <b>مهم</b></p><script>1</script>',
-          },
-        ],
-      }),
-    ).toEqual([
-      { id: "k1", name: "test", content: "<p>نص</p>" },
-      { id: "k2", name: "rich", content: "<p>عقد <strong>مهم</strong></p>" },
+    ).toEqual({ methods: [{ id: M1, name: "Cash" }], banks: [{ id: "b1", name: "بنك الراجحي" }] });
+    expect(contractOptionsOf({ data: [{ id: "k1", name: "test", content: "نص" }] })).toEqual([
+      { id: "k1", name: "test", content: "نص" },
     ]);
     expect(
       customerOptionsOf([{ id: "t1", user_ordinary_id: C1, username: "سالم", phone: "0555" }]),
@@ -495,40 +311,6 @@ describe("add booking form", () => {
     });
     expect(addBody(ready, "p").payment_method).toEqual([]);
     expect(paidOf(draft)).toBe(150.5);
-    // The contract editor's HTML is cleaned again; an empty editor sends no contract.
-    expect(
-      addBody(
-        { ...draft, contract: '<p align="center">عقد <b>مهم</b></p><img src=x onerror=y>' },
-        "p",
-      ).contract,
-    ).toBe('<p align="center">عقد <strong>مهم</strong></p>');
-    expect(addBody({ ...draft, contract: "<p><br></p>" }, "p").contract).toBeNull();
-    expect(addBody({ ...draft, contract: "" }, "p").contract).toBeNull();
-  });
-
-  it("counts the contract's text, not its formatting, against the limit", () => {
-    const data = { units, methods: [] };
-    const long = `<p><strong>${"ا".repeat(19_990)}</strong></p>`;
-    expect(stepErrors({ ...ready, contract: long }, "pricing", data).contract).toBeUndefined();
-    expect(
-      stepErrors({ ...ready, contract: `<p>${"ا".repeat(20_001)}</p>` }, "pricing", data).contract,
-    ).toBe("max");
-  });
-
-  it("offers the designed desk methods in their order, and names the banks", () => {
-    const methods = [
-      { id: "1", name: "Bank" },
-      { id: "2", name: "Cash" },
-      { id: "3", name: "DeferredPayment" },
-      { id: "4", name: "Network" },
-    ];
-    expect(deskMethods(methods).map((m) => m.name)).toEqual(["Cash", "Bank", "Network"]);
-    const rajhi = { id: "b1", name: "حساب الاستقبال", bank: "بنك الراجحي" };
-    const rajhi2 = { id: "b2", name: "حساب الرواتب", bank: "بنك الراجحي" };
-    const old = { id: "b3", name: "حساب قديم", bank: null };
-    expect(bankLabel(rajhi, [rajhi, old])).toBe("بنك الراجحي");
-    expect(bankLabel(rajhi, [rajhi, rajhi2])).toBe("بنك الراجحي — حساب الاستقبال");
-    expect(bankLabel(old, [rajhi, old])).toBe("حساب قديم");
   });
 
   it("reads the quote and parses a draft safely", () => {
@@ -618,62 +400,5 @@ describe("edit and refund helpers", () => {
     expect(refundProblem({ ...refund, amount: "999" }, 150)).toBe(true);
     expect(refundProblem({ ...refund, amount: "100" }, 150)).toBe(false);
     expect(refundProblem({ ...refund, amount: "" }, 150)).toBe(true);
-  });
-});
-
-describe("booked days of the picked units (QA B14)", () => {
-  const calendar = [
-    { day: "2026-12-19", hours: [], is_blocked: false, reservation_ids: ["r0"] },
-    { day: "2026-12-20", hours: [], is_blocked: false, reservation_ids: ["r1"] },
-    { day: "2026-12-21", hours: [], is_blocked: false, reservation_ids: ["r1"] },
-    { day: "2026-12-25", hours: [], is_blocked: true, reservation_ids: [] },
-    {
-      day: "2026-12-27",
-      hours: [{ hour: "14:00", reservation_ids: ["r2"] }, { hour: "15:00" }],
-      is_blocked: false,
-      reservation_ids: ["r2"],
-    },
-    { day: "2026-12-28", hours: [], is_blocked: false, reservation_ids: [] },
-    "junk",
-  ];
-  const booked = bookedDaysOf(calendar, "2026-12-20");
-
-  it("keeps the booked and blocked days from today on, with their hours", () => {
-    expect(booked).toEqual([
-      { day: "2026-12-20", hours: [] },
-      { day: "2026-12-21", hours: [] },
-      { day: "2026-12-25", hours: [] },
-      { day: "2026-12-27", hours: ["14:00", "15:00"] },
-    ]);
-    expect(bookedDaysOf(null, "2026-12-20")).toEqual([]);
-  });
-
-  it("finds the taken nights of a day booking (check-out day excluded)", () => {
-    const day = (from: string, to: string) => periodClashes({ rentType: "day", from, to }, booked);
-    expect(day("2026-12-19", "2026-12-23")).toEqual(["2026-12-20", "2026-12-21"]);
-    // Back to back: leaving on the 20th, or arriving on the 22nd, is free.
-    expect(day("2026-12-18", "2026-12-20")).toEqual([]);
-    expect(day("2026-12-22", "2026-12-25")).toEqual([]);
-    expect(day("2026-12-24", "2026-12-26")).toEqual(["2026-12-25"]);
-    expect(day("2026-12-24", "")).toEqual([]);
-  });
-
-  it("finds the taken hours of an hour booking", () => {
-    const hour = (from: string, to: string) =>
-      periodClashes({ rentType: "hour", from, to }, booked);
-    expect(hour("2026-12-27T10:00", "2026-12-27T14:00")).toEqual([]);
-    expect(hour("2026-12-27T13:00", "2026-12-27T15:00")).toEqual(["2026-12-27"]);
-    // A whole blocked day stops every hour of it.
-    expect(hour("2026-12-25T09:00", "2026-12-25T10:00")).toEqual(["2026-12-25"]);
-  });
-
-  it("groups consecutive days into ranges", () => {
-    expect(
-      dayRanges(["2026-12-21", "2026-12-20", "2026-12-25", "2026-12-31", "2027-01-01"]),
-    ).toEqual([
-      ["2026-12-20", "2026-12-21"],
-      ["2026-12-25", "2026-12-25"],
-      ["2026-12-31", "2027-01-01"],
-    ]);
   });
 });

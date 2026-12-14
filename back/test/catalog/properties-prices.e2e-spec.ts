@@ -55,8 +55,6 @@ describe('Properties, prices and blocked dates (e2e)', () => {
           propertyId,
           title: 'E2E priced unit',
           status: 'active',
-          // The public property list shows only units an admin accepted.
-          acceptByAdmin: 'accepted',
           isComplete: true,
           reservationType: 'auto',
           deposit: 20,

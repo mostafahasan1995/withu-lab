@@ -10,12 +10,10 @@ import {
   deleteBookingAction,
   type ActionResult,
 } from "@/lib/business/bookings-actions";
-import type { RequestSummary } from "@/lib/business/requests";
 import type { BookingStatus } from "@/lib/business/types";
 import { bookingHref } from "@/lib/business/routes";
 import { DotsIcon, LinesIcon, TrashIcon, XIcon } from "./booking-icons";
 import { RefundFields } from "./refund-fields";
-import { RequestDialog } from "./request-actions";
 
 type Kind = "cancel" | "delete";
 
@@ -24,23 +22,19 @@ const itemClass =
 
 /**
  * The ⋮ menu of a booking card: details, cancel, delete (design 00). Cancel and delete ask first
- * (designs 02, 03), then call the server action and refresh the list. Cancelling a request that
- * waits for the owner is its refusal (design A-12 04).
+ * (designs 02, 03), then call the server action and refresh the list.
  */
 export function RowMenu({
   id,
   code,
   status,
   received = 0,
-  request,
 }: {
   id: string;
   code: string;
   status: BookingStatus;
   /** What was received: the cancel dialog offers to pay (some of) it back. */
   received?: number;
-  /** The booking for the refuse dialog of a request (`pending`). */
-  request?: RequestSummary;
 }) {
   const canCancel = status !== "cancel";
   // Only a cancelled booking can be deleted (the backend refuses the others).
@@ -121,9 +115,7 @@ export function RowMenu({
           ) : null}
         </div>
       ) : null}
-      {confirm === "cancel" && status === "pending" && request ? (
-        <RequestDialog kind="refuse" booking={request} onClose={() => setConfirm(null)} />
-      ) : confirm ? (
+      {confirm ? (
         <ConfirmDialog
           kind={confirm}
           id={id}

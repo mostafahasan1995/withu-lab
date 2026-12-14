@@ -1,0 +1,14 @@
+{
+  "name": "withu-lab-content-pages-e2e",
+  "private": true,
+  "description": "Browser end-to-end test of the content pages (design A-04): terms, privacy, contact us with the message form and the admin's contact messages, and the general pages, on the web and admin apps with the real backend.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.15.0",
+    "pg": "^8.16.0"
+  }
+}

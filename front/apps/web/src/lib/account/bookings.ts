@@ -1,6 +1,5 @@
 import type { Locale } from "@withu/i18n";
-import { bookingRowsOf, isRow, localized, num, obj } from "@/lib/business/map";
-import { unitCoverOf } from "@/lib/media";
+import { bookingRowsOf, isRow } from "@/lib/business/map";
 import type { BookingFilters, BookingRow, BookingsList } from "@/lib/business/types";
 import { accountRoutes } from "./routes";
 
@@ -13,69 +12,12 @@ import { accountRoutes } from "./routes";
  * - GET  ordinaries/reservation/:id                                one booking (404 for others)
  * - POST ordinaries/reservation/cancellation/:id/false             cancel now
  * - POST ordinaries/reservation/cancellation/:id/true  `{reason}`  ask for the cancellation
- * - PUT  ordinaries/reservation/complete/:id           "ادفع الآن" (src/lib/stays/checkout-actions.ts)
  * The URL keeps the filters (`?q=&status=&page=`, the expanded card: `?booking=`), parsed with the
  * business list's helpers (src/lib/business/query.ts).
  */
 
-/**
- * What "ادفع الآن" offers for a booking that waits for its payment: the deposit (`partial_amount`
- * of its price snapshot, only when the unit has a deposit), the full amount, and what is left
- * after the deposit.
- */
-export type PayOptions = { deposit: number | null; total: number; balance: number };
-
-/** The unit as the pay window shows it ("ملخص الوحدة"): cover, title, place and rating. */
-export type PayUnit = {
-  photo: string | null;
-  title: string;
-  /** City · neighborhood. */
-  place: string | null;
-  /** The unit's overall rating; null without reviews. */
-  rating: number | null;
-};
-
 /** A booking of the list, with the backend's "may still be cancelled" flag. */
-export type MyBookingRow = BookingRow & {
-  canCancel: boolean;
-  pay: PayOptions | null;
-  /** The unit books on request (the owner accepted it before the payment). */
-  fromRequest: boolean;
-  unitCard: PayUnit | null;
-};
-
-/** The first booked unit and its property's place, for the pay window. */
-export function payUnitOf(row: Record<string, unknown>, locale: Locale): PayUnit | null {
-  const unit = Array.isArray(row.units) ? obj(row.units[0]) : {};
-  const title = localized(unit, "title", locale) ?? localized(obj(row.property), "name", locale);
-  if (!title) return null;
-  const location = obj(obj(row.property).location);
-  const place = [localized(location, "city", locale), localized(location, "neighborhood", locale)]
-    .filter(Boolean)
-    .join(" · ");
-  const rating = num(obj(unit.rating_details).current_overall_rating);
-  return {
-    photo: unitCoverOf(unit),
-    title,
-    place: place || null,
-    rating: rating !== null && rating > 0 ? rating : null,
-  };
-}
-
-/** The pay options of a reservation row (null when it has no final price). */
-export function payOptionsOf(row: Record<string, unknown>): PayOptions | null {
-  const total = num(row.final_price);
-  if (total === null) return null;
-  const details = obj(row.price_calculation_details);
-  const units = Array.isArray(details.details_unit_prices) ? details.details_unit_prices : [];
-  const percent = num(obj(units[0]).deposit) ?? 0;
-  const deposit = percent > 0 ? num(details.partial_amount) : null;
-  return {
-    deposit,
-    total,
-    balance: deposit === null ? 0 : (num(details.balance) ?? Math.max(0, total - deposit)),
-  };
-}
+export type MyBookingRow = BookingRow & { canCancel: boolean };
 export type MyBookingsList = Omit<BookingsList, "rows"> & { rows: MyBookingRow[] };
 export type MyBookingsResult = ({ state: "ok" } & MyBookingsList) | { state: "error" };
 
@@ -103,18 +45,11 @@ export function myBookingsQuery(f: BookingFilters, perPage: number): string {
 /** The list's rows with `can_cancel` (bad rows dropped). */
 export function myBookingRowsOf(page: unknown, locale: Locale): MyBookingRow[] {
   const raw = isRow(page) && Array.isArray(page.data) ? page.data.filter(isRow) : [];
-  const byId = new Map(raw.map((row) => [String(row.id), row]));
-  return bookingRowsOf(page, locale).map((row) => {
-    const source = byId.get(row.id);
-    const units = source && Array.isArray(source.units) ? source.units : [];
-    return {
-      ...row,
-      canCancel: source?.can_cancel === true,
-      pay: row.status === "payment_pending" && source ? payOptionsOf(source) : null,
-      fromRequest: obj(units[0]).reservation_type === "request",
-      unitCard: source ? payUnitOf(source, locale) : null,
-    };
-  });
+  const flags = new Map(raw.map((row) => [String(row.id), row.can_cancel === true]));
+  return bookingRowsOf(page, locale).map((row) => ({
+    ...row,
+    canCancel: flags.get(row.id) ?? false,
+  }));
 }
 
 /**

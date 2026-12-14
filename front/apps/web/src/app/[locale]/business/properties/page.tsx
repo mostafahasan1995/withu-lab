@@ -69,10 +69,7 @@ export default async function BusinessPropertiesPage({ params, searchParams }: P
 
       <PropertiesFilters filters={filters} />
 
-      {/* Re-mounted per status tab, so the new list fades in. */}
-      <div key={filters.status ?? "all"} className="tab-panel" data-tab-panel>
-        <Results locale={locale} filters={filters} />
-      </div>
+      <Results locale={locale} filters={filters} />
     </div>
   );
 }

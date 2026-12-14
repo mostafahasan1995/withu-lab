@@ -102,77 +102,72 @@ export function BookingSummary({
           </dl>
         </div>
 
-        {/* The price shows once step 1 is complete (design 05 has no price yet). */}
-        {quote.state === "idle" ? null : (
-          <>
-            <div className="border-t border-border pt-4">
-              <h3 className="mb-1 text-sm font-bold text-foreground">{t("booking")}</h3>
-              {quote.state === "loading" ? (
-                <p className="py-2 text-sm text-muted-foreground" role="status">
-                  {t("loading")}
-                </p>
-              ) : null}
-              {quote.state === "error" ? (
-                <p
-                  className="py-2 text-sm font-medium text-destructive"
-                  role="alert"
-                  data-quote-error="true"
+        <div className="border-t border-border pt-4">
+          <h3 className="mb-1 text-sm font-bold text-foreground">{t("booking")}</h3>
+          {quote.state === "loading" ? (
+            <p className="py-2 text-sm text-muted-foreground" role="status">
+              {t("loading")}
+            </p>
+          ) : null}
+          {quote.state === "error" ? (
+            <p
+              className="py-2 text-sm font-medium text-destructive"
+              role="alert"
+              data-quote-error="true"
+            >
+              {quote.message}
+            </p>
+          ) : null}
+          {quote.state === "idle" ? (
+            <p className="py-2 text-sm text-muted-foreground">{t("idle")}</p>
+          ) : null}
+          {q ? (
+            <dl className="flex flex-col">
+              {q.lines.map((line, i) => (
+                <div
+                  key={`${line.kind}-${i}`}
+                  className="flex items-center justify-between gap-3 py-1.5 text-sm"
                 >
-                  {quote.message}
-                </p>
+                  <dt className="text-muted-foreground">
+                    {line.kind === "service" ? line.title : kinds(line.kind)}{" "}
+                    <span dir="ltr">
+                      {line.price ?? "-"} × {line.count}
+                    </span>
+                  </dt>
+                  <dd className="font-bold text-foreground" dir="ltr">
+                    {m(line.total)}
+                  </dd>
+                </div>
+              ))}
+              <Row label={t("discount")} value={m(q.discount)} field="discount" />
+              <Row
+                label={q.taxRate ? t("taxRate", { rate: q.taxRate }) : t("tax")}
+                value={m(q.tax)}
+                field="tax"
+              />
+              {q.insurance ? (
+                <Row label={t("insurance")} value={m(q.insurance)} field="insurance" />
               ) : null}
-              {q ? (
-                <dl className="flex flex-col">
-                  {q.lines.map((line, i) => (
-                    <div
-                      key={`${line.kind}-${i}`}
-                      className="flex items-center justify-between gap-3 py-1.5 text-sm"
-                    >
-                      <dt className="text-muted-foreground">
-                        {line.kind === "service" ? line.title : kinds(line.kind)}{" "}
-                        <span dir="ltr">
-                          {line.price ?? "-"} × {line.count}
-                        </span>
-                        {line.kind === "service"
-                          ? null
-                          : ` ${t(line.kind === "hours" ? "per.hour" : "per.night", { count: line.count })}`}
-                      </dt>
-                      <dd className="font-bold text-foreground" dir="ltr">
-                        {m(line.total)}
-                      </dd>
-                    </div>
-                  ))}
-                  <Row label={t("discount")} value={m(q.discount)} field="discount" />
-                  <Row
-                    label={q.taxRate ? t("taxRate", { rate: q.taxRate }) : t("tax")}
-                    value={m(q.tax)}
-                    field="tax"
-                  />
-                  {q.insurance ? (
-                    <Row label={t("insurance")} value={m(q.insurance)} field="insurance" />
-                  ) : null}
-                  <div className="mt-2 border-t border-border pt-2">
-                    <Row label={t("total")} value={m(q.final)} field="total" strong />
-                  </div>
-                </dl>
-              ) : null}
-            </div>
-
-            <dl className="flex flex-col rounded-xl bg-muted/60 px-4 py-3">
-              <Row label={t("final")} value={m(final)} field="final" />
-              <Row label={t("paid")} value={m(paid)} field="paid" />
-              <div
-                className="flex items-center justify-between gap-3 py-1.5 text-sm"
-                data-summary="remaining"
-              >
-                <dt className="text-muted-foreground">{t("remaining")}</dt>
-                <dd className="font-bold text-destructive" dir="ltr">
-                  {m(remaining)}
-                </dd>
+              <div className="mt-2 border-t border-border pt-2">
+                <Row label={t("total")} value={m(q.final)} field="total" strong />
               </div>
             </dl>
-          </>
-        )}
+          ) : null}
+        </div>
+
+        <dl className="flex flex-col rounded-xl bg-muted/60 px-4 py-3">
+          <Row label={t("final")} value={m(final)} field="final" />
+          <Row label={t("paid")} value={m(paid)} field="paid" />
+          <div
+            className="flex items-center justify-between gap-3 py-1.5 text-sm"
+            data-summary="remaining"
+          >
+            <dt className="text-muted-foreground">{t("remaining")}</dt>
+            <dd className="font-bold text-destructive" dir="ltr">
+              {m(remaining)}
+            </dd>
+          </div>
+        </dl>
       </div>
     </aside>
   );

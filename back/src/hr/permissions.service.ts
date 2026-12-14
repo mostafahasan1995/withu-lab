@@ -6,18 +6,10 @@ import { apiRow } from './hr-support';
 export class PermissionsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /**
-   * Permission tree: main departments (newest first) with their sub departments and permissions
-   * (oldest first, the order of the seed in prisma/sql/hr-permissions.sql).
-   */
+  /** Permission tree: main departments with their sub departments and permissions. */
   async tree() {
     const departments = await this.prisma.mainDepartment.findMany({
-      include: {
-        subDepartments: {
-          include: { permissions: { orderBy: { createdAt: 'asc' } } },
-          orderBy: { createdAt: 'asc' },
-        },
-      },
+      include: { subDepartments: { include: { permissions: true } } },
       orderBy: { createdAt: 'desc' },
     });
     return departments.map(({ subDepartments, ...department }) => ({

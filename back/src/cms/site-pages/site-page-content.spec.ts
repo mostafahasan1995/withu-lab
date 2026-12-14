@@ -5,6 +5,7 @@ import {
   DEFAULT_HERO_COLORS,
   isSameIdSet,
   isSitePageKey,
+  lastUpdatedAt,
   presentSitePage,
   sitePageColumns,
 } from './site-page-content';
@@ -50,6 +51,7 @@ describe('presentSitePage', () => {
       working_hours: null,
       created_at: null,
       updated_at: null,
+      last_updated_at: null,
       items: [],
     });
   });
@@ -77,6 +79,28 @@ describe('presentSitePage', () => {
       ['b', 2],
     ]);
     expect(shown.items[0]).toHaveProperty('site_page_id', 'p');
+    expect(shown.last_updated_at).toBe('2026-12-06T10:00:00.000000Z');
+  });
+});
+
+describe('lastUpdatedAt', () => {
+  const later = new Date('2026-12-10T08:30:00.000Z');
+
+  it('is the latest change of the page or one of its items', () => {
+    expect(
+      lastUpdatedAt({ updatedAt: at }, [
+        { updatedAt: at },
+        { updatedAt: later },
+      ]),
+    ).toEqual(later);
+    expect(lastUpdatedAt({ updatedAt: later }, [{ updatedAt: at }])).toEqual(
+      later,
+    );
+    expect(lastUpdatedAt({ updatedAt: at }, [])).toEqual(at);
+  });
+
+  it('is null for a page that was never saved', () => {
+    expect(lastUpdatedAt(null, [])).toBeNull();
   });
 });
 

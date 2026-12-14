@@ -91,7 +91,7 @@ export function EmployeeDialog({
           <EmployeeWizard
             key={row?.id ?? "new"}
             id={row?.id}
-            initial={row ? employeeDraftOf(row, lookups.plans) : emptyEmployeeDraft(lookups)}
+            initial={row ? employeeDraftOf(row) : emptyEmployeeDraft(lookups)}
             hasLogin={row?.loginName != null}
             lookups={lookups}
             back={closeHref}

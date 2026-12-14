@@ -1,4 +1,3 @@
-import { CalendarDaysIcon } from "@/components/business/calendar/calendar-icons";
 import { ContractIcon } from "@/components/business/contracts/contract-icons";
 import { CustomersIcon, StarIcon } from "@/components/business/customers/customer-icons";
 import {
@@ -93,7 +92,6 @@ export const businessNav: readonly BusinessNavEntry[] = [
       { key: "deals", href: businessRoutes.deals },
     ],
   },
-  { key: "calendar", href: businessRoutes.calendar, icon: CalendarDaysIcon },
   {
     key: "reviews",
     icon: StarIcon,
@@ -129,11 +127,7 @@ export const businessNav: readonly BusinessNavEntry[] = [
   {
     key: "inventory",
     icon: WarehouseIcon,
-    children: [
-      { key: "warehouses", href: inventoryRoutes.warehouses },
-      { key: "items", href: inventoryRoutes.items },
-      { key: "products", href: inventoryRoutes.products },
-    ],
+    children: [{ key: "warehouses", href: inventoryRoutes.warehouses }],
   },
   { key: "accountSettingsSection", section: true },
   { key: "security", href: accountSettingsRoutes.security, icon: LockIcon },

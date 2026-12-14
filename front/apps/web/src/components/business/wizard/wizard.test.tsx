@@ -6,8 +6,8 @@ import { CATEGORY_ID, PROPERTY_ID, WIFI_ID } from "@/test/business-properties";
 import { navigationState } from "@/test/navigation-mock";
 import { countOf, render } from "@/test/render";
 import { PropertyWizard } from "./property-wizard";
-import { ClassificationStep, PhotosStep, StartStep, StayTypeStep } from "./steps-basics";
-import { HostStep, PreviewStep, PricesStep } from "./steps-details";
+import { PhotosStep, StartStep, StayTypeStep } from "./steps-basics";
+import { PreviewStep, PricesStep } from "./steps-details";
 
 vi.mock("@/i18n/navigation", () => import("@/test/navigation-mock"));
 // The server actions need a Next.js request; the components only pass them on.
@@ -93,37 +93,6 @@ describe("add wizard", () => {
     expect(html).toContain('role="switch"');
     expect(html).toContain('value="150"');
     expect(html).not.toContain("style="); // the CSP blocks inline styles
-  });
-
-  it("shows the commission under each price that is on: daily, hourly or both (QA B3)", () => {
-    const both = render(<PricesStep {...props({ dailyOn: true, hourlyOn: true })} />);
-    expect(countOf(both, "عمولة WithU: 1%")).toBe(2);
-    const hourly = render(<PricesStep {...props({ dailyOn: false, hourlyOn: true })} />);
-    expect(countOf(hourly, "عمولة WithU: 1%")).toBe(1);
-    // Inside the hourly card, after its price input.
-    expect(hourly).toMatch(/id="wizard-hourly"[\s\S]*عمولة WithU: 1%/);
-  });
-
-  it("marks the unit number and check-in/out as required (QA B1, B4)", () => {
-    const step2 = render(<ClassificationStep {...props()} />);
-    expect(step2).toMatch(/رقم الوحدة<span[^>]*><span aria-hidden="true">\*<\/span>/);
-    expect(step2).toContain('id="wizard-unit-number"');
-    const step17 = render(<HostStep {...props()} />);
-    expect(countOf(step17, '<span aria-hidden="true">*</span>')).toBe(2);
-    expect(step17).toContain('id="wizard-checkIn"');
-    // "required" itself is not printed: "Next" stays off until they are filled.
-    const errors = render(
-      <HostStep {...props()} errors={{ checkIn: "required", checkOut: "required" }} />,
-    );
-    expect(errors).not.toContain("هذا الحقل مطلوب");
-  });
-
-  it("names a taken unit number on step 2", () => {
-    const html = render(
-      <ClassificationStep {...props({ unitNumber: "101" })} errors={{ unitNumber: "taken" }} />,
-    );
-    expect(html).toContain("رقم الوحدة مستخدم لوحدة أخرى في نفس العقار. اختر رقمًا آخر.");
-    expect(html).toContain('aria-invalid="true"');
   });
 
   it("previews the stay card as guests will see it", () => {

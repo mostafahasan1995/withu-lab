@@ -12,9 +12,7 @@ import {
 } from "@/components/business/bookings/bookings-table";
 import { BookingsToolbar } from "@/components/business/bookings/bookings-toolbar";
 import { PageHeading } from "@/components/business/bookings/page-heading";
-import { RequestActions } from "@/components/business/bookings/request-actions";
 import { getBookingFull, getBookings } from "@/lib/business/data";
-import { isOpenRequest } from "@/lib/business/requests";
 import { bookingsHref, parseFilters, parseSelected, type SearchParams } from "@/lib/business/query";
 import type { BookingFilters } from "@/lib/business/types";
 
@@ -48,12 +46,6 @@ async function Results({
       list={result}
       filters={filters}
       expanded={expanded}
-      // An open request shows "قبول" / "رفض" once its card is expanded (design A-12 01).
-      lead={(b, open) =>
-        open && isOpenRequest(b) ? (
-          <RequestActions booking={{ ...b, hourly: b.duration?.unit === "hours" }} />
-        ) : null
-      }
       details={
         expanded ? (
           <Suspense key={expanded} fallback={<ExpandedSkeleton />}>
@@ -68,8 +60,7 @@ async function Results({
 /**
  * The owner's bookings (design 00/01): search, order, cards with a status strip, a row menu
  * (details, cancel, delete) and a card that expands (`?booking=`). Every filter is a URL search
- * param, so the list renders on the server. Guarded by ../layout.tsx. Requests (design A-12): an
- * expanded request has "قبول" / "رفض"; the expanded card notes a refusal or the time left to pay.
+ * param, so the list renders on the server. Guarded by ../layout.tsx.
  */
 export default async function BusinessBookingsPage({ params, searchParams }: Props) {
   const { locale } = await params;

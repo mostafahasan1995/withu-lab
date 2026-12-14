@@ -41,19 +41,6 @@ describe("price list", () => {
     expect(html).toContain("الأقدم أولاً");
   });
 
-  it("names the 7-day line a stay discount, with its percent, when the unit has one", () => {
-    const withWeek = {
-      ...property,
-      units: property.units.map((unit) => ({ ...unit, weekPercent: 15 })),
-    };
-    const html = render(<PropertyPriceCard property={withWeek} />);
-    expect(html).toContain("خصم الإقامة 7 أيام :");
-    expect(html).toContain("15%");
-    expect(render(<PropertyPriceCard property={withWeek} />, "en")).toContain(
-      "7-day stay discount:",
-    );
-  });
-
   it("shows a property card closed: name, units count, not displayed, menu, expand", () => {
     const html = render(<PropertyPriceCard property={property} />);
     expect(html).toContain("شقق مميزة");
@@ -65,9 +52,7 @@ describe("price list", () => {
     expect(html).toMatch(/<div id="[^"]+" hidden=""/);
     expect(html).toContain("باليوم :");
     expect(html).toContain("300 SAR");
-    // No 7-day promotion: no 7-day line (QA B10).
-    expect(html).not.toContain("7 أيام");
-    expect(html).not.toContain('data-price-line="week"');
+    expect(html).toContain("سعر لكل 7 أيام :");
     expect(html).toContain("نسبة العربون :");
     expect(html).toContain("10%");
     expect(linkTag(html, `/business/pricing/prices/${UNIT}/edit`)).toContain(

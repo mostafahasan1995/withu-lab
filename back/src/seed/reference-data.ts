@@ -17,12 +17,8 @@ export const UNIT_TYPES = [
   { name: 'Studio', ar: 'استوديو' },
 ] as const;
 
-/** Countable parts of a unit (the rooms of the unit form); every unit type allows all of them. */
-export const UNIT_MAIN_INFOS = [
-  { name: 'Bedrooms', ar: 'غرف النوم' },
-  { name: 'Bathrooms', ar: 'دورات المياه' },
-  { name: 'Beds', ar: 'الأسرّة' },
-] as const;
+/** Countable parts of a unit; every unit type allows all of them. */
+export const UNIT_MAIN_INFOS = ['Bedrooms', 'Bathrooms', 'Beds'] as const;
 
 export const FEATURES = [
   { name: 'Wi-Fi', ar: 'واي فاي', type: 'feature' },

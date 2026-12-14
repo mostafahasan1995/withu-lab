@@ -5,7 +5,6 @@ import { TokenService } from '../../src/auth/token/token.service';
 import { LocalFileStorage } from '../../src/infra/storage/local-file-storage';
 import { Admin, User, UserOrdinary } from '../../src/generated/prisma/client';
 import { PrismaService } from '../../src/prisma/prisma.service';
-import { privateBusinessFields, privateValues } from '../infra/private-fields';
 import {
   AuthTestApp,
   createAdmin,
@@ -231,57 +230,6 @@ describe('Business profile and admin management (e2e)', () => {
 
       expect(res.body.data.user.id).toBe(owner.id);
       expect(res.body.data.user).not.toHaveProperty('phone');
-    });
-
-    it('the public profile has the private fields as null; the owner still sees them', async () => {
-      const secret = privateBusinessFields();
-      await prisma.user.update({ where: { id: owner.id }, data: secret });
-      try {
-        const res = await http().get(`/api/v1/profile/${owner.id}`).expect(200);
-
-        expect(res.body.data.user).toMatchObject({
-          id: owner.id,
-          username: 'Owner',
-          email: null,
-          identity_residence: null,
-          identity_type: null,
-          tax_number: null,
-          commercial_registration_no: null,
-          national_address_country: null,
-          national_address_neighborhood: null,
-          national_address_street: null,
-          national_address_postal_code: null,
-          national_address_building_num: null,
-          national_address_sub_number: null,
-        });
-        expect(res.body.data.user).toHaveProperty('created_at');
-        expect(res.body.data).toHaveProperty('average_rating');
-        const text = JSON.stringify(res.body);
-        for (const value of [owner.phone, ...privateValues(secret)]) {
-          expect(text).not.toContain(value);
-        }
-
-        const own = await http()
-          .get('/api/v1/business/profile')
-          .set(auth)
-          .expect(200);
-        expect(own.body.data.user).toMatchObject({
-          id: owner.id,
-          phone: owner.phone,
-          email: secret.email,
-          identity_residence: secret.identityResidence,
-          tax_number: secret.taxNumber,
-          commercial_registration_no: secret.commercialRegistrationNo,
-          national_address_street: secret.nationalAddressStreet,
-        });
-      } finally {
-        await prisma.user.update({
-          where: { id: owner.id },
-          data: Object.fromEntries(
-            Object.keys(secret).map((key) => [key, null]),
-          ),
-        });
-      }
     });
 
     it('an unknown user is success:true with status 404 and user null', async () => {

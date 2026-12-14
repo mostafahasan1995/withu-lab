@@ -275,25 +275,6 @@ describe("invoice form", () => {
     });
   });
 
-  it("saves a line without a product (QA B13): no product_id is sent", () => {
-    const checked = checkInvoice(values({ lines: [{ ...line, product: "" }] }), customers, TODAY);
-    expect(checked.ok).toBe(true);
-    if (!checked.ok) return;
-    expect(checked.body.items).toEqual([
-      {
-        item_name: "ليلة",
-        category_name: "غرف",
-        quantity: "2",
-        unit: "ليلة",
-        price: "100",
-        tax_id: TAX,
-      },
-    ]);
-    // A product that is not an id is still refused.
-    const bad = checkInvoice(values({ lines: [{ ...line, product: "x" }] }), customers, TODAY);
-    expect(bad.ok ? null : bad.fieldErrors["line.0.product"]).toEqual({ code: "required" });
-  });
-
   it("sends the options that are on, and no tax without VAT", () => {
     const checked = checkInvoice(
       values({
@@ -365,6 +346,7 @@ describe("invoice form", () => {
         taxNumber: { code: "tax_number" },
         phone: { code: "required" },
         "line.0.name": { code: "required" },
+        "line.0.product": { code: "required" },
         "line.0.quantity": { code: "positive" },
         "line.0.unit": { code: "required" },
         "line.0.price": { code: "number" },

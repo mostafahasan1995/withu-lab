@@ -40,7 +40,7 @@ export const reservationRow = {
   },
   payment_lines: [
     { name: "Cash", amount: "150", bank_id: null },
-    { name: "Bank", amount: "50", bank_id: "b1", bank_name: "بنك الراجحي", account_name: "حساب" },
+    { name: "Bank", amount: "50", bank_id: "b1" },
   ],
   price_calculation_details: {
     details_unit_prices: [
@@ -85,63 +85,6 @@ export const reservationRow = {
       title: "شقة غير مفروشة",
       num_unit: 9,
       features: [{ id: "f1", name: "مصعد خاص" }],
-    },
-  ],
-};
-
-/**
- * The booking of the "booking details v2" design: 17 nights of one unit (Thursday, Friday and
- * Saturday 3 x 750 each, other days 8 x 250 = 8,750), a 10% lessor discount, VAT 15%, 200
- * received; the guest's saved address has an empty part ("null" of old clients).
- */
-export const designRow = {
-  ...reservationRow,
-  num_days: 17,
-  from: "2026-11-26 00:00:00",
-  to: "2026-12-13 00:00:00",
-  rent_discount_type: "percent",
-  rent_discount: "10",
-  rent_discount_amount: "875",
-  total_price: "7875",
-  tenant_commission: 0,
-  tenant_commission_amount: "0",
-  state_tax: 15,
-  state_tax_amount: "1181.25",
-  insurance: "100",
-  final_price: "9056.25",
-  received_amount: "200",
-  remaining_amount: "8856.25",
-  customer: { ...reservationRow.customer, full_address: "null-صقلية-سعودية" },
-  price_calculation_details: {
-    rent_type: "day",
-    final_unit_price: 8750,
-    total_price: 7875,
-    final_price: 9056.25,
-    details_unit_prices: [
-      {
-        title: "شقة غير مفروشة",
-        num_days: 17,
-        days: {
-          thursday: { afterPrice: 750, count: 3, total_price_after: 2250 },
-          friday: { afterPrice: 750, count: 3, total_price_after: 2250 },
-          saturday: { afterPrice: 750, count: 3, total_price_after: 2250 },
-          other_days: { afterPrice: 250, count: 8, total_price_after: 2000 },
-        },
-        services: [],
-        total_unit_price_after: 8750,
-        total_unit_price: 8750,
-      },
-    ],
-  },
-  units: [
-    {
-      ...reservationRow.units[0],
-      access_time: "15:00",
-      leaving_time: "12:00",
-      features: ["مصعد خاص", "مسبح", "موقف سيارات", "واي فاي", "مطبخ", "تكييف"].map((name, i) => ({
-        id: `f${i}`,
-        name,
-      })),
     },
   ],
 };

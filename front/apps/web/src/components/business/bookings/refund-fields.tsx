@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
-import { bankLabel, needsBank } from "@/lib/business/booking-form";
+import { needsBank } from "@/lib/business/booking-form";
 import type { RefundInput } from "@/lib/business/booking-edit";
 import { refundOptionsAction, type RefundOptions } from "@/lib/business/bookings-actions";
 import { usePaymentLabel } from "./booking-expanded";
@@ -90,9 +90,9 @@ export function RefundFields({
             onChange={(bankId) => onChange({ ...value, bankId })}
           >
             <option value="">{t("pickBank")}</option>
-            {(options?.banks ?? []).map((b, _, all) => (
+            {(options?.banks ?? []).map((b) => (
               <option key={b.id} value={b.id}>
-                {bankLabel(b, all)}
+                {b.name}
               </option>
             ))}
           </Select>

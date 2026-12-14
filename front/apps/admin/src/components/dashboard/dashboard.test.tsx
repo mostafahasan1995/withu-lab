@@ -37,7 +37,7 @@ describe("dashboard", () => {
 
   it("shows the four stat cards with values and trend chips", () => {
     expect(countOf(html, "data-stat=")).toBe(4);
-    for (const text of ["248", "186,420", "ر.س", "+12.8%", "+8.2%", "+3", "+2"]) {
+    for (const text of ["248", "186,420", "SAR", "+12.8%", "+8.2%", "+3", "+2"]) {
       expect(html).toContain(text);
     }
     expect(html).toContain("الوحدات النشطة");
@@ -58,10 +58,7 @@ describe("dashboard", () => {
     expect(html).toMatch(/aria-selected="false"[^>]*>الحجوزات</);
     // y axis 0..60k as in the design
     for (const tick of [">0<", ">15k<", ">30k<", ">45k<", ">60k<"]) expect(html).toContain(tick);
-    // One currency format on the whole page (QA A1).
-    expect(html).toContain("186,420 ر.س");
-    expect(html).not.toContain("SAR");
-    expect(html).toContain("الإيرادات (ر.س)");
+    expect(html).toContain("186,420 SAR");
   });
 
   it("shows occupancy ring and the three status bars", () => {
@@ -119,8 +116,6 @@ describe("dashboard", () => {
     expect(en).toContain("Abdullah Alotaibi");
     expect(en).toContain("3 tasks");
     expect(en).toContain("1,450 SAR");
-    expect(en).toContain("186,420 SAR");
-    expect(en).not.toContain("ر.س");
     expect(html).not.toContain("style=");
     expect(en).not.toContain("style=");
   });

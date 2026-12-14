@@ -48,10 +48,6 @@ export const PRICE_INVALID = 'The price is no longer valid. Please try again.';
 export const UNITS_TAKEN =
   'The selected unit(s) are no longer available for reservation.';
 
-/** A unit of the booking is booked or blocked in its period (`validation.units_not_available`). */
-export const unitsTaken = (path = 'unit_ids') =>
-  ruleKeyFailure(path, 'units_not_available', UNITS_TAKEN);
-
 /** The rules of the old `AddReservation` request that need the quote or the database. */
 @Injectable()
 export class BookingRequestChecks {

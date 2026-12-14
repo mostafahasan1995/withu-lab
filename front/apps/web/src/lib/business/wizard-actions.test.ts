@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { backendProperty, CATEGORY_ID, PROPERTY_ID, UNIT_ID } from "@/test/business-properties";
+import { CATEGORY_ID, PROPERTY_ID, UNIT_ID } from "@/test/business-properties";
 import { emptyDraft, WIZARD_STEPS, type WizardDraft } from "./wizard";
 import { submitWizardAction, uploadWizardVideoAction } from "./wizard-actions";
 
@@ -55,12 +55,9 @@ function draft(patch: Partial<WizardDraft> = {}): WizardDraft {
     categoryId: CATEGORY_ID,
     guests: 2,
     title: "شقة العليا",
-    unitNumber: "12",
     city: "الرياض",
     reservationType: "auto",
     dailyPrice: "150",
-    checkIn: "15:00",
-    checkOut: "12:00",
     step: 18,
     ...patch,
   };
@@ -117,7 +114,6 @@ describe("submitWizardAction", () => {
   });
 
   it("adds a unit to an existing property", async () => {
-    backend.state.routes[`${P}/show/${PROPERTY_ID}`] = backendProperty;
     backend.state.writes[`POST ${P}/add`] = { data: { unit_id: UNIT_ID } };
     backend.state.writes[`PUT ${U}/updateImages/${UNIT_ID}`] = { data: {} };
     const result = await submitWizardAction(
@@ -126,25 +122,6 @@ describe("submitWizardAction", () => {
     expect(result.ok).toBe(true);
     expect(backend.state.sent[0]?.body).toMatchObject({ property_id: PROPERTY_ID });
     expect(backend.state.sent[0]?.body).not.toHaveProperty("location");
-    expect(backend.state.sent[0]?.body).toMatchObject({
-      num_unit: "12",
-      access_time: "15:00",
-      leaving_time: "12:00",
-    });
-  });
-
-  it("stops at step 2 when another unit of the property has the number (QA B8)", async () => {
-    backend.state.routes[`${P}/show/${PROPERTY_ID}`] = backendProperty;
-    const result = await submitWizardAction(
-      formOf(draft({ mode: "unit", propertyId: PROPERTY_ID, city: "", unitNumber: "101" })),
-    );
-    expect(result).toEqual({
-      ok: false,
-      error: "invalid",
-      step: WIZARD_STEPS.indexOf("classification") + 1,
-      fields: { unitNumber: "taken" },
-    });
-    expect(backend.state.sent).toHaveLength(0);
   });
 
   it("checks the draft and the photos before calling the backend", async () => {

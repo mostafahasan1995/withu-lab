@@ -12,11 +12,10 @@ import {
   PageRequest,
 } from '../common/pagination/paginate';
 import { Prisma, User } from '../generated/prisma/client';
-import { HostResponseService } from '../chat/host-response.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateBusinessProfileDto } from './dto/update-business-profile.dto';
 import { replaceFile } from './profile-files';
-import { presentBusiness, presentPublicBusiness } from './user.presenter';
+import { presentBusiness } from './user.presenter';
 
 export type BusinessFiles = Partial<Record<string, UploadedFile>>;
 
@@ -40,19 +39,10 @@ export class BusinessUsersService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(FILE_STORAGE) private readonly storage: FileStorage,
-    private readonly hostResponse: HostResponseService,
   ) {}
 
-  /**
-   * `{ user, review_count, average_rating }`, or null when the user does not exist.
-   * `user` also has the host's chat `response_rate` and `response_time` (null with fewer than 3 chats).
-   * `publicView` (no login): the private fields of the user are null.
-   */
-  async profile(
-    id: string | undefined,
-    hidePhone: boolean,
-    publicView = false,
-  ) {
+  /** `{ user, review_count, average_rating }`, or null when the user does not exist. */
+  async profile(id: string | undefined, hidePhone: boolean) {
     const user =
       id && isUuid(id)
         ? await this.prisma.user.findFirst({
@@ -84,11 +74,8 @@ export class BusinessUsersService {
       : 0;
     return {
       user: {
-        ...(publicView
-          ? presentPublicBusiness(fields)
-          : presentBusiness(fields)),
+        ...presentBusiness(fields),
         ...(hidePhone && { phone: undefined }),
-        ...(await this.hostResponse.of(user.id)),
         reviews: businessReviews.map(({ userOrdinary, ...review }) => ({
           ...toApiRow(review),
           user_ordinary: userOrdinary && toApiRow(userOrdinary),

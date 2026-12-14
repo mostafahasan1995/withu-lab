@@ -12,11 +12,9 @@ import {
   NumberCell,
   Pager,
 } from "@/components/business/customers/list-parts";
-import { GlobeIcon, PencilIcon, PlusIcon, type IconComponent } from "@/components/business/icons";
-import { primaryLink } from "@/components/business/properties/parts";
+import { GlobeIcon, PencilIcon, type IconComponent } from "@/components/business/icons";
 import { Link } from "@/i18n/navigation";
 import { formatDay, money } from "@/lib/business/format";
-import { inventoryRoutes } from "@/lib/business/routes";
 import {
   noWarehouseFilters,
   productsPage,
@@ -130,8 +128,7 @@ export function WarehouseTabs({ id, tab }: { id: string; tab: WarehouseTab }) {
   ];
   return (
     <nav aria-label={t("tabsLabel")} className="border-b border-border">
-      {/* tab-bar: the underline slides to the new tab (packages/theme/interaction.css). */}
-      <ul className="tab-bar tab-bar-line flex gap-6">
+      <ul className="flex gap-6">
         {tabs.map(({ key, icon: Icon }) => {
           const active = key === tab;
           return (
@@ -141,10 +138,10 @@ export function WarehouseTabs({ id, tab }: { id: string; tab: WarehouseTab }) {
                 aria-current={active ? "page" : undefined}
                 data-tab={key}
                 className={cn(
-                  "inline-flex h-12 items-center gap-2 text-sm whitespace-nowrap",
+                  "inline-flex h-12 items-center gap-2 border-b-2 text-sm whitespace-nowrap transition-colors",
                   active
-                    ? "font-bold text-primary"
-                    : "font-medium text-muted-foreground hover:text-foreground",
+                    ? "border-primary font-bold text-primary"
+                    : "border-transparent font-medium text-muted-foreground hover:text-foreground",
                 )}
               >
                 <Icon className="size-4" />
@@ -205,17 +202,6 @@ export function WarehouseProducts({
           icon={<BoxIcon className="size-6" />}
           title={t("empty.title")}
           body={t("empty.body")}
-          action={
-            // Products are added on the products page (QA B18).
-            <Link
-              href={`${inventoryRoutes.items}?add=1`}
-              data-add-product="true"
-              className={cn(primaryLink, "mt-2")}
-            >
-              <PlusIcon className="size-4" />
-              {t("empty.add")}
-            </Link>
-          }
         />
       ) : (
         <div className="overflow-x-auto">

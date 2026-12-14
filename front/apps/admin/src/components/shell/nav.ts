@@ -34,14 +34,15 @@ export const routes = {
 
 /**
  * Pages of the "الإعدادات" group, in the design's order. Banners and footer are built here;
- * privacy, terms and contact-us are built on another branch (same paths). `/settings` itself
- * redirects to the banners.
+ * privacy, terms and contact-us are built on another branch (same paths). The contact form's
+ * messages (no design) sit right after contact-us. `/settings` itself redirects to the banners.
  */
 export const settingsRoutes = {
   banners: "/settings/banners",
   privacy: "/settings/privacy",
   terms: "/settings/terms",
   contactUs: "/settings/contact-us",
+  contactMessages: "/settings/contact-messages",
   footer: "/settings/footer",
 } as const;
 

@@ -40,7 +40,6 @@ describe("business nav", () => {
       "terms",
       "contracts",
       "pricing",
-      "calendar",
       "reviews",
       "customers",
       "hr",
@@ -78,7 +77,6 @@ describe("business nav", () => {
     expect(currentPage("/business/contracts/abc/edit")?.key).toBe("contracts");
     expect(currentPage("/business/pricing/coupons")?.key).toBe("coupons");
     expect(currentPage("/business/pricing/deals")?.key).toBe("deals");
-    expect(currentPage("/business/calendar")?.key).toBe("calendar");
     expect(currentPage("/business/reviews/units")?.key).toBe("unitReviews");
     expect(currentPage("/business/reviews/experiences")?.key).toBe("experienceReviews");
     expect(currentPage("/business/customers/abc")?.key).toBe("customers");
@@ -89,8 +87,6 @@ describe("business nav", () => {
     expect(currentPage("/business/e-invoices")?.key).toBe("eInvoices");
     expect(currentPage("/business/bank-accounts")?.key).toBe("bankAccounts");
     expect(currentPage("/business/inventory/warehouses/abc")?.key).toBe("warehouses");
-    expect(currentPage("/business/inventory/products")?.key).toBe("products");
-    expect(currentPage("/business/inventory/products/brands")?.key).toBe("products");
     expect(currentPage("/business/settings/security")?.key).toBe("security");
     expect(currentPage("/business/settings/location")?.key).toBe("location");
     expect(currentPage("/business/settings/branding")?.key).toBe("branding");
@@ -155,22 +151,6 @@ describe("business shell", () => {
     ]) {
       expect(linkTag(html, href), href).not.toContain("aria-current");
     }
-  });
-
-  it("lists product settings after the warehouses and keeps it current on its lists", () => {
-    navigationState.pathname = "/business/inventory/products/units";
-    const html = shell();
-    expect(html).toMatch(/<details open=""[^>]*data-nav-group="inventory"/);
-    const warehouses = html.indexOf('href="/business/inventory/warehouses"');
-    const products = html.indexOf('href="/business/inventory/products"');
-    expect(warehouses).toBeGreaterThan(0);
-    expect(products).toBeGreaterThan(warehouses);
-    expect(linkTag(html, "/business/inventory/products")).toContain('aria-current="page"');
-    expect(linkTag(html, "/business/inventory/warehouses")).not.toContain("aria-current");
-    expect(html).toMatch(/<li[^>]*aria-current="page"[^>]*>اعدادات المنتجات<\/li>/);
-    // No entries for the pages without a design.
-    expect(html).not.toContain("الوثائق");
-    expect(html).not.toContain("معلومات شخصية");
   });
 
   it("renders in English", () => {

@@ -93,10 +93,9 @@ export type OtpChannel = "sms" | "whatsapp";
 
 /**
  * `POST business/login` or `POST ordinaries/login`: sends a 4-digit code and creates the
- * account on first use. Both take a Saudi mobile only and answer the phone the code went to,
- * normalised to 9665...; `business/login` takes 10-11 characters (05...). Both `checkCode`
- * routes take any form of it (05..., 5... or 9665...). A new code for the same phone within
- * 60 seconds is refused (429).
+ * account on first use. Returns the phone the code went to (business normalises it to 9665...).
+ * Business `checkCode` takes either form (05..., 5... or 9665...); ordinary `checkCode` needs
+ * the phone as it was sent here.
  */
 export function requestPhoneCode(
   api: ApiClient,

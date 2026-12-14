@@ -118,7 +118,7 @@ describe("custody list (design business-custody 00)", () => {
       `#${NUMBER}`,
       "2 عهد",
       "الأعمدة",
-      "إضافة عهدة",
+      "اضافة فاتورة",
       "عرض 2 من أصل 2 عهد",
     ]) {
       expect(html, text).toContain(text);
@@ -159,7 +159,7 @@ describe("custody list (design business-custody 00)", () => {
   it("renders in English", () => {
     const html = render(<CustodyList list={list} filters={noEcFilters} />, "en");
     expect(html).toContain("Employee name");
-    expect(html).toContain("Add custody");
+    expect(html).toContain("Add invoice");
     expect(html).toContain("Showing 2 of 2 custody records");
   });
 });

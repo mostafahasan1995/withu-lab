@@ -18,13 +18,6 @@ import { isOne, toText } from '../common/values';
 import { AddWizardDto, UpdateWizardDto } from '../units/unit.dto';
 import { DEFAULT_RATING_DETAILS, toUnitData } from '../units/unit-data';
 import {
-  assertCompleteTimes,
-  assertLetters,
-  assertUnitChange,
-  assertUnitNumberFree,
-  locationTexts,
-} from '../units/unit-rules';
-import {
   LastWeekPriceInput,
   LongPriceInput,
   MainInfoInput,
@@ -280,13 +273,8 @@ export class UnitWizardService {
     if (caller.kind === 'business') {
       await this.assertOwnProperty(dto.property_id, caller.userId);
     }
-    assertLetters([
-      ['nameProperty', dto.nameProperty],
-      ...locationTexts(dto.location),
-    ]);
     if (dto.unit_id) {
       await this.access.require(dto.unit_id, caller, 'unit_id');
-      await assertUnitChange(this.prisma, dto.unit_id, dto);
     }
   }
 
@@ -355,38 +343,11 @@ export class UnitWizardService {
     await this.assertOwnProperty(dto.property_id, ownerId);
     await this.assertOwnServices(dto, ownerId);
     await this.assertUniqueServiceNumbers(dto, ownerId);
-    await this.assertNewUnitRules(dto);
 
     if (files.mainImage) {
       this.media.assertUnitImage(files.mainImage, 'main-image');
     }
     this.media.assertUnitImages(files.images, 'images');
-  }
-
-  /**
-   * Names, city and street with a letter; for a new unit of an existing property a free unit
-   * number; for a unit created complete its check-in and check-out times.
-   */
-  private async assertNewUnitRules(dto: AddWizardDto) {
-    const newProperty =
-      dto.descriptionProperty !== undefined || dto.nameProperty !== undefined;
-    const newUnit = isSet(dto.nameUnit) || isSet(dto.descriptionUnit);
-    assertLetters([
-      ...(newProperty
-        ? ([
-            ['nameProperty', dto.nameProperty],
-            ...locationTexts(dto.location),
-          ] as [string, unknown][])
-        : []),
-      ...(newUnit ? ([['nameUnit', dto.nameUnit]] as [string, unknown][]) : []),
-    ]);
-    if (!newUnit) {
-      return;
-    }
-    assertCompleteTimes(dto);
-    if (!newProperty && typeof dto.property_id === 'string') {
-      await assertUnitNumberFree(this.prisma, dto.property_id, dto.num_unit);
-    }
   }
 
   /** `property_id`: a property of the caller (`UserOwnsModel`); its existence is checked before. */

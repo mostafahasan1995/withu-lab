@@ -8,7 +8,6 @@ import { PlusIcon } from "@/components/business/icons";
 import { outlineLink } from "@/components/business/properties/parts";
 import { Link } from "@/i18n/navigation";
 import { saveInvoiceAction, type InvoiceFormState } from "@/lib/business/purchases-actions";
-import { inventoryRoutes } from "@/lib/business/routes";
 import {
   DISCOUNT_TYPES,
   MAX_LINES,
@@ -460,23 +459,6 @@ export function InvoiceForm({ kind, lookups, parents = [], back, cancelHref, id,
               {t("addLine")}
             </button>
           </div>
-          {/* The backend needs a product on every purchase line (it adds the stock): say so. */}
-          {lookups.products.length === 0 ? (
-            <p
-              role="note"
-              className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground"
-              data-no-products="true"
-            >
-              {t("productRequired")}{" "}
-              <Link
-                href={`${inventoryRoutes.items}?add=1`}
-                data-add-product="true"
-                className="font-bold text-primary underline-offset-2 hover:underline"
-              >
-                {t("addProduct")}
-              </Link>
-            </p>
-          ) : null}
           {errors.lines ? (
             <p className="text-xs font-medium text-destructive" data-field-error="true">
               {t("errors.lines")}
