@@ -55,6 +55,15 @@ export type BookingRow = {
   createdAt: string | null;
   /** Amount received so far in SAR (what a cancel can pay back). */
   received?: number | null;
+  /**
+   * Seconds left to pay a booking that waits for its payment, counted by the server when it
+   * answered (`payment_due_in`); null otherwise. The countdowns start from it.
+   */
+  paymentDueIn?: number | null;
+  /** The owner refused the request (`refused_at`): a cancelled booking that was never accepted. */
+  refused?: boolean;
+  /** The owner's optional reason for the refusal. */
+  refusalReason?: string | null;
 };
 
 /** Everything the details drawer shows. */
@@ -115,8 +124,11 @@ export type RentLine = {
   total: number | null;
 };
 
-/** A payment of the booking: the desk method (`Cash`, `Bank`, …) or the online provider. */
-export type PaymentLine = { name: string; amount: number | null };
+/**
+ * A payment of the booking: the desk method (`Cash`, `Bank`, …) or the online provider, and the
+ * owner's bank it went to (bank transfer and card lines).
+ */
+export type PaymentLine = { name: string; amount: number | null; bank: string | null };
 
 /** A person on the booking page (the lessor or the guest). */
 export type Party = {

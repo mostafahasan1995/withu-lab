@@ -257,6 +257,77 @@ describe('Products and stock counts (e2e)', () => {
         .expect(400);
     });
 
+    it('lists each product with its units, category, brand and warehouse names (web list)', async () => {
+      const all = await request(server())
+        .get(`${inventory}/product?per_page=10`)
+        .set(world.headers)
+        .expect(200);
+      const cola = (all.body.data.data as Record<string, unknown>[]).find(
+        (row) => row.id === id,
+      );
+      expect(cola).toMatchObject({
+        product_unit: { id: unitId, name: 'Piece', symbol: 'pc' },
+        purchase_unit: { id: unitId, name: 'Piece', symbol: 'pc' },
+        product_category: { id: categoryId, name: 'Soda' },
+        product_brand: { id: brandId, name: 'Fizz' },
+        ware_house: { id: warehouseId, name: 'Depot' },
+      });
+    });
+
+    it('searches the list by name, code or readable id, only in the own products', async () => {
+      const search = async (text: string, headers = world.headers) =>
+        (
+          await request(server())
+            .get(`${inventory}/product`)
+            .query({ search: text, per_page: 10 })
+            .set(headers)
+            .expect(200)
+        ).body.data.data.map((row: { id: string }) => row.id) as string[];
+      const pack = await world.prisma.product.findFirstOrThrow({
+        where: { code: `PACK-${tag}` },
+      });
+      expect(await search('zero')).toEqual([id]);
+      expect(await search(`pack-${tag}`)).toEqual([pack.id]);
+      expect(await search(`#${pack.uniqueId}`)).toEqual([pack.id]);
+      expect((await search(tag)).sort()).toEqual([id, pack.id].sort());
+      expect(await search('nothing like it')).toEqual([]);
+      expect(await search('zero', world.otherHeaders)).toEqual([]);
+    });
+
+    it('updates the selling price, tax and account (new optional fields), checked like the store', async () => {
+      const otherTax = await world.prisma.tax.create({
+        data: { name: `WH zero ${tag}`, value: '0' },
+      });
+      const updated = await request(server())
+        .put(`${inventory}/product/${id}`)
+        .set(world.headers)
+        .send({
+          selling_price: '5.5',
+          tax_id: otherTax.id,
+          account_tree_id: world.accountId,
+          product_type: 'product',
+        })
+        .expect(200);
+      expect(updated.body.data).toMatchObject({
+        selling_price: '5.50',
+        tax_id: otherTax.id,
+        account_tree_id: world.accountId,
+      });
+      const bad = await request(server())
+        .put(`${inventory}/product/${id}`)
+        .set(world.headers)
+        .send({ tax_id: randomUUID(), product_type: 'product' })
+        .expect(400);
+      expect(bad.body.message).toBe('The selected tax id is invalid.');
+      // Back to the first tax, so the stock counts below keep their numbers.
+      await request(server())
+        .put(`${inventory}/product/${id}`)
+        .set(world.headers)
+        .send({ selling_price: 4, tax_id: taxId, product_type: 'product' })
+        .expect(200);
+      await world.prisma.tax.delete({ where: { id: otherTax.id } });
+    });
+
     it('deletes a product (soft) and removes it from the lists', async () => {
       const pack = await world.prisma.product.findFirstOrThrow({
         where: { code: `PACK-${tag}` },

@@ -5,12 +5,16 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUrl,
   MaxLength,
   ValidateNested,
 } from 'class-validator';
 import { LaravelBoolean } from '../../catalog/common/dto-helpers';
 import { Sometimes } from '../../common/validation/sometimes.decorator';
-import { PaymentLineDto } from '../booking/add-reservation.dto';
+import {
+  PaymentLineDto,
+  RETURN_URL_OPTIONS,
+} from '../booking/add-reservation.dto';
 
 /** `CancellationRequest` [V400]; the reservation and the kind of cancellation come from the path. */
 export class CancellationDto {
@@ -26,6 +30,13 @@ export class CancellationDto {
 /** `CompleteReservationRequest` [V400]: false pays the deposit, true pays the full price. */
 export class CompleteReservationDto {
   @IsNotEmpty() @LaravelBoolean() received_amount_tenant: boolean;
+
+  /** Like `AddReservationDto.return_url`: the page the provider sends the tenant back to. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  @IsUrl(RETURN_URL_OPTIONS)
+  return_url?: string;
 }
 
 /** `BookingGiftRequest` [V400]. */

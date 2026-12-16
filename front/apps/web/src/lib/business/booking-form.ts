@@ -1,5 +1,11 @@
 import type { Locale } from "@withu/i18n";
-import { isRow, localized, num, obj, plainText, rentLinesOf, str, type Row } from "./map";
+import {
+  cleanContractHtml,
+  contractEditorHtml,
+  contractText,
+  isBlankContract,
+} from "./contract-html";
+import { isRow, localized, num, obj, rentLinesOf, str, type Row } from "./map";
 import { isUuid } from "./query";
 import type { RentLine } from "./types";
 
@@ -13,7 +19,9 @@ import type { RentLine } from "./types";
  *        (400 until the owner links a bank and a network account to the chart of accounts)
  * - GET  /business/contract                      contract templates
  * - GET  /business/CustomerList/search?username= the owner's customers; POST .../add a new one
- * - POST /business/reservation/CalculateTheReservationPrice  the quote (a one-use snapshot id)
+ * - POST /business/reservation/CalculateTheReservationPrice  the quote (a one-use snapshot id);
+ *        refused (400, `unit_ids`) when a unit is booked or blocked in the period
+ * - POST /business/reservation/getOverlappingDaysWithHours     booked and blocked days of units
  * - POST /business/reservation/add               the booking, from the snapshot id
  */
 
@@ -35,7 +43,10 @@ export type UnitOption = {
 };
 
 export type NamedOption = { id: string; name: string };
+/** A contract template; `content` is clean HTML for the contract editor. */
 export type ContractOption = NamedOption & { content: string };
+/** An owner's bank account: `name` its account name (else its bank), `bank` its bank's name. */
+export type BankOption = NamedOption & { bank: string | null };
 export type CustomerOption = NamedOption & { phone: string | null };
 
 /** What the form needs from the backend. `methods` null: the owner has to link banks first. */
@@ -45,7 +56,7 @@ export type BookingFormData = {
   methods: NamedOption[] | null;
   /** Backend text that explains why the payment methods are missing. */
   methodsProblem: string | null;
-  banks: NamedOption[];
+  banks: BankOption[];
 };
 
 export type PaymentDraft = { methodId: string; amount: string; bankId: string };
@@ -61,6 +72,7 @@ export type BookingDraft = {
   escorts: number;
   escortsChild: number;
   contractId: string;
+  /** HTML of the contract editor (./contract-html.ts). */
   contract: string;
   services: string[];
   discountOn: boolean;
@@ -180,7 +192,7 @@ export function stepErrors(
     if (draft.escortsChild < 0 || draft.escortsChild > MAX_ESCORTS) errors.escortsChild = "invalid";
   }
   if (step === "pricing") {
-    if (draft.contract.length > MAX_TEXT) errors.contract = "max";
+    if (contractText(draft.contract).length > MAX_TEXT) errors.contract = "max";
     if (draft.discountOn) {
       const value = moneyOf(draft.discountValue);
       if (value === null) errors.discountValue = draft.discountValue ? "invalid" : "required";
@@ -268,7 +280,8 @@ export function addBody(draft: BookingDraft, priceId: string): Record<string, un
     user_ordinary_id: draft.customer?.id,
     escorts: draft.escorts,
     escorts_child: draft.escortsChild,
-    contract: draft.contract.trim() ? draft.contract : null,
+    // The editor's HTML, cleaned again here (it is shown formatted on the booking page).
+    contract: isBlankContract(draft.contract) ? null : cleanContractHtml(draft.contract),
     // A reception booking always sends its desk payments (an empty list: nothing paid yet).
     payment_method: draft.payments.map((line) => ({
       id: line.methodId,
@@ -276,6 +289,72 @@ export function addBody(draft: BookingDraft, priceId: string): Record<string, un
       ...(line.bankId ? { bank_id: line.bankId } : {}),
     })),
   };
+}
+
+/* ---------- Booked and blocked days of the picked units ---------- */
+
+/** A day the picked units cannot be booked: the whole day (`hours` empty) or some hours (`HH:00`). */
+export type BookedDay = { day: string; hours: string[] };
+
+/**
+ * `getOverlappingDaysWithHours` -> the days from `today` on that are blocked or booked
+ * (`[{ day, hours: [{ hour }], is_blocked, reservation_ids }]`), sorted.
+ */
+export function bookedDaysOf(data: unknown, today: string): BookedDay[] {
+  if (!Array.isArray(data)) return [];
+  return data
+    .flatMap((row): BookedDay[] => {
+      if (!isRow(row)) return [];
+      const day = str(row.day);
+      if (!day || !DAY.test(day) || day < today) return [];
+      const hours = (Array.isArray(row.hours) ? row.hours : [])
+        .map((h) => (isRow(h) ? str(h.hour) : str(h)))
+        .filter((h): h is string => h !== null && /^\d{2}:\d{2}$/.test(h));
+      const held =
+        row.is_blocked === true ||
+        hours.length > 0 ||
+        (Array.isArray(row.reservation_ids) && row.reservation_ids.length > 0);
+      return held ? [{ day, hours: [...new Set(hours)].sort() }] : [];
+    })
+    .sort((a, b) => a.day.localeCompare(b.day));
+}
+
+/**
+ * The booked or blocked days inside the draft's period: the nights of a day booking (check-out
+ * excluded) or the days of the hours of an hour booking. Empty while the period is not complete.
+ */
+export function periodClashes(
+  draft: Pick<BookingDraft, "rentType" | "from" | "to">,
+  booked: readonly BookedDay[],
+): string[] {
+  const from = msOf(draft.from, draft.rentType);
+  const to = msOf(draft.to, draft.rentType);
+  if (from === null || to === null || to <= from || booked.length === 0) return [];
+  const byDay = new Map(booked.map((b) => [b.day, b.hours]));
+  const step = draft.rentType === "day" ? DAY_MS : HOUR_MS;
+  const clashes = new Set<string>();
+  // At most a year of slots: a longer period is refused by the quote anyway.
+  for (let t = from, n = 0; t < to && n < 9000; t += step, n += 1) {
+    const iso = new Date(t).toISOString();
+    const day = iso.slice(0, 10);
+    const hours = byDay.get(day);
+    if (!hours) continue;
+    if (draft.rentType === "day" || hours.length === 0 || hours.includes(iso.slice(11, 16)))
+      clashes.add(day);
+  }
+  return [...clashes];
+}
+
+/** Consecutive days as ranges, to list the booked days short: `[[from, to], …]`. */
+export function dayRanges(days: readonly string[]): [string, string][] {
+  const ranges: [string, string][] = [];
+  for (const day of [...days].sort()) {
+    const last = ranges[ranges.length - 1];
+    const next = last ? new Date(Date.parse(`${last[1]}T00:00:00Z`) + DAY_MS) : null;
+    if (last && next && next.toISOString().slice(0, 10) === day) last[1] = day;
+    else ranges.push([day, day]);
+  }
+  return ranges;
 }
 
 /** Sum of the desk payments typed so far. */
@@ -357,19 +436,44 @@ export function unitOptionsOf(data: unknown, locale: Locale): UnitOption[] {
   });
 }
 
-/** `payment-methods` -> methods and banks. */
+/** `payment-methods` -> methods and banks (`account_name`, `bank_name`). */
 export function paymentOptionsOf(data: unknown): Pick<BookingFormData, "methods" | "banks"> {
   const row = obj(data);
-  const named = (list: unknown, key: string): NamedOption[] =>
-    (Array.isArray(list) ? list.filter(isRow) : []).flatMap((item) => {
-      const id = str(item.id);
-      const name = str(item[key]);
-      return id && name ? [{ id, name }] : [];
-    });
-  return { methods: named(row.paymentMethods, "name"), banks: named(row.banks, "account_name") };
+  const list = (value: unknown) => (Array.isArray(value) ? value.filter(isRow) : []);
+  const methods = list(row.paymentMethods).flatMap((item): NamedOption[] => {
+    const id = str(item.id);
+    const name = str(item.name);
+    return id && name ? [{ id, name }] : [];
+  });
+  const banks = list(row.banks).flatMap((item): BankOption[] => {
+    const id = str(item.id);
+    const bank = str(item.bank_name);
+    const name = str(item.account_name) ?? bank;
+    return id && name ? [{ id, name, bank }] : [];
+  });
+  return { methods, banks };
 }
 
-/** `business/contract` (a page or a list) -> active templates, their text without HTML. */
+/**
+ * How a bank account is named in the lists: its bank (design 07: «بنك الراجحي»), with the
+ * account name when another account of the list is at the same bank; the account name when the
+ * bank is not known.
+ */
+export function bankLabel(bank: BankOption, all: readonly BankOption[]): string {
+  if (!bank.bank) return bank.name;
+  const twin = all.some((other) => other.id !== bank.id && other.bank === bank.bank);
+  return twin && bank.name !== bank.bank ? `${bank.bank} — ${bank.name}` : bank.bank;
+}
+
+/** The desk payment methods of the design (cash, bank transfer, card), in its order. */
+export const DESK_METHODS = ["Cash", "Bank", "Network"] as const;
+
+/** The backend's booking methods the form offers, in the design's order. */
+export function deskMethods(methods: readonly NamedOption[]): NamedOption[] {
+  return DESK_METHODS.flatMap((name) => methods.filter((m) => m.name === name));
+}
+
+/** `business/contract` (a page or a list) -> active templates, their HTML cleaned for the editor. */
 export function contractOptionsOf(data: unknown): ContractOption[] {
   const list: unknown[] = Array.isArray(data)
     ? data
@@ -384,7 +488,7 @@ export function contractOptionsOf(data: unknown): ContractOption[] {
           {
             id,
             name: str(row.name) ?? str(row.title) ?? "-",
-            content: plainText(str(row.content) ?? ""),
+            content: contractEditorHtml(str(row.content) ?? ""),
           },
         ]
       : [];
@@ -412,7 +516,8 @@ export const needsBank = (name: string) => name === "Bank" || name === "Network"
 
 /** The draft the form sends to its server actions (JSON), or null when it is not one. */
 export function parseDraft(text: string | null): BookingDraft | null {
-  if (!text || text.length > 100_000) return null;
+  // The contract is HTML now: room for a long contract with its formatting.
+  if (!text || text.length > 400_000) return null;
   try {
     const value: unknown = JSON.parse(text);
     if (!isRow(value)) return null;

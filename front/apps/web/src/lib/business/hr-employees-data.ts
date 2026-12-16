@@ -6,6 +6,7 @@ import {
   employeesPageOf,
   employeesQuery,
   employeeTypesOf,
+  insurancePlansOf,
   permissionTreeOf,
   toEmployeeRow,
   type EmployeeFilters,
@@ -48,16 +49,20 @@ export const getEmployee = cache(async (locale: Locale, id: string): Promise<Emp
   return row ? { state: "ok", row } : { state: "not_found" };
 });
 
-/** Types, the owner's employees (managers) and the permission tree; null when one fails. */
+/**
+ * Types, the owner's employees (managers), the permission tree and the social insurance plans;
+ * null when one fails.
+ */
 export const getEmployeeLookups = cache(async (locale: Locale): Promise<EmployeeLookups | null> => {
   const client = await businessClient(locale);
   if (!client) return null;
-  const [types, managers, permissions] = await Promise.all([
+  const [types, managers, permissions, plans] = await Promise.all([
     getData(client, `${HR_SECTION}/employeeType/index`, `per_page=${MAX_PER_PAGE}`),
     getData(client, `${EMPLOYEES}/index`, `per_page=${MAX_PER_PAGE}`),
     getData(client, `${HR_SECTION}/permission/index`, ""),
+    getData(client, `${HR_SECTION}/socialInsurance`, `per_page=${MAX_PER_PAGE}`),
   ]);
-  if (!types.ok || !managers.ok || !permissions.ok) return null;
+  if (!types.ok || !managers.ok || !permissions.ok || !plans.ok) return null;
   return {
     types: employeeTypesOf(types.data),
     managers: (employeesPageOf(managers.data)?.rows ?? []).map((row) => ({
@@ -65,6 +70,7 @@ export const getEmployeeLookups = cache(async (locale: Locale): Promise<Employee
       name: row.name || (row.number ? `#${row.number}` : row.id),
     })),
     permissions: permissionTreeOf(permissions.data),
+    plans: insurancePlansOf(plans.data),
   };
 });
 

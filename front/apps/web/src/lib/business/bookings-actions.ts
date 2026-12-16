@@ -3,12 +3,14 @@
 import { defaultLocale, isLocale, type Locale } from "@withu/i18n";
 import {
   addBody,
+  bookedDaysOf,
   customerOptionsOf,
   draftProblem,
   paidOf,
   parseDraft,
   quoteBody,
   quoteOf,
+  type BookedDay,
   type BookingFormData,
   type BookingStep,
   type CustomerOption,
@@ -23,7 +25,8 @@ import {
   send,
   type Failure,
 } from "./bookings-backend";
-import { businessClient } from "./data";
+import { businessClient, today } from "./data";
+import { REFUSAL_REASON_MAX } from "./requests";
 import { isRow, str } from "./map";
 import { isUuid } from "./query";
 
@@ -57,6 +60,38 @@ export async function cancelBookingAction(
   if (!client) return sessionLost;
   const sent = await send(client, "POST", `${RESERVATIONS}/cancellation/${id}/false`, {
     payment_methods: lines,
+  });
+  return sent.ok ? { ok: true } : { ok: false, ...failureOf(sent.status, sent.body) };
+}
+
+/**
+ * "قبول" of a request (`GET accept/:id`): it waits for the guest's payment from now on (24 hours).
+ * The backend refuses (in the page's language) when the arrival time passed, the request no
+ * longer waits for the owner, or the dates are held by another booking.
+ */
+export async function acceptBookingAction(locale: string, id: string): Promise<ActionResult> {
+  if (!isUuid(id)) return { ok: false, error: "not_found" };
+  const client = await businessClient(localeOf(locale));
+  if (!client) return sessionLost;
+  const sent = await send(client, "GET", `${RESERVATIONS}/accept/${id}`);
+  return sent.ok ? { ok: true } : { ok: false, ...failureOf(sent.status, sent.body) };
+}
+
+/**
+ * "رفض" of a request: the cancellation now (`cancellation/:id/false`) with the optional reason; the
+ * backend keeps a cancelled request as refused, with the reason, for both sides.
+ */
+export async function refuseBookingAction(
+  locale: string,
+  id: string,
+  reason: string,
+): Promise<ActionResult> {
+  if (!isUuid(id)) return { ok: false, error: "not_found" };
+  const text = typeof reason === "string" ? reason.trim().slice(0, REFUSAL_REASON_MAX) : "";
+  const client = await businessClient(localeOf(locale));
+  if (!client) return sessionLost;
+  const sent = await send(client, "POST", `${RESERVATIONS}/cancellation/${id}/false`, {
+    ...(text ? { reason: text } : {}),
   });
   return sent.ok ? { ok: true } : { ok: false, ...failureOf(sent.status, sent.body) };
 }
@@ -115,6 +150,24 @@ export async function quoteBookingAction(locale: string, draftJson: string): Pro
   if (!sent.ok) return { ok: false, ...failureOf(sent.status, sent.body) };
   const quote = quoteOf(sent.data, lang);
   return quote ? { ok: true, quote } : { ok: false, error: "unavailable" };
+}
+
+/**
+ * The booked and blocked days (from today) of the picked units, for the period fields: shown
+ * there, and a period over one of them cannot go on (`getOverlappingDaysWithHours`).
+ */
+export async function bookedDaysAction(
+  locale: string,
+  unitIds: string[],
+): Promise<{ ok: true; days: BookedDay[] } | { ok: false }> {
+  const ids = Array.isArray(unitIds) ? unitIds.filter((id) => isUuid(id)).slice(0, 50) : [];
+  if (!ids.length) return { ok: true, days: [] };
+  const client = await businessClient(localeOf(locale));
+  if (!client) return { ok: false };
+  const sent = await send(client, "POST", `${RESERVATIONS}/getOverlappingDaysWithHours`, {
+    units_id: ids,
+  });
+  return sent.ok ? { ok: true, days: bookedDaysOf(sent.data, today()) } : { ok: false };
 }
 
 export type SaveResult =

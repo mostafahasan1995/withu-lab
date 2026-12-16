@@ -2,12 +2,13 @@ import { isLocale } from "@withu/i18n";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { MyBookingPayment } from "@/components/account/my-booking-payment";
 import { BookingDetailsPage } from "@/components/business/bookings/booking-details";
 import { PageHeading } from "@/components/business/bookings/page-heading";
 import { PrintButton } from "@/components/business/bookings/print-button";
 import { Link } from "@/i18n/navigation";
-import { getMyBooking } from "@/lib/account/data";
 import { accountRoutes, myBookingHref } from "@/lib/account/routes";
+import { getResultBooking } from "@/lib/stays/checkout-data";
 
 type Props = { params: Promise<{ locale: string; bookingId: string }> };
 
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, bookingId } = await params;
   if (!isLocale(locale)) return {};
   const t = await getTranslations({ locale, namespace: "web.userDashboard.bookings.page" });
-  const result = await getMyBooking(locale, bookingId);
+  const result = await getResultBooking(locale, bookingId);
   return {
     title: result.state === "ok" ? t("metaTitle", { code: result.booking.code }) : t("title"),
     robots: { index: false },
@@ -24,8 +25,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * One of the user's bookings (design user-dashboard bookings 03), printable: the lessor, the
- * guest, the unit and its dates, the rent lines, the money summary and the lessor's terms.
- * Another user's booking is not found (the backend answers 404).
+ * guest, the unit and its dates, the rent lines, the money summary and the lessor's terms; above
+ * it "ادفع الآن" while it waits for its payment, or what was paid and what is left. The lessor's
+ * private notes are not shown. Another user's booking is not found (the backend answers 404).
  */
 export default async function MyBookingPage({ params }: Props) {
   const { locale, bookingId } = await params;
@@ -33,7 +35,8 @@ export default async function MyBookingPage({ params }: Props) {
   setRequestLocale(locale);
   const t = await getTranslations("web.userDashboard.bookings");
   const tn = await getTranslations("web.userDashboard.nav");
-  const result = await getMyBooking(locale, bookingId);
+  const status = await getTranslations("web.userDashboard.bookings.statusUser");
+  const result = await getResultBooking(locale, bookingId);
   if (result.state === "not_found") notFound();
 
   return (
@@ -47,7 +50,13 @@ export default async function MyBookingPage({ params }: Props) {
         actions={result.state === "ok" ? <PrintButton label={t("page.print")} /> : null}
       />
       {result.state === "ok" ? (
-        <BookingDetailsPage booking={result.booking} />
+        <>
+          <MyBookingPayment booking={result.booking} />
+          <BookingDetailsPage
+            booking={{ ...result.booking, notes: [] }}
+            statusLabel={status(result.booking.status)}
+          />
+        </>
       ) : (
         <section
           role="alert"

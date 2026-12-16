@@ -10,6 +10,7 @@ import {
   employeesQuery,
   filtersOfEmployeesHref,
   firstInvalidStep,
+  insurancePlansOf,
   joinMobile,
   noEmployeeFilters,
   parseEmployeeDialog,
@@ -62,6 +63,7 @@ const TYPE_ID = "5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d";
 const PERM_ADD = "11111111-1111-4111-8111-111111111111";
 const PERM_EDIT = "22222222-2222-4222-8222-222222222222";
 const PERM_DELETE = "33333333-3333-4333-8333-333333333333";
+const PLAN_ID = "44444444-4444-4444-8444-444444444444";
 
 /** An employee as `employeeJson` of the backend shows it. */
 const backendEmployee = (over: Record<string, unknown> = {}) => ({
@@ -130,6 +132,7 @@ const lookups: EmployeeLookups = {
       ],
     },
   ]),
+  plans: [{ id: PLAN_ID, name: "التأمينات السعودية", employeeShare: 9.75 }],
 };
 
 describe("sidebar human resources group", () => {
@@ -331,7 +334,8 @@ describe("employee form", () => {
       salary: 5000,
       overtime_start: "17:00",
       holidays: ["saturday", "friday"],
-      social_welfare: "9.75",
+      // "9.75" is an older value (a percent), not one of the plans: no plan.
+      social_welfare: null,
       dashboard: true,
       employee_name: "salem",
       password: "secret-pass-1",
@@ -347,6 +351,38 @@ describe("employee form", () => {
     });
     expect(off).not.toHaveProperty("employee_name");
     expect(off).not.toHaveProperty("password");
+  });
+
+  it("links the employee to one of the owner's plans; an older value or a removed plan is none", () => {
+    expect(
+      insurancePlansOf(
+        pageBody([
+          { id: PLAN_ID, name: "التأمينات السعودية", employee_share: "9.75" },
+          { id: BOSS_ID, name: "", employee_share: null },
+          { nope: 1 },
+        ]),
+      ),
+    ).toEqual([
+      { id: PLAN_ID, name: "التأمينات السعودية", employeeShare: 9.75 },
+      { id: BOSS_ID, name: BOSS_ID, employeeShare: null },
+    ]);
+    expect(insurancePlansOf(null)).toEqual([]);
+    // An older percent ("9.75") is shown as no plan, and saved as none.
+    expect(employeeDraftOf(row, lookups.plans).socialWelfare).toBe("");
+    const linked = toEmployeeRow(backendEmployee({ social_welfare: PLAN_ID }));
+    if (!linked) throw new Error("linked");
+    const draft = employeeDraftOf(linked, lookups.plans);
+    expect(draft.socialWelfare).toBe(PLAN_ID);
+    expect(employeeBody(draft)).toMatchObject({ social_welfare: PLAN_ID });
+    // The plan was removed since: none.
+    expect(employeeDraftOf(linked, []).socialWelfare).toBe("");
+    expect(stepErrors("insurance", draft, { hasLogin: false })).toEqual({});
+    expect(stepErrors("insurance", { ...draft, socialWelfare: "" }, { hasLogin: false })).toEqual(
+      {},
+    );
+    expect(
+      stepErrors("insurance", { ...draft, socialWelfare: "9.75" }, { hasLogin: false }),
+    ).toEqual({ socialWelfare: "plan" });
   });
 
   it("parses the posted draft and drops anything else", () => {

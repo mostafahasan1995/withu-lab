@@ -166,6 +166,7 @@ describe("HR rows from the backend", () => {
         overtime_hours: { hours: "1", minutes: "30", total_amount: "1800", ratePerMinute: "20" },
         total_rewards: "300.5",
         total_discounts: "50",
+        total_social_insurance: "516.75",
         total_advances: "400",
         total_pledges: "75",
         total_salary: "7100.5",
@@ -181,8 +182,11 @@ describe("HR rows from the backend", () => {
       overtime: { hours: 1, minutes: 30, amount: 1800 },
       workHours: 25.5,
       pledges: 75,
+      socialInsurance: 516.75,
       net: 7100.5,
     });
+    // Older backends send no social insurance: 0.
+    expect(salaryRowsOf([{ employee: { id: ID } }])?.[0]?.socialInsurance).toBe(0);
     expect(salaryRowsOf({})).toBeNull();
     expect(hoursMinutes(25.5)).toEqual({ hours: 25, minutes: 30 });
     expect(hoursMinutes(7.83)).toEqual({ hours: 7, minutes: 50 });
@@ -190,6 +194,7 @@ describe("HR rows from the backend", () => {
     expect(cellOf("salaries", row, "workHours", labels)).toBe("25h 30m");
     expect(cellOf("salaries", row, "delayTime", labels)).toBe("0h 30m");
     expect(cellOf("salaries", row, "net", labels)).toBe("7,100.50 SAR");
+    expect(cellOf("salaries", row, "socialInsurance", labels)).toBe("516.75 SAR");
   });
 
   it("reads a benefit and a plan with its accounts", () => {

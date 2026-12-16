@@ -8,8 +8,6 @@
 export const routes = {
   home: "/",
   stays: "/stays",
-  /** Public host profile: `/hosts/<business user id>`. */
-  hosts: "/hosts",
   stayTypes: "/stays",
   experiences: "/experiences",
   /** Chooser between the two sign-in forms (keeps `?next=`). */

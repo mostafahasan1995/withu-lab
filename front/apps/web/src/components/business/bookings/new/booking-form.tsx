@@ -7,14 +7,20 @@ import { useRouter } from "@/i18n/navigation";
 import {
   BOOKING_STEPS,
   emptyDraft,
+  periodClashes,
   stepErrors,
+  type BookedDay,
   type BookingDraft,
   type BookingFormData,
   type BookingStep,
   type DraftErrors,
   type Quote,
 } from "@/lib/business/booking-form";
-import { createBookingAction, quoteBookingAction } from "@/lib/business/bookings-actions";
+import {
+  bookedDaysAction,
+  createBookingAction,
+  quoteBookingAction,
+} from "@/lib/business/bookings-actions";
 import { bookingsHref, noFilters } from "@/lib/business/query";
 import { ArrowEndIcon } from "@/components/business/icons";
 import { SaveIcon } from "../booking-icons";
@@ -44,8 +50,8 @@ const priceKey = (d: BookingDraft) =>
   ]);
 
 /**
- * "Add booking" (designs 05-07): three steps (booking & customer, contract & pricing, payment)
- * with the booking summary beside them. The summary is the backend's own quote, asked again
+ * "Add booking" (designs 05-07, revised by the reception booking v2 design): three steps (booking
+ * & customer, contract & pricing, payment) with the booking summary beside them. The summary is the backend's own quote, asked again
  * (debounced) whenever a price field changes; saving quotes once more and books from it.
  */
 export function BookingForm({ data }: { data: BookingFormData }) {
@@ -101,6 +107,25 @@ export function BookingForm({ data }: { data: BookingFormData }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, bookingReady, locale, errorsT]);
 
+  // Booked and blocked days of the picked units: listed by the dates, and a period over one of
+  // them stops "متابعة" right away (the backend's quote refuses it too, with its own message).
+  const unitsKey = [...draft.unitIds].sort().join(",");
+  const [booked, setBooked] = useState<{ key: string; days: BookedDay[] } | null>(null);
+  useEffect(() => {
+    if (!unitsKey) return;
+    let live = true;
+    void bookedDaysAction(locale, unitsKey.split(",")).then((result) => {
+      if (live && result.ok) setBooked({ key: unitsKey, days: result.days });
+    });
+    return () => {
+      live = false;
+    };
+  }, [unitsKey, locale]);
+  const bookedDays = booked && booked.key === unitsKey ? booked.days : [];
+  const clashes = periodClashes(draft, bookedDays);
+  const periodProblem =
+    clashes.length > 0 ? { clashes } : quote.state === "error" ? { message: quote.message } : null;
+
   const index = BOOKING_STEPS.indexOf(step);
   const go = (next: BookingStep) => {
     setStep(next);
@@ -111,6 +136,12 @@ export function BookingForm({ data }: { data: BookingFormData }) {
     const errors = stepErrors(draft, step, data);
     if (Object.keys(errors).length) {
       setTried(step);
+      return;
+    }
+    // Taken dates (or a refused quote) keep the form on the period, where the message shows.
+    if (step === "booking" && periodProblem) {
+      setTried(step);
+      document.getElementById("booking-period")?.scrollIntoView({ block: "center" });
       return;
     }
     const following = BOOKING_STEPS[index + 1];
@@ -195,7 +226,14 @@ export function BookingForm({ data }: { data: BookingFormData }) {
           </ol>
           <div className="flex flex-col gap-6 px-4 py-6 sm:px-6" data-step={step}>
             {step === "booking" ? (
-              <StepBooking draft={draft} data={data} update={update} errors={shown} />
+              <StepBooking
+                draft={draft}
+                data={data}
+                update={update}
+                errors={shown}
+                booked={bookedDays}
+                problem={periodProblem}
+              />
             ) : null}
             {step === "pricing" ? (
               <StepPricing
@@ -217,19 +255,6 @@ export function BookingForm({ data }: { data: BookingFormData }) {
       </div>
 
       <div className="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card px-4 py-3 lg:-mx-8 lg:px-8">
-        <span className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span aria-hidden="true" className="size-2 rounded-full bg-highlight" />
-          {t("newBooking")}
-        </span>
-        {saveError ? (
-          <p
-            role="alert"
-            className="order-last w-full text-sm font-medium text-destructive sm:order-none sm:w-auto"
-            data-save-error="true"
-          >
-            {saveError}
-          </p>
-        ) : null}
         <div className="flex items-center gap-3">
           {index > 0 ? (
             <button
@@ -265,6 +290,20 @@ export function BookingForm({ data }: { data: BookingFormData }) {
             </button>
           )}
         </div>
+        {saveError ? (
+          <p
+            role="alert"
+            className="order-last w-full text-sm font-medium text-destructive sm:order-none sm:w-auto"
+            data-save-error="true"
+          >
+            {saveError}
+          </p>
+        ) : null}
+        {/* Design 05-07: the buttons at the start, the "new booking" mark at the end. */}
+        <span className="order-last flex items-center gap-2 text-xs text-muted-foreground">
+          <span aria-hidden="true" className="size-2 rounded-full bg-highlight" />
+          {t("newBooking")}
+        </span>
       </div>
     </div>
   );

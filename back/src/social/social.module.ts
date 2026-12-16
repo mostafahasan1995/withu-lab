@@ -8,6 +8,7 @@ import { FavoritesController } from './favorites/favorites.controller';
 import { FavoritesService } from './favorites/favorites.service';
 import { BusinessReviewsService } from './reviews/business-reviews.service';
 import { ReviewsController } from './reviews/reviews.controller';
+import { StayReviewsService } from './reviews/stay-reviews.service';
 import { UnitReviewsService } from './reviews/unit-reviews.service';
 
 /** What tenants write: reviews, complaints, favorite lists and comments. */
@@ -21,6 +22,7 @@ import { UnitReviewsService } from './reviews/unit-reviews.service';
   providers: [
     UnitReviewsService,
     BusinessReviewsService,
+    StayReviewsService,
     ComplaintsService,
     ReasonsService,
     FavoritesService,

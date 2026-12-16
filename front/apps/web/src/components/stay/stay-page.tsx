@@ -491,7 +491,7 @@ export async function StayPage({ stay, calendar, signedIn, loginHref, today, hou
 
           <Section name="host" title={t("sections.host")}>
             <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-center">
-              <div className="relative flex w-full flex-col items-center gap-3 rounded-3xl border border-border bg-accent/40 px-8 py-6 sm:w-[21.25rem]">
+              <div className="flex w-full flex-col items-center gap-3 rounded-3xl border border-border bg-accent/40 px-8 py-6 sm:w-[21.25rem]">
                 <span
                   aria-hidden="true"
                   className="flex size-[4.75rem] items-center justify-center rounded-2xl bg-accent-strong text-2xl font-bold text-primary"
@@ -499,18 +499,7 @@ export async function StayPage({ stay, calendar, signedIn, loginHref, today, hou
                   {initialOf(stay.host.name)}
                 </span>
                 <p className="text-xl font-bold" data-host-name>
-                  {stay.host.id ? (
-                    // The whole card opens the host's public profile (back link: this stay).
-                    <Link
-                      href={`${routes.hosts}/${encodeURIComponent(stay.host.id)}?stay=${encodeURIComponent(stay.id)}`}
-                      data-host-profile-link
-                      className="after:absolute after:inset-0 after:rounded-3xl hover:text-primary focus-visible:outline-none"
-                    >
-                      {stay.host.name}
-                    </Link>
-                  ) : (
-                    stay.host.name
-                  )}
+                  {stay.host.name}
                 </p>
                 <span className="rounded-full border border-border bg-card px-4 py-1 text-xs font-bold text-primary">
                   {t("host.role")}

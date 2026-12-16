@@ -6,7 +6,7 @@
 
 | Method | Path | Actor + middleware | Controller@method | Request | Status | Success message | Notes | Source |
 |---|---|---|---|---|---|---|---|---|
-| GET | `/api/v1/displayActiveUnits` | public + localization | `UnitController@displayActiveUnits` | DisplayActiveUnitsRequest [V400] | 200 | "Data displayed successfully" | `per_page` default 8. Main public search. Filters: `type, num_person_guest, reservation_type, lng_max, lat_max, lat_min, lng_min, min_price, max_price, category_id, startDate, endDate, unit_type_id, feature_ids, get_count, main_info_id, main_info_count, get_offer, get_deal`, and (web host profile) `owner_id` (the units of that business user; not a UUID: none) and `search` (part of the unit `title`, case ignored; blank: no filter). Only active units an admin accepted (`accept_by_admin = accepted`), of active owners; date range excludes reserved / blocked units. Errors: 500 "Some problem please try again". | api/api.php:28 |
+| GET | `/api/v1/displayActiveUnits` | public + localization | `UnitController@displayActiveUnits` | DisplayActiveUnitsRequest [V400] | 200 | "Data displayed successfully" | `per_page` default 8. Main public search. Filters: `type, num_person_guest, reservation_type, lng_max, lat_max, lat_min, lng_min, min_price, max_price, category_id, startDate, endDate, unit_type_id, feature_ids, get_count, main_info_id, main_info_count, get_offer, get_deal`. Only active units an admin accepted (`accept_by_admin = accepted`), of active owners; date range excludes reserved / blocked units. Errors: 500 "Some problem please try again". | api/api.php:28 |
 | GET | `/api/v1/showUnitById/{id}` | public + localization | `UnitController@showUnitById` | ShowUnitRequest [V400] | 200 | "Data displayed successfully" | `ShowUnitRequest` validates the path id; a unit an admin has not accepted is "The unit is not found." (400). `property.user` (the owner) has its private fields as null: `phone`, `email`, `identity_residence`, `identity_type`, `tax_number`, `commercial_registration_no`, `national_address_*`; the reviewers (`property.user.reviews[].user_ordinary`, `user_reviews[].userOrdinary`) have `full_address`, `date_of_birth` and `national_address_*` as null. `property.user.response_rate` / `response_time`: the host's chat answers over the last 90 days. A conversation is a chat of the host with a guest in which the guest wrote in the window; it starts at the guest's first message of the window and the host's next message is the reply. `response_rate` = percent (0-100, rounded) replied within 24 h; `response_time` = bucket of the median reply delay (`within_hour` ≤ 1 h, `within_few_hours` ≤ 6 h, `within_day` ≤ 24 h, `more_than_day`; null when none was replied). An unanswered chat younger than 24 h is not counted yet; both null with fewer than 3 counted chats. `entry_method` = `{id, name}` (name translated when the translation job has it) or null; `current_offer` = the offer the price engine applies today (active, in its period, uses left: `{id, name, type_offer, value_offer, from, to, ...}`) or null; `current_deal` = the running deal (`{id, price, expire_at, ...}`) or null. Errors: 500 "Some problem please try again". | api/api.php:29 |
 | GET | `/api/v1/getUnitCustom/{id}` | public + localization | `UnitController@getUnitCustom` | none | 200 | "Data displayed successfully" | Unit with a custom relation set. Only accepted units (else `description` is null). Errors: 500 "Some problem please try again". | api/api.php:30 |
 | GET | `/api/v1/getOneUnitWithRelationsTrans/{id}` | public + localization | `UnitController@getOneUnitWithRelationsTrans` | none | 200 | "Data displayed successfully" | Unit with relations and `translated_data` (auto-translation JSON for the request locale). Only accepted units (else 500, like an unknown id). Errors: 500 "Some problem please try again". | api/api.php:31 |
@@ -323,3 +323,23 @@ promotion, long stay, offer, coupon, owner discount) apply on top as before. In
 `CalculateTheReservationPrice`, a night with its own price is a `days` group of its own keyed by its date
 (`"2026-12-10": { beforePrice, afterPrice, count, ... }`); units without date prices answer exactly as
 before.
+
+## Changes for the QA fixes (2026-12-13, owner-approved)
+
+Each rule only checks what a request sends, so the app's step-by-step wizard keeps working. Errors use the
+route's validation style (400 `{ message }` on these routes) and are translated (`lang`).
+
+- Letters: `nameProperty`, `nameUnit`, a unit `title`, `location.city` and `location.street`, when filled, need
+  at least one Arabic or Latin letter (`..` or `12` is refused, `needs_letter`). Routes: `business/property/add`,
+  `updatePropertyUnit`, `property/update/{id}`, `unit/update/{id}` (business and admin).
+- Unit number: `num_unit` is unique within its property (trimmed, case ignored, deleted units left out;
+  `unit_number_taken`), on a new unit of an existing property and on a change of an existing unit. A new property
+  starts its own numbers. `num_unit` is saved trimmed.
+- Check-in and check-out: a unit sent with `is_complete_unit: 1` needs `access_time` and `leaving_time` (`H:i`),
+  sent now or already saved (`required`). Drafts may still leave them for a later step.
+- Lookup names in the request language: the rooms (`main_infos` of `business/allFeatures`, `UnitMainInfos`
+  translations) and the stay type, unit type and hosting type of the units in `business/property`,
+  `property/{id}`, `admin/property` and `business/property/show/{id}`.
+- Seed: the Arabic names of the rooms (غرف النوم, دورات المياه, الأسرّة). `npm run seed:names` (or
+  `node dist/seed/names.js` in the API image) writes only the names (lookups and known cities): no admin, no rows,
+  safe to run again on the shared test server.

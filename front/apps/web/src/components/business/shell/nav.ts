@@ -129,7 +129,11 @@ export const businessNav: readonly BusinessNavEntry[] = [
   {
     key: "inventory",
     icon: WarehouseIcon,
-    children: [{ key: "warehouses", href: inventoryRoutes.warehouses }],
+    children: [
+      { key: "warehouses", href: inventoryRoutes.warehouses },
+      { key: "items", href: inventoryRoutes.items },
+      { key: "products", href: inventoryRoutes.products },
+    ],
   },
   { key: "accountSettingsSection", section: true },
   { key: "security", href: accountSettingsRoutes.security, icon: LockIcon },

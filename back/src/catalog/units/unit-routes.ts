@@ -17,7 +17,9 @@ import { MSG, orNotFound, orNotFoundIfEmpty } from '../common/http';
 import { References } from '../common/references.service';
 import { UnitAccess } from '../common/unit-access.service';
 import type { UploadedFile } from '../../infra/storage/storage.types';
+import { PrismaService } from '../../prisma/prisma.service';
 import { UnitManagementService } from './unit-management.service';
+import { assertUnitChange } from './unit-rules';
 import { UnitReadService } from './unit-read.service';
 import {
   UpdateExceptionsDto,
@@ -45,6 +47,7 @@ export abstract class UnitRoutes {
   @Inject(UnitReadService) protected readonly reads: UnitReadService;
   @Inject(UnitAccess) protected readonly access: UnitAccess;
   @Inject(References) protected readonly references: References;
+  @Inject(PrismaService) protected readonly prisma: PrismaService;
 
   @Delete(':id')
   @ResponseMessage(MSG.deleted)
@@ -71,6 +74,7 @@ export abstract class UnitRoutes {
     await this.references.require([
       ['type_hosting_id', 'type_hostings', dto.type_hosting_id],
     ]);
+    await assertUnitChange(this.prisma, id, dto);
     return orNotFound(await this.management.updateData(id, dto, caller));
   }
 

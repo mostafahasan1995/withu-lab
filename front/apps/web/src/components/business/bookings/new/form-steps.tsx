@@ -2,8 +2,13 @@
 
 import { cn } from "@withu/ui";
 import { useTranslations } from "next-intl";
-import { BuildingIcon, CalendarIcon } from "@/components/business/icons";
+import { useState } from "react";
+import { RichTextEditor } from "@/components/business/contracts/rich-text-editor";
+import { BuildingIcon, CalendarIcon, ChevronEndIcon } from "@/components/business/icons";
 import {
+  bankLabel,
+  dayRanges,
+  deskMethods,
   guestLimit,
   needsBank,
   paidOf,
@@ -11,19 +16,21 @@ import {
   propertiesOf,
   servicesOf,
   unitsOfProperty,
+  type BookedDay,
   type BookingDraft,
   type BookingFormData,
   type DraftErrors,
   type PaymentDraft,
   type RentKind,
 } from "@/lib/business/booking-form";
-import { money } from "@/lib/business/format";
+import { formatDay, money } from "@/lib/business/format";
 import { CardIcon, InfoIcon, MoneyIcon, SlidersIcon, TrashIcon, UserIcon } from "../booking-icons";
 import { usePaymentLabel } from "../booking-expanded";
 import type { QuoteState } from "./booking-form";
 import { CustomerPicker } from "./customer-picker";
 import {
   Counter,
+  ErrorText,
   Field,
   FormSection,
   inputClass,
@@ -42,14 +49,77 @@ type StepProps = {
 
 const invalid = (errors: DraftErrors, key: string) => Boolean(errors[key]);
 
+/** A day or a range of days: `20/12/2026` or `20/12/2026 - 22/12/2026` (Latin digits, LTR). */
+const rangeText = ([from, to]: [string, string]) =>
+  from === to ? formatDay(from) : `${formatDay(from)} - ${formatDay(to)}`;
+
+/**
+ * Under the period: the booked or blocked days of the picked units, and the problem of the chosen
+ * period (taken days, or the backend's refusal of the quote) that stops "متابعة".
+ */
+function BookedDays({ booked, problem }: { booked: BookedDay[]; problem: PeriodProblem }) {
+  const t = useTranslations("web.business.bookings.form");
+  const whole = booked.filter((b) => b.hours.length === 0).map((b) => b.day);
+  const partial = booked.filter((b) => b.hours.length > 0);
+  const items = [
+    ...dayRanges(whole).map((range) => ({ key: range[0], text: rangeText(range) })),
+    ...partial.map((b) => ({
+      key: b.day,
+      text: t("someHours", { day: formatDay(b.day), hours: b.hours.join(" , ") }),
+    })),
+  ].sort((a, b) => a.key.localeCompare(b.key));
+  return (
+    <>
+      {items.length ? (
+        <div className="flex flex-col gap-2" data-booked-days={items.length}>
+          <p className="text-xs font-bold text-muted-foreground">{t("bookedDays")}</p>
+          <ul className="flex flex-wrap gap-2">
+            {items.map((item) => (
+              <li
+                key={item.key}
+                dir="ltr"
+                className="rounded-md bg-muted px-2 py-1 text-xs font-medium text-foreground"
+              >
+                {item.text}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {problem ? (
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm font-medium text-destructive"
+          data-period-problem={"clashes" in problem ? "taken" : "quote"}
+        >
+          {"clashes" in problem
+            ? t("errors.taken", { days: dayRanges(problem.clashes).map(rangeText).join("، ") })
+            : problem.message}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+/** Why the chosen period cannot go on: days that are taken, or the quote's refusal. */
+export type PeriodProblem = { clashes: string[] } | { message: string } | null;
+
 /** Step 1 (design 05): booking type and source, property and units, period, customer. */
-export function StepBooking({ draft, data, update, errors }: StepProps) {
+export function StepBooking({
+  draft,
+  data,
+  update,
+  errors,
+  booked,
+  problem,
+}: StepProps & { booked: BookedDay[]; problem: PeriodProblem }) {
   const t = useTranslations("web.business.bookings.form");
   const tb = useTranslations("web.business.bookings");
   const properties = propertiesOf(data.units);
   const units = unitsOfProperty(data.units, draft.propertyId);
   const count = periodCount(draft);
   const limit = guestLimit(data.units, draft.unitIds);
+  const pickedUnits = data.units.filter((u) => draft.unitIds.includes(u.id));
   const over = limit > 0 && draft.escorts + draft.escortsChild > limit;
   const dateType = draft.rentType === "day" ? "date" : "datetime-local";
 
@@ -138,6 +208,7 @@ export function StepBooking({ draft, data, update, errors }: StepProps) {
                     )}
                   >
                     <span className="flex items-start justify-between gap-2">
+                      <BuildingIcon className="size-5 text-primary" />
                       <input
                         type="checkbox"
                         checked={checked}
@@ -145,7 +216,6 @@ export function StepBooking({ draft, data, update, errors }: StepProps) {
                         onChange={(e) => toggleUnit(unit.id, e.currentTarget.checked)}
                         className="size-4 accent-primary"
                       />
-                      <BuildingIcon className="size-5 text-primary" />
                     </span>
                     <span className="text-sm font-bold text-foreground">{unit.title}</span>
                     <span className="text-xs text-muted-foreground">
@@ -172,7 +242,7 @@ export function StepBooking({ draft, data, update, errors }: StepProps) {
         title={t("sections.period")}
         icon={<CalendarIcon className="size-5" />}
       >
-        <div className="grid items-end gap-4 sm:grid-cols-[1fr_1fr_8rem]">
+        <div className="grid items-end gap-4 sm:grid-cols-[1fr_auto_1fr_8rem]">
           <Field id="booking-from" label={t("from")} error={errors.from}>
             <input
               id="booking-from"
@@ -184,6 +254,13 @@ export function StepBooking({ draft, data, update, errors }: StepProps) {
               className={inputClass}
             />
           </Field>
+          <span
+            aria-hidden="true"
+            className="hidden h-11 items-center text-muted-foreground sm:flex"
+            data-period-arrow="true"
+          >
+            <ChevronEndIcon className="size-4 rtl:rotate-180" />
+          </span>
           <Field id="booking-to" label={t("to")} error={errors.to}>
             <input
               id="booking-to"
@@ -206,6 +283,7 @@ export function StepBooking({ draft, data, update, errors }: StepProps) {
             />
           </Field>
         </div>
+        {draft.unitIds.length ? <BookedDays booked={booked} problem={problem} /> : null}
       </FormSection>
 
       <FormSection
@@ -248,7 +326,11 @@ export function StepBooking({ draft, data, update, errors }: StepProps) {
             className={cn("text-xs", over ? "font-medium text-warning" : "text-muted-foreground")}
             data-guest-limit={limit}
           >
-            {t("guestLimit", { count: limit })}
+            {t("guestLimit", {
+              count: limit,
+              unitCount: pickedUnits.length,
+              units: pickedUnits.map((u) => u.title).join("، "),
+            })}
           </p>
         ) : null}
       </FormSection>
@@ -271,9 +353,13 @@ export function StepPricing({
   const currency = useTranslations("web.business")("currencyShort");
   const picked = data.units.filter((u) => draft.unitIds.includes(u.id));
   const services = servicesOf(data.units, draft.unitIds);
-  const required = services.filter((s) => s.service.required);
+  const required = picked.flatMap((unit) => {
+    const own = unit.services.filter((s) => s.required);
+    return own.length ? [{ unit, services: own }] : [];
+  });
   const optional = services.filter((s) => !s.service.required);
-  const words = draft.contract.trim() ? draft.contract.trim().split(/\s+/).length : 0;
+  // A new template puts its text in the editor (a new editor, which reads its text once).
+  const [editorKey, setEditorKey] = useState(0);
 
   return (
     <>
@@ -289,6 +375,7 @@ export function StepPricing({
             onChange={(contractId) => {
               const template = data.contracts.find((c) => c.id === contractId);
               update({ contractId, contract: template ? template.content : draft.contract });
+              if (template) setEditorKey((k) => k + 1);
             }}
           >
             <option value="">{data.contracts.length ? t("pickContract") : t("noContracts")}</option>
@@ -299,25 +386,22 @@ export function StepPricing({
             ))}
           </Select>
         </Field>
-        <Field
-          id="booking-contract-text"
-          label={t("contractText")}
-          error={errors.contract}
-          hint={
-            <p className="flex justify-between text-xs text-muted-foreground" dir="ltr">
-              <span>{t("chars", { count: draft.contract.length })}</span>
-              <span>{t("words", { count: words })}</span>
-            </p>
-          }
-        >
-          <textarea
-            id="booking-contract-text"
-            value={draft.contract}
-            onChange={(e) => update({ contract: e.currentTarget.value })}
-            rows={8}
-            className="min-h-48 w-full rounded-lg border border-border bg-card px-4 py-3 text-sm leading-7 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        <div className="flex min-w-0 flex-col gap-2" data-booking-contract="true">
+          <p id="booking-contract-label" className={labelClass}>
+            {t("contractText")}
+          </p>
+          <RichTextEditor
+            key={editorKey}
+            name="contract"
+            initialHtml={draft.contract}
+            labelId="booking-contract-label"
+            placeholder={t("contractPlaceholder")}
+            invalid={invalid(errors, "contract")}
+            describedBy={errors.contract ? "booking-contract-error" : undefined}
+            onChange={(contract) => update({ contract })}
           />
-        </Field>
+          <ErrorText id="booking-contract-error" code={errors.contract} />
+        </div>
       </FormSection>
 
       <FormSection
@@ -329,7 +413,7 @@ export function StepPricing({
           {picked.map((unit) => (
             <li
               key={unit.id}
-              className="rounded-lg border border-border px-4 py-3 text-sm text-foreground"
+              className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-foreground"
               data-unit-price={unit.id}
             >
               {t("unitPrice", { unit: unit.title })} <strong>{money(unit.price, currency)}</strong>{" "}
@@ -337,25 +421,29 @@ export function StepPricing({
             </li>
           ))}
         </ul>
-        {required.length ? (
-          <div className="flex flex-col gap-2">
-            <p className={labelClass}>{t("requiredServices")}</p>
+        {required.map(({ unit, services: own }) => (
+          <div
+            key={unit.id}
+            className="flex flex-col gap-2 border-t border-border pt-4"
+            data-required-services={unit.id}
+          >
+            <p className="text-sm text-foreground">{t("requiredServices", { unit: unit.title })}</p>
             <ul className="flex flex-col gap-2">
-              {required.map(({ unit, service }) => (
+              {own.map((service, i) => (
                 <li
-                  key={`${unit.id}-${service.id}`}
+                  key={service.id}
                   className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm"
+                  data-required-service={service.id}
                 >
                   <span>
-                    {service.name}{" "}
-                    <span className="text-xs text-muted-foreground">({unit.title})</span>
+                    <span dir="ltr">#{i + 1}</span> {service.name}
                   </span>
                   <strong dir="ltr">{money(service.price, currency)}</strong>
                 </li>
               ))}
             </ul>
           </div>
-        ) : null}
+        ))}
       </FormSection>
 
       <FormSection
@@ -367,7 +455,7 @@ export function StepPricing({
           <p className={labelClass}>{t("services")}</p>
           {optional.length ? (
             <ul className="flex flex-col gap-2">
-              {optional.map(({ unit, service }) => (
+              {optional.map(({ unit, service }, i) => (
                 <li key={`${unit.id}-${service.id}`}>
                   <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-border px-4 py-3 text-sm has-checked:border-primary">
                     <span className="flex items-center gap-3">
@@ -384,9 +472,11 @@ export function StepPricing({
                           })
                         }
                       />
-                      {service.name}
                       <span className="rounded-md border border-border px-2 py-0.5 text-xs text-muted-foreground">
                         {unit.title}
+                      </span>
+                      <span>
+                        <span dir="ltr">#{i + 1}</span> {service.name}
                       </span>
                     </span>
                     <strong dir="ltr">{money(service.price, currency)}</strong>
@@ -504,7 +594,11 @@ export function StepPricing({
   );
 }
 
-/** Step 3 (design 07): the payments taken at the desk (each method with its amount and bank). */
+/**
+ * Step 3 (design 07): the payments taken at the desk: the designed methods (cash, bank transfer,
+ * card), several at once, each with its amount (and the bank of a transfer or card), then what is
+ * paid and what remains of the quote's final price.
+ */
 export function StepPayment({
   draft,
   data,
@@ -515,9 +609,10 @@ export function StepPayment({
   const t = useTranslations("web.business.bookings.form");
   const currency = useTranslations("web.business")("currencyShort");
   const methodLabel = usePaymentLabel();
-  const methods = data.methods ?? [];
+  const methods = deskMethods(data.methods ?? []);
   const nameOf = (id: string) => methods.find((m) => m.id === id)?.name ?? "";
   const paid = paidOf(draft);
+  const remaining = final === null ? null : Math.round((final - paid) * 100) / 100;
   const setLine = (i: number, patch: Partial<PaymentDraft>) =>
     update({ payments: draft.payments.map((line, j) => (j === i ? { ...line, ...patch } : line)) });
 
@@ -575,14 +670,14 @@ export function StepPayment({
         </div>
       </fieldset>
 
-      <ul className="flex flex-col gap-4">
+      <ul className="flex flex-col divide-y divide-border border-b border-border">
         {draft.payments.map((line, i) => {
           const name = nameOf(line.methodId);
           const bank = needsBank(name);
           return (
             <li
               key={line.methodId}
-              className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]"
+              className="grid items-end gap-3 py-4 sm:grid-cols-[1fr_1fr_auto]"
               data-payment-line={name}
             >
               {bank ? (
@@ -595,7 +690,7 @@ export function StepPayment({
                     <option value="">{t("pickBank")}</option>
                     {data.banks.map((b) => (
                       <option key={b.id} value={b.id}>
-                        {b.name}
+                        {bankLabel(b, data.banks)}
                       </option>
                     ))}
                   </Select>
@@ -636,6 +731,17 @@ export function StepPayment({
           );
         })}
       </ul>
+      <p
+        className="flex flex-wrap items-center justify-between gap-3 text-sm font-bold"
+        data-payment-totals="true"
+      >
+        <span className="text-primary" data-payment-paid={paid}>
+          {t("summary.paid")} <span dir="ltr">{money(paid, currency)}</span>
+        </span>
+        <span className="text-destructive" data-payment-remaining={remaining ?? ""}>
+          {t("summary.remaining")} <span dir="ltr">{money(remaining, currency)}</span>
+        </span>
+      </p>
       {final !== null && paid > final ? (
         <p role="alert" className="text-sm font-medium text-destructive" data-field-error="total">
           {t("errors.total")}

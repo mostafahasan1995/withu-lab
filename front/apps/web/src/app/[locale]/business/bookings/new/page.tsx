@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { BookingForm } from "@/components/business/bookings/new/booking-form";
 import { PageHeading } from "@/components/business/bookings/page-heading";
-import { ArrowEndIcon } from "@/components/business/icons";
+import { ChevronEndIcon } from "@/components/business/icons";
 import { Link } from "@/i18n/navigation";
 import { getBookingFormData } from "@/lib/business/bookings-backend";
 import { businessRoutes } from "@/lib/business/routes";
@@ -41,7 +41,8 @@ export default async function NewBookingPage({ params }: Props) {
             aria-label={t("form.backToList")}
             className="flex size-9 items-center justify-center rounded-lg border border-border bg-card text-foreground hover:bg-accent"
           >
-            <ArrowEndIcon className="size-4 rtl:rotate-180" />
+            {/* Back points to the start (right in Arabic), a chevron like the design. */}
+            <ChevronEndIcon className="size-4 rotate-180 rtl:rotate-0" />
           </Link>
         }
       />

@@ -37,23 +37,42 @@ const uniquePerUser = (path: string) =>
 /** Longest search text that is used (the rest is ignored). */
 const SEARCH_MAX = 100;
 
-/** Supplier list search: any text field contains it, or the readable id is it (`#12` or `12`). */
-export function supplierSearch(search: unknown): Prisma.SupplierWhereInput {
+/**
+ * List search of the inventory lookups: one of the text `fields` contains it (case-insensitive),
+ * or the readable id is it (`#12` or `12`). Only the first 100 characters are used.
+ */
+export function lookupSearch<F extends string>(
+  search: unknown,
+  fields: readonly F[],
+) {
   const text =
     typeof search === 'string' ? search.trim().slice(0, SEARCH_MAX) : '';
   if (!text) return {};
   const contains = { contains: text, mode: 'insensitive' as const };
   return {
     OR: [
-      { name: contains },
-      { companyName: contains },
-      { phone: contains },
-      { email: contains },
-      { address: contains },
+      ...fields.map(
+        (field) => ({ [field]: contains }) as Record<F, typeof contains>,
+      ),
       { uniqueId: text.replace(/^#/, '') },
     ],
   };
 }
+
+/** Supplier list search: any text field contains it, or the readable id is it (`#12` or `12`). */
+export function supplierSearch(search: unknown): Prisma.SupplierWhereInput {
+  return lookupSearch(search, [
+    'name',
+    'companyName',
+    'phone',
+    'email',
+    'address',
+  ]);
+}
+
+/** Truthy values of a multipart / JSON flag (`IsBooleanLike`). */
+const isOn = (value: unknown) =>
+  [true, 1, '1', 'true'].includes(value as never);
 
 /** Product categories, brands, units and suppliers of a business user: small soft-deleted lists. */
 @Injectable()
@@ -65,8 +84,13 @@ export class LookupsService {
 
   // Categories
 
-  listCategories(userId: string, page: PageRequest) {
-    const where = { userId, deletedAt: null };
+  /** `search`: the name or the readable id. */
+  listCategories(userId: string, page: PageRequest, search?: unknown) {
+    const where: Prisma.ProductCategoryWhereInput = {
+      userId,
+      deletedAt: null,
+      ...lookupSearch(search, ['name']),
+    };
     return paginateOrAll(
       async (skip, take) =>
         (
@@ -112,8 +136,13 @@ export class LookupsService {
 
   // Brands
 
-  listBrands(userId: string, page: PageRequest) {
-    const where = { userId, deletedAt: null };
+  /** `search`: the name, the description or the readable id. */
+  listBrands(userId: string, page: PageRequest, search?: unknown) {
+    const where: Prisma.ProductBrandWhereInput = {
+      userId,
+      deletedAt: null,
+      ...lookupSearch(search, ['name', 'description']),
+    };
     return paginateOrAll(
       async (skip, take) =>
         (
@@ -156,11 +185,17 @@ export class LookupsService {
       userId,
     );
     const path = await this.saveBrandImage(image);
+    // `remove_image` drops the saved image; a new image replaces it anyway.
+    const removed = !path && isOn(dto.remove_image);
     const row = await this.prisma.productBrand.update({
       where: { id },
-      data: { name: dto.name, description: dto.description, image: path },
+      data: {
+        name: dto.name,
+        description: dto.description,
+        image: removed ? null : path,
+      },
     });
-    if (path && brand.image) {
+    if ((path || removed) && brand.image) {
       await this.storage.delete(brand.image);
     }
     return apiRow(row);
@@ -186,8 +221,13 @@ export class LookupsService {
 
   // Units
 
-  listUnits(userId: string, page: PageRequest) {
-    const where = { userId, deletedAt: null };
+  /** `search`: the name, the symbol (short name) or the readable id. */
+  listUnits(userId: string, page: PageRequest, search?: unknown) {
+    const where: Prisma.ProductUnitWhereInput = {
+      userId,
+      deletedAt: null,
+      ...lookupSearch(search, ['name', 'symbol']),
+    };
     return paginateOrAll(
       async (skip, take) =>
         (

@@ -40,7 +40,7 @@ export const reservationRow = {
   },
   payment_lines: [
     { name: "Cash", amount: "150", bank_id: null },
-    { name: "Bank", amount: "50", bank_id: "b1" },
+    { name: "Bank", amount: "50", bank_id: "b1", bank_name: "بنك الراجحي", account_name: "حساب" },
   ],
   price_calculation_details: {
     details_unit_prices: [

@@ -173,6 +173,12 @@ describe("admin shell", () => {
     expect(html).toContain("Ctrl K");
     expect(html).toContain('aria-label="الإشعارات"');
     expect(html).toContain('aria-label="التنبيهات"');
+    // Notifications and alerts have their own icons (QA A1).
+    const icon = (label: string) =>
+      new RegExp(`aria-label="${label}"[^>]*>(<svg[\\s\\S]*?</svg>)`).exec(html)?.[1];
+    expect(icon("الإشعارات")).toBeTruthy();
+    expect(icon("التنبيهات")).toBeTruthy();
+    expect(icon("الإشعارات")).not.toBe(icon("التنبيهات"));
     expect(html).toContain('aria-controls="admin-drawer"');
     // The drawer is closed until the menu button is pressed.
     expect(html).not.toContain('id="admin-drawer"');

@@ -4,12 +4,15 @@ import { cn } from "@withu/ui";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronDownIcon, SaveIcon } from "@/components/business/contracts/contract-icons";
+import { businessNav } from "@/components/business/shell/nav";
 import { ArrowNextIcon, ArrowStartIcon } from "@/components/business/wizard/wizard-icons";
 import { Link, useRouter } from "@/i18n/navigation";
 import {
   CALLING_CODES,
   EMPLOYEE_STEPS,
   GENDERS,
+  pageGroups,
+  permissionPage,
   permissionVerb,
   STEP_FIELDS,
   stepErrors,
@@ -21,6 +24,7 @@ import {
   type PermissionNode,
 } from "@/lib/business/hr-employees";
 import { saveEmployeeAction, type SaveEmployeeResult } from "@/lib/business/hr-employees-actions";
+import { hrRoutes } from "@/lib/business/routes";
 import { EyeIcon, EyeOffIcon } from "./hr-icons";
 
 const inputClass =
@@ -30,6 +34,9 @@ const outlineButton =
   "inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-border bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const primaryButton =
   "inline-flex h-11 min-w-[6rem] items-center justify-center gap-2 rounded-lg bg-primary px-6 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
+
+/** Sidebar group of each page, to name the departments of the permission tree. */
+const PAGE_GROUPS = pageGroups(businessNav);
 
 /** First field of the dialog: it gets the focus when the dialog opens. */
 export const EMPLOYEE_FIRST_FIELD = "employee-firstName";
@@ -61,6 +68,8 @@ export function EmployeeWizard({ id, initial, hasLogin, lookups, back }: Props) 
   /** Steps whose errors are shown (after "التالي" or "حفظ" was tried on them). */
   const [checked, setChecked] = useState<ReadonlySet<EmployeeStep>>(new Set());
   const [sending, setSending] = useState(false);
+  /** Set at once on a click, before React re-renders: a double click sends one save. */
+  const saving = useRef(false);
   const [failure, setFailure] = useState<Failure | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
 
@@ -106,6 +115,8 @@ export function EmployeeWizard({ id, initial, hasLogin, lookups, back }: Props) 
   }, [index]);
 
   async function save() {
+    // One save at a time; after a success the button stays disabled until the page changes.
+    if (saving.current) return;
     for (const s of EMPLOYEE_STEPS) {
       if (Object.keys(stepErrors(s, draft, ctx)).length > 0) {
         setChecked((c) => new Set(c).add(s));
@@ -114,6 +125,7 @@ export function EmployeeWizard({ id, initial, hasLogin, lookups, back }: Props) 
         return;
       }
     }
+    saving.current = true;
     setSending(true);
     setFailure(null);
     const form = new FormData();
@@ -125,6 +137,7 @@ export function EmployeeWizard({ id, initial, hasLogin, lookups, back }: Props) 
     try {
       const result = await saveEmployeeAction(form);
       if (result.ok) {
+        // Saved: "حفظ" stays disabled (no second employee) while the list opens.
         router.push(result.href, { scroll: false });
         router.refresh();
         return;
@@ -133,9 +146,9 @@ export function EmployeeWizard({ id, initial, hasLogin, lookups, back }: Props) 
       setFailure(result);
     } catch {
       setFailure({ ok: false, error: "unavailable" });
-    } finally {
-      setSending(false);
     }
+    saving.current = false;
+    setSending(false);
   }
 
   const stepProps: StepProps = { draft, set, errors, lookups, selfId: id ?? null, hasLogin };
@@ -643,12 +656,47 @@ function HoursStep(props: StepProps) {
   );
 }
 
+/**
+ * Step 05: one of the owner's social insurance plans (or none). Payroll takes the plan's employee
+ * share of basic salary + housing allowance from the net each month.
+ */
 function InsuranceStep(props: StepProps) {
-  const { amount, text } = useField(props);
+  const { t, text, select } = useField(props);
+  const { lookups, draft } = props;
+  const share = (value: number | null) => String(value ?? 0);
+  const plan = lookups.plans.find((p) => p.id === draft.socialWelfare);
   return (
     <div className={grid}>
-      {amount("socialWelfare", "percent")}
+      {select(
+        "socialWelfare",
+        lookups.plans.map((p) => ({
+          value: p.id,
+          label: t("planOption", { name: p.name, share: share(p.employeeShare) }),
+        })),
+        t("noPlan"),
+      )}
       {text("calculationMethod")}
+      <p
+        className="text-xs text-muted-foreground sm:col-span-2"
+        data-plan-hint={plan ? "plan" : "none"}
+      >
+        {plan ? t("planHint", { share: share(plan.employeeShare) }) : t("noPlanHint")}
+      </p>
+      {lookups.plans.length === 0 ? (
+        <p
+          role="note"
+          data-no-plans="true"
+          className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground sm:col-span-2"
+        >
+          {t("noPlans")}{" "}
+          <Link
+            href={`${hrRoutes.insurance}?add=1`}
+            className="font-bold text-primary underline-offset-2 hover:underline"
+          >
+            {t("addPlan")}
+          </Link>
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -670,24 +718,24 @@ function DashboardStep(props: StepProps) {
           {text("loginName", { dir: "ltr" })}
           <Field name="password" label={t("fields.password")} error={errorOf("password")}>
             <div className="relative">
+              {/* The eye sits at the end (left in Arabic) with room kept for it, as in the design. */}
               <input
                 id="employee-password"
                 type={shown ? "text" : "password"}
-                dir="ltr"
                 autoComplete="new-password"
                 maxLength={255}
                 value={draft.password}
                 onChange={(e) => set({ password: e.target.value })}
                 placeholder={hasLogin ? t("placeholders.passwordKeep") : t("placeholders.password")}
                 {...aria("password")}
-                className={cn(inputClass, "ps-10 text-end")}
+                className={cn(inputClass, "pe-10")}
               />
               <button
                 type="button"
                 onClick={() => setShown((s) => !s)}
                 aria-label={shown ? t("hidePassword") : t("showPassword")}
                 aria-pressed={shown}
-                className="absolute start-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="absolute end-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {shown ? <EyeOffIcon className="size-4" /> : <EyeIcon className="size-4" />}
               </button>
@@ -764,6 +812,24 @@ function PermissionTree({
     const verb = permissionVerb(name);
     return verb ? t(`permissionVerbs.${verb}`) : name;
   };
+  // Sections and departments of the seeded tree are sidebar pages and groups: their names follow
+  // the page language; other rows keep the name the backend gives.
+  const nav = useTranslations("web.business.nav");
+  const navLabel = (key: string | null | undefined, fallback: string) =>
+    key === "workspace"
+      ? t("permissionWorkspace")
+      : key && nav.has(key as never)
+        ? nav(key as never)
+        : fallback;
+  const pageOf = (section: PermissionNode["sections"][number]) =>
+    permissionPage(section.permissions.map((p) => p.name));
+  const sectionName = (section: PermissionNode["sections"][number]) =>
+    navLabel(pageOf(section), section.name);
+  const departmentName = (main: PermissionNode) => {
+    const groups = new Set(main.sections.map((s) => PAGE_GROUPS.get(pageOf(s) ?? "")));
+    const [group] = groups;
+    return navLabel(groups.size === 1 ? group : null, main.name);
+  };
 
   return (
     <section
@@ -792,18 +858,20 @@ function PermissionTree({
             data-department={main.id}
           >
             <div className="flex items-center gap-3 bg-accent/60 px-3 py-2.5">
-              <span className="flex-1 text-sm font-bold text-foreground">{main.name}</span>
+              <span className="flex-1 text-sm font-bold text-foreground">
+                {departmentName(main)}
+              </span>
               <TriCheck
                 id={`${uid}-${main.id}`}
                 state={stateOf(ids)}
-                label={main.name}
+                label={departmentName(main)}
                 onChange={(on) => setMany(ids, on)}
               />
               <button
                 type="button"
                 aria-expanded={open}
                 aria-controls={`${uid}-${main.id}-body`}
-                aria-label={main.name}
+                aria-label={departmentName(main)}
                 onClick={() =>
                   setClosed((c) => {
                     const next = new Set(c);
@@ -826,11 +894,13 @@ function PermissionTree({
                   return (
                     <div key={section.id} className="flex flex-col gap-2" data-section={section.id}>
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-sm font-bold text-foreground">{section.name}</span>
+                        <span className="text-sm font-bold text-foreground">
+                          {sectionName(section)}
+                        </span>
                         <TriCheck
                           id={`${uid}-${section.id}`}
                           state={stateOf(sectionIds)}
-                          label={section.name}
+                          label={sectionName(section)}
                           onChange={(on) => setMany(sectionIds, on)}
                         />
                       </div>

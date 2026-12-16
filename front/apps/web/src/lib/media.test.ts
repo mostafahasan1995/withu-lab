@@ -32,15 +32,17 @@ describe("allow-list of stored photo paths", () => {
     );
   });
 
-  it("keeps the business logo, stamp and profile photo (images only)", () => {
+  it("keeps the business logo and stamp and the brand images, not the profile photo", () => {
     expect(mediaPathOf("images/Business/Logo/logo_1.png")).toBe("images/Business/Logo/logo_1.png");
     expect(mediaPathOf("images/Business/Seal/seal_1.webp")).toBe(
       "images/Business/Seal/seal_1.webp",
     );
-    expect(mediaPathOf("images/Business/Profile/me.jpg")).toBe("images/Business/Profile/me.jpg");
-    expect(mediaPathOf("images/Business/Profile/me.svg")).toBeNull();
+    expect(mediaPathOf("images/Business/Profile/me.jpg")).toBeNull();
+    expect(mediaPathOf("images/ERP/Warehouse/ProductBrand/b_20261206120000_x.png")).toBe(
+      "images/ERP/Warehouse/ProductBrand/b_20261206120000_x.png",
+    );
+    expect(mediaPathOf("images/ERP/Warehouse/Product/p.png")).toBeNull();
     expect(mediaPathOf("images/Business/Seal/seal.svg")).toBeNull();
-    expect(mediaPathOf("images/Business/Other/me.jpg")).toBeNull();
   });
 
   it("refuses other folders, other files and anything that could leave the storage", () => {

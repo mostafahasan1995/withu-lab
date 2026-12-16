@@ -516,7 +516,7 @@ function DateField({
   );
 }
 
-function HourSelect({
+export function HourSelect({
   id,
   label,
   placeholder,
@@ -558,7 +558,7 @@ function HourSelect({
   );
 }
 
-function Counter({
+export function Counter({
   label,
   hint,
   value,

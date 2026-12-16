@@ -19,8 +19,14 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { presentBusiness, presentOrdinary } from '../../users/user.presenter';
 import { canCancel, type CancelTerms } from '../common/cancel-terms';
 import { presentReservation } from '../common/reservation-presenter';
+import { reviewFlags } from '../common/stay-review';
 import { presentTerms } from '../terms/terms.service';
-import { paymentLinesOf, searchWhere } from './reservation-search';
+import {
+  paymentLinesOf,
+  searchWhere,
+  withBankNames,
+  type PaymentLine,
+} from './reservation-search';
 
 /** Who is asking: a lessor and a tenant see their own reservations, the admin sees all. */
 export type ReservationScope =
@@ -103,6 +109,7 @@ export class ReservationQueries {
             userOrdinary: TENANT_BRIEF,
             property: { select: { id: true, name: true, location: true } },
             reservedUnits: { include: { unit: true } },
+            unitReview: { select: { id: true } },
           },
           orderBy: [
             { createdAt: filters.sort === 'oldest' ? 'asc' : 'desc' },
@@ -112,12 +119,14 @@ export class ReservationQueries {
           take,
         });
         const today = localToday();
+        const now = new Date();
         return Promise.all(
-          rows.map(async (row) => {
+          rows.map(async ({ unitReview, ...row }) => {
             const key = row.userId ?? '';
             if (!terms.has(key)) terms.set(key, await this.termsOf(row.userId));
             return {
               ...presentReservation(row),
+              ...this.guestReview(scope, row, unitReview, now),
               user_ordinary: row.userOrdinary && {
                 id: row.userOrdinary.id,
                 username: row.userOrdinary.username,
@@ -222,6 +231,7 @@ export class ReservationQueries {
           select: { provider: true, amount: true },
           orderBy: { createdAt: 'asc' },
         },
+        unitReview: { select: { id: true } },
       },
     });
     if (!row) {
@@ -245,10 +255,15 @@ export class ReservationQueries {
           })
         : null;
     // The invoice and the payments only give `payment_lines`, not keys of their own.
-    const { invoice, payments, notes, ...reservation } = row;
+    const { invoice, payments, notes, unitReview, ...reservation } = row;
+    const lines = paymentLinesOf(invoice?.paymentMethods, payments);
     return {
       ...presentReservation(reservation),
-      payment_lines: paymentLinesOf(invoice?.paymentMethods, payments),
+      ...this.guestReview(scope, reservation, unitReview, new Date()),
+      payment_lines: withBankNames(
+        lines,
+        await this.lessorBanks(row.userId, lines),
+      ),
       notes: notes.map((note) => ({ id: note.id, note: note.note })),
       // The guest as the lessor saved them in the customer list (reception guests).
       ...(scope.kind === 'business' && {
@@ -266,6 +281,24 @@ export class ReservationQueries {
       user_ordinary: row.userOrdinary && presentOrdinary(row.userOrdinary),
       units: await this.units(row.reservedUnits),
     };
+  }
+
+  /** The lessor's own bank accounts named by the payment lines (deleted ones too). */
+  private async lessorBanks(lessorId: string | null, lines: PaymentLine[]) {
+    const ids = [
+      ...new Set(
+        lines.flatMap((line) =>
+          line.bank_id && isUuid(line.bank_id) ? [line.bank_id] : [],
+        ),
+      ),
+    ];
+    if (!lessorId || !ids.length) {
+      return [];
+    }
+    return this.prisma.bankAccount.findMany({
+      where: { id: { in: ids }, userId: lessorId },
+      select: { id: true, bankName: true, accountName: true },
+    });
   }
 
   /** Active, complete, available units of the lessor's complete properties (for the booking form). */
@@ -341,6 +374,27 @@ export class ReservationQueries {
             ]
           : [],
       ),
+    );
+  }
+
+  /**
+   * The guest's own answers say whether the booking was reviewed and whether «قيّم إقامتك» is
+   * open (src/reservations/common/stay-review.ts); the lessor's and the admin's are unchanged.
+   */
+  private guestReview(
+    scope: ReservationScope,
+    row: Parameters<typeof reviewFlags>[0] & {
+      reservedUnits: { unit: object | null }[];
+    },
+    review: { id: string } | null,
+    now: Date,
+  ) {
+    if (scope.kind !== 'ordinary') return {};
+    return reviewFlags(
+      row,
+      review !== null,
+      row.reservedUnits.some((item) => item.unit !== null),
+      now,
     );
   }
 

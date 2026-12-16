@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { NotificationsInfo } from "@/components/business/account-settings/notifications";
+import { settingsRoutes } from "@/lib/business/account-settings";
 import { SettingsHeader } from "@/components/business/account-settings/settings-parts";
 import { getAccountProfile } from "@/lib/business/account-settings-data";
 
@@ -28,7 +29,10 @@ export default async function BusinessNotificationsPage({ params }: Props) {
   return (
     <div className="mx-auto flex max-w-[77.5rem] flex-col gap-4">
       <SettingsHeader page="notifications" />
-      <NotificationsInfo phone={result.state === "ok" ? result.profile.phone : null} />
+      <NotificationsInfo
+        phone={result.state === "ok" ? result.profile.phone : null}
+        securityHref={settingsRoutes.security}
+      />
     </div>
   );
 }

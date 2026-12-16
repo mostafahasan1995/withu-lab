@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@withu/ui";
 import { useLocale, useTranslations } from "next-intl";
 import {
   type MouseEvent,
@@ -90,11 +91,16 @@ export function ContactHost({
   hostName,
   loginHref,
   mode,
+  label,
+  className,
 }: {
   unitId: string;
   hostName: string;
   loginHref: string | null;
   mode: RentMode;
+  /** The button's text (default "تواصل مع المضيف") and extra classes (the booking result pages). */
+  label?: string;
+  className?: string;
 }) {
   const t = useTranslations("web.stay.contact");
   const th = useTranslations("web.stay.host");
@@ -117,10 +123,13 @@ export function ContactHost({
         setResult(null);
         setOpen(true);
       }}
-      className="inline-flex h-12 items-center gap-2 rounded-xl border border-border bg-card px-5 text-sm font-bold text-primary transition-colors hover:bg-accent"
+      className={cn(
+        "inline-flex h-12 items-center gap-2 rounded-xl border border-border bg-card px-5 text-sm font-bold text-primary transition-colors hover:bg-accent",
+        className,
+      )}
     >
       <ChatIcon className="size-5" />
-      {th("contact")}
+      {label ?? th("contact")}
     </button>
   );
 

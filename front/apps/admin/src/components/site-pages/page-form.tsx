@@ -169,6 +169,7 @@ export function HeroCard({ form }: { form: Form }) {
           name={field}
           value={form.values[field]}
           onChange={(event) => form.set(field, event.target.value)}
+          placeholder={t(`placeholders.${name}`)}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `hero-${name}-error` : undefined}
           className={inputClass(Boolean(error))}
@@ -207,6 +208,7 @@ export function InfoCard({ form }: { form: Form }) {
           dir={type === "text" ? undefined : "ltr"}
           value={form.values[field]}
           onChange={(event) => form.set(field, event.target.value)}
+          placeholder={t(`placeholders.${field}`)}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `info-${field}-error` : undefined}
           className={cn(inputClass(Boolean(error)), type === "text" ? null : "text-end")}

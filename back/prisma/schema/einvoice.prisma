@@ -104,8 +104,8 @@ model ElectronicInvoice {
 model ElectronicInvoiceProduct {
   id                  String             @id @default(uuid()) @db.Uuid
   uniqueId            String?            @unique @default(dbgenerated("withu_readable_id(''::text, 'electronic_invoice_products_unique_id_seq'::regclass, 1)")) @map("unique_id")
-  /// Product id.
-  itemId              String             @map("item_id") @db.Uuid
+  /// Product id; null on a sales line without a stock product (a service).
+  itemId              String?            @map("item_id") @db.Uuid
   itemName            String             @map("item_name")
   categoryName        String             @map("category_name")
   quantity            Decimal            @default(0) @db.Decimal(12, 2)
@@ -124,7 +124,7 @@ model ElectronicInvoiceProduct {
   type                EInvoiceLineType   @default(selling)
   createdAt           DateTime           @default(now()) @map("created_at")
   updatedAt           DateTime           @updatedAt @map("updated_at")
-  item                Product            @relation(fields: [itemId], references: [id], onDelete: NoAction)
+  item                Product?           @relation(fields: [itemId], references: [id], onDelete: NoAction)
   tax                 Tax?               @relation(fields: [taxId], references: [id], onDelete: NoAction)
   electronicInvoice   ElectronicInvoice? @relation(fields: [electronicInvoiceId], references: [id], onDelete: NoAction)
 

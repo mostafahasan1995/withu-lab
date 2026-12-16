@@ -23,6 +23,7 @@ import { UnitManagementService } from '../units/unit-management.service';
 import { hourPriceValue, UnitParts } from '../units/unit-parts.service';
 import type { LongPriceInput } from '../units/unit-parts.service';
 import { UpdateWizardDto } from '../units/unit.dto';
+import { assertLetters, locationTexts } from '../units/unit-rules';
 import { isOne, toText, trimDecimal } from '../common/values';
 import { toLocationData } from './location-data';
 
@@ -76,7 +77,7 @@ export class PropertyService {
     const allUnits = rows.flatMap((row) => row.units);
     const withImages = await this.queries.withImages(allUnits);
     const imagesOf = new Map(withImages.map((unit) => [unit.id, unit.images]));
-    return Promise.all(
+    const presented = await Promise.all(
       rows.map(async (row) => {
         const units: UnitRow[] = row.units.map((unit) => ({
           ...unit,
@@ -108,6 +109,10 @@ export class PropertyService {
         return out;
       }),
     );
+    await this.extras.translateUnitLookups(
+      presented.flatMap((property) => property.units ?? []),
+    );
+    return presented;
   }
 
   /**
@@ -281,7 +286,12 @@ export class PropertyService {
           },
         })
       : null;
-    return row && this.presenter.property(row);
+    if (!row) {
+      return null;
+    }
+    const property = await this.presenter.property(row);
+    await this.extras.translateUnitLookups(property.units ?? []);
+    return property;
   }
 
   /** Properties of the owner that still have units to finish in the wizard. */
@@ -386,6 +396,10 @@ export class PropertyService {
     if (!current) {
       throw problem();
     }
+    assertLetters([
+      ['nameProperty', body.nameProperty],
+      ...locationTexts(body.location),
+    ]);
     const result = await this.prisma.$transaction(async (db) => {
       const property = await db.property.update({
         where: { id: current.id },

@@ -140,7 +140,10 @@ export function PolicyItems({
   onReorder,
   onEdit,
   onDelete,
+  page,
 }: {
+  /** Which page the items belong to: the card title says so (QA A3). */
+  page: "privacy" | "terms";
   items: SiteItem[];
   query: string;
   columns: Columns;
@@ -216,7 +219,7 @@ export function PolicyItems({
     >
       <header className="flex items-center justify-between gap-3 px-4 py-3 lg:px-5">
         <h2 id="items-title" className="text-base font-bold text-foreground">
-          {t("title")}
+          {t(`titles.${page}`)}
         </h2>
         <button
           type="button"
