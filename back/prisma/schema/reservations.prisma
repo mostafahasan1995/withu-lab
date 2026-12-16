@@ -96,6 +96,13 @@ model Reservation {
   giftedToUserOrdinaryId        String?               @map("gifted_to_user_ordinary_id") @db.Uuid
   priceCalculationDetails       Json?                 @map("price_calculation_details")
   invoiceId                     String?               @map("invoice_id") @db.Uuid
+  /// While `payment_pending`: pay by this time or the booking is cancelled (24 h from the lessor's
+  /// acceptance, or from the creation of an instant booking). Null on older rows: their creation + 24 h.
+  paymentDueAt                  DateTime?             @map("payment_due_at")
+  /// The lessor refused the request (cancelled it while it was `pending`).
+  refusedAt                     DateTime?             @map("refused_at")
+  /// The lessor's optional reason for the refusal.
+  refusalReason                 String?               @map("refusal_reason")
   deletedAt                     DateTime?             @map("deleted_at")
   createdAt                     DateTime              @default(now()) @map("created_at")
   updatedAt                     DateTime              @updatedAt @map("updated_at")
@@ -117,6 +124,8 @@ model Reservation {
   @@index([giftedToUserOrdinaryId])
   @@index([invoiceId])
   @@index([from, to])
+  /// The unpaid job (every 15 minutes) reads the overdue `payment_pending` bookings.
+  @@index([status, paymentDueAt])
   @@map("reservations")
 }
 

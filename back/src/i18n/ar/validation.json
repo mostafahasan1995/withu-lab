@@ -74,9 +74,22 @@
     "available": "مُتاح",
     "size": "الحجم",
     "conditions": "الشروط",
-    "cancellation_policy": "سياسة الإلغاء"
+    "cancellation_policy": "سياسة الإلغاء",
+    "nameProperty": "اسم العقار",
+    "nameUnit": "اسم الوحدة",
+    "num_unit": "رقم الوحدة",
+    "access_time": "وقت الدخول",
+    "leaving_time": "وقت الخروج",
+    "location": { "city": "المدينة", "street": "الشارع" }
   },
   "customer_not_belongs_to_business": "لا يمكنك اجراء هذه العملية على عميل غير موجود ضمن عملائك",
   "not_owned": "هذا العنصر لا يخص المستخدم الحالي",
-  "record_not_owned": "السجل المحدد لا يخص المستخدم الحالي."
+  "record_not_owned": "السجل المحدد لا يخص المستخدم الحالي.",
+  "reservation_accept_time_passed": "لا يمكن قبول الطلب لأن موعد الوصول قد مضى.",
+  "reservation_accept_not_pending": "لا يمكن قبول الطلب لأنه لم يعد بالانتظار.",
+  "reservation_units_taken": "الوحدة لم تعد متاحة للحجز في هذه التواريخ.",
+  "units_not_available": "الوحدات المختارة غير متاحة للحجز في هذه الفترة. اختر تواريخ أخرى.",
+  "offer_dates_conflict": "تواريخ العرض تتعارض مع عرض آخر لنفس الوحدة. اختر فترة أخرى.",
+  "needs_letter": "يجب أن يحتوي {attribute} على حرف واحد على الأقل (عربي أو إنجليزي).",
+  "unit_number_taken": "رقم الوحدة مستخدم لوحدة أخرى في نفس العقار. اختر رقمًا آخر."
 }

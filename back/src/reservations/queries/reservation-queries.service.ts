@@ -20,7 +20,12 @@ import { presentBusiness, presentOrdinary } from '../../users/user.presenter';
 import { canCancel, type CancelTerms } from '../common/cancel-terms';
 import { presentReservation } from '../common/reservation-presenter';
 import { presentTerms } from '../terms/terms.service';
-import { paymentLinesOf, searchWhere } from './reservation-search';
+import {
+  paymentLinesOf,
+  searchWhere,
+  withBankNames,
+  type PaymentLine,
+} from './reservation-search';
 
 /** Who is asking: a lessor and a tenant see their own reservations, the admin sees all. */
 export type ReservationScope =
@@ -246,9 +251,13 @@ export class ReservationQueries {
         : null;
     // The invoice and the payments only give `payment_lines`, not keys of their own.
     const { invoice, payments, notes, ...reservation } = row;
+    const lines = paymentLinesOf(invoice?.paymentMethods, payments);
     return {
       ...presentReservation(reservation),
-      payment_lines: paymentLinesOf(invoice?.paymentMethods, payments),
+      payment_lines: withBankNames(
+        lines,
+        await this.lessorBanks(row.userId, lines),
+      ),
       notes: notes.map((note) => ({ id: note.id, note: note.note })),
       // The guest as the lessor saved them in the customer list (reception guests).
       ...(scope.kind === 'business' && {
@@ -266,6 +275,24 @@ export class ReservationQueries {
       user_ordinary: row.userOrdinary && presentOrdinary(row.userOrdinary),
       units: await this.units(row.reservedUnits),
     };
+  }
+
+  /** The lessor's own bank accounts named by the payment lines (deleted ones too). */
+  private async lessorBanks(lessorId: string | null, lines: PaymentLine[]) {
+    const ids = [
+      ...new Set(
+        lines.flatMap((line) =>
+          line.bank_id && isUuid(line.bank_id) ? [line.bank_id] : [],
+        ),
+      ),
+    ];
+    if (!lessorId || !ids.length) {
+      return [];
+    }
+    return this.prisma.bankAccount.findMany({
+      where: { id: { in: ids }, userId: lessorId },
+      select: { id: true, bankName: true, accountName: true },
+    });
   }
 
   /** Active, complete, available units of the lessor's complete properties (for the booking form). */

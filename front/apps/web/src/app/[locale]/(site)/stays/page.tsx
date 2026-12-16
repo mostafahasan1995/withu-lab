@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CatalogIntro } from "@/components/site/catalog-intro";
+import { CategoriesRow } from "@/components/site/categories-row";
 import { siteContainer } from "@/components/site/container";
 import { StaysResults } from "@/components/stays/stays-results";
 import { StaysSearch } from "@/components/stays/stays-search";
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
   return { title: t("title"), description: t("description") };
 }
 
-/** All stays: search bar prefilled from the URL, filters, grid or map, pages. */
+/** All stays: the categories row, search bar prefilled from the URL, filters, grid or map, pages. */
 export default async function StaysPage({ params, searchParams }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
@@ -39,12 +40,15 @@ export default async function StaysPage({ params, searchParams }: Props) {
   ]);
 
   return (
-    <main className={cn(siteContainer, "flex-1 pb-20 lg:pb-[7.5rem]")}>
-      <CatalogIntro
-        namespace="web.stays"
-        search={<StaysSearch cities={cities} initial={search} filters={filters} />}
-      />
-      <StaysResults filters={filters} options={options} results={results} />
+    <main className="flex flex-1 flex-col">
+      <CategoriesRow categories={options.types} options={options} filters={filters} />
+      <div className={cn(siteContainer, "flex-1 pb-20 lg:pb-[7.5rem]")}>
+        <CatalogIntro
+          namespace="web.stays"
+          search={<StaysSearch cities={cities} initial={search} filters={filters} />}
+        />
+        <StaysResults filters={filters} options={options} results={results} />
+      </div>
     </main>
   );
 }

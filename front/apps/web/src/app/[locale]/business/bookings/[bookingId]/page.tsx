@@ -2,13 +2,16 @@ import { isLocale } from "@withu/i18n";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { OwnerBookingBanner } from "@/components/business/bookings/booking-banners";
 import { BookingDetailsPage } from "@/components/business/bookings/booking-details";
 import { PageHeading } from "@/components/business/bookings/page-heading";
 import { EditBooking } from "@/components/business/bookings/edit-booking";
 import { PrintButton } from "@/components/business/bookings/print-button";
+import { RequestActions } from "@/components/business/bookings/request-actions";
 import { Link } from "@/i18n/navigation";
 import { editValuesOf, isEditable } from "@/lib/business/booking-edit";
 import { getBookingFull } from "@/lib/business/data";
+import { isOpenRequest } from "@/lib/business/requests";
 import { businessRoutes } from "@/lib/business/routes";
 
 type Props = { params: Promise<{ locale: string; bookingId: string }> };
@@ -27,7 +30,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-/** One booking (design "booking details v2"), printable. Guarded by ../../layout.tsx. */
+/**
+ * One booking (design "booking details v2"), printable. Guarded by ../../layout.tsx. A request
+ * that waits for the owner has "قبول" / "رفض" (design A-12); a refusal or the time left to pay is
+ * noted above the details.
+ */
 export default async function BookingPage({ params }: Props) {
   const { locale, bookingId } = await params;
   if (!isLocale(locale)) notFound();
@@ -44,6 +51,12 @@ export default async function BookingPage({ params }: Props) {
         actions={
           result.state === "ok" ? (
             <>
+              {isOpenRequest(result.booking) ? (
+                <RequestActions
+                  className="print:hidden"
+                  booking={{ ...result.booking, hourly: result.booking.rentType === "hour" }}
+                />
+              ) : null}
               {/* Print first (the start side), then the outline "تعديل" beside it, as designed. */}
               <PrintButton label={t("page.print")} />
               {editable(result.booking) ? (
@@ -59,7 +72,10 @@ export default async function BookingPage({ params }: Props) {
         }
       />
       {result.state === "ok" ? (
-        <BookingDetailsPage booking={result.booking} />
+        <>
+          <OwnerBookingBanner booking={result.booking} />
+          <BookingDetailsPage booking={result.booking} />
+        </>
       ) : (
         <section
           role="alert"

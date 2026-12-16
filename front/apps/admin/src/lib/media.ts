@@ -1,5 +1,6 @@
 /**
- * Images of the site settings (banners, footer logo and social icons). The backend stores and
+ * Images of the site settings (banners, footer logo and social icons) and the photos of the units
+ * waiting for approval (`/properties`). The backend stores and
  * returns relative paths (e.g. `images/Banner/hero_20261206120000_a1b2c3.jpg`). The browser loads
  * them from this app's own origin as `/media/<path>` (the CSP only allows `img-src 'self'`, see
  * @withu/config/next); src/app/media/[...path]/route.ts fetches the file from the storage base
@@ -10,8 +11,12 @@
 
 export const MEDIA_ROUTE = "/media";
 
-/** Storage folders the proxy serves: banner images, and the footer logo and social icons. */
-export const MEDIA_PREFIXES = ["images/Banner/", "images/SettingsSection/Footer/"] as const;
+/** Storage folders the proxy serves: banners, the footer logo and social icons, unit photos. */
+export const MEDIA_PREFIXES = [
+  "images/Banner/",
+  "images/SettingsSection/Footer/",
+  "images/PropertySection/",
+] as const;
 
 /**
  * The footer logo may be an SVG (the design's PNG / JPG / SVG). SVG passes only from this folder

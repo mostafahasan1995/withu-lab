@@ -30,7 +30,10 @@ export function StatusPill({ status }: { status: BookingStatus }) {
   );
 }
 
-/** "Latest bookings": a table from md up (scrolls sideways if needed), a list on phones. */
+/**
+ * "Latest bookings": a table from md up, a list on phones. Long names are cut, and the dashboard
+ * gives it the full width below 1440 px, so it does not scroll sideways (QA A1).
+ */
 export function LatestBookings({ bookings }: { bookings: DashboardBooking[] }) {
   const t = useTranslations("admin.dashboard");
   const head = "whitespace-nowrap px-3 py-3 text-start text-xs font-medium text-muted-foreground";
@@ -119,7 +122,7 @@ export function LatestBookings({ bookings }: { bookings: DashboardBooking[] }) {
                           {initialOf(b.guest)}
                         </span>
                         <span className="flex min-w-0 flex-col">
-                          <span className="truncate text-sm font-bold text-foreground">
+                          <span className="max-w-40 truncate text-sm font-bold text-foreground">
                             {b.guest}
                           </span>
                           <span className="text-[0.6875rem] text-muted-foreground" dir="ltr">
@@ -128,7 +131,9 @@ export function LatestBookings({ bookings }: { bookings: DashboardBooking[] }) {
                         </span>
                       </div>
                     </td>
-                    <td className={cell}>{b.unit}</td>
+                    <td className={cn(cell, "max-w-40 truncate")} title={b.unit}>
+                      {b.unit}
+                    </td>
                     <td className={cell}>{formatDay(b.arrival)}</td>
                     <td className={cn(cell, "whitespace-nowrap font-bold text-foreground")}>
                       {b.amount === null ? "-" : `${formatNumber(b.amount)} ${t("currencyShort")}`}

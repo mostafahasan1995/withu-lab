@@ -61,7 +61,7 @@ export function toUnitData(source: object): Prisma.UnitUncheckedUpdateInput {
     unitTypeId: id(body.unit_type_id),
     typeHostingId: id(body.type_hosting_id),
     entryMethodId: id(body.entry_method_id),
-    numUnit: text(body.num_unit),
+    numUnit: text(body.num_unit)?.trim(),
     numPersonGuest: integer(body.num_person_guest),
     title: text(body.title),
     description: text(body.description),

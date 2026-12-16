@@ -8,7 +8,7 @@ No employee login route exists: the `api_employees` guard is configured in `conf
 
 | Method | Path | Actor + middleware | Controller@method | Request | Status | Success message | Notes | Source |
 |---|---|---|---|---|---|---|---|---|
-| GET | `/api/v1/profile/{id?}` | public (no `localization`) | `BusinessController@getProfile` | none | 404 / 200 | key `backend.ok` | With `{id}`: user + `reviews.userOrdinary(id,username,company_name,image)` (reviews newest first), phone hidden; a deactivated account (`deleted_at` set) is unknown; the private fields are null (`email`, `identity_residence`, `identity_type`, `tax_number`, `commercial_registration_no`, `national_address_*`); unknown id → `success:true`, `data:{user:null}` with **status 404**. Without `{id}`: current user. `data` = `{user, review_count, average_rating}`. `user.response_rate` (0-100) and `user.response_time` (`within_hour` ≤ 1 h, `within_few_hours` ≤ 6 h, `within_day` ≤ 24 h, `more_than_day`): how fast the host answers guests in chat, from the host's chats of the last 90 days (see `showUnitById`); both null with fewer than 3 such chats. Public route without auth: calling it without `{id}` → `Auth::id()` null → 500. | api/api.php:56 |
+| GET | `/api/v1/profile/{id?}` | public (no `localization`) | `BusinessController@getProfile` | none | 404 / 200 | key `backend.ok` | With `{id}`: user + `reviews.userOrdinary(id,username,company_name,image)`, phone hidden; the private fields are null (`email`, `identity_residence`, `identity_type`, `tax_number`, `commercial_registration_no`, `national_address_*`); unknown id → `success:true`, `data:{user:null}` with **status 404**. Without `{id}`: current user. `data` = `{user, review_count, average_rating}`. `user.response_rate` (0-100) and `user.response_time` (`within_hour` ≤ 1 h, `within_few_hours` ≤ 6 h, `within_day` ≤ 24 h, `more_than_day`): how fast the host answers guests in chat, from the host's chats of the last 90 days (see `showUnitById`); both null with fewer than 3 such chats. Public route without auth: calling it without `{id}` → `Auth::id()` null → 500. | api/api.php:56 |
 
 ## Business login (phone OTP) (2)
 
@@ -92,14 +92,15 @@ No employee login route exists: the `api_employees` guard is configured in `conf
 | GET | `/api/v1/admin/userOrdinary/profile/{id?}` | admin (`auth:api_admin`) + localization | `UserController@showProfileUserOrdinary` | none | 200 | "Data displayed successfully" | Without `{id}` returns the current user. Errors: 500 "Some problem please try again". | api/apiAdmin.php:454 |
 | POST | `/api/v1/admin/userOrdinary/updateProfile/{id}` | admin (`auth:api_admin`) + localization | `UserController@updateProfileUser` | UpdateProfileRequest [V400] | 200 | "Update data successfully" | Without `{id}` updates the current ordinary user; admin routes pass `{id}`. Errors: 500 "Some problem please try again". | api/apiAdmin.php:456 |
 
-## New routes in the rewrite (2)
+## New routes in the rewrite (3)
 
-Not in the old API: the employee login (the rewrite adds employee permissions) and the web provider sign-up.
+Not in the old API: the employee login (the rewrite adds employee permissions) and the web provider sign-up (in one call, or the profile after the login).
 
 | Method | Path | Actor + middleware | Request | Status | Success message | Notes |
 |---|---|---|---|---|---|---|
 | POST | `/api/v1/employees/login` | public | `employee_name`, `password` [V400] | 200 | key `operation completed successfully` | Looks up `employees.employee_name` (unique) and checks the bcrypt `password`. `data` = employee (no password) + `access_token`, `token_type`, `expires_in`. The token only opens routes that accept employees (`@BusinessOrEmployeeAuth()` + `@RequirePermission('<name>')`). Errors: 401 key `Unauthorized User`. |
 | POST | `/api/v1/business/register` | public + localization | `phone`, `code`, `username`, `company_name`, `email`, `city_id`, `commercial_registration_no` (optional) [V422] | 201 | key `auth.registered` | Web "service provider" sign-up; a provider is a business account (`users`). The code is the one `business/login` sent and is checked like `business/checkCode` (wrong / expired / locked → 401 `Please request the code again`). Then saves `username` (full name), `company_name` (establishment), `email`, `city_id` (a city of `public/cities`) and `commercial_registration_no`, and answers like `checkCode`: `data` = user + `access_token`, `token_type`, `expires_in`; the code is used up. The account works at once. Errors (the code stays usable): 409 key `auth.account_exists` when the phone's account already has any of these fields (nothing is changed; the client should send the user to the login); 422 `unique` for an `email` or `commercial_registration_no` another business account has (the profile page's rule), 422 `exists` for an unknown `city_id`; 403 for a deactivated account. |
+| POST | `/api/v1/business/register/profile` | business (`auth:api`) + localization | `username`, `company_name`, `email`, `city_id`, `commercial_registration_no` (optional) [V422] | 200 | key `auth.registered` | Web sign-up "code first, then profile": the account logged in with `business/login` + `business/checkCode` (the first login makes a phone-only account) and saves the same profile as `business/register`, with the same rules: 422 `required` / `email` / `uuid` per field, 422 `unique` for an `email` or `commercial_registration_no` another business account has, 422 `exists` for an unknown `city_id`. `data` = the account (no new token). Errors: 409 key `auth.profile_exists` ("This business account already has its details.") when the account already has any of these fields (nothing is changed); 401 without a business token. |
 
 ## Changes for the web account settings pages
 
@@ -114,6 +115,7 @@ Additive; old clients keep working.
 Additive; old clients (the apps) keep working.
 
 - New `POST business/register` (above). `business/login` and `business/checkCode` are unchanged.
+- New `POST business/register/profile` (above, business token): the same profile saved after the login, for the web flow that checks the code first (`business/checkCode`) and asks for the profile only when the account has none. `business/register` keeps working.
 - New nullable column `users.city_id` (→ `cities`), filled by the sign-up; the business user JSON now also has `city_id`.
 
 ## Changes for the web user dashboard
@@ -122,3 +124,8 @@ Additive; old clients (the mobile app included) keep working.
 
 - `POST ordinaries/updatePassword`: `old_password` may be left out or empty when the account has no password yet (an account that signed up by phone). An account with a password still gets 400 `Incorrect password.` when it is missing, empty or wrong.
 - `GET ordinaries/showProfileUserOrdinary` (and the admin `userOrdinary/profile/{id}`): new `last_update_password_at`, the ISO date of the last password change (`null` when never set), next to the old human-readable `last_update_password`.
+
+## Changes for the QA fixes (2026-12-13, owner-approved)
+
+- `POST ordinaries/login` and `ordinaries/checkCode` take a Saudi mobile only, like the business routes: `05…`, `5…` or `9665…` (a leading `+` is dropped), normalised to `9665…`; anything else is 400 `incorrect your number phone` (login) or 401 `Please request the code again` (checkCode). `data.phone` of `ordinaries/login` is the normalised phone. An account saved before under another form of the same number (`05…`, `5…`, `+9665…`) is found, so the web and the app share one account; new accounts are saved as `9665…`. No data migration.
+- `POST business/login` and `ordinaries/login`: a new code for the same phone less than 60 seconds after the last one is refused with 429 `auth.code_resend_wait` ("Please wait a minute before asking for a new code."). A used code (a successful `checkCode`) does not count.

@@ -6,15 +6,12 @@ import type { SearchCity } from "@/lib/catalog/types";
 /** Inner width of the hero: 1180px of content at 1920px, as in the designs. */
 const heroContainer = "mx-auto w-full max-w-[77.75rem] px-4 sm:px-8";
 
-/**
- * Full-bleed photo with the transparent header on top (SiteHeader switches to its overlay look on
- * the home page), headline, search bar and a scroll hint.
- */
+/** Full-bleed photo under the site header and the categories row: headline, search bar, scroll hint. */
 export async function Hero({ cities }: { cities: SearchCity[] }) {
   const t = await getTranslations("web.home.hero");
 
   return (
-    <section className="relative isolate z-10 flex min-h-[45rem] flex-col text-overlay-foreground lg:min-h-[67.5rem]">
+    <section className="relative isolate z-10 flex min-h-[40.5rem] flex-col text-overlay-foreground lg:min-h-[54.75rem]">
       <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden bg-scrim">
         {/* TODO: placeholder photo cut from the design export; replace with the final asset. */}
         <Image
@@ -29,9 +26,7 @@ export async function Hero({ cities }: { cities: SearchCity[] }) {
         <span className="absolute inset-x-0 bottom-0 h-40 bg-linear-to-t from-scrim/50 to-transparent" />
       </div>
 
-      <div
-        className={`${heroContainer} flex flex-1 flex-col pt-[7.5rem] pb-24 lg:pt-[19.375rem] lg:pb-0`}
-      >
+      <div className={`${heroContainer} flex flex-1 flex-col pt-12 pb-24 lg:pt-[6.5rem] lg:pb-0`}>
         <div className="max-w-[48.75rem]">
           <p className="inline-flex h-9 items-center gap-2.5 rounded-full border border-overlay-foreground/25 bg-scrim/30 px-4 text-sm backdrop-blur-sm">
             <span

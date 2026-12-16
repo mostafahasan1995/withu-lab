@@ -22,13 +22,20 @@ describe("allow-list of stored image paths", () => {
     expect(mediaPathOf(LOGO)).toBe(LOGO);
   });
 
+  it("keeps the unit photos of the approvals page, not as SVG", () => {
+    expect(mediaPathOf("images/PropertySection/Unit/a.jpg")).toBe(
+      "images/PropertySection/Unit/a.jpg",
+    );
+    expect(mediaPathOf("images/PropertySection/Unit/a.svg")).toBeNull();
+  });
+
   it("refuses other folders, SVG outside the footer and anything that could leave the storage", () => {
     for (const value of [
       null,
       42,
       "",
       "images/Users/passport.jpg",
-      "images/PropertySection/Unit/a.jpg", // the web app's folder, not the admin's
+      "images/HR/Files/a.jpg", // a web app folder, not the admin's
       "images/Banner/hero.svg", // SVG only for the footer
       "images/Banner/clip.mp4",
       "images/Banner/../../../etc/passwd.jpg",

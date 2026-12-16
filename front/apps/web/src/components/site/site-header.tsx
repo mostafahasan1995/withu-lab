@@ -2,11 +2,13 @@
 
 import type { Locale } from "@withu/i18n";
 import { Logo } from "@withu/theme/logo";
-import { Button, cn } from "@withu/ui";
+import { cn } from "@withu/ui";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
+import type { SearchCity } from "@/lib/catalog/types";
 import { siteContainer } from "./container";
+import { HeaderSearch } from "./header-search";
 import { CloseIcon, GlobeIcon, MenuIcon } from "./icons";
 import { isActive, mainNav, routes } from "./nav";
 import { SignInMenu, signInChoices } from "./sign-in-menu";
@@ -14,51 +16,37 @@ import { SignInMenu, signInChoices } from "./sign-in-menu";
 type Props = {
   /** Shows "My account" instead of "Sign in". */
   signedIn: boolean;
-  /**
-   * Transparent header drawn over a photo (the home hero in the designs). The page must start
-   * with the photo; the header is placed on top of it. Defaults to on for the home page only.
-   */
-  overlay?: boolean;
+  /** Destinations of the search pill (GET /translatedConfig cities). */
+  cities?: SearchCity[];
 };
 
 /**
- * Public site header: logo, main navigation, provider sign-up, sign-in (a menu with the user and
- * business forms; "My account" once signed in) and language switch.
+ * Public site header (design B01): logo, the search pill in the middle («أي مكان | أي اسبوع |
+ * الضيوف»), then «اشترك كمزود خدمة» (the business flow), «تسجيل الدخول» (a menu with the user
+ * and business forms; "My account" once signed in) and the language switch. Below `lg` the pill
+ * gets its own row and the links move into the menu.
  */
-export function SiteHeader({ signedIn, overlay: overlayProp }: Props) {
+export function SiteHeader({ signedIn, cities = [] }: Props) {
   const t = useTranslations("web.nav");
   const tc = useTranslations("common");
   const locale = useLocale() as Locale;
   const other: Locale = locale === "ar" ? "en" : "ar";
   const pathname = usePathname();
-  const overlay = overlayProp ?? pathname === routes.home;
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
-  const navLink = (href: string) =>
-    cn(
-      "font-bold transition-colors duration-(--duration-fast)",
-      overlay
-        ? "text-overlay-foreground hover:opacity-80"
-        : isActive(pathname, href)
-          ? "text-primary"
-          : "text-foreground hover:text-primary",
-    );
-
-  const providerButton = (className?: string) => (
-    <Button
-      asChild
-      variant="outline"
+  const providerLink = (className?: string) => (
+    <Link
+      href={routes.becomeProvider}
+      onClick={close}
+      data-header-provider
       className={cn(
-        "h-11 rounded-lg px-5 text-sm font-bold text-primary",
-        overlay ? "border-card bg-card hover:bg-accent" : "border-border-strong bg-card",
+        "flex h-[2.625rem] items-center justify-center rounded-[0.625rem] bg-primary px-5 text-sm font-bold whitespace-nowrap text-primary-foreground transition-colors duration-(--duration-fast) hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none",
         className,
       )}
     >
-      <Link href={routes.becomeProvider} onClick={close}>
-        {t("becomeProvider")}
-      </Link>
-    </Button>
+      {t("becomeProvider")}
+    </Link>
   );
 
   const languageLink = (
@@ -69,65 +57,50 @@ export function SiteHeader({ signedIn, overlay: overlayProp }: Props) {
       hrefLang={other}
       aria-label={t("switchLanguage")}
       title={t("switchLanguage")}
-      className="flex size-[2.625rem] shrink-0 items-center justify-center rounded-full bg-card text-primary shadow-sm transition-colors hover:bg-accent"
+      data-header-language
+      className="flex size-[2.5625rem] shrink-0 items-center justify-center rounded-full border border-border bg-card text-primary transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     >
-      <GlobeIcon className="size-6" strokeWidth={1.75} />
+      <GlobeIcon className="size-[1.375rem]" strokeWidth={1.75} />
     </Link>
   );
 
   return (
-    <header
-      className={cn(
-        "z-40 w-full border-b",
-        overlay
-          ? "absolute inset-x-0 top-0 border-overlay-foreground/50 bg-transparent"
-          : "relative border-border-strong bg-background",
-      )}
-    >
+    <header className="relative z-40 w-full bg-card" data-site-header>
       <div
         className={cn(
           siteContainer,
-          "flex h-[4.5rem] items-center gap-6 lg:grid lg:h-[5.3125rem] lg:grid-cols-[1fr_auto_1fr]",
+          "flex h-[4.5rem] items-center gap-4 lg:grid lg:h-[7.375rem] lg:grid-cols-[1fr_auto_1fr] lg:gap-6",
         )}
       >
-        <Link href={routes.home} className="shrink-0 justify-self-start" onClick={close}>
-          <Logo title={tc("appName")} className="text-[1.6rem] lg:text-[2rem]" />
+        <Link
+          href={routes.home}
+          className="shrink-0 justify-self-start"
+          onClick={close}
+          data-header-logo
+        >
+          <Logo title={tc("appName")} className="text-[1.6rem] lg:text-[2.0625rem]" />
         </Link>
 
-        <nav aria-label={t("mainLabel")} className="hidden lg:block">
-          <ul className="flex items-center gap-9 text-sm">
-            {mainNav.map((item) => (
-              <li key={item.key}>
-                <Link
-                  href={item.href}
-                  className={navLink(item.href)}
-                  aria-current={isActive(pathname, item.href) ? "page" : undefined}
-                >
-                  {t(item.key)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <HeaderSearch cities={cities} className="hidden w-[23.6875rem] lg:block" />
 
-        <div className="ms-auto flex items-center gap-6 lg:ms-0 lg:justify-self-end">
-          <div className="hidden items-center gap-6 lg:flex">
-            {providerButton()}
+        <div className="ms-auto flex items-center gap-3 lg:ms-0 lg:gap-7 lg:justify-self-end">
+          <div className="hidden items-center gap-7 lg:flex">
+            {providerLink()}
             {signedIn ? (
-              <Link href={routes.account} className={cn(navLink(routes.account), "text-sm")}>
+              <Link
+                href={routes.account}
+                className="text-sm font-bold text-foreground transition-colors hover:text-primary"
+              >
                 {t("account")}
               </Link>
             ) : (
-              <SignInMenu buttonClassName={navLink(routes.login)} />
+              <SignInMenu buttonClassName="text-foreground hover:text-primary" />
             )}
           </div>
           {languageLink}
           <button
             type="button"
-            className={cn(
-              "flex size-[2.625rem] items-center justify-center rounded-full lg:hidden",
-              overlay ? "text-overlay-foreground" : "text-foreground hover:bg-accent",
-            )}
+            className="flex size-[2.5625rem] items-center justify-center rounded-full text-foreground hover:bg-accent lg:hidden"
             aria-expanded={open}
             aria-controls="site-mobile-menu"
             aria-label={open ? t("closeMenu") : t("openMenu")}
@@ -138,10 +111,14 @@ export function SiteHeader({ signedIn, overlay: overlayProp }: Props) {
         </div>
       </div>
 
+      <div className={cn(siteContainer, "pb-3 lg:hidden")}>
+        <HeaderSearch cities={cities} />
+      </div>
+
       {open ? (
         <div
           id="site-mobile-menu"
-          className="absolute inset-x-0 top-full border-b border-border-strong bg-background shadow-lg lg:hidden"
+          className="absolute inset-x-0 top-full border-b border-border bg-card shadow-lg lg:hidden"
         >
           <nav
             aria-label={t("mainLabel")}
@@ -191,7 +168,7 @@ export function SiteHeader({ signedIn, overlay: overlayProp }: Props) {
                 ))}
               </div>
             )}
-            {providerButton("mt-2 w-full border-border-strong bg-card")}
+            {providerLink("mt-2 h-11 w-full")}
           </nav>
         </div>
       ) : null}

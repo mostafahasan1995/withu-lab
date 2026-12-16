@@ -92,6 +92,17 @@ describe('Offers (e2e)', () => {
       offer({ from: dayFromNow(3), to: dayFromNow(8) }),
     ).expect(422);
     expect(clash.body.errors.from[0]).toContain('Offer dates conflict');
+    // The dashboard asks in Arabic: the same refusal in Arabic.
+    const arabic = await add(
+      offer({ from: dayFromNow(3), to: dayFromNow(8) }),
+      {
+        ...world.OWNER,
+        lang: 'ar',
+      },
+    ).expect(422);
+    expect(arabic.body.errors.from).toEqual([
+      'تواريخ العرض تتعارض مع عرض آخر لنفس الوحدة. اختر فترة أخرى.',
+    ]);
     const high = await add(
       offer({
         type_offer: 'fixed',

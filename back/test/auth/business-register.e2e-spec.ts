@@ -303,4 +303,151 @@ describe('Business (service provider) sign-up (e2e)', () => {
     });
     expect(row.username).toBeNull();
   });
+  describe('POST business/register/profile (logged in first, then the profile)', () => {
+    /** `business/login` + `business/checkCode` for a new phone: the account's token. */
+    const logIn = async () => {
+      const mobile = newMobile();
+      await sendCode(mobile.local);
+      const res = await http()
+        .post('/api/v1/business/checkCode')
+        .send({ phone: mobile.local, code: outbox.codeFor(mobile.stored) })
+        .expect(202);
+      return { ...mobile, token: res.body.data.access_token as string };
+    };
+    const complete = (token: string | null, body: Record<string, unknown>) => {
+      const req = http()
+        .post('/api/v1/business/register/profile')
+        .set('lang', 'en');
+      return (token ? req.set('Authorization', `Bearer ${token}`) : req).send(
+        body,
+      );
+    };
+
+    it('needs a business token (401)', async () => {
+      await complete(null, profile()).expect(401);
+    });
+
+    it('saves every field of the logged-in account and answers it (200)', async () => {
+      const { stored, token } = await logIn();
+      const fields = profile();
+
+      const res = await complete(token, fields).expect(200);
+
+      expect(res.body).toMatchObject({
+        success: true,
+        message: 'Account created successfully',
+        data: {
+          phone: stored,
+          username: 'Mostafa Hasan',
+          company_name: 'Al Noor Stays',
+          email: fields.email,
+          city_id: cityId,
+          commercial_registration_no: fields.commercial_registration_no,
+        },
+      });
+      expect(res.body.data).not.toHaveProperty('access_token');
+      const row = await prisma.user.findUniqueOrThrow({
+        where: { phone: stored },
+      });
+      expect(row).toMatchObject({
+        username: 'Mostafa Hasan',
+        companyName: 'Al Noor Stays',
+        email: fields.email,
+        cityId,
+        commercialRegistrationNo: fields.commercial_registration_no,
+      });
+    });
+
+    it('the commercial registration number is optional', async () => {
+      const { stored, token } = await logIn();
+
+      await complete(token, profile({ commercial_registration_no: '' })).expect(
+        200,
+      );
+
+      const row = await prisma.user.findUniqueOrThrow({
+        where: { phone: stored },
+      });
+      expect(row.commercialRegistrationNo).toBeNull();
+      expect(row.email).not.toBeNull();
+    });
+
+    it('reports missing and invalid fields as 422 { errors } per field', async () => {
+      const { token } = await logIn();
+
+      const res = await complete(token, {
+        email: 'not-an-email',
+        city_id: 'riyadh',
+      }).expect(422);
+
+      expect(Object.keys(res.body.errors).sort()).toEqual([
+        'city_id',
+        'company_name',
+        'email',
+        'username',
+      ]);
+      expect(res.body.errors).not.toHaveProperty('phone');
+      expect(res.body.errors).not.toHaveProperty('code');
+    });
+
+    it('a taken email or registration number and an unknown city are 422 and save nothing', async () => {
+      const owner = await logIn();
+      const taken = profile();
+      await complete(owner.token, taken).expect(200);
+      const { stored, token } = await logIn();
+
+      const res = await complete(
+        token,
+        profile({
+          email: taken.email,
+          commercial_registration_no: taken.commercial_registration_no,
+          city_id: '9d2e313c-0000-4000-8000-000000000000',
+        }),
+      ).expect(422);
+
+      expect(res.body.errors).toEqual({
+        email: ['The email has already been taken.'],
+        commercial_registration_no: [
+          'The commercial registration no has already been taken.',
+        ],
+        city_id: ['The selected city id is invalid.'],
+      });
+      const row = await prisma.user.findUniqueOrThrow({
+        where: { phone: stored },
+      });
+      expect(row.email).toBeNull();
+      expect(row.username).toBeNull();
+    });
+
+    it('never overwrites a profile that is already set (409)', async () => {
+      const { stored, token } = await logIn();
+      await complete(token, profile()).expect(200);
+      const before = await prisma.user.findUniqueOrThrow({
+        where: { phone: stored },
+      });
+
+      const res = await complete(
+        token,
+        profile({ username: 'Someone Else', company_name: 'Other Co' }),
+      ).expect(409);
+
+      expect(res.body).toEqual({
+        success: false,
+        message: 'This business account already has its details.',
+      });
+      expect(
+        await prisma.user.findUniqueOrThrow({ where: { phone: stored } }),
+      ).toEqual(before);
+    });
+
+    it('business/register keeps working for the same flow done in one call', async () => {
+      const { local, stored } = newMobile();
+      await sendCode(local);
+      await register({
+        phone: local,
+        code: outbox.codeFor(stored),
+        ...profile(),
+      }).expect(201);
+    });
+  });
 });

@@ -27,7 +27,7 @@ export type RentMode = "day" | "hour";
 
 /** Bucket of the host's median reply time (backend `response_time`). */
 export type ResponseTime = "within_hour" | "within_few_hours" | "within_day" | "more_than_day";
-export const RESPONSE_TIMES: ResponseTime[] = [
+const RESPONSE_TIMES: ResponseTime[] = [
   "within_hour",
   "within_few_hours",
   "within_day",

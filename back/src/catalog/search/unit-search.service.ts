@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import Decimal from 'decimal.js';
 import { PageRequest, paginateOrAll } from '../../common/pagination/paginate';
+import { toLaravelTimestamp } from '../../common/serialization/to-api-row';
 import { isUuid } from '../../common/validation/is-uuid';
 import {
   ReservationMode,
@@ -34,7 +35,6 @@ import { UnitExtras } from '../units/unit-extras.service';
 import { SearchQuery } from '../units/unit.dto';
 import { asList, filled, type Filters, isFilled } from './filters';
 import { GeoCondition, propertyIdsInArea, toCoordinate } from './geo-filter';
-import { HOST_UNIT_KEYS, hostUnitFilters } from './host-unit-filters';
 import { EXTRA_UNIT_KEYS, unitExtraFilters } from './unit-extra-filters';
 
 const NO_UNITS = { id: { in: [] } } satisfies Prisma.UnitWhereInput;
@@ -61,7 +61,6 @@ const SEARCH_KEYS = [
   'get_offer',
   'get_deal',
   'asc',
-  ...HOST_UNIT_KEYS,
 ];
 
 const OWNER_KEYS = [
@@ -240,7 +239,6 @@ export class UnitSearchService {
       );
     }
     and.push(...unitExtraFilters(f));
-    and.push(...hostUnitFilters(f));
 
     if (startDate && endDate) {
       const start = parseLocal(startDate);
@@ -445,7 +443,10 @@ export class UnitSearchService {
     );
   }
 
-  /** `GET admin/unit/notAccepted`: units waiting for a decision, newest first. */
+  /**
+   * `GET admin/unit/notAccepted`: units waiting for a decision, newest first. New (additive):
+   * `created_at`, the day the owner added the unit (the unit model hides it elsewhere).
+   */
   async notAccepted(query: object, page: PageRequest) {
     const where: Prisma.UnitWhereInput = {
       deletedAt: null,
@@ -475,8 +476,8 @@ export class UnitSearchService {
           }),
         );
         return Promise.all(
-          units.map((unit) =>
-            this.presenter.unit(
+          units.map(async (unit) => ({
+            ...(await this.presenter.unit(
               {
                 ...unit,
                 property: unit.property && {
@@ -485,8 +486,9 @@ export class UnitSearchService {
                 },
               },
               { longPrices: 'search' },
-            ),
-          ),
+            )),
+            created_at: toLaravelTimestamp(unit.createdAt),
+          })),
         );
       },
       () => this.prisma.unit.count({ where }),

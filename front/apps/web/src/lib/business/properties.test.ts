@@ -106,6 +106,7 @@ describe("properties mapping", () => {
       {
         id: UNIT_ID,
         code: "1",
+        unitNumber: "101",
         title: "شاليه أريج ١",
         category: "Chalet",
         unitType: "Whole unit",
@@ -115,7 +116,13 @@ describe("properties mapping", () => {
         state: "active",
         cover: null,
       },
-      expect.objectContaining({ state: "wait", price: 300, rent: "hour", guests: 2 }),
+      expect.objectContaining({
+        state: "wait",
+        price: 300,
+        rent: "hour",
+        guests: 2,
+        unitNumber: "B-2",
+      }),
     ]);
   });
 
@@ -133,7 +140,11 @@ describe("properties mapping", () => {
     expect(details.name).toBe("Areej Resort");
     expect(details.raw.name).toBe("منتجع أريج");
     expect(details.location).toMatchObject({ city: "الرياض", zipCode: "13521", lat: "24.8" });
-    expect(details.units[0]).toMatchObject({ hosting: "Entire place", amenities: 2 });
+    expect(details.units[0]).toMatchObject({
+      hosting: "Entire place",
+      amenities: 2,
+      unitNumber: "101",
+    });
     expect(details.units[1]).toMatchObject({ state: "wait", amenities: 0 });
     expect(toPropertyDetails({ name: "x" }, "ar")).toBeNull();
   });
@@ -288,6 +299,7 @@ describe("unit form", () => {
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     const fields = {
+      num_unit: "102",
       unit_category_id: CATEGORY_ID,
       unit_type_id: TYPE_ID,
       entry_method_id: ENTRY_ID,
@@ -318,13 +330,12 @@ describe("unit form", () => {
     });
   });
 
-  it("leaves out empty choices, times and rooms without a unit type", () => {
+  it("leaves out empty choices and rooms without a unit type", () => {
     const parsed = parseUnitForm(
       formOf({
         ...validUnit,
         unitTypeId: "",
         categoryId: "",
-        checkIn: "",
         deposit: "",
         features: [],
         [`room.${BEDROOMS_ID}`]: "0",
@@ -333,7 +344,7 @@ describe("unit form", () => {
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     const body = unitUpdateBody(parsed.data, UNIT_ID);
-    for (const key of ["unit_type_id", "unit_category_id", "access_time", "deposit", "mainInfo"]) {
+    for (const key of ["unit_type_id", "unit_category_id", "deposit", "mainInfo"]) {
       expect(body).not.toHaveProperty(key);
     }
     // An empty list clears the amenities.
@@ -345,6 +356,8 @@ describe("unit form", () => {
       formOf({
         ...validUnit,
         title: "",
+        unitNumber: " ",
+        checkIn: "",
         price: "99.5",
         guests: "0",
         rent: "week",
@@ -362,6 +375,8 @@ describe("unit form", () => {
     if (parsed.ok) return;
     expect(parsed.state.fieldErrors).toEqual({
       title: { code: "required" },
+      unitNumber: { code: "required" },
+      checkIn: { code: "required" },
       price: { code: "integer" },
       guests: { code: "min" },
       rent: { code: "invalid" },
@@ -374,6 +389,54 @@ describe("unit form", () => {
       unitTypeId: { code: "type_for_rooms" },
     });
     expect(parsed.state.values).toMatchObject({ price: "99.5", features: [WIFI_ID, "pool"] });
+  });
+});
+
+describe("unit form: QA rules (B1, B4, B5, B9)", () => {
+  it("needs a letter in the name, the unit number, check-in and check-out", () => {
+    const parsed = parseUnitForm(
+      formOf({ ...validUnit, title: "..", unitNumber: "", checkIn: "", checkOut: "" }),
+    );
+    expect(parsed.ok).toBe(false);
+    if (parsed.ok) return;
+    expect(parsed.state.fieldErrors).toEqual({
+      title: { code: "letters" },
+      unitNumber: { code: "required" },
+      checkIn: { code: "required" },
+      checkOut: { code: "required" },
+    });
+  });
+
+  it("saves room counts of a unit without a type with the type that has every room", () => {
+    const parsed = parseUnitForm(
+      formOf({ ...validUnit, unitTypeId: "", roomsTypeId: TYPE_ID, [`room.${BEDROOMS_ID}`]: "3" }),
+    );
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(unitUpdateBody(parsed.data, UNIT_ID)).toMatchObject({
+      num_unit: "102",
+      unit_type_id: TYPE_ID,
+      mainInfo: [{ id: BEDROOMS_ID, count: 3 }],
+    });
+    // No rooms: the unit keeps having no type.
+    const none = parseUnitForm(
+      formOf({ ...validUnit, unitTypeId: "", roomsTypeId: TYPE_ID, [`room.${BEDROOMS_ID}`]: "" }),
+    );
+    expect(none.ok && unitUpdateBody(none.data, UNIT_ID)).not.toHaveProperty("unit_type_id");
+  });
+
+  it("names and address lines of a property need a letter", () => {
+    const parsed = parsePropertyForm(
+      formOf({ ...validProperty, name: "..", city: "12", street: "." }),
+    );
+    expect(parsed.ok).toBe(false);
+    if (parsed.ok) return;
+    expect(parsed.state.fieldErrors).toEqual({
+      name: { code: "letters" },
+      city: { code: "letters" },
+      street: { code: "letters" },
+    });
+    expect(parsePropertyForm(formOf({ ...validProperty, street: "شارع 9" })).ok).toBe(true);
   });
 });
 

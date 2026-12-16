@@ -31,21 +31,30 @@ type Props = {
   kind?: Tab;
   /** Search handled by the caller instead of a navigation (the results page keeps its filters). */
   onSearch?: (state: SearchState) => void;
+  /**
+   * "bar": the large bar (home hero, stays page). "pill": the site header's compact pill
+   * («أي مكان | أي اسبوع | الضيوف» + a round search button) with the same popups; stays only.
+   */
+  variant?: "bar" | "pill";
 };
 
 /**
  * Hero search: stays/experiences tabs, then destination, check-in, check-out and guests with their
  * popups (city list, two-month range calendar, guest counters). Everything runs in the browser;
  * "Search" opens the stays (or experiences) page with the choices as query params.
+ * The "pill" variant is the header's compact form of the same search.
  */
 export function SearchBar({
   cities,
   className,
   initial,
-  tabs = true,
+  tabs: tabsProp = true,
   kind = "stays",
   onSearch,
+  variant = "bar",
 }: Props) {
+  const pill = variant === "pill";
+  const tabs = tabsProp && !pill;
   const t = useTranslations("web.search");
   const locale = useLocale();
   const router = useRouter();
@@ -133,6 +142,164 @@ export function SearchBar({
 
   const toggle = (next: Exclude<Panel, null>) => setPanel((p) => (p === next ? null : next));
 
+  const cityList = (
+    <ul id={`${id}-cities`} role="listbox" className="mt-3 flex flex-col gap-1">
+      {matches.map((c) => (
+        <li key={c.id} role="option" aria-selected={c.name === city}>
+          <button
+            type="button"
+            onClick={() => {
+              setCity(c.name);
+              setPanel("dates");
+            }}
+            className="flex w-full items-center gap-3.5 rounded-lg p-1 text-start text-base font-bold hover:bg-accent"
+          >
+            <span className="relative size-[2.3125rem] shrink-0 overflow-hidden rounded-full bg-muted">
+              {c.image ? (
+                <Image
+                  src={c.image}
+                  alt=""
+                  fill
+                  sizes="(min-width: 1440px) 2.57vw, 37px"
+                  className="absolute inset-0 size-full object-cover"
+                />
+              ) : null}
+            </span>
+            {c.name}
+          </button>
+        </li>
+      ))}
+      {matches.length === 0 ? (
+        <li className="py-2 text-sm text-muted-foreground">{t("noCities")}</li>
+      ) : null}
+    </ul>
+  );
+
+  const datesPopup = (className: string) => (
+    <Popup className={className} labelledBy={`${id}-dates-title`}>
+      <PopupHeader
+        id={`${id}-dates-title`}
+        title={t(oneDate ? "dateTitle" : "datesTitle")}
+        subtitle={t(oneDate ? "dateSubtitle" : "datesSubtitle")}
+        closeLabel={t("close")}
+        onClose={() => setPanel(null)}
+      />
+      <div className="mt-4 border-t border-border pt-4">
+        <RangeCalendar value={dates} onChange={pickDates} />
+      </div>
+      <div className="mt-4 flex items-center justify-between gap-4 border-t border-border pt-4 text-sm">
+        <p className="text-muted-foreground" aria-live="polite">
+          {dates.start
+            ? `${longDate.format(isoToUtcDate(dates.start))}${
+                dates.end ? ` – ${longDate.format(isoToUtcDate(dates.end))}` : ""
+              }`
+            : null}
+        </p>
+        <button
+          type="button"
+          className="font-bold text-primary hover:underline disabled:opacity-40"
+          disabled={!dates.start}
+          onClick={() => setDates(emptyRange)}
+        >
+          {t(oneDate ? "clearDate" : "clearDates")}
+        </button>
+      </div>
+    </Popup>
+  );
+
+  const guestsPopup = (className: string) => (
+    <Popup className={className} labelledBy={`${id}-guests`}>
+      <PopupHeader
+        id={`${id}-guests`}
+        title={t("guestsTitle")}
+        closeLabel={t("close")}
+        onClose={() => setPanel(null)}
+      />
+      <div className="mt-3 border-t border-border">
+        <GuestsCounter value={guests} onChange={setGuests} />
+      </div>
+    </Popup>
+  );
+
+  if (pill) {
+    const range = dates.start
+      ? `${fmt(dates.start)}${dates.end ? ` – ${fmt(dates.end)}` : ""}`
+      : null;
+    return (
+      <div ref={rootRef} className={cn("w-full", className)} data-header-search>
+        <form
+          role="search"
+          aria-label={t("label")}
+          onSubmit={submit}
+          className="relative flex h-[3.3125rem] items-center rounded-full border border-border bg-card ps-2 pe-[0.4375rem] text-card-foreground shadow-sm"
+        >
+          <PillSegment
+            name="city"
+            label={t("destination")}
+            value={city.trim() || null}
+            placeholder={t("anywhere")}
+            expanded={panel === "city"}
+            onClick={() => toggle("city")}
+          />
+          <PillSegment
+            name="dates"
+            label={t("dates")}
+            value={range}
+            placeholder={t("anyWeek")}
+            expanded={panel === "dates"}
+            onClick={() => toggle("dates")}
+          />
+          <PillSegment
+            name="guests"
+            label={t("guests")}
+            value={guestsChanged ? guestsSummary : null}
+            placeholder={t("guests")}
+            expanded={panel === "guests"}
+            onClick={() => toggle("guests")}
+            last
+          />
+          <button
+            type="submit"
+            aria-label={t("submit")}
+            title={t("submit")}
+            className="flex size-[2.375rem] shrink-0 items-center justify-center rounded-[0.625rem] bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+          >
+            <SearchIcon className="size-[1.125rem]" strokeWidth={2.25} />
+          </button>
+
+          {panel === "city" ? (
+            <Popup className="w-full md:w-[19.1875rem]" labelledBy={`${id}-city-title`}>
+              <label
+                id={`${id}-city-title`}
+                htmlFor={`${id}-city`}
+                className="text-sm font-bold text-muted-foreground"
+              >
+                {t("citiesTitle")}
+              </label>
+              <input
+                id={`${id}-city`}
+                name="city"
+                autoComplete="off"
+                autoFocus
+                value={city}
+                placeholder={t("destinationHint")}
+                onChange={(e) => setCity(e.target.value)}
+                role="combobox"
+                aria-expanded
+                aria-controls={`${id}-cities`}
+                aria-autocomplete="list"
+                className="mt-3 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              />
+              {cityList}
+            </Popup>
+          ) : null}
+          {panel === "dates" ? datesPopup("w-full md:start-auto md:end-0 md:w-[39.0625rem]") : null}
+          {panel === "guests" ? guestsPopup("w-full md:start-auto md:end-0 md:w-[22.5rem]") : null}
+        </form>
+      </div>
+    );
+  }
+
   return (
     <div ref={rootRef} className={cn("w-full", className)}>
       {tabs ? (
@@ -202,36 +369,7 @@ export function SearchBar({
           {panel === "city" ? (
             <Popup className="w-full md:w-[19.1875rem]">
               <p className="text-sm font-bold text-muted-foreground">{t("citiesTitle")}</p>
-              <ul id={`${id}-cities`} role="listbox" className="mt-3 flex flex-col gap-1">
-                {matches.map((c) => (
-                  <li key={c.id} role="option" aria-selected={c.name === city}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCity(c.name);
-                        setPanel("dates");
-                      }}
-                      className="flex w-full items-center gap-3.5 rounded-lg p-1 text-start text-base font-bold hover:bg-accent"
-                    >
-                      <span className="relative size-[2.3125rem] shrink-0 overflow-hidden rounded-full bg-muted">
-                        {c.image ? (
-                          <Image
-                            src={c.image}
-                            alt=""
-                            fill
-                            sizes="(min-width: 1440px) 2.57vw, 37px"
-                            className="absolute inset-0 size-full object-cover"
-                          />
-                        ) : null}
-                      </span>
-                      {c.name}
-                    </button>
-                  </li>
-                ))}
-                {matches.length === 0 ? (
-                  <li className="py-2 text-sm text-muted-foreground">{t("noCities")}</li>
-                ) : null}
-              </ul>
+              {cityList}
             </Popup>
           ) : null}
         </Field>
@@ -245,40 +383,7 @@ export function SearchBar({
             expanded={panel === "dates"}
             onClick={() => toggle("dates")}
           />
-          {panel === "dates" ? (
-            <Popup
-              className="w-full md:start-auto md:end-0 md:w-[39.0625rem]"
-              labelledBy={`${id}-dates-title`}
-            >
-              <PopupHeader
-                id={`${id}-dates-title`}
-                title={t(oneDate ? "dateTitle" : "datesTitle")}
-                subtitle={t(oneDate ? "dateSubtitle" : "datesSubtitle")}
-                closeLabel={t("close")}
-                onClose={() => setPanel(null)}
-              />
-              <div className="mt-4 border-t border-border pt-4">
-                <RangeCalendar value={dates} onChange={pickDates} />
-              </div>
-              <div className="mt-4 flex items-center justify-between gap-4 border-t border-border pt-4 text-sm">
-                <p className="text-muted-foreground" aria-live="polite">
-                  {dates.start
-                    ? `${longDate.format(isoToUtcDate(dates.start))}${
-                        dates.end ? ` – ${longDate.format(isoToUtcDate(dates.end))}` : ""
-                      }`
-                    : null}
-                </p>
-                <button
-                  type="button"
-                  className="font-bold text-primary hover:underline disabled:opacity-40"
-                  disabled={!dates.start}
-                  onClick={() => setDates(emptyRange)}
-                >
-                  {t(oneDate ? "clearDate" : "clearDates")}
-                </button>
-              </div>
-            </Popup>
-          ) : null}
+          {panel === "dates" ? datesPopup("w-full md:start-auto md:end-0 md:w-[39.0625rem]") : null}
         </Field>
         {oneDate ? null : (
           <Field divider>
@@ -301,22 +406,7 @@ export function SearchBar({
             expanded={panel === "guests"}
             onClick={() => toggle("guests")}
           />
-          {panel === "guests" ? (
-            <Popup
-              className="w-full md:end-0 md:start-auto md:w-[22.5rem]"
-              labelledBy={`${id}-guests`}
-            >
-              <PopupHeader
-                id={`${id}-guests`}
-                title={t("guestsTitle")}
-                closeLabel={t("close")}
-                onClose={() => setPanel(null)}
-              />
-              <div className="mt-3 border-t border-border">
-                <GuestsCounter value={guests} onChange={setGuests} />
-              </div>
-            </Popup>
-          ) : null}
+          {panel === "guests" ? guestsPopup("w-full md:end-0 md:start-auto md:w-[22.5rem]") : null}
         </Field>
 
         <Button
@@ -385,6 +475,43 @@ function FieldButton({
       >
         {value ?? placeholder}
       </span>
+    </button>
+  );
+}
+
+/** One part of the header pill: the chosen value, or the short prompt («أي مكان»). */
+function PillSegment({
+  name,
+  label,
+  value,
+  placeholder,
+  expanded,
+  onClick,
+  last,
+}: {
+  name: "city" | "dates" | "guests";
+  label: string;
+  value: string | null;
+  placeholder: string;
+  expanded: boolean;
+  onClick: () => void;
+  last?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={expanded}
+      aria-haspopup="dialog"
+      data-pill={name}
+      className={cn(
+        "flex h-[2.4375rem] min-w-0 flex-1 items-center justify-center px-3 text-sm font-bold whitespace-nowrap focus-visible:rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:px-6",
+        !last && "border-e border-border",
+        expanded ? "text-primary" : "text-foreground hover:text-primary",
+      )}
+    >
+      <span className="sr-only">{label}: </span>
+      <span className="truncate">{value ?? placeholder}</span>
     </button>
   );
 }

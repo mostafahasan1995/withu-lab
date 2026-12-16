@@ -155,6 +155,7 @@ Changes to the old routes (additive, old clients unaffected):
 
 - `POST settings`: when `hr_manager` or `image` is not sent, the new row keeps the previous row's values (the old code stored null).
 - `POST employee/add` and `employee/update/{id}`: `manager_id` must be an employee of the same user (400 "The selected record does not belong to the authenticated user."); optional fields may be sent as `null` to empty them; new optional `dashboard` (boolean): `false` removes the employee's login (`employee_name`, `password`) and all its permissions.
+- `GET payroll` (social insurance, GOSI): an employee whose `social_welfare` is the id of one of the user's social insurance plans has the plan's `employee_share` % of (`salary` + `housing_allowance`) taken from `total_salary`, rounded to 2 decimals (half up). New key `total_social_insurance` (that amount; `"0"` without a plan). Any other `social_welfare` (older free text such as `"9.75"`, an unknown id, another user's plan) means no plan. The company share is not taken from the employee, and payroll posts no journal entries. `employee/add` and `employee/update/{id}` still take any text in `social_welfare` (the web sends the plan id).
 
 ## New in the rewrite: web warehouses page
 
@@ -165,3 +166,10 @@ Not in the old API (listed apart from the inventory above). Business (`auth:api`
 Changes to the old routes:
 
 - `POST wareHouse` / `PUT wareHouse/{id}`: the per-user unique `phone` and `email` ignore deleted warehouses (a deleted warehouse's phone and email can be used again).
+
+## Changes for the web products page (QA B18)
+
+Additive; old clients (the mobile app, the e-invoice and purchase forms) are unaffected. Business (`auth:api`) + localization, scoped to the current business user.
+
+- `GET /api/v1/business/ERP/Inventory/product`: new `search` (part of the name or the code, case-insensitive, or the readable id `#12` / `12`; first 100 characters). Each row also has `product_unit`, `purchase_unit` (`{ id, name, symbol }`), `product_category`, `product_brand` and `ware_house` (`{ id, name }`), or `null`.
+- `PUT /api/v1/business/ERP/Inventory/product/{id}`: new optional `selling_price` (numeric), `tax_id` and `account_tree_id` (UUIDs that must exist, as on the store: 400 "The selected tax id is invalid." / "The selected account tree id is invalid.").

@@ -43,3 +43,11 @@ export function loginHref(
 export function guestRedirect(locale: string, path: string): string {
   return loginHref(locale, loginKindFor(path) ?? "user", path);
 }
+
+/**
+ * `/{locale}/register/provider`: the business flow's sign-up form, for a business account that
+ * signed in without a profile; `?next=` goes along to the end of the flow.
+ */
+export function providerSignupHref(locale: string, next?: string): string {
+  return `/${locale}/register/provider${next ? `?${new URLSearchParams({ next })}` : ""}`;
+}

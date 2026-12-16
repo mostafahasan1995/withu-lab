@@ -97,7 +97,12 @@
         },
         "gradient": "Gradient",
         "colorFrom": "Start colour",
-        "colorTo": "End colour"
+        "colorTo": "End colour",
+        "placeholders": {
+          "title": "Write the page title",
+          "description": "Write a short line shown under the title",
+          "badge": "e.g. With you every step"
+        }
       },
       "info": {
         "title": "Information",
@@ -105,6 +110,11 @@
           "email": "Email",
           "phone": "Mobile number",
           "workingHours": "Working hours"
+        },
+        "placeholders": {
+          "email": "support@example.com",
+          "phone": "05XXXXXXXX",
+          "workingHours": "e.g. Sunday - Thursday, 9 am - 5 pm"
         }
       },
       "toolbar": {
@@ -117,7 +127,6 @@
         "add": "Add"
       },
       "items": {
-        "title": "Policy clauses",
         "expandAll": "Expand all",
         "collapseAll": "Collapse all",
         "hint": "Drag the clauses to change their order.",
@@ -129,7 +138,11 @@
         "delete": "Delete “{title}”",
         "emptyTitle": "No clauses yet",
         "emptyBody": "Add the first one with “Add”.",
-        "noMatch": "No clause titled “{query}”."
+        "noMatch": "No clause titled “{query}”.",
+        "titles": {
+          "privacy": "Policy clauses",
+          "terms": "Terms and conditions clauses"
+        }
       },
       "dialog": {
         "addTitle": "Add clause",
@@ -178,6 +191,11 @@
         "title": "Could not load the page",
         "body": "Check the connection and try again.",
         "retry": "Try again"
+      },
+      "descriptions": {
+        "privacy": "The privacy policy text visitors see on the website, and its items in order.",
+        "terms": "The terms and conditions text visitors see on the website, and its items in order.",
+        "contact": "The contact page text and the contact details visitors see."
       }
     },
     "dashboard": {
@@ -408,7 +426,11 @@
         "not_found": "Not found, it may have been deleted"
       },
       "loadError": "Could not load the data. Refresh the page or try later.",
-      "retry": "Try again"
+      "retry": "Try again",
+      "descriptions": {
+        "banners": "The banner images on the website home page, and their links.",
+        "footer": "The footer details and social links at the bottom of the website."
+      }
     },
     "banners": {
       "title": "Banners",
@@ -526,6 +548,82 @@
       "deleteSocial": {
         "title": "Are you sure you want to delete the social link?",
         "body": "You cannot restore {name} after deleting it!"
+      }
+    },
+    "properties": {
+      "title": "Properties & units",
+      "subtitle": "New units waiting for the admin's approval. A unit is shown to guests only after it is approved.",
+      "loading": "Loading the units…",
+      "results": "{count, plural, =0 {No units waiting} =1 {1 unit waiting for approval} other {# units waiting for approval}}",
+      "columns": {
+        "unit": "Unit",
+        "property": "Property",
+        "owner": "Owner",
+        "city": "City",
+        "createdAt": "Added on",
+        "actions": "Action"
+      },
+      "review": "Review",
+      "view": "Review the unit {name}",
+      "pagination": {
+        "label": "Unit pages",
+        "previous": "Previous",
+        "next": "Next",
+        "page": "Page {page} of {pages}"
+      },
+      "empty": {
+        "title": "No units waiting for approval",
+        "body": "New units added by owners show here, to approve or refuse."
+      },
+      "error": {
+        "title": "The units could not be loaded",
+        "body": "Something went wrong talking to the server. Try again.",
+        "retry": "Try again"
+      },
+      "notice": {
+        "accepted": "The unit is approved and now shown to guests.",
+        "refused": "The unit is refused and the owner was told.",
+        "close": "Hide the notice"
+      },
+      "dialog": {
+        "title": "Review the unit",
+        "close": "Close",
+        "notFound": "This unit does not exist or was already reviewed.",
+        "error": "The unit details could not be loaded. Try again.",
+        "fields": {
+          "code": "System number",
+          "owner": "Owner",
+          "phone": "Owner's mobile",
+          "address": "Address",
+          "category": "Home type",
+          "unitType": "Unit type",
+          "price": "Price",
+          "deposit": "Deposit rate",
+          "guests": "Guests",
+          "times": "Check-in / check-out",
+          "reservationType": "Booking type",
+          "description": "Description"
+        },
+        "per": {
+          "day": "per night",
+          "hour": "per hour"
+        },
+        "reservationTypes": {
+          "auto": "Instant booking",
+          "request": "Booking request"
+        },
+        "photos": "Photos ({count})",
+        "noPhotos": "This unit has no photos.",
+        "accept": "Approve",
+        "accepting": "Approving…",
+        "refuse": "Refuse",
+        "confirmRefuse": "Confirm refusal",
+        "refusing": "Refusing…",
+        "back": "Back",
+        "cancel": "Close",
+        "reason": "Reason for refusal (optional)",
+        "reasonPlaceholder": "The owner gets the reason with the refusal notification",
+        "decisionNote": "The owner is notified of the decision. An approved unit is shown to guests at once."
       }
     }
   }

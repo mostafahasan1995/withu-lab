@@ -22,6 +22,7 @@ import type {
   StayListing,
   StaysPage,
 } from "@/lib/catalog/types";
+import { mediaSrc } from "@/lib/media";
 import type { SearchState } from "@/lib/search/query";
 import { apiQueryOf, applyClientFilters, filterMockStays, PAGE_SIZE } from "@/lib/stays/api-query";
 import type { FacilityGroup, RoomKind, StayFilters } from "@/lib/stays/filters";
@@ -87,6 +88,14 @@ const optionsOf = (rows: Row[]): FilterOption[] =>
     return id && label ? [{ id, label }] : [];
   });
 
+/** Property types (translatedConfig `categories`) with their icon (`image`, a storage path). */
+export const categoryOptionsOf = (rows: Row[]): FilterOption[] =>
+  rows.flatMap((row) => {
+    const id = str(row.id);
+    const label = str(row.name);
+    return id && label ? [{ id, label, icon: mediaSrc(row.image) }] : [];
+  });
+
 const listOf = (config: Row | null, key: string): Row[] =>
   Array.isArray(config?.[key]) ? (config[key] as unknown[]).filter(isRow) : [];
 
@@ -115,7 +124,7 @@ export const getStayFilterOptions = cache(async (locale: Locale): Promise<StayFi
     if (id && kind && !mainInfo[kind]) mainInfo[kind] = id;
   }
   return {
-    types: optionsOf(listOf(config, "categories")),
+    types: categoryOptionsOf(listOf(config, "categories")),
     amenities: group("amenities"),
     features: group("features"),
     safety: group("safety"),

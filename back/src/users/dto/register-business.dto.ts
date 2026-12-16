@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import {
   IsEmail,
   IsNotEmpty,
@@ -59,3 +59,13 @@ export class RegisterBusinessDto extends CheckCodeDto {
   @MaxLength(255)
   commercial_registration_no?: string;
 }
+
+/**
+ * `POST business/register/profile`: the same profile for an account that is already logged in
+ * (the web signs in with `business/checkCode` first and asks for the profile after): the
+ * sign-up fields without the phone and the code, with the same rules.
+ */
+export class CompleteBusinessProfileDto extends OmitType(RegisterBusinessDto, [
+  'phone',
+  'code',
+] as const) {}

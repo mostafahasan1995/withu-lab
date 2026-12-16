@@ -128,7 +128,10 @@ function UnitPriceCard({ unit }: { unit: PriceUnit }) {
           {unit.hourPrice !== null ? (
             <Line label={t("perHour")} value={money(unit.hourPrice, currency)} data="hour" />
           ) : null}
-          <Line label={t("week")} value={percent(unit.weekPercent)} data="week" />
+          {/* Only a unit with a 7-day long-stay promotion has this line (QA B10). */}
+          {unit.weekPercent !== null ? (
+            <Line label={t("week")} value={percent(unit.weekPercent)} data="week" />
+          ) : null}
         </dl>
       </div>
       <div className="flex flex-col gap-2 border-t border-border pt-3">

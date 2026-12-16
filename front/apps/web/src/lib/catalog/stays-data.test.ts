@@ -88,7 +88,10 @@ const config = (patch: Row = {}): Answer => ({
   body: {
     success: true,
     data: {
-      categories: [{ id: "cat-villa", name: "Villa" }],
+      categories: [
+        { id: "cat-villa", name: "Villa" },
+        { id: "cat-chalet", name: "Chalet", image: "images/PropertySection/UnitCategory/c.png" },
+      ],
       features: [{ id: "wifi", name: "Wi-Fi", type: "feature" }],
       main_info: [{ id: "bed-id", name: "Bedrooms" }],
       cities: [],
@@ -209,7 +212,15 @@ describe("stays page source", () => {
     expect(page).toMatchObject({ source: "api", total: 14, page: 2, pageCount: 2 });
     expect(page.stays.map((s) => s.title)).toEqual(["Nakheel Villa", "Nakheel Villa"]);
     expect(backend.calls).toContain(`${UNITS}?page=2&per_page=12&category_id=cat-villa`);
-    expect((await getStayFilterOptions("ar")).types).toEqual([{ id: "cat-villa", label: "Villa" }]);
+    // The types of the filters and the categories row, with the category's own icon if it has one.
+    expect((await getStayFilterOptions("ar")).types).toEqual([
+      { id: "cat-villa", label: "Villa", icon: null },
+      {
+        id: "cat-chalet",
+        label: "Chalet",
+        icon: "/media/images/PropertySection/UnitCategory/c.png",
+      },
+    ]);
   });
 
   it("uses the mock only when the backend has no active units", async () => {

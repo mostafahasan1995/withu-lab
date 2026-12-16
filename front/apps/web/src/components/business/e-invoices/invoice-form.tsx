@@ -30,6 +30,8 @@ import {
   type CouponCheck,
 } from "@/lib/business/e-invoices-actions";
 import { PlusIcon } from "@/components/business/icons";
+import { Link } from "@/i18n/navigation";
+import { inventoryRoutes } from "@/lib/business/routes";
 import {
   HashIcon,
   InfoIcon,
@@ -546,7 +548,6 @@ function Fields({
                           t("placeholders.line.product"),
                           products.map((p) => ({ id: p.id, label: p.name })),
                         ),
-                        true,
                       )}
                       {field(
                         key("quantity"),
@@ -598,7 +599,14 @@ function Fields({
             </ol>
             {products.length === 0 ? (
               <p className="mt-3 text-xs text-muted-foreground" data-no-products>
-                {t("noProducts")}
+                {t("noProducts")}{" "}
+                <Link
+                  href={`${inventoryRoutes.items}?add=1`}
+                  data-add-product="true"
+                  className="font-bold text-primary underline-offset-2 hover:underline"
+                >
+                  {t("addProduct")}
+                </Link>
               </p>
             ) : null}
           </section>

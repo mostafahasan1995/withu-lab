@@ -7,7 +7,10 @@ import {
   hasProfile,
 } from './business-register.service';
 import type { BusinessUsersService } from './business-users.service';
-import type { RegisterBusinessDto } from './dto/register-business.dto';
+import type {
+  CompleteBusinessProfileDto,
+  RegisterBusinessDto,
+} from './dto/register-business.dto';
 
 const CITY = '7d1f3c2e-0000-4000-8000-000000000001';
 type Profile = Parameters<typeof hasProfile>[0];
@@ -32,9 +35,10 @@ const dto = (over: Partial<RegisterBusinessDto> = {}): RegisterBusinessDto => ({
 
 function setup(user: Profile = empty, taken: string[] = [], cityExists = true) {
   const update = jest.fn().mockResolvedValue({});
+  const findUser = jest.fn().mockResolvedValue(user);
   const prisma = {
     user: {
-      findUniqueOrThrow: jest.fn().mockResolvedValue(user),
+      findUniqueOrThrow: findUser,
       update,
     },
     city: {
@@ -57,7 +61,7 @@ function setup(user: Profile = empty, taken: string[] = [], cityExists = true) {
   const takenFields = jest.fn().mockResolvedValue(taken);
   const users = { takenFields } as unknown as BusinessUsersService;
   const service = new BusinessRegisterService(prisma, phoneLogin, users);
-  return { service, update, checkCode, takenFields };
+  return { service, update, checkCode, takenFields, findUser };
 }
 
 describe('hasProfile', () => {
@@ -139,6 +143,92 @@ describe('BusinessRegisterService', () => {
     ).toEqual([
       ['email', 'unique'],
       ['commercial_registration_no', 'unique'],
+      ['city_id', 'exists'],
+    ]);
+    expect(update).not.toHaveBeenCalled();
+  });
+});
+
+describe('BusinessRegisterService.completeProfile (logged in, then the profile)', () => {
+  const fields = (
+    over: Partial<CompleteBusinessProfileDto> = {},
+  ): CompleteBusinessProfileDto => {
+    const { phone: _phone, code: _code, ...rest } = dto();
+    return { ...rest, ...over };
+  };
+
+  it('saves the profile of the account without any code and answers the account', async () => {
+    const { service, update, checkCode, takenFields, findUser } = setup();
+    const saved = {
+      ...empty,
+      id: 'user-1',
+      username: 'Mostafa Hasan',
+      companyName: 'Al Noor Stays',
+      updatedAt: new Date(),
+    };
+    findUser.mockResolvedValueOnce(empty).mockResolvedValueOnce(saved);
+
+    const answer = await service.completeProfile('user-1', fields());
+
+    expect(checkCode).not.toHaveBeenCalled();
+    expect(takenFields).toHaveBeenCalledWith(
+      { email: 'owner@example.com', commercial_registration_no: '1010123456' },
+      'user-1',
+    );
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'user-1' },
+      data: {
+        username: 'Mostafa Hasan',
+        companyName: 'Al Noor Stays',
+        email: 'owner@example.com',
+        cityId: CITY,
+        commercialRegistrationNo: '1010123456',
+      },
+    });
+    expect(answer).toMatchObject({
+      id: 'user-1',
+      username: 'Mostafa Hasan',
+      company_name: 'Al Noor Stays',
+    });
+    expect(answer).not.toHaveProperty('updated_at');
+  });
+
+  it('leaves the commercial registration number out when it is empty', async () => {
+    const { service, update } = setup();
+
+    await service.completeProfile(
+      'user-1',
+      fields({ commercial_registration_no: '' }),
+    );
+
+    const data = (update.mock.calls[0] as [{ data: object }])[0].data;
+    expect(data).not.toHaveProperty('commercialRegistrationNo');
+  });
+
+  it('refuses (409 auth.profile_exists) and changes nothing when a profile is set', async () => {
+    const { service, update } = setup({ ...empty, email: 'old@example.com' });
+
+    const error = await service
+      .completeProfile('user-1', fields())
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ConflictException);
+    expect((error as ConflictException).message).toBe('auth.profile_exists');
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('reports a taken email and an unknown city (422) and saves nothing', async () => {
+    const { service, update } = setup(empty, ['email'], false);
+
+    const error = await service
+      .completeProfile('user-1', fields())
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ValidationFailedException);
+    expect(
+      (error as ValidationFailedException).issues.map((i) => [i.path, i.rule]),
+    ).toEqual([
+      ['email', 'unique'],
       ['city_id', 'exists'],
     ]);
     expect(update).not.toHaveBeenCalled();

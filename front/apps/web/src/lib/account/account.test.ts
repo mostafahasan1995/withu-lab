@@ -6,6 +6,7 @@ import {
   myBookingRowsOf,
   myBookingsHref,
   myBookingsQuery,
+  payUnitOf,
 } from "./bookings";
 import {
   checkPassword,
@@ -68,6 +69,52 @@ describe("my bookings", () => {
       ["1", "BN1", true, "سالم السالم", "شقة سكنية", 200],
       ["2", "BN2", false, "سالم السالم", "شقة سكنية", 200],
     ]);
+  });
+
+  it("reads the countdown, the request and the pay window's unit of a booking waiting to pay", () => {
+    const [waiting, paid] = myBookingRowsOf(
+      {
+        data: [
+          raw("1", {
+            status: "payment_pending",
+            payment_due_in: 85491,
+            final_price: "3833.05",
+            price_calculation_details: {
+              partial_amount: 1152.9,
+              balance: 2680.15,
+              details_unit_prices: [{ deposit: 30 }],
+            },
+            property: { name: "شقق كسوة", location: { city: "جدة", neighborhood: "حي الشاطئ" } },
+            units: [
+              {
+                title: "شقة سكنية كسوة ديلوكس",
+                reservation_type: "request",
+                "main-image": "images/PropertySection/Unit/cover.webp",
+                rating_details: { current_overall_rating: 3.8 },
+              },
+            ],
+          }),
+          raw("2", { units: [{ title: "شقة", reservation_type: "auto" }] }),
+        ],
+      },
+      "ar",
+    );
+    expect(waiting).toMatchObject({
+      paymentDueIn: 85491,
+      fromRequest: true,
+      pay: { deposit: 1152.9, total: 3833.05, balance: 2680.15 },
+      unitCard: { title: "شقة سكنية كسوة ديلوكس", place: "جدة · حي الشاطئ", rating: 3.8 },
+    });
+    expect(waiting?.unitCard?.photo).toContain("cover.webp");
+    expect(paid).toMatchObject({ paymentDueIn: null, fromRequest: false, pay: null });
+    // No reviews: no rating; no unit title: the property's name.
+    expect(
+      payUnitOf(
+        { property: { name: "منتجع" }, units: [{ rating_details: { current_overall_rating: 0 } }] },
+        "ar",
+      ),
+    ).toEqual({ photo: null, title: "منتجع", place: null, rating: null });
+    expect(payUnitOf({}, "ar")).toBeNull();
   });
 
   it("asks for a request only for a confirmed WithU booking", () => {

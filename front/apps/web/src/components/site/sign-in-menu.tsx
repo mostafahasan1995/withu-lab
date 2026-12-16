@@ -4,7 +4,7 @@ import { cn } from "@withu/ui";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Link } from "@/i18n/navigation";
-import { BuildingIcon, ChevronDownIcon, UserIcon } from "./icons";
+import { BuildingIcon, UserIcon } from "./icons";
 import { routes } from "./nav";
 
 /** The two sign-in forms, in menu order. Labels are messages under `web.nav`. */
@@ -14,7 +14,7 @@ export const signInChoices = [
 ] as const;
 
 const itemClass =
-  "flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-start text-sm font-semibold text-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-none";
+  "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start text-sm font-bold text-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-none";
 
 /**
  * Header "تسجيل الدخول": a button that opens a small menu with the user and business sign-in
@@ -100,17 +100,11 @@ export function SignInMenu({
         onClick={() => (open ? close(false) : openAt(null))}
         onKeyDown={onButtonKey}
         className={cn(
-          "flex items-center gap-1 rounded-md text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "flex h-[2.625rem] items-center rounded-md text-sm font-bold whitespace-nowrap transition-colors duration-(--duration-fast) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           buttonClassName,
         )}
       >
         {tc("auth.signIn")}
-        <ChevronDownIcon
-          className={cn(
-            "size-4 transition-transform duration-(--duration-fast)",
-            open && "rotate-180",
-          )}
-        />
       </button>
       {open ? (
         <div
@@ -118,7 +112,7 @@ export function SignInMenu({
           role="menu"
           aria-labelledby={buttonId}
           onKeyDown={onMenuKey}
-          className="absolute end-0 top-full z-50 mt-2 flex w-48 flex-col gap-0.5 rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
+          className="absolute end-0 top-full z-50 mt-2 flex w-52 flex-col gap-0.5 rounded-2xl border border-border bg-popover p-2 text-popover-foreground shadow-xl"
         >
           <p className="px-3 pt-1.5 pb-1 text-xs font-medium text-muted-foreground" aria-hidden>
             {t("signInMenu")}
@@ -136,7 +130,9 @@ export function SignInMenu({
               onClick={() => setOpen(false)}
               className={itemClass}
             >
-              <Icon className="size-4 text-primary" />
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-primary">
+                <Icon className="size-4" />
+              </span>
               {t(key)}
             </Link>
           ))}

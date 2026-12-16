@@ -45,8 +45,7 @@ export class BusinessUsersService {
 
   /**
    * `{ user, review_count, average_rating }`, or null when the user does not exist.
-   * `user` also has the host's chat `response_rate` and `response_time` (null with fewer than 3 chats)
-   * and the reviews about the host, newest first.
+   * `user` also has the host's chat `response_rate` and `response_time` (null with fewer than 3 chats).
    * `publicView` (no login): the private fields of the user are null.
    */
   async profile(
@@ -60,7 +59,6 @@ export class BusinessUsersService {
             where: { id, deletedAt: null },
             include: {
               businessReviews: {
-                orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
                 include: {
                   userOrdinary: {
                     select: {

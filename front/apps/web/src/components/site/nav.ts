@@ -8,18 +8,22 @@
 export const routes = {
   home: "/",
   stays: "/stays",
-  /** Public host profile: `/hosts/<business user id>`. */
-  hosts: "/hosts",
   stayTypes: "/stays",
   experiences: "/experiences",
   /** Chooser between the two sign-in forms (keeps `?next=`). */
   login: "/login",
   loginUser: "/login/user",
+  /**
+   * Business sign-in and service-provider sign-up are one flow: phone, code, then the business
+   * dashboard, or the sign-up form for a phone without a business profile.
+   */
   loginBusiness: "/login/business",
   account: "/account",
   myBookings: "/account/bookings",
-  /** Service-provider sign-up: a provider is a business account. */
-  becomeProvider: "/register/provider",
+  /** «اشترك كمزود خدمة»: a provider is a business account, so it starts the business flow. */
+  becomeProvider: "/login/business",
+  /** The flow's sign-up form (a signed-in business account without a profile). */
+  providerSignup: "/register/provider",
   helpCenter: "/help",
   privacy: "/privacy",
   terms: "/terms",

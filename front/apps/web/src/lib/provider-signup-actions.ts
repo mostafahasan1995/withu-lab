@@ -1,89 +1,79 @@
 "use server";
 
-import { parseLogin, requestPhoneCode, type LoginResult } from "@withu/auth";
+import { endSession, readSession, safeRedirectPath } from "@withu/auth";
 import { defaultLocale, isLocale, type Locale } from "@withu/i18n";
-import { api } from "./auth";
-import { finishLogin } from "./login-session";
+import { redirect } from "next/navigation";
+import { api, sessionConfig } from "./auth";
+import { loginHref } from "./login-routes";
 import {
   checkValues,
   fieldErrorsOf,
-  registerBody,
-  registerErrorOf,
+  profileBody,
+  saveOutcomeOf,
   valuesOf,
-  type SignupError,
   type SignupState,
 } from "./provider-signup";
 
-type Registered = { ok: true; data: LoginResult } | { ok: false; status: number; body: unknown };
+/** The route is newer than the generated schema (withunew-back `business/register/profile`). */
+const PROFILE_ROUTE = "/api/v1/business/register/profile" as "/api/v1/business/checkCode";
 
-/** `POST business/register` (not in the generated schema yet): the login answer or the failure. */
-async function registerBusiness(
-  client: ReturnType<typeof api>,
+type Saved = { ok: true } | { ok: false; status: number; body: unknown };
+
+/** `POST business/register/profile` with the signed-in business account's token. */
+async function saveProfile(
+  locale: Locale,
+  token: string,
   body: Record<string, string>,
-): Promise<Registered> {
+): Promise<Saved> {
   try {
-    const { data, error, response } = await client.POST(
-      "/api/v1/business/register" as "/api/v1/business/checkCode",
-      { body: body as never },
-    );
-    if (!response.ok) return { ok: false, status: response.status, body: error };
-    const login = parseLogin("business", data);
-    return login ? { ok: true, data: login } : { ok: false, status: 0, body: null };
+    const { error, response } = await api(locale, token).POST(PROFILE_ROUTE, {
+      body: body as never,
+    });
+    return response.ok ? { ok: true } : { ok: false, status: response.status, body: error };
   } catch {
     return { ok: false, status: 0, body: null };
   }
 }
 
-const sendErrorOf = (code: string): SignupError =>
-  code === "deactivated" || code === "rate_limited" ? code : "unavailable";
-
 /**
- * The sign-up form's three buttons: `send` (check the fields, then `business/login` sends the
- * code), `register` (`business/register` with the code -> signed in as the business account,
- * then `next` or the business dashboard) and `edit` (back to the fields). Works without JS.
+ * The sign-up form (design B04): checks the fields, then saves them on the signed-in business
+ * account (`business/register/profile`) and opens `next` or the business dashboard. A refusal
+ * keeps what was typed (a taken email or registration number, an unknown city); a lost session
+ * goes back to the phone step. Works without JavaScript.
  */
 export async function providerSignupAction(
   prev: SignupState,
   form: FormData,
 ): Promise<SignupState> {
-  return { ...(await answer(prev, form)), seq: (prev.seq ?? 0) + 1 };
+  return { ...(await answer(form)), seq: (prev.seq ?? 0) + 1 };
 }
 
-async function answer(prev: SignupState, form: FormData): Promise<SignupState> {
+async function answer(form: FormData): Promise<SignupState> {
   const rawLocale = form.get("locale");
   const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
   const rawNext = form.get("next");
-  const next = typeof rawNext === "string" && rawNext ? rawNext : undefined;
-  const intent = form.get("intent");
+  const next = safeRedirectPath(typeof rawNext === "string" ? rawNext : "", "");
   const values = valuesOf(form);
-  if (intent === "edit") return { values };
 
   const fieldErrors = checkValues(values);
   if (Object.keys(fieldErrors).length > 0) return { values, fieldErrors, error: "fields" };
-  const client = api(locale);
 
-  if (intent !== "register") {
-    const sent = await requestPhoneCode(client, "business", {
-      phone: values.phone,
-      type_message: values.channel,
-    });
-    if (sent.ok) return { step: "code", values, sentTo: sent.data.phone };
-    // 400 (not a Saudi mobile) or 422 (length, characters).
-    if (sent.code === "invalid_input") {
-      return { values, fieldErrors: { phone: "invalid" }, error: "fields" };
-    }
-    return { values, error: sendErrorOf(sent.code) };
-  }
+  const session = await readSession(sessionConfig());
+  if (session?.actor !== "business") redirect(loginHref(locale, "business", next || undefined));
 
-  const codeStep = { step: "code" as const, values, sentTo: prev.sentTo };
-  const code = typeof form.get("code") === "string" ? String(form.get("code")).trim() : "";
-  if (!/^\d{4}$/.test(code)) return { ...codeStep, fieldErrors: { code: "required" } };
-
-  const result = await registerBusiness(client, registerBody(values, code));
-  if (result.ok) return finishLogin(result.data, locale, next);
-  if (result.status === 422 || result.status === 400) {
-    const errors = fieldErrorsOf(result.body);
+  const saved = await saveProfile(locale, session.accessToken, profileBody(values));
+  const done = next || `/${locale}/business`;
+  if (saved.ok) redirect(done);
+  if (saved.status === 422 || saved.status === 400) {
+    const errors = fieldErrorsOf(saved.body);
     if (Object.keys(errors).length > 0) return { values, fieldErrors: errors, error: "fields" };
   }
-  return { ...codeStep, error: registerErrorOf(result.status) };
+  const outcome = saveOutcomeOf(saved.status);
+  if (outcome === "login") {
+    // The backend no longer takes the token: sign in again.
+    await endSession(sessionConfig());
+    redirect(loginHref(locale, "business", next || undefined));
+  }
+  if (outcome === "done") redirect(done);
+  return { values, error: outcome };
 }

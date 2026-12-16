@@ -63,6 +63,7 @@ const ROUTES: [Verb, string][] = [
   // New routes: the old API had no employee login and no provider sign-up.
   ['post', '/api/v1/employees/login'],
   ['post', '/api/v1/business/register'],
+  ['post', '/api/v1/business/register/profile'],
 ];
 
 describe('Auth routes (e2e)', () => {
@@ -76,9 +77,9 @@ describe('Auth routes (e2e)', () => {
     await ctx.app.close();
   });
 
-  it('registers 48 old routes (the optional id variants are counted once) plus 2 new ones', () => {
-    // 53 entries: 48 old routes, 3 of them listed twice (with and without the optional id), plus 2 new.
-    expect(ROUTES).toHaveLength(53);
+  it('registers 48 old routes (the optional id variants are counted once) plus 3 new ones', () => {
+    // 54 entries: 48 old routes, 3 of them listed twice (with and without the optional id), plus 3 new.
+    expect(ROUTES).toHaveLength(54);
   });
 
   it('documents the routes in Swagger with bearer auth', async () => {
@@ -90,6 +91,9 @@ describe('Auth routes (e2e)', () => {
     expect(paths['/api/v1/business/login']).toBeDefined();
     expect(paths['/api/v1/employees/login']).toBeDefined();
     expect(paths['/api/v1/business/register']?.post).toBeDefined();
+    expect(paths['/api/v1/business/register/profile']?.post).toMatchObject({
+      security: [{ bearer: [] }],
+    });
     expect(paths['/api/v1/admin/Business/all']?.get).toMatchObject({
       security: [{ bearer: [] }],
     });

@@ -542,9 +542,10 @@ export function checkInvoice(
 
   const hasVat = at(values, "hasVat") !== "0";
   const lines = values.lines.slice(0, MAX_LINES);
-  if (!lines.length) errors["line.0.product"] = { code: "required" };
+  if (!lines.length) errors["line.0.name"] = { code: "required" };
   lines.forEach((line, i) => {
-    for (const field of ["name", "product", "quantity", "unit", "price", "category"] as const) {
+    // The product is optional: the backend prices a line without one (a service) at its price.
+    for (const field of ["name", "quantity", "unit", "price", "category"] as const) {
       const value = at(line, field);
       if (!value) errors[lineKey(i, field)] = { code: "required" };
       else if (value.length > TEXT_MAX) errors[lineKey(i, field)] = { code: "too_long" };
@@ -602,7 +603,7 @@ export function checkInvoice(
       ...(email ? { client_email: email } : {}),
       has_vat: hasVat,
       items: lines.map((line) => ({
-        product_id: at(line, "product"),
+        ...(at(line, "product") ? { product_id: at(line, "product") } : {}),
         item_name: at(line, "name"),
         category_name: at(line, "category"),
         quantity: at(line, "quantity"),

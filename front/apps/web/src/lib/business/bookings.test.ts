@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { designRow, reservationRow } from "@/test/business-bookings";
 import {
   addBody,
+  bankLabel,
+  bookedDaysOf,
+  deskMethods,
+  dayRanges,
   draftProblem,
   emptyDraft,
   firstInvalidStep,
@@ -9,6 +13,7 @@ import {
   paidOf,
   parseDraft,
   paymentOptionsOf,
+  periodClashes,
   periodCount,
   propertiesOf,
   quoteBody,
@@ -352,11 +357,36 @@ describe("add booking form", () => {
     expect(
       paymentOptionsOf({
         paymentMethods: [{ id: M1, name: "Cash" }, { name: "x" }],
-        banks: [{ id: "b1", account_name: "بنك الراجحي" }],
+        banks: [
+          { id: "b1", account_name: "حساب الاستقبال", bank_name: "بنك الراجحي" },
+          { id: "b2", account_name: "حساب قديم" },
+          { id: "b3", account_name: null, bank_name: "البنك الأهلي" },
+          { id: "b4" },
+        ],
       }),
-    ).toEqual({ methods: [{ id: M1, name: "Cash" }], banks: [{ id: "b1", name: "بنك الراجحي" }] });
-    expect(contractOptionsOf({ data: [{ id: "k1", name: "test", content: "نص" }] })).toEqual([
-      { id: "k1", name: "test", content: "نص" },
+    ).toEqual({
+      methods: [{ id: M1, name: "Cash" }],
+      banks: [
+        { id: "b1", name: "حساب الاستقبال", bank: "بنك الراجحي" },
+        { id: "b2", name: "حساب قديم", bank: null },
+        { id: "b3", name: "البنك الأهلي", bank: "البنك الأهلي" },
+      ],
+    });
+    // The contract templates keep their formatting (clean HTML for the editor).
+    expect(
+      contractOptionsOf({
+        data: [
+          { id: "k1", name: "test", content: "نص" },
+          {
+            id: "k2",
+            name: "rich",
+            content: '<p onclick="x()">عقد <b>مهم</b></p><script>1</script>',
+          },
+        ],
+      }),
+    ).toEqual([
+      { id: "k1", name: "test", content: "<p>نص</p>" },
+      { id: "k2", name: "rich", content: "<p>عقد <strong>مهم</strong></p>" },
     ]);
     expect(
       customerOptionsOf([{ id: "t1", user_ordinary_id: C1, username: "سالم", phone: "0555" }]),
@@ -465,6 +495,40 @@ describe("add booking form", () => {
     });
     expect(addBody(ready, "p").payment_method).toEqual([]);
     expect(paidOf(draft)).toBe(150.5);
+    // The contract editor's HTML is cleaned again; an empty editor sends no contract.
+    expect(
+      addBody(
+        { ...draft, contract: '<p align="center">عقد <b>مهم</b></p><img src=x onerror=y>' },
+        "p",
+      ).contract,
+    ).toBe('<p align="center">عقد <strong>مهم</strong></p>');
+    expect(addBody({ ...draft, contract: "<p><br></p>" }, "p").contract).toBeNull();
+    expect(addBody({ ...draft, contract: "" }, "p").contract).toBeNull();
+  });
+
+  it("counts the contract's text, not its formatting, against the limit", () => {
+    const data = { units, methods: [] };
+    const long = `<p><strong>${"ا".repeat(19_990)}</strong></p>`;
+    expect(stepErrors({ ...ready, contract: long }, "pricing", data).contract).toBeUndefined();
+    expect(
+      stepErrors({ ...ready, contract: `<p>${"ا".repeat(20_001)}</p>` }, "pricing", data).contract,
+    ).toBe("max");
+  });
+
+  it("offers the designed desk methods in their order, and names the banks", () => {
+    const methods = [
+      { id: "1", name: "Bank" },
+      { id: "2", name: "Cash" },
+      { id: "3", name: "DeferredPayment" },
+      { id: "4", name: "Network" },
+    ];
+    expect(deskMethods(methods).map((m) => m.name)).toEqual(["Cash", "Bank", "Network"]);
+    const rajhi = { id: "b1", name: "حساب الاستقبال", bank: "بنك الراجحي" };
+    const rajhi2 = { id: "b2", name: "حساب الرواتب", bank: "بنك الراجحي" };
+    const old = { id: "b3", name: "حساب قديم", bank: null };
+    expect(bankLabel(rajhi, [rajhi, old])).toBe("بنك الراجحي");
+    expect(bankLabel(rajhi, [rajhi, rajhi2])).toBe("بنك الراجحي — حساب الاستقبال");
+    expect(bankLabel(old, [rajhi, old])).toBe("حساب قديم");
   });
 
   it("reads the quote and parses a draft safely", () => {
@@ -554,5 +618,62 @@ describe("edit and refund helpers", () => {
     expect(refundProblem({ ...refund, amount: "999" }, 150)).toBe(true);
     expect(refundProblem({ ...refund, amount: "100" }, 150)).toBe(false);
     expect(refundProblem({ ...refund, amount: "" }, 150)).toBe(true);
+  });
+});
+
+describe("booked days of the picked units (QA B14)", () => {
+  const calendar = [
+    { day: "2026-12-19", hours: [], is_blocked: false, reservation_ids: ["r0"] },
+    { day: "2026-12-20", hours: [], is_blocked: false, reservation_ids: ["r1"] },
+    { day: "2026-12-21", hours: [], is_blocked: false, reservation_ids: ["r1"] },
+    { day: "2026-12-25", hours: [], is_blocked: true, reservation_ids: [] },
+    {
+      day: "2026-12-27",
+      hours: [{ hour: "14:00", reservation_ids: ["r2"] }, { hour: "15:00" }],
+      is_blocked: false,
+      reservation_ids: ["r2"],
+    },
+    { day: "2026-12-28", hours: [], is_blocked: false, reservation_ids: [] },
+    "junk",
+  ];
+  const booked = bookedDaysOf(calendar, "2026-12-20");
+
+  it("keeps the booked and blocked days from today on, with their hours", () => {
+    expect(booked).toEqual([
+      { day: "2026-12-20", hours: [] },
+      { day: "2026-12-21", hours: [] },
+      { day: "2026-12-25", hours: [] },
+      { day: "2026-12-27", hours: ["14:00", "15:00"] },
+    ]);
+    expect(bookedDaysOf(null, "2026-12-20")).toEqual([]);
+  });
+
+  it("finds the taken nights of a day booking (check-out day excluded)", () => {
+    const day = (from: string, to: string) => periodClashes({ rentType: "day", from, to }, booked);
+    expect(day("2026-12-19", "2026-12-23")).toEqual(["2026-12-20", "2026-12-21"]);
+    // Back to back: leaving on the 20th, or arriving on the 22nd, is free.
+    expect(day("2026-12-18", "2026-12-20")).toEqual([]);
+    expect(day("2026-12-22", "2026-12-25")).toEqual([]);
+    expect(day("2026-12-24", "2026-12-26")).toEqual(["2026-12-25"]);
+    expect(day("2026-12-24", "")).toEqual([]);
+  });
+
+  it("finds the taken hours of an hour booking", () => {
+    const hour = (from: string, to: string) =>
+      periodClashes({ rentType: "hour", from, to }, booked);
+    expect(hour("2026-12-27T10:00", "2026-12-27T14:00")).toEqual([]);
+    expect(hour("2026-12-27T13:00", "2026-12-27T15:00")).toEqual(["2026-12-27"]);
+    // A whole blocked day stops every hour of it.
+    expect(hour("2026-12-25T09:00", "2026-12-25T10:00")).toEqual(["2026-12-25"]);
+  });
+
+  it("groups consecutive days into ranges", () => {
+    expect(
+      dayRanges(["2026-12-21", "2026-12-20", "2026-12-25", "2026-12-31", "2027-01-01"]),
+    ).toEqual([
+      ["2026-12-20", "2026-12-21"],
+      ["2026-12-25", "2026-12-25"],
+      ["2026-12-31", "2027-01-01"],
+    ]);
   });
 });
