@@ -40,6 +40,9 @@ env:
 jobs:
   e2e:
     runs-on: ubuntu-latest
+    # contents: write only for the draft release of the screenshots and videos.
+    permissions:
+      contents: write
     timeout-minutes: 50
     services:
       postgres:
@@ -115,8 +118,24 @@ jobs:
           OTP_FIXED_CODE: "0000"
         run: npx playwright test
 
+      # The account's artifact storage can be full ("Artifact storage quota has been hit"): the
+      # uploads below then fail without failing the job, and the screenshots and videos also go to
+      # a draft release of this run (collaborators only; downloaded, then deleted, by whoever needs them).
+      - name: proof - screenshots and videos as a draft release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd e2e/unit-host-reviews
+          [ -d shots ] || exit 0
+          tar -czf /tmp/unit-host-reviews-proof.tgz shots videos
+          ls -la /tmp/unit-host-reviews-proof.tgz
+          tag="proof-unit-host-reviews-${{ github.run_id }}"
+          gh release create "$tag" /tmp/unit-host-reviews-proof.tgz --repo "${{ github.repository }}" \
+            --draft --target "${{ github.sha }}" --title "$tag" --notes "e2e screenshots and videos of run ${{ github.run_id }}"
       - name: upload - screenshots and videos
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: unit-host-reviews-screenshots
@@ -126,6 +145,7 @@ jobs:
           if-no-files-found: warn
       - name: upload - playwright report and traces
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: unit-host-reviews-playwright-report
