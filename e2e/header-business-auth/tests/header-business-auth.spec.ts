@@ -167,7 +167,8 @@ test("2. categories row: chips filter the stays list, «الكل» clears, arrow
   await row.locator(`[data-category="${data.chalet}"]`).click();
   await page.waitForURL((u) => u.pathname === "/ar/stays" && u.searchParams.get("type") === data.chalet);
   const chalets = await apiTitles(data.chalet);
-  expect(chalets).toEqual([...CHALETS].sort());
+  // (A retried scenario seeds again: the same titles may come twice.)
+  expect([...new Set(chalets)].sort()).toEqual([...CHALETS].sort());
   await expect.poll(() => cardTitles(page)).toEqual(chalets);
   const inDb = await businessRowsOfCategory(data.chalet);
   expect(inDb).toEqual(chalets);
@@ -183,7 +184,7 @@ test("2. categories row: chips filter the stays list, «الكل» clears, arrow
   await page.waitForURL((u) => u.searchParams.get("type") === data.apartment);
   expect(new URL(page.url()).searchParams.get("sort")).toBe("priceAsc");
   await expect.poll(() => cardTitles(page)).toEqual(await apiTitles(data.apartment));
-  expect(await cardTitles(page)).toEqual([...APARTMENTS].sort());
+  expect([...new Set(await cardTitles(page))].sort()).toEqual([...APARTMENTS].sort());
 
   // «الكل» clears the type: every stay again.
   await page.locator('[data-categories-row] [data-category="all"]').click();
@@ -199,8 +200,7 @@ test("2. categories row: chips filter the stays list, «الكل» clears, arrow
   await drawer.getByRole("button", { name: "إغلاق" }).first().click();
   await expect(drawer).toBeHidden();
 
-  // The arrows scroll the row when it is wider than the screen.
-  await page.setViewportSize({ width: 780, height: 900 });
+  // The arrows scroll the row (10 types: wider than the screen).
   const list = page.locator("[data-categories-row] ul");
   const next = page.locator('[data-categories-scroll="next"]');
   const previous = page.locator('[data-categories-scroll="previous"]');

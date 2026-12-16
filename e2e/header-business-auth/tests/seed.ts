@@ -10,7 +10,9 @@ import { api, API, businessToken, type Json, mobile, one, rows } from "./helpers
  * - two cities to choose (a fresh database has none);
  * - HOST: a business account WITH a profile (the "existing business phone") that owns
  *   3 chalets and 2 apartments, accepted and active, so the categories row has something to filter;
- * - NEW / NEW_EN: phones that never signed in (the "new phone" sign-up, Arabic and English).
+ * - NEW / NEW_EN: phones that never signed in (the "new phone" sign-up, Arabic and English);
+ * - 6 more property types (the design's chips: بيوت تاريخية، مكتب، …) so the categories row is
+ *   wider than a 1440 px screen and its arrows have something to scroll.
  */
 
 const PHOTOS = process.env.PHOTOS_DIR ?? path.resolve(__dirname, "../../../front/apps/web/public/mock");
@@ -22,6 +24,15 @@ export const HOST_NAME = "مضيف التجربة";
 export const HOST_COMPANY = "منتجع الواحة";
 export const CHALETS = ["شاليه النخيل", "شاليه الموج", "شاليه الرمال"];
 export const APARTMENTS = ["شقة العليا", "شقة الملقا"];
+/** [English name (stored), Arabic name (the translated list the API serves for `lang: ar`)]. */
+export const EXTRA_TYPES: [string, string][] = [
+  ["Historic homes", "بيوت تاريخية"],
+  ["Office", "مكتب"],
+  ["Beachfront", "على الشاطئ"],
+  ["Houseboats", "قوارب سكنية"],
+  ["Cabins", "أكواخ"],
+  ["Farms", "مزارع"],
+];
 
 export type Seed = {
   cities: Record<string, string>;
@@ -63,6 +74,26 @@ async function seedCities(): Promise<Record<string, string>> {
   }
   await rows(`DELETE FROM temp_data WHERE key LIKE 'Cities.%'`);
   return ids;
+}
+
+/**
+ * More property types, as an admin adds them: the row in unit_categories (English name) and its
+ * Arabic name in the translated list (temp_data `UnitCategories.ar`, what the API reads for ar).
+ */
+async function extraTypes() {
+  const cache = (await rows(`SELECT id, data FROM temp_data WHERE key = 'UnitCategories.ar'`))[0];
+  const list = Array.isArray(cache?.data) ? (cache.data as Json[]) : [];
+  for (const [i, [en, ar]] of EXTRA_TYPES.entries()) {
+    // Seeded once per database (a retried scenario seeds again).
+    if ((await rows(`SELECT 1 FROM unit_categories WHERE name = $1`, [en])).length) continue;
+    const row = await one(
+      `INSERT INTO unit_categories (id, name, sort_number, updated_at)
+         VALUES (gen_random_uuid(), $1, $2, now()) RETURNING id, unique_id`,
+      [en, 100 + i],
+    );
+    list.push({ id: row.id, unique_id: row.unique_id, name: ar, description: null, image: null, sort_number: 100 + i, address: false });
+  }
+  if (cache) await rows(`UPDATE temp_data SET data = $1::jsonb WHERE id = $2`, [JSON.stringify(list), cache.id]);
 }
 
 /** The cover photo through the owner's unit route (multipart), as the apps upload it. */
@@ -109,6 +140,7 @@ async function unit(ownerId: string, categoryId: string, title: string, price: n
 
 export async function seed(): Promise<Seed> {
   const cities = await seedCities();
+  await extraTypes();
   const categories = await rows(
     `SELECT id, name FROM unit_categories WHERE name IN ('Chalet', 'Apartment')`,
   );
