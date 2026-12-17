@@ -581,7 +581,8 @@ test("5. the public quote uses the day price, the weekend and base prices, the d
     received_amount_tenant: 2,
   });
   expect(booking.status, JSON.stringify(booking.body)).toBe(400);
-  expect(booking.body?.message).toBe("The selected unit(s) are no longer available for reservation.");
+  // QA B11 (qa-batch-1): the refusal answers in the request language (Arabic here).
+  expect(booking.body?.message).toBe("الوحدات المختارة غير متاحة للحجز في هذه الفترة. اختر تواريخ أخرى.");
   expect(num((await one("SELECT count(*) AS n FROM reserved_units WHERE unit_id = $1", [ids.unit1])).n)).toBe(1);
 });
 
