@@ -183,10 +183,23 @@ export async function signIn(
   locale: "ar" | "en" = "ar",
 ) {
   await page.goto(`/${locale}/login/${kind}?next=${encodeURIComponent(nextPath)}`);
-  await page.locator("#phone").fill(phone);
-  await page.getByRole("button", { name: LOGIN[locale].send }).click();
-  await page.locator("#code").fill(OTP);
-  await page.getByRole("button", { name: LOGIN[locale].verify }).click();
+  if (kind === "business") {
+    // header-business-auth (B03-B04): an account without a profile gets the sign-up form first, so
+    // name it (an existing name is kept); then phone, SMS and the four code boxes (sent when full).
+    await rows("UPDATE users SET username = COALESCE(NULLIF(username, ''), $2) WHERE phone = $1", [
+      `966${phone.replace(/^0/, "")}`,
+      `e2e ${phone}`,
+    ]);
+    await page.locator("#business-phone").fill(phone);
+    await page.locator('[data-send="sms"]').click();
+    await page.locator('input[name="code_1"]').click();
+    await page.keyboard.type(OTP, { delay: 120 });
+  } else {
+    await page.locator("#phone").fill(phone);
+    await page.getByRole("button", { name: LOGIN[locale].send }).click();
+    await page.locator("#code").fill(OTP);
+    await page.getByRole("button", { name: LOGIN[locale].verify }).click();
+  }
   const [pathname] = nextPath.split("?");
   await page.waitForURL((url) => url.pathname === pathname);
 }

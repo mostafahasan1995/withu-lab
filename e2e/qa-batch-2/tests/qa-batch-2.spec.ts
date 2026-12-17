@@ -267,12 +267,11 @@ test("B2-1. L1-L5 sign-in: Saudi mobiles, digits only, resend wait, kept fields,
   await snap(page, "l5-email-messages-en");
 
   // Business sign-in takes Saudi mobiles only too.
+  // (header-business-auth B03-B04 replaced this form: its own phone field and error.)
   await page.goto("/ar/login/business");
-  await page.locator("#phone").pressSequentially("0412345678");
-  await page.getByRole("button", { name: "أرسل الرمز" }).click();
-  await expect(page.locator('[data-field-error="phone"]')).toHaveText(
-    "اكتب رقم جوال سعودي صحيح يبدأ بـ 05 (10 أرقام).",
-  );
+  await page.locator("#business-phone").pressSequentially("0412345678");
+  await page.locator('[data-send="sms"]').click();
+  await expect(page.locator('[data-auth-error="phoneInvalid"]')).toBeVisible();
 });
 
 /* ---------- B2-2: add wizard rules ---------- */

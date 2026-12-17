@@ -71,11 +71,18 @@ export async function businessToken(phone: string): Promise<{ token: string; id:
 
 /** The business sign-in form with OTP 0000, landing on `nextPath`. */
 export async function signIn(page: Page, phone: string, nextPath: string) {
+  // Since header-business-auth a business account without a profile gets the sign-up form first:
+  // name it (an existing name is kept), so the code opens `nextPath` as before.
+  await rows("UPDATE users SET username = COALESCE(NULLIF(username, ''), $2) WHERE phone = $1", [
+    `966${phone.replace(/^0/, "")}`,
+    `e2e ${phone}`,
+  ]);
   await page.goto(`/ar/login/business?next=${encodeURIComponent(nextPath)}`);
-  await page.locator("#phone").fill(phone);
-  await page.getByRole("button", { name: "أرسل الرمز" }).click();
-  await page.locator("#code").fill(OTP);
-  await page.getByRole("button", { name: "تحقق ودخول" }).click();
+  // The business sign-in of header-business-auth (B03-B04): phone, SMS, then the four code boxes (sent when full).
+  await page.locator("#business-phone").fill(phone);
+  await page.locator('[data-send="sms"]').click();
+  await page.locator('input[name="code_1"]').click();
+  await page.keyboard.type(OTP, { delay: 120 });
   await page.waitForURL((url) => url.pathname === nextPath);
 }
 
