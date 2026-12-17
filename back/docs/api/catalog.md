@@ -246,6 +246,25 @@ New routes, all additive. Table `contact_messages`: `name`, `email`, `phone` (st
 | DELETE | `/api/v1/ordinaries/favorite/deleteUnit/{idUnit}` | ordinary (`auth:api_ord`) + localization | `FavoriteController@deleteUnit` | none | 200 | "Data deleted successfully" | Errors: 404 "not found data"; 500 "Some problem please try again". | api/apiOrdinaries.php:96 |
 | POST | `/api/v1/ordinaries/favorite/addNote` | ordinary (`auth:api_ord`) + localization | `FavoriteController@addNoteToFavoriteUnit` | addNoteToFavoriteUnitRequest [V400] | 200 | "Data created successfully" | Status 200 with "Data created successfully". Errors: 500 "Some problem please try again". | api/apiOrdinaries.php:98 |
 
+### Additions of the new API: favourite lists, notes and recently viewed units (web, design A08)
+
+New routes, all additive; the seven `ordinaries/favorite/*` routes above keep working as they did (the apps). Both use the same tables: a list is a `favorites` row with `status` false (`name` = `group_name`), its units are `unit_favorite` rows with their `note`. Differences of the new routes: a unit may be in **several** lists (the old `add` still takes it out of the tenant's other lists), a list name is unique per tenant (case ignored) and has at most 50 characters, a note at most 200 (empty = none). The automatic "recently viewed" list of the apps (`status` true) is never listed or changed here.
+
+Every route needs a tenant token (401 otherwise) and only reads or changes the tenant's own lists: another tenant's list (or an unknown or malformed id) answers 404 "not found data". Field errors are 422 `{ success, message, errors }`, translated by `lang`. A list is answered as `{ id, name, units_count, cover_image, created_at, updated_at }` (+ `has_unit` when asked): `units_count` and `cover_image` (stored path of the newest shown unit's `main-image`, else its first photo, else null) count only the units the public search lists (active, accepted, complete, not deleted, on a complete property); a unit that is switched off later stays in the list but is not shown or counted. Units are answered as the stay cards of `displayActiveUnits` (same fields, `favorite_status` of the tenant).
+
+| Method | Path | Actor | Request | Status | Success message | Notes |
+|---|---|---|---|---|---|---|
+| GET | `/api/v1/ordinaries/favorite-lists` | ordinary | `unit_id` (optional query) | 200 | "Data displayed successfully" | The tenant's lists, oldest first. With `unit_id`, each list has `has_unit` (whether it holds that unit): the heart's «إضافة الى». |
+| POST | `/api/v1/ordinaries/favorite-lists` | ordinary | `name` (required, trimmed, max 50, unique per tenant: 422 «لديك قائمة بهذا الاسم. اختر اسمًا آخر.»), `unit_id` (optional: a listed unit, else 422 `exists`) [V422] | 201 | "Data created successfully" | The new list; with `unit_id` the unit is put in it at once (the first heart of a tenant without lists). |
+| GET | `/api/v1/ordinaries/favorite-lists/{id}` | ordinary | none | 200 | "Data displayed successfully" | The list plus `units`: its shown units, newest added first, each a stay card plus `note` (null = none) and `added_at`. |
+| PUT | `/api/v1/ordinaries/favorite-lists/{id}` | ordinary | `name` (same rules; the list's own name again is fine) [V422] | 200 | "Update data successfully" | The renamed list. |
+| DELETE | `/api/v1/ordinaries/favorite-lists/{id}` | ordinary | none | 200 | "Data deleted successfully" | `data: true`. The list and its rows go; the units are untouched. |
+| POST | `/api/v1/ordinaries/favorite-lists/{id}/units` | ordinary | `unit_id` (required, a listed unit, else 422 `exists`) [V422] | 201 | "Data created successfully" | Puts the unit in the list (already there: no change). Answers the list. |
+| PUT | `/api/v1/ordinaries/favorite-lists/{id}/units/{unitId}` | ordinary | `note` (optional, max 200; empty or missing clears it) [V422] | 200 | "Update data successfully" | `{ list_id, unit_id, note }`. 404 when the unit is not in the list. |
+| DELETE | `/api/v1/ordinaries/favorite-lists/{id}/units/{unitId}` | ordinary | none | 200 | "Data deleted successfully" | Takes the unit out of this list only. Answers the list. 404 when it was not in it. |
+| GET | `/api/v1/ordinaries/favorite-units` | ordinary | none | 200 | "Data displayed successfully" | `{ unit_ids }`: every unit in the tenant's lists (the filled hearts of the stay cards). |
+| GET | `/api/v1/ordinaries/recent-views` | ordinary | none | 200 | "Data displayed successfully" | «شوهدت مؤخراً»: the units the tenant opened, newest first, as stay cards plus `viewed_at`; hidden units are left out. A view is stored by `GET showUnitById/{id}` with a tenant token (table `unit_views`, one row per unit, the newest 20 per tenant are kept; guests store nothing). The apps' 10-day "recently viewed" list is still kept too. |
+
 ## Comments (3)
 
 | Method | Path | Actor + middleware | Controller@method | Request | Status | Success message | Notes | Source |

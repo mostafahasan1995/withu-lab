@@ -51,7 +51,8 @@ import { UnitReadService } from './units/unit-read.service';
 
 /**
  * Properties, units (wizard, search, management), their lookups, prices and blocked dates.
- * `discount_price` comes from `UNIT_PRICE_QUOTER`, provided by `PricingModule`.
+ * `discount_price` comes from `UNIT_PRICE_QUOTER`, provided by `PricingModule`. The stay cards
+ * (`UnitSearchService.cards`) are shared with the tenant's favourite lists (SocialModule).
  */
 @Module({
   imports: [NotificationsModule, PricingModule, HostResponseModule],
@@ -104,6 +105,6 @@ import { UnitReadService } from './units/unit-read.service';
     FeatureService,
     ExceptionService,
   ],
-  exports: [UnitPresenter, UnitQueries],
+  exports: [UnitPresenter, UnitQueries, UnitSearchService],
 })
 export class CatalogModule {}

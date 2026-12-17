@@ -1,0 +1,14 @@
+{
+  "name": "withu-lab-user-favorites-e2e",
+  "private": true,
+  "description": "Browser end-to-end test of «المفضلة» (design A08): the heart on the stays and home cards (guest -> sign-in, first list, «إضافة الى» with several lists), the saved lists page (add, rename, delete with confirm), a list page (notes, the red heart, empty list), «شوهدت مؤخراً» (newest first, 20 kept), another user's list refused, English on a phone, on the web app with the real backend.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.15.0",
+    "pg": "^8.16.0"
+  }
+}

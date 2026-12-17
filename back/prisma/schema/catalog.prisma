@@ -135,6 +135,7 @@ model Unit {
   dayPrices           UnitDayPrice[]
   // social
   favorites           UnitFavorite[]
+  recentViews         UnitView[]
   reviews             UnitReview[]
   complaints          UnitComplaint[]
   // pricing

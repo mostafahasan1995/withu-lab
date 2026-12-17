@@ -1,12 +1,11 @@
 "use client";
 
-import { cn } from "@withu/ui";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { HeartIcon, ShareIcon } from "@/components/site/icons";
+import { ShareIcon } from "@/components/site/icons";
 
 const roundButton =
-  "relative z-10 flex size-10 items-center justify-center rounded-full bg-card text-foreground shadow-sm transition-colors duration-(--duration-fast) hover:text-primary";
+  "pointer-events-auto relative z-10 flex size-10 items-center justify-center rounded-full bg-card text-foreground shadow-sm transition-colors duration-(--duration-fast) hover:text-primary";
 
 /** Share button: the system share sheet where there is one, otherwise copies the link. */
 export function ShareButton({ path, title }: { path: string; title: string }) {
@@ -37,31 +36,6 @@ export function ShareButton({ path, title }: { path: string; title: string }) {
       className={roundButton}
     >
       <ShareIcon className="size-[1.125rem]" strokeWidth={1.75} />
-    </button>
-  );
-}
-
-/**
- * Favourite toggle. TODO: saving favourites needs a signed-in user and the
- * /ordinaries/favorite routes; for now it only toggles on the page.
- */
-export function FavouriteButton() {
-  const t = useTranslations("web.cards");
-  const [saved, setSaved] = useState(false);
-  return (
-    <button
-      type="button"
-      aria-pressed={saved}
-      aria-label={saved ? t("saved") : t("save")}
-      title={saved ? t("saved") : t("save")}
-      onClick={() => setSaved((v) => !v)}
-      className={cn(roundButton, saved && "text-primary")}
-    >
-      <HeartIcon
-        className="size-[1.125rem]"
-        strokeWidth={1.75}
-        fill={saved ? "currentColor" : "none"}
-      />
     </button>
   );
 }

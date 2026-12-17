@@ -5,6 +5,7 @@
 export const accountRoutes = {
   bookings: "/account/bookings",
   reviews: "/account/reviews",
+  favorites: "/account/favorites",
   personal: "/account/settings/personal",
   security: "/account/settings/security",
   location: "/account/settings/location",

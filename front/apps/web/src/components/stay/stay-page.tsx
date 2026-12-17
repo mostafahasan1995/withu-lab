@@ -213,12 +213,7 @@ export async function StayPage({ stay, calendar, signedIn, loginHref, today, hou
             ) : null}
           </p>
         </div>
-        <StayHeaderActions
-          unitId={stay.id}
-          title={stay.title}
-          saved={stay.favourite}
-          loginHref={loginHref}
-        />
+        <StayHeaderActions unitId={stay.id} title={stay.title} saved={stay.favourite} />
       </header>
 
       <div className="mt-8">

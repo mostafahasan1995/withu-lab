@@ -13,6 +13,9 @@ import {
 
 type Row = Record<string, unknown>;
 
+/** How many recently viewed units the web keeps per tenant (owner decision, design A08). */
+export const RECENT_VIEWS_KEPT = 20;
+
 /** What list and detail responses add to each unit: translated lookups, favorites, quotes. */
 @Injectable()
 export class UnitExtras {
@@ -120,6 +123,33 @@ export class UnitExtras {
       });
     }
     return views;
+  }
+
+  /**
+   * The web's «شوهدت مؤخراً» (`unit_views`): the unit becomes the tenant's newest view; only the
+   * newest `RECENT_VIEWS_KEPT` units are kept. Separate from the apps' "recently viewed" list.
+   */
+  async recordView(ordinaryId: string, unitId: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.unitView.upsert({
+        where: {
+          userOrdinaryId_unitId: { userOrdinaryId: ordinaryId, unitId },
+        },
+        update: { viewedAt: new Date() },
+        create: { userOrdinaryId: ordinaryId, unitId },
+      });
+      const older = await tx.unitView.findMany({
+        where: { userOrdinaryId: ordinaryId },
+        orderBy: [{ viewedAt: 'desc' }, { id: 'desc' }],
+        skip: RECENT_VIEWS_KEPT,
+        select: { id: true },
+      });
+      if (older.length > 0) {
+        await tx.unitView.deleteMany({
+          where: { id: { in: older.map((view) => view.id) } },
+        });
+      }
+    });
   }
 
   /** Old `removeStaleRecentlyViewedUnits`. */
