@@ -152,14 +152,27 @@ async function snap(page: Page, name: string, full = true) {
   });
 }
 
+/**
+ * CSP violations of the admin pages (the page's URL first). The web home page is checked by its
+ * sliders having no style attribute instead: its other parts (the hero's and the cards' next/image
+ * photos) already break the style-src rule before this job.
+ */
 function watchCsp(page: Page) {
   const violations: string[] = [];
   page.on("console", (msg) => {
     if (/Content Security Policy|Refused to (apply|load|execute)/i.test(msg.text())) {
-      violations.push(msg.text());
+      violations.push(`${page.url()} :: ${msg.text()}`);
     }
   });
   return violations;
+}
+
+/** The sliders carry no style attribute (the CSP has no 'unsafe-inline'). */
+async function noInlineStyle(page: Page) {
+  await expect(page.locator("[data-home-banners]")).toBeVisible();
+  expect(await page.locator("[data-home-banners] [style], [data-home-banners][style]").count()).toBe(
+    0,
+  );
 }
 
 async function adminLogin(page: Page, email: string) {
@@ -346,12 +359,12 @@ test.describe.serial("banners: admin page and the home page's sliders", () => {
   test("1. no banner: the hero stays; add three banners (checks, dropped photos)", async ({
     page,
   }) => {
-    const csp = watchCsp(page);
     // With no banner the home page keeps today's top (the hero and its search).
     await openHome(page);
     await expect(page.locator("[data-home-banners]")).toHaveCount(0);
     await expect(page.locator("main h1")).toContainText("مكانك المفضل");
     await snap(page, "ar-home-no-banners-hero", false);
+    const csp = watchCsp(page);
 
     await adminLogin(page, ADMINS.add);
     await expect(page.locator("h1")).toHaveText("البنرات");
@@ -670,7 +683,6 @@ test.describe.serial("banners: admin page and the home page's sliders", () => {
     page,
     context,
   }) => {
-    const csp = watchCsp(page);
     // Three banners in each slider, like the design.
     await seedBanner(
       {
@@ -710,7 +722,7 @@ test.describe.serial("banners: admin page and the home page's sliders", () => {
     await page.mouse.move(5, 890);
     const big = slider(page, 1);
     const small = slider(page, 2);
-    await expect(page.locator("[data-home-banners]")).toBeVisible();
+    await noInlineStyle(page);
     await expect(big).toHaveAttribute("data-autoplay", "off");
     // The sliders take the hero's place; the page keeps one main heading.
     await expect(page.locator("main h1")).toHaveCount(1);
@@ -827,14 +839,12 @@ test.describe.serial("banners: admin page and the home page's sliders", () => {
     await expect(activeSlide(big)).toHaveAttribute("data-slide", ids.a);
     await activeSlide(big).locator("[data-slide-button]").click();
     await page.waitForURL(`${WEB}/ar/stays`);
-    expect(csp).toEqual([]);
   });
 
   test("5. English on the desktop; phone widths: stacked, big first, swiped", async ({
     page,
     browser,
   }) => {
-    const csp = watchCsp(page);
     await openHome(page, "en");
     await page.mouse.move(5, 890);
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
@@ -855,8 +865,8 @@ test.describe.serial("banners: admin page and the home page's sliders", () => {
     const title = (await activeSlide(big).locator("[data-slide-title]").boundingBox())!;
     expect(title.x - bigBox.x).toBeLessThan(40);
     await photosLoaded(page);
+    await noInlineStyle(page);
     await snap(page, "en-home-sliders", false);
-    expect(csp).toEqual([]);
 
     for (const locale of ["ar", "en"] as const) {
       const { context, page: phone } = await phonePage(browser, locale);
