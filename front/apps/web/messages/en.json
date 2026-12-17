@@ -12,6 +12,15 @@
         "social": "<b>Explore a wide choice</b> for your next stay",
         "scroll": "Scroll to explore"
       },
+      "banners": {
+        "heading": "WithU: your next stay starts here",
+        "carousel": "carousel",
+        "slider": "Banner {number}",
+        "slide": "slide",
+        "slideOf": "{number} of {count}",
+        "goTo": "Show slide {number} of {count}",
+        "newTab": "(opens in a new tab)"
+      },
       "steps": {
         "lead": "Everything you need for a better stay, in one place.",
         "label": "Booking steps",

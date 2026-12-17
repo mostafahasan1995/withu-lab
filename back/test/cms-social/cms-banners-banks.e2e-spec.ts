@@ -390,6 +390,66 @@ describe('CMS banners, banks and lookups (e2e)', () => {
     });
   });
 
+  describe('banner titles with the orange words and a line break', () => {
+    // The site paints the words between stars orange (stars hidden) and breaks the title where
+    // the admin did; the stored title keeps both, the admin search reads it as the site shows it.
+    const title = `${PREFIX}مكانك المفضل\nقد يكون *أقرب مما تتخيل.*`;
+    let id = '';
+    const search = async (text: string) =>
+      idsOf(
+        (
+          await request(server())
+            .get('/api/v1/admin/Banner/index')
+            .set(asAdmin())
+            .query({ search: text, per_page: 100 })
+            .expect(200)
+        ).body.data.data,
+      );
+
+    beforeAll(async () => {
+      const res = await request(server())
+        .post('/api/v1/admin/Banner/add')
+        .set(asAdmin())
+        .field({
+          title,
+          description: 'desc',
+          name_button: 'عرض الاقامات',
+          link: 'https://x.test/stays',
+          num_slider: '2',
+        })
+        .attach('image', PNG, png)
+        .expect(201);
+      id = res.body.data.id as string;
+    });
+
+    afterAll(async () => {
+      await prisma.banner.deleteMany({ where: { id } });
+    });
+
+    it('stores the title as typed and serves it to the site', async () => {
+      expect(
+        (await prisma.banner.findUniqueOrThrow({ where: { id } })).title,
+      ).toBe(title);
+      const active = await request(server())
+        .get('/api/v1/Banner/active')
+        .expect(200);
+      expect(
+        (active.body.data as { id: string }[]).find((row) => row.id === id),
+      ).toMatchObject({ title, num_slider: 2, name_button: 'عرض الاقامات' });
+    });
+
+    it('finds it by the text the site shows: no stars, the line break a space', async () => {
+      expect(await search('يكون أقرب مما')).toEqual([id]);
+      expect(await search('المفضل قد يكون')).toEqual([id]);
+      expect(await search('  المفضل   قد ')).toEqual([id]);
+      expect(await search('*أقرب مما تتخيل.*')).toEqual([id]);
+      expect(await search('E2E CMS مكانك')).toEqual([id]);
+      expect(await search('تتخيل.* x')).toEqual([]);
+      // Only stars and spaces: no filter.
+      expect(await search('** ')).toContain(id);
+    });
+  });
+
   describe('banks', () => {
     it('requires the right actor', async () => {
       await request(server()).get('/api/v1/business/bank').expect(401);

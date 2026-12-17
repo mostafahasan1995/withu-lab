@@ -63,6 +63,20 @@
 | PUT | `/api/v1/admin/Banner/update/{idBanner}` | admin (`auth:api_admin`) + localization | `BannerController@update` | UpdateRequest [V400] | 200 | "Update data successfully" | Signature `update(string $idBanner, UpdateRequest)`. Errors: 404 "not found data"; 500 "Some problem please try again". | api/apiAdmin.php:362 |
 | DELETE | `/api/v1/admin/Banner/delete/{idBanner}` | admin (`auth:api_admin`) + localization | `BannerController@delete` | none | 200 | "Data deleted successfully" | Errors: 404 "not found data"; 500 "Some problem please try again". | api/apiAdmin.php:364 |
 
+### Additions of the new API: banners (admin «البنرات» page and the website's two home sliders)
+
+All additive; the old routes and the `Banner/active` row shape are unchanged.
+
+- Column `banners.sort` (int, default 0): the display order the admin sets by drag and drop. `admin/Banner/index` and `Banner/active` list by `sort`, then `created_at`, then `id`. A new banner goes last; a deleted one closes the gap. `sort` is not part of the `Banner/active` rows.
+- `num_slider` (1 or 2) is the slider of the website's home page: 1 = the big one, 2 = the small one.
+- `image`: jpeg, png, jpg, gif or webp of up to 10 MB (was 2 MB).
+- `title`: the website paints the words between stars orange and hides the stars (`قد يكون *أقرب مما تتخيل.*`) and breaks the line where the title has a line break (one at most is shown). The API stores and answers the title as typed; old clients show the stars as text.
+
+| Method | Path | Actor | Request | Status | Success message | Notes |
+|---|---|---|---|---|---|---|
+| GET | `/api/v1/admin/Banner/index` | admin | `page`, `per_page`, `search` | 200 | "Data displayed successfully" | `search` matches part of the title as the website shows it: stars ignored, a line break or a run of spaces is one space, case-insensitive (so «يكون أقرب» finds `قد يكون *أقرب مما تتخيل.*`). A search of only stars or spaces lists every banner. Rows have `sort`. |
+| POST | `/api/v1/admin/Banner/updateRanking` | admin | `ids`: banner ids in the new order (1 to 500, no repeats) [V400 "The ids field is required." / "The selected ids is invalid."] | 200 | "Update data successfully" | The ids get `sort` 1, 2, ... in that order; banners missing from `ids` follow, keeping their order. `data` = every banner in the new order. |
+
 ## CMS: pages (5)
 
 | Method | Path | Actor + middleware | Controller@method | Request | Status | Success message | Notes | Source |
