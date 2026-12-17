@@ -255,6 +255,13 @@ describe("problemOf", () => {
     );
   });
 
+  it("names a taken unit in Arabic too (the backend answers in the request language)", () => {
+    expect(
+      refused("الوحدات المختارة غير متاحة للحجز في هذه الفترة. اختر تواريخ أخرى.").problem,
+    ).toBe("taken");
+    expect(refused("الوحدة لم تعد متاحة للحجز في هذه التواريخ.").problem).toBe("taken");
+  });
+
   it("keeps other texts and maps the statuses", () => {
     expect(refused("The escorts field is required.")).toEqual({
       problem: "backend",

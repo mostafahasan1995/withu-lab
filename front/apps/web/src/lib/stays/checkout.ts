@@ -236,7 +236,12 @@ export type BookingProblem =
 const PROBLEM_TEXTS: [BookingProblem, RegExp][] = [
   ["coupon", /coupon is no longer available/i],
   ["expired", /price is no longer valid|(offer|deal)\(s\) are no longer available/i],
-  ["taken", /no longer available for reservation/i],
+  // The backend answers a booked or blocked unit in the request language (validation
+  // units_not_available / reservation_units_taken): the English text or the Arabic one.
+  [
+    "taken",
+    /no longer available for reservation|غير متاحة للحجز في هذه الفترة|لم تعد متاحة للحجز في هذه التواريخ/i,
+  ],
   ["not_payable", /no longer available for completion|completion is no longer possible/i],
 ];
 
