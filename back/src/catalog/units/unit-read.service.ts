@@ -307,7 +307,6 @@ export class UnitReadService {
     ).has(unit.id);
 
     if (ordinaryId) {
-      await this.extras.recordView(ordinaryId, unit.id);
       const views = await this.extras.markViewed(ordinaryId, unit.id);
       if (views !== null) {
         out.views = views;

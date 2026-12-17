@@ -1,10 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
-import {
-  RECENT_VIEWS_KEPT,
-  UnitExtras,
-} from '../../catalog/units/unit-extras.service';
-import type { UnitPriceQuoter } from '../../catalog/common/unit-price-quoter';
+import type { UnitSearchService } from '../../catalog/search/unit-search.service';
 import type { PrismaService } from '../../prisma/prisma.service';
 import {
   coverOf,
@@ -17,6 +13,10 @@ import {
   FavoriteListNameDto,
   FavoriteNoteDto,
 } from './favorite-lists.dto';
+import {
+  FavoriteListsService,
+  RECENT_VIEWS_KEPT,
+} from './favorite-lists.service';
 
 const failed = <T extends object>(type: new () => T, body: object) =>
   validateSync(plainToInstance(type, body))
@@ -114,11 +114,11 @@ describe('favourite list content', () => {
   });
 });
 
-describe('UnitExtras.recordView', () => {
+describe('FavoriteListsService.recordView', () => {
   const tenant = '5b0c0000-0000-4000-8000-000000000001';
   const unit = '5b0c0000-0000-4000-8000-0000000000aa';
 
-  const extrasWith = (older: { id: string }[]) => {
+  const serviceWith = (older: { id: string }[], units = 1) => {
     const calls: Record<string, unknown[]> = {
       upsert: [],
       findMany: [],
@@ -126,7 +126,10 @@ describe('UnitExtras.recordView', () => {
     };
     const tx = {
       unitView: {
-        upsert: (args: unknown) => (calls.upsert.push(args), Promise.resolve()),
+        upsert: (args: unknown) => (
+          calls.upsert.push(args),
+          Promise.resolve({ unitId: unit, viewedAt: new Date(0) })
+        ),
         findMany: (args: unknown) => (
           calls.findMany.push(args),
           Promise.resolve(older)
@@ -138,17 +141,21 @@ describe('UnitExtras.recordView', () => {
       },
     };
     const prisma = {
+      unit: { count: () => Promise.resolve(units) },
       $transaction: (run: (client: typeof tx) => Promise<unknown>) => run(tx),
     } as unknown as PrismaService;
     return {
-      extras: new UnitExtras(prisma, {} as UnitPriceQuoter),
+      service: new FavoriteListsService(prisma, {} as UnitSearchService),
       calls,
     };
   };
 
   it('makes the unit the newest view and keeps the newest 20', async () => {
-    const { extras, calls } = extrasWith([{ id: 'old-1' }, { id: 'old-2' }]);
-    await extras.recordView(tenant, unit);
+    const { service, calls } = serviceWith([{ id: 'old-1' }, { id: 'old-2' }]);
+    await expect(service.recordView(tenant, unit)).resolves.toEqual({
+      unit_id: unit,
+      viewed_at: '1970-01-01T00:00:00.000Z',
+    });
     expect(RECENT_VIEWS_KEPT).toBe(20);
     expect(calls.upsert).toEqual([
       expect.objectContaining({
@@ -170,8 +177,21 @@ describe('UnitExtras.recordView', () => {
   });
 
   it('deletes nothing while the tenant has 20 views or fewer', async () => {
-    const { extras, calls } = extrasWith([]);
-    await extras.recordView(tenant, unit);
+    const { service, calls } = serviceWith([]);
+    await service.recordView(tenant, unit);
     expect(calls.deleteMany).toEqual([]);
+  });
+
+  it('refuses an unknown unit (422 exists on unit_id) and stores nothing', async () => {
+    for (const [id, units] of [
+      [unit, 0],
+      ['not-an-id', 1],
+    ] as const) {
+      const { service, calls } = serviceWith([], units);
+      await expect(service.recordView(tenant, id)).rejects.toMatchObject({
+        issues: [expect.objectContaining({ path: 'unit_id', rule: 'exists' })],
+      });
+      expect(calls.upsert).toEqual([]);
+    }
   });
 });

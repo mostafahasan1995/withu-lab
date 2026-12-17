@@ -27,9 +27,9 @@ import { seed, TITLE, type UnitKey, type World } from "./seed";
  *    the units stay.
  * 4. A list page: «اضافة ملاحظة» (200 characters at most), «تعديل» of the note, the red heart takes
  *    a stay out at once with a notice, an empty list.
- * 5. «شوهدت مؤخراً»: three stay pages (the third saved with the header heart) -> the row and the
- *    page, newest first, «آخر 3 وحدات»; a guest stores nothing; 21 stays opened -> 20 kept, the
- *    oldest dropped (API).
+ * 5. «شوهدت مؤخراً»: the grids seen before (prefetched links) stored nothing; three stay pages (the
+ *    third saved with the header heart) -> the row and the page, newest first, «آخر 3 وحدات»; a
+ *    guest stores nothing; 21 stays opened -> 20 kept, the oldest dropped (API).
  * 6. Another user's list: refused in the browser and by every route (404).
  * 7. English on a phone: the pages, the popover and a dialog in LTR.
  */
@@ -328,13 +328,25 @@ test("4. A list page: notes, the red heart, an empty list", async ({ page }) => 
 
 test("5. «شوهدت مؤخراً»: newest first, the header heart, 20 kept", async ({ page }) => {
   await signIn(page, w.guest.phone, FAVORITES);
-  // Nothing opened yet.
+  // No stay page opened yet: the stays and home grids seen before (their links are prefetched)
+  // stored nothing, and neither does the unit read of the API.
   await expect(page.locator("[data-recent-count]")).toHaveText("لا توجد وحدات");
+  expect((await api(w.guest.token, "GET", `showUnitById/${w.unit.flat}`)).status).toBe(200);
+  const viewsOf = async (userId: string) =>
+    (
+      await rows(
+        "SELECT unit_id::text AS unit_id FROM unit_views WHERE user_ordinary_id = $1 ORDER BY viewed_at DESC",
+        [userId],
+      )
+    ).map((v) => String(v.unit_id));
+  expect(await viewsOf(w.guest.id)).toEqual([]);
 
   // Three stay pages: the chalet, the studio, then the resort (saved with the header heart).
   for (const key of ["chalet", "studio", "resort"] as UnitKey[]) {
     await page.goto(`/ar/stays/${w.unit[key]}`);
     await expect(page.locator("[data-stay-title]")).toHaveText(TITLE[key]);
+    // Stored once the page is on the screen.
+    await expect.poll(async () => (await viewsOf(w.guest.id))[0]).toBe(w.unit[key]);
   }
   const save = page.locator(`[data-favourite-heart="${w.unit.resort}"] > button`);
   await expect(save).toHaveText("حفظ");
@@ -346,11 +358,7 @@ test("5. «شوهدت مؤخراً»: newest first, the header heart, 20 kept", 
   await snap(page, "ar-stay-page-heart", false);
   expect(await unitsIn("رحلة الصيف")).toEqual(idsOf("flat", "resort"));
 
-  const views = await rows(
-    "SELECT unit_id::text AS unit_id FROM unit_views WHERE user_ordinary_id = $1 ORDER BY viewed_at DESC",
-    [w.guest.id],
-  );
-  expect(views.map((v) => v.unit_id)).toEqual([w.unit.resort, w.unit.studio, w.unit.chalet]);
+  expect(await viewsOf(w.guest.id)).toEqual([w.unit.resort, w.unit.studio, w.unit.chalet]);
 
   // The row on «المفضلة»: the count and the newest photo; then the page, newest first.
   await page.goto(FAVORITES);
@@ -371,25 +379,22 @@ test("5. «شوهدت مؤخراً»: newest first, the header heart, 20 kept", 
   await expect(heart(page, "studio")).toHaveAttribute("aria-pressed", "false");
   await snap(page, "ar-recent-page");
 
-  // A guest's view stores nothing.
+  // A guest stores nothing.
   const before = (await rows("SELECT id FROM unit_views")).length;
-  const guestView = await api("", "GET", `showUnitById/${w.unit.flat}`);
-  expect(guestView.status).toBe(200);
+  expect((await api("", "GET", `showUnitById/${w.unit.flat}`)).status).toBe(200);
+  expect((await api("", "POST", "ordinaries/recent-views", { unit_id: w.unit.flat })).status).toBe(401);
   expect((await rows("SELECT id FROM unit_views")).length).toBe(before);
 
   // VIEWER opens 21 stays (5 public, then 16 switched off): 20 kept, the first one dropped.
   const order = [...Object.values(w.unit), ...w.hidden];
   expect(order).toHaveLength(21);
   for (const id of order) {
-    const res = await api(w.viewer.token, "GET", `showUnitById/${id}`);
-    expect(res.status, id).toBe(200);
+    const res = await api(w.viewer.token, "POST", "ordinaries/recent-views", { unit_id: id });
+    expect(res.status, id).toBe(201);
   }
-  const kept = await rows(
-    "SELECT unit_id::text AS unit_id FROM unit_views WHERE user_ordinary_id = $1 ORDER BY viewed_at DESC",
-    [w.viewer.id],
-  );
+  const kept = await viewsOf(w.viewer.id);
   expect(kept).toHaveLength(20);
-  expect(kept.map((v) => v.unit_id)).toEqual(order.slice(1).reverse());
+  expect(kept).toEqual(order.slice(1).reverse());
   // The API lists only the public ones among them, newest first.
   const recent = await api(w.viewer.token, "GET", "ordinaries/recent-views");
   expect(recent.status).toBe(200);

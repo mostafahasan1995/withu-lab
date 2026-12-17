@@ -234,7 +234,7 @@ Legend: **+col** = column added (no old data unless noted), **−col** = column 
 |---|---|---|
 | favorites | Favorite | |
 | unit_favorite | UnitFavorite | uq (favorite_id, unit_id). −`deleted_at` (model has no SoftDeletes; `detach` hard-deletes). −`unique_id`. |
-| - | UnitView → **unit_views** | New (web «شوهدت مؤخراً», design A08): the units a tenant opened (`showUnitById` with the tenant's token), uq (user_ordinary_id, unit_id), `viewed_at` = the last opening; only the newest 20 per tenant are kept. −`unique_id`. The apps' automatic "recently viewed" favorites list is unchanged. |
+| - | UnitView → **unit_views** | New (web «شوهدت مؤخراً», design A08): the stay pages a tenant opened on the web (`POST ordinaries/recent-views`), uq (user_ordinary_id, unit_id), `viewed_at` = the last opening; only the newest 20 per tenant are kept. −`unique_id`. The apps' automatic "recently viewed" favorites list is unchanged. |
 | unit_reviews | UnitReview | Soft-deleted, so no unique (user, unit). |
 | business_reviews | BusinessReview | uq (user_id, user_ordinary_id) (`updateOrCreate` key). |
 | comments | Comment | Morph `commentable_*`. No timestamps. |

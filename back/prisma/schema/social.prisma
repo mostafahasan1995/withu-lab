@@ -31,9 +31,10 @@ model UnitFavorite {
   @@map("unit_favorite")
 }
 
-/// The units a tenant opened lately (web «شوهدت مؤخراً»): one row per unit, `viewed_at` = the last
-/// opening of its page; only the newest 20 per tenant are kept. The old automatic "recently viewed"
-/// favorites list (status true, 10 days) is kept as it was for the apps.
+/// The units a tenant opened lately (web «شوهدت مؤخراً», `POST ordinaries/recent-views` once the
+/// stay page is shown): one row per unit, `viewed_at` = the last opening of its page; only the newest
+/// 20 per tenant are kept. The old automatic "recently viewed" favorites list (status true, 10 days)
+/// is kept as it was for the apps.
 model UnitView {
   id             String       @id @default(uuid()) @db.Uuid
   userOrdinaryId String       @map("user_ordinary_id") @db.Uuid

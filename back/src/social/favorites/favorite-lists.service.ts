@@ -21,6 +21,9 @@ import {
 
 type Db = Prisma.TransactionClient | PrismaService;
 
+/** How many recently viewed units are kept per tenant (owner decision, design A08). */
+export const RECENT_VIEWS_KEPT = 20;
+
 /** A tenant's own lists; the automatic "recently viewed" list of the apps (status true) is not one. */
 const own = (tenantId: string) =>
   ({
@@ -202,6 +205,41 @@ export class FavoriteListsService {
       select: { unitId: true },
     });
     return { unit_ids: rows.map((row) => row.unitId) };
+  }
+
+  /**
+   * The web's stay page was shown to the tenant: the unit becomes their newest view; only the
+   * newest `RECENT_VIEWS_KEPT` units are kept. A route of its own, called once the page is on the
+   * screen: `showUnitById` also runs for link prefetches, so it does not store the view.
+   */
+  async recordView(tenantId: string, unitId: string) {
+    const found = isId(unitId)
+      ? await this.prisma.unit.count({ where: { id: unitId, deletedAt: null } })
+      : 0;
+    if (!found) {
+      throw ruleFailure('unit_id', 'exists');
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const view = await tx.unitView.upsert({
+        where: {
+          userOrdinaryId_unitId: { userOrdinaryId: tenantId, unitId },
+        },
+        update: { viewedAt: new Date() },
+        create: { userOrdinaryId: tenantId, unitId },
+      });
+      const older = await tx.unitView.findMany({
+        where: { userOrdinaryId: tenantId },
+        orderBy: [{ viewedAt: 'desc' }, { id: 'desc' }],
+        skip: RECENT_VIEWS_KEPT,
+        select: { id: true },
+      });
+      if (older.length > 0) {
+        await tx.unitView.deleteMany({
+          where: { id: { in: older.map((row) => row.id) } },
+        });
+      }
+      return { unit_id: view.unitId, viewed_at: view.viewedAt.toISOString() };
+    });
   }
 
   /** «شوهدت مؤخراً»: the units the tenant opened lately (newest first), as stay cards. */

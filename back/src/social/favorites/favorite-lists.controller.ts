@@ -120,7 +120,18 @@ export class FavoriteListsController {
     return this.service.savedUnitIds(tenant.id);
   }
 
-  /** The last units the tenant opened (`showUnitById` with the token), newest first, up to 20. */
+  /** The web's stay page was shown: the unit becomes the newest view (the newest 20 are kept). */
+  @Post('recent-views')
+  @UseValidationStyle('laravel')
+  @ResponseMessage('Data created successfully')
+  recordView(
+    @CurrentUser() tenant: UserOrdinary,
+    @Body() dto: FavoriteListUnitDto,
+  ) {
+    return this.service.recordView(tenant.id, dto.unit_id);
+  }
+
+  /** The last units the tenant opened, newest first, up to 20. */
   @Get('recent-views')
   @ResponseMessage('Data displayed successfully')
   recentViews(@CurrentUser() tenant: UserOrdinary) {

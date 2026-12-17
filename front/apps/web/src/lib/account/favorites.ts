@@ -17,6 +17,7 @@ import { accountRoutes } from "./routes";
  * - DELETE ordinaries/favorite-lists/:id/units/:unit
  * - GET    ordinaries/favorite-units                 `{ unit_ids }` (the filled hearts)
  * - GET    ordinaries/recent-views                   stay cards, newest first (20 at most)
+ * - POST   ordinaries/recent-views                   `{ unit_id }`: the stay page was shown
  * A unit that is no longer listed publicly stays in its lists but is not shown or counted.
  */
 

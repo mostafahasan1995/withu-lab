@@ -383,7 +383,9 @@ describe('Favourite lists, notes and recent views of the web (e2e)', () => {
   });
 
   describe('recent views', () => {
-    const view = (unitId: string, a?: Account) => {
+    const view = (unitId: string, a: Account = viewer) =>
+      call('post', 'recent-views', a).send({ unit_id: unitId }).expect(201);
+    const show = (unitId: string, a?: Account) => {
       const req = request(server())
         .get(`/api/v1/showUnitById/${unitId}`)
         .set('lang', 'en');
@@ -396,19 +398,38 @@ describe('Favourite lists, notes and recent views of the web (e2e)', () => {
         viewed_at: string;
       }[];
 
-    it('stores nothing for a guest and starts empty', async () => {
-      await view(units[0] as string);
+    it('stores nothing for a guest or for showUnitById (link prefetches), and starts empty', async () => {
+      await request(server())
+        .post('/api/v1/ordinaries/recent-views')
+        .send({ unit_id: units[0] })
+        .expect(401);
+      await show(units[0] as string);
+      await show(units[0] as string, viewer);
       expect(await prisma.unitView.count({ where: { unitId: units[0] } })).toBe(
         0,
       );
       expect(await recent()).toEqual([]);
     });
 
+    it('refuses an unknown unit (422 unit_id)', async () => {
+      for (const unitId of [UNKNOWN, 'not-an-id']) {
+        const res = await call('post', 'recent-views', viewer).send({
+          unit_id: unitId,
+        });
+        expect(res.status).toBe(422);
+        expect(Object.keys(res.body.errors)).toEqual(['unit_id']);
+      }
+    });
+
     it('lists the units the tenant opened, newest first, once each', async () => {
-      await view(units[0] as string, viewer);
-      await view(units[1] as string, viewer);
-      await view(units[2] as string, viewer);
-      await view(units[0] as string, viewer);
+      const first = await view(units[0] as string);
+      expect(first.body.data).toEqual({
+        unit_id: units[0],
+        viewed_at: expect.any(String),
+      });
+      await view(units[1] as string);
+      await view(units[2] as string);
+      await view(units[0] as string);
       const rows = await recent();
       expect(rows.map((r) => r.title)).toEqual(['U01', 'U03', 'U02']);
       // The same card data as the stays grid.
@@ -428,13 +449,13 @@ describe('Favourite lists, notes and recent views of the web (e2e)', () => {
 
     it('keeps the newest 20 units: the 21st drops the oldest', async () => {
       for (const unitId of units.slice(3, 20)) {
-        await view(unitId, viewer);
+        await view(unitId);
       }
       // 20 now: U01..U20, the oldest is U02.
       expect(
         await prisma.unitView.count({ where: { userOrdinaryId: viewer.id } }),
       ).toBe(20);
-      await view(units[20] as string, viewer);
+      await view(units[20] as string);
       const rows = await recent();
       expect(rows).toHaveLength(20);
       expect(rows[0]?.title).toBe('U21');

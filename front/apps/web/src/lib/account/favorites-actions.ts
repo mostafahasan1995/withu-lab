@@ -11,6 +11,7 @@ import {
   FAVORITE_LISTS,
   FAVORITE_UNITS,
   favoriteListsOf,
+  RECENT_VIEWS,
   savedIdsOf,
   toFavoriteList,
   type FavoriteActionResult,
@@ -156,4 +157,16 @@ export async function saveNoteAction(
     note: checked,
   });
   return sent.ok ? { ok: true, note: checked || null } : failed(sent.status, sent.body);
+}
+
+/**
+ * The stay page was shown to a signed-in user: it becomes their newest «شوهدت مؤخراً». Called
+ * from the page once it is on the screen (a link prefetch renders the page without showing it).
+ * Nothing for a guest.
+ */
+export async function recordViewAction(locale: string, unitId: string): Promise<void> {
+  if (!validId(unitId)) return;
+  const client = await ordinaryClient(localeOf(locale));
+  if (!client) return;
+  await send(client, "POST", RECENT_VIEWS, { unit_id: unitId });
 }

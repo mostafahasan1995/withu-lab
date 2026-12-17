@@ -15,6 +15,7 @@ import {
 import { BookingBox } from "./booking-box";
 import { ContactHost, ReportStay } from "./stay-dialogs";
 import { StayGallery } from "./stay-gallery";
+import { RecordView } from "./record-view";
 import { StayHeaderActions } from "./stay-header-actions";
 import {
   BellIcon,
@@ -214,6 +215,7 @@ export async function StayPage({ stay, calendar, signedIn, loginHref, today, hou
           </p>
         </div>
         <StayHeaderActions unitId={stay.id} title={stay.title} saved={stay.favourite} />
+        {signedIn ? <RecordView unitId={stay.id} /> : null}
       </header>
 
       <div className="mt-8">
