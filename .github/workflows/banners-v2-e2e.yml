@@ -1,0 +1,168 @@
+# Browser end-to-end test of design job 3 (A06 banners): the admin's «البنرات» page (add with the
+# browser's checks, search by title, drag and keyboard order, edit with a replaced and a removed
+# photo, delete) and the web home page's two sliders from Banner/active (big «البنر 1», small
+# «البنر 2», orange title words, «01 / 03», buttons, auto-rotation and its pauses, swipe on a phone,
+# English). The real backend (Postgres + Redis, seeded, fake env), the web app (:3000) and the
+# admin app (:3001), driven by Playwright in Arabic at 1440 px. Every write is checked in the
+# database and the API. Screenshots and videos go to a draft release (the artifact storage may be
+# full) and to artifacts.
+name: banners-v2-e2e
+
+on:
+  push:
+    paths:
+      - "back/**"
+      - "front/**"
+      - "e2e/banners-v2/**"
+      - ".github/workflows/banners-v2-e2e.yml"
+  pull_request:
+    paths:
+      - "back/**"
+      - "front/**"
+      - "e2e/banners-v2/**"
+      - ".github/workflows/banners-v2-e2e.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: banners-v2-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+  NEXT_TELEMETRY_DISABLED: "1"
+  TURBO_TELEMETRY_DISABLED: "1"
+  API_PORT: "4000"
+  DATABASE_URL: postgresql://withu:withu@localhost:5432/withu?schema=public
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    # contents: write only for the draft release of the screenshots and videos.
+    permissions:
+      contents: write
+    timeout-minutes: 50
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: withu
+          POSTGRES_USER: withu
+          POSTGRES_PASSWORD: withu
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U withu -d withu" --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7.4.11-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: back/.nvmrc
+          cache: npm
+          cache-dependency-path: back/package-lock.json
+
+      - name: backend - install, db:setup, seed
+        working-directory: back
+        run: |
+          cp .env.ci.example .env
+          sed -i -e "s/^PORT=.*/PORT=$API_PORT/" -e "s#^STORAGE_PUBLIC_URL=.*#STORAGE_PUBLIC_URL=http://localhost:$API_PORT/uploads#" .env
+          npm ci --no-audit --no-fund
+          npm run db:setup
+          npm run seed
+      - name: backend - start
+        working-directory: back
+        run: |
+          nohup node --env-file=.env dist/main > /tmp/api.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -fsS "http://localhost:$API_PORT/health" && { echo; echo "API up after ${i}s"; exit 0; }
+            sleep 1
+          done
+          cat /tmp/api.log; exit 1
+
+      - name: front - install and build web and admin
+        working-directory: front
+        run: |
+          corepack enable pnpm
+          pnpm install --frozen-lockfile
+          pnpm exec turbo run build --filter="@withu/web..." --filter="@withu/admin..."
+      - name: front - start web (:3000) and admin (:3001)
+        working-directory: front
+        run: |
+          start() {
+            app=$1 port=$2 dir=apps/$1/.next/standalone
+            cp -r apps/$app/.next/static $dir/apps/$app/.next/static
+            [ ! -d apps/$app/public ] || cp -r apps/$app/public $dir/apps/$app/public
+            (cd $dir && NODE_ENV=production PORT=$port HOSTNAME=127.0.0.1 \
+              API_URL=http://localhost:$API_PORT APP_URL=http://localhost:$port \
+              STORAGE_URL=http://localhost:$API_PORT/uploads \
+              SESSION_SECRET=ci-fake-$app-session-secret-not-real-0123456789 \
+              nohup node apps/$app/server.js > /tmp/$app.log 2>&1 &)
+          }
+          start web 3000
+          start admin 3001
+          for port in 3000 3001; do
+            ok=
+            for i in $(seq 1 60); do curl -fsS http://localhost:$port/healthz > /dev/null && { ok=1; break; }; sleep 1; done
+            [ -n "$ok" ] || { cat /tmp/web.log /tmp/admin.log; exit 1; }
+          done
+
+      - name: playwright - install
+        working-directory: e2e/banners-v2
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: playwright - admin banners and the home sliders
+        working-directory: e2e/banners-v2
+        env:
+          WEB_URL: http://localhost:3000
+          ADMIN_URL: http://localhost:3001
+          API_URL: http://localhost:4000
+        run: npx playwright test
+
+      # The account's artifact storage can be full ("Artifact storage quota has been hit"): the
+      # uploads below then fail without failing the job, and the screenshots and videos also go to
+      # a draft release of this run (collaborators only; downloaded, then deleted, by whoever needs them).
+      - name: proof - screenshots and videos as a draft release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd e2e/banners-v2
+          [ -d shots ] || exit 0
+          mkdir -p videos
+          # The desktop scenarios' videos (one per test) next to the phone ones.
+          for f in test-results/*/video.webm; do
+            [ -f "$f" ] && cp "$f" "videos/$(basename "$(dirname "$f")" | cut -c1-80).webm"
+          done
+          tar -czf /tmp/banners-v2-proof.tgz shots videos
+          ls -la /tmp/banners-v2-proof.tgz
+          tag="proof-banners-v2-${{ github.run_id }}"
+          gh release create "$tag" /tmp/banners-v2-proof.tgz --repo "${{ github.repository }}" \
+            --draft --target "${{ github.sha }}" --title "$tag" --notes "e2e screenshots and videos of run ${{ github.run_id }}"
+      - name: upload - screenshots and videos
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: banners-v2-screenshots
+          path: |
+            e2e/banners-v2/shots/
+            e2e/banners-v2/videos/
+          if-no-files-found: warn
+      - name: upload - playwright report and traces
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: banners-v2-playwright-report
+          path: |
+            e2e/banners-v2/playwright-report/
+            e2e/banners-v2/test-results/
+          if-no-files-found: warn
+      - name: logs
+        if: always()
+        run: |
+          for f in api web admin; do echo "===== $f"; tail -n 120 /tmp/$f.log || true; done

@@ -401,7 +401,8 @@ test("4. booking, favourite, report and the host chat of a signed-in user", asyn
   await signInUser(page, guestPhone, next);
   expect(new URL(page.url()).pathname).toBe(`/ar/stays/${s.main}/checkout`);
 
-  // Signed in: favourite on, kept after a reload, off again (in the database).
+  // Signed in: favourite on (design A08: no list yet -> «اضافة قائمة», the stay goes into the new
+  // list), kept after a reload, off again through «إضافة الى» (in the database).
   const user = await one("SELECT id FROM user_ordinaries WHERE phone LIKE $1", [`%${guestPhone.slice(-9)}`]);
   const savedRows = () =>
     rows(
@@ -413,6 +414,11 @@ test("4. booking, favourite, report and the host chat of a signed-in user", asyn
   const heart = page.locator("[data-favourite]");
   await expect(heart).toHaveAttribute("aria-pressed", "false");
   await heart.click();
+  const addList = page.locator('dialog[data-dialog="add-list"]');
+  await expect(addList).toBeVisible();
+  await addList.getByLabel("اسم القائمة").fill("المفضلة");
+  await addList.locator("[data-dialog-save]").click();
+  await expect(addList).toBeHidden();
   await expect(heart).toHaveAttribute("aria-pressed", "true");
   await expect.poll(async () => (await savedRows()).length).toBe(1);
   expect((await savedRows())[0]!.group_name).toBe("المفضلة");
@@ -420,8 +426,13 @@ test("4. booking, favourite, report and the host chat of a signed-in user", asyn
   await expect(page.locator("[data-favourite]")).toHaveText("محفوظ");
   await snapOf(page.locator("header").last(), "ar-favourite-saved");
   await page.locator("[data-favourite]").click();
+  const inList = page.locator(`[data-favourite-popover="${s.main}"] [data-favourite-list="المفضلة"]`);
+  await expect(inList).toHaveAttribute("data-has-unit", "true");
+  await inList.click();
+  await expect(inList).toHaveAttribute("data-has-unit", "false");
   await expect(page.locator("[data-favourite]")).toHaveAttribute("aria-pressed", "false");
   await expect.poll(async () => (await savedRows()).length).toBe(0);
+  await page.keyboard.press("Escape");
 
   // "حجز" signed in: straight to the checkout link with the choice.
   await pickDay(page, from);
