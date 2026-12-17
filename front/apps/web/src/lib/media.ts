@@ -9,8 +9,20 @@
 
 export const MEDIA_ROUTE = "/media";
 
-/** Storage folders the proxy serves: unit photos and the app's temp uploads (lookups too). */
-export const MEDIA_PREFIXES = ["images/PropertySection/"] as const;
+/**
+ * Storage folders the proxy serves: unit photos and the app's temp uploads (lookups too), the
+ * image files of the HR settings page, the business logo and stamp (account settings), and the
+ * business profile photo (the public host profile; the backend sends it on public answers), and the
+ * product brand images (product settings).
+ */
+export const MEDIA_PREFIXES = [
+  "images/PropertySection/",
+  "images/HR/Files/",
+  "images/Business/Logo/",
+  "images/Business/Seal/",
+  "images/Business/Profile/",
+  "images/ERP/Warehouse/ProductBrand/",
+] as const;
 
 /** What the proxy may answer with; anything else from the storage is refused. */
 export const MEDIA_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
@@ -96,6 +108,55 @@ export async function readCapped(
     offset += chunk.byteLength;
   }
   return out;
+}
+
+/* ---------- unit videos ---------- */
+
+/** Folder of the unit videos (`images[].video` of a unit), the only videos the proxy serves. */
+export const VIDEO_PREFIX = "images/PropertySection/Unit/videos/";
+/** Same-origin route of a unit video (src/app/media/video/[...path]/route.ts). */
+export const VIDEO_ROUTE = "/media/video";
+/** What the video proxy may answer with. */
+export const VIDEO_TYPES = ["video/mp4", "video/webm", "video/quicktime"] as const;
+/** Largest video the proxy passes on (the backend takes videos of up to 50 MB). */
+export const VIDEO_MAX_BYTES = 60 * 1024 * 1024;
+const VIDEO_EXTENSION = /\.(mp4|m4v|webm|mov)$/i;
+
+/** A stored unit video path -> the same path when it may be played, else null. */
+export function videoPathOf(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const path = value.trim().replace(/^\/+/, "");
+  if (!path || path.length > MAX_PATH || UNSAFE.test(path) || hasControl(path)) return null;
+  if (SCHEME.test(path)) return null;
+  if (path.split("/").some((part) => part === "" || part === "." || part === "..")) return null;
+  if (!path.startsWith(VIDEO_PREFIX)) return null;
+  return VIDEO_EXTENSION.test(path) ? path : null;
+}
+
+/** Same-origin URL of a stored unit video (`/media/video/<path>`), or null. */
+export function videoSrc(value: unknown): string | null {
+  const path = videoPathOf(value);
+  return path ? `${VIDEO_ROUTE}/${encoded(path)}` : null;
+}
+
+/** The video route's `[...path]` segments -> the stored path, or null. */
+export function videoPathOfSegments(segments: string[] | undefined): string | null {
+  if (!segments?.length || segments.some((part) => part.includes("/"))) return null;
+  return videoPathOf(segments.join("/"));
+}
+
+/** `video/webm; codecs=x` -> `video/webm` when the proxy may answer with it, else null. */
+export function videoTypeOf(header: string | null): (typeof VIDEO_TYPES)[number] | null {
+  const type = (header ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
+  return (VIDEO_TYPES as readonly string[]).includes(type)
+    ? (type as (typeof VIDEO_TYPES)[number])
+    : null;
+}
+
+/** A single `bytes=` range of the request (forwarded to the storage), else null. */
+export function byteRangeOf(header: string | null): string | null {
+  const value = (header ?? "").trim();
+  return /^bytes=\d*-\d*$/.test(value) && value !== "bytes=-" ? value : null;
 }
 
 /** A gallery photo of a unit: its `images` row id (to remove it) and its URL. */

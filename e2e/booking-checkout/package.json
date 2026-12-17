@@ -1,0 +1,14 @@
+{
+  "name": "withu-lab-booking-checkout-e2e",
+  "private": true,
+  "description": "Browser end-to-end test of the web checkout, the booking request, the payment result pages and pay now (web + real backend).",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.15.0",
+    "pg": "^8.16.0"
+  }
+}

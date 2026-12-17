@@ -10,6 +10,13 @@ test("production CSP: nonce, no unsafe-inline, admin cannot be framed", () => {
   assert.match(csp, /connect-src 'self';/);
 });
 
+test("web CSP allows WebAssembly (map labels' Arabic shaping) but never eval", () => {
+  const csp = buildCsp({ nonce: "abc", app: "web" });
+  assert.match(csp, /script-src 'self' 'nonce-abc' 'strict-dynamic' 'wasm-unsafe-eval';/);
+  assert.doesNotMatch(csp, / 'unsafe-eval'|unsafe-inline/);
+  assert.doesNotMatch(buildCsp({ nonce: "abc", app: "admin" }), /wasm-unsafe-eval/);
+});
+
 test("nonces are random", () => {
   assert.notEqual(createNonce(), createNonce());
 });

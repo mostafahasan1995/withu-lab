@@ -44,7 +44,7 @@ export function StaysMapView({ stays, total }: { stays: StayListing[]; total: nu
   const sep = " · ";
 
   return (
-    <div className="grid gap-4 lg:h-[760px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.58fr)]">
+    <div className="grid gap-4 lg:h-[47.5rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.58fr)]">
       <section
         aria-labelledby="stays-map-count"
         className="order-2 flex min-h-0 flex-col overflow-hidden rounded-3xl border border-border bg-card lg:order-none"
@@ -63,7 +63,7 @@ export function StaysMapView({ stays, total }: { stays: StayListing[]; total: nu
               <li key={stay.id}>
                 <div
                   className={cn(
-                    "relative flex items-center gap-4 border-s-[3px] py-3.5 ps-5 pe-5 transition-colors",
+                    "relative flex items-center gap-4 border-s-[0.1875rem] py-3.5 ps-5 pe-5 transition-colors",
                     active ? "border-primary bg-accent" : "border-transparent hover:bg-muted",
                   )}
                 >
@@ -73,12 +73,12 @@ export function StaysMapView({ stays, total }: { stays: StayListing[]; total: nu
                     onClick={() => setSelectedId(stay.id)}
                     className="flex min-w-0 flex-1 items-center gap-4 text-start focus-visible:outline-none"
                   >
-                    <span className="relative size-[84px] shrink-0 overflow-hidden rounded-xl bg-muted">
+                    <span className="relative size-[5.25rem] shrink-0 overflow-hidden rounded-xl bg-muted">
                       <Image
                         src={stay.image}
                         alt=""
                         fill
-                        sizes="84px"
+                        sizes="(min-width: 1440px) 5.83vw, 84px"
                         className="absolute inset-0 size-full object-cover"
                       />
                     </span>
@@ -119,7 +119,7 @@ export function StaysMapView({ stays, total }: { stays: StayListing[]; total: nu
         </ul>
       </section>
 
-      <div className="relative order-1 h-[420px] overflow-hidden rounded-3xl bg-muted lg:order-none lg:h-auto">
+      <div className="relative order-1 h-[26.25rem] overflow-hidden rounded-3xl bg-muted lg:order-none lg:h-auto">
         <PriceMap
           pins={pins}
           unit={tc("perNight")}
@@ -133,14 +133,14 @@ export function StaysMapView({ stays, total }: { stays: StayListing[]; total: nu
           onSelect={onSelect}
         />
         {selected ? (
-          <div className="absolute start-4 bottom-4 z-10 w-[min(340px,calc(100%-88px))] md:start-6 md:bottom-6">
+          <div className="absolute start-4 bottom-4 z-10 w-[min(21.25rem,calc(100%-5.5rem))] md:start-6 md:bottom-6">
             <article className="relative flex items-center gap-3 rounded-2xl border border-border bg-card p-2.5 shadow-xl">
-              <span className="relative size-[76px] shrink-0 overflow-hidden rounded-xl bg-muted">
+              <span className="relative size-[4.75rem] shrink-0 overflow-hidden rounded-xl bg-muted">
                 <Image
                   src={selected.image}
                   alt=""
                   fill
-                  sizes="76px"
+                  sizes="(min-width: 1440px) 5.28vw, 76px"
                   className="absolute inset-0 size-full object-cover"
                 />
               </span>
@@ -159,7 +159,7 @@ export function StaysMapView({ stays, total }: { stays: StayListing[]; total: nu
               <Link
                 href={stayHref(selected.id)}
                 aria-label={t("map.open", { title: selected.title })}
-                className="flex size-[34px] shrink-0 items-center justify-center self-end rounded-lg bg-accent text-primary transition-colors hover:bg-accent-strong"
+                className="flex size-[2.125rem] shrink-0 items-center justify-center self-end rounded-lg bg-accent text-primary transition-colors hover:bg-accent-strong"
               >
                 <ChevronEndIcon className="size-4" />
               </Link>

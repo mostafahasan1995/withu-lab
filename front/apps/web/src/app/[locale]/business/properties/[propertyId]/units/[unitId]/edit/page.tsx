@@ -46,7 +46,7 @@ export default async function EditUnitPage({ params, searchParams }: Props) {
   const back = propertyHref(propertyId, { unit: unit.id });
 
   return (
-    <div className="mx-auto flex max-w-[960px] flex-col gap-6">
+    <div className="mx-auto flex max-w-[60rem] flex-col gap-6">
       <FormPageHeader
         title={t("editTitle")}
         subtitle={t("editSubtitle", { name: unit.title, property: unit.propertyName ?? "-" })}

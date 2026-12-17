@@ -44,6 +44,9 @@ model UnitReview {
   checkIn           Decimal      @default(0) @map("check_in") @db.Decimal(3, 1)
   communication     Decimal      @default(0) @db.Decimal(3, 1)
   value             Decimal      @default(0) @db.Decimal(3, 1)
+  /// The booking this review rates («قيّم إقامتك», one review per booking); null for the reviews
+  /// sent without a booking (`ordinaries/review/add`, the mobile app).
+  reservationId     String?      @unique @map("reservation_id") @db.Uuid
   /// JSON file with the machine translations of this row.
   translateFilePath String?      @map("translate_file_path")
   deletedAt         DateTime?    @map("deleted_at")
@@ -51,6 +54,7 @@ model UnitReview {
   updatedAt         DateTime     @updatedAt @map("updated_at")
   unit              Unit         @relation(fields: [unitId], references: [id], onDelete: Cascade)
   userOrdinary      UserOrdinary @relation(fields: [userOrdinaryId], references: [id], onDelete: Cascade)
+  reservation       Reservation? @relation(fields: [reservationId], references: [id], onDelete: SetNull)
 
   @@index([unitId])
   @@index([userOrdinaryId, unitId])

@@ -1,0 +1,147 @@
+# Browser end-to-end proof of the QA batch 1 fixes (tester report 2026-12-13): a unit edit that
+# saves without new photos (B7), the admin approvals page that makes a waiting unit public (B12),
+# a sales e-invoice without a product and the purchase hint (B13), one employee for a double click
+# with the seeded permission tree and the password eye (B16, B20), "add booking" stopping taken
+# dates in Arabic (B14), the Arabic offer overlap message (B11), payroll advances by monthly
+# instalment (B17) and the custody button (B21). The real backend (Postgres + Redis, db:setup with
+# the permission seed, seeded admin, fake env, OTP 0000), the web app and the admin app, driven by
+# Playwright in Arabic at 1440 px (English where a text changed). Screenshots, videos, traces and
+# the HTML report are uploaded as artifacts.
+name: qa-batch-1-e2e
+
+on:
+  push:
+    paths:
+      - "back/**"
+      - "front/**"
+      - "e2e/qa-batch-1/**"
+      - ".github/workflows/qa-batch-1-e2e.yml"
+  pull_request:
+    paths:
+      - "back/**"
+      - "front/**"
+      - "e2e/qa-batch-1/**"
+      - ".github/workflows/qa-batch-1-e2e.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: qa-batch-1-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+  NEXT_TELEMETRY_DISABLED: "1"
+  TURBO_TELEMETRY_DISABLED: "1"
+  API_PORT: "4000"
+  DATABASE_URL: postgresql://withu:withu@localhost:5432/withu?schema=public
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: withu
+          POSTGRES_USER: withu
+          POSTGRES_PASSWORD: withu
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U withu -d withu" --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7.4.11-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: back/.nvmrc
+          cache: npm
+          cache-dependency-path: back/package-lock.json
+
+      - name: backend - install, db:setup, seed
+        working-directory: back
+        run: |
+          cp .env.ci.example .env
+          sed -i -e "s/^PORT=.*/PORT=$API_PORT/" -e "s#^STORAGE_PUBLIC_URL=.*#STORAGE_PUBLIC_URL=http://localhost:$API_PORT/uploads#" .env
+          npm ci --no-audit --no-fund
+          npm run db:setup
+          npm run seed
+      - name: backend - start
+        working-directory: back
+        run: |
+          nohup node --env-file=.env dist/main > /tmp/api.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -fsS "http://localhost:$API_PORT/health" && { echo; echo "API up after ${i}s"; exit 0; }
+            sleep 1
+          done
+          cat /tmp/api.log; exit 1
+
+      - name: front - install and build web + admin
+        working-directory: front
+        run: |
+          corepack enable pnpm
+          pnpm install --frozen-lockfile
+          pnpm exec turbo run build --filter="@withu/web..." --filter="@withu/admin..."
+      # Standalone servers, laid out like apps/*/Dockerfile. Fake session secrets.
+      - name: front - start web (:3000) and admin (:3001)
+        working-directory: front
+        run: |
+          start() { # app port secret
+            local dir=apps/$1/.next/standalone
+            cp -r apps/$1/.next/static $dir/apps/$1/.next/static
+            [ ! -d apps/$1/public ] || cp -r apps/$1/public $dir/apps/$1/public
+            (cd $dir && NODE_ENV=production PORT=$2 HOSTNAME=127.0.0.1 \
+              API_URL=http://localhost:$API_PORT APP_URL=http://localhost:$2 \
+              STORAGE_URL=http://localhost:$API_PORT/uploads SESSION_SECRET=$3 \
+              nohup node apps/$1/server.js > /tmp/$1.log 2>&1 &)
+          }
+          start web 3000 ci-fake-web-session-secret-not-real-0123456789
+          start admin 3001 ci-fake-admin-session-secret-not-real-0123456789
+          for port in 3000 3001; do
+            for i in $(seq 1 60); do curl -fsS "http://localhost:$port/healthz" > /dev/null && break; sleep 1; done
+            curl -fsS "http://localhost:$port/healthz" > /dev/null || { tail -n 80 /tmp/web.log /tmp/admin.log; exit 1; }
+          done
+
+      - name: playwright - install
+        working-directory: e2e/qa-batch-1
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: playwright - QA batch 1 scenarios
+        working-directory: e2e/qa-batch-1
+        env:
+          WEB_URL: http://localhost:3000
+          ADMIN_URL: http://localhost:3001
+          API_URL: http://localhost:4000
+          OTP_FIXED_CODE: "0000"
+          # The admin `npm run seed` creates (back/src/seed/run.ts defaults, fake values).
+          ADMIN_EMAIL: admin@withu.test
+          ADMIN_PASSWORD: Admin@12345
+        run: npx playwright test
+
+      - name: upload - screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-batch-1-screenshots
+          path: |
+            e2e/qa-batch-1/shots/
+            e2e/qa-batch-1/videos/
+          if-no-files-found: warn
+      - name: upload - playwright report, videos and traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-batch-1-playwright-report
+          path: |
+            e2e/qa-batch-1/playwright-report/
+            e2e/qa-batch-1/test-results/
+          if-no-files-found: warn
+      - name: logs
+        if: always()
+        run: |
+          for f in api web admin; do echo "===== $f"; tail -n 120 /tmp/$f.log || true; done

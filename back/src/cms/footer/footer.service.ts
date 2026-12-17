@@ -96,12 +96,12 @@ export class FooterService implements OnModuleInit {
     const outcome: Outcome = { stale: [], translate: [] };
 
     await this.prisma.$transaction(async (tx) => {
-      await this.saveFooter(tx, input, outcome);
+      const footerId = await this.saveFooter(tx, input, outcome);
       for (const social of input.social_media ?? []) {
-        await this.saveSocial(tx, input.id, social, outcome);
+        await this.saveSocial(tx, footerId, social, outcome);
       }
       for (const group of input.groups ?? []) {
-        await this.saveGroup(tx, input.id, group, outcome);
+        await this.saveGroup(tx, footerId, group, outcome);
       }
     });
 
@@ -112,23 +112,29 @@ export class FooterService implements OnModuleInit {
     return true;
   }
 
+  /** Saves the footer's own fields; answers its id. */
   private async saveFooter(
     tx: Prisma.TransactionClient,
     input: FooterInput,
     outcome: Outcome,
-  ) {
-    const footer = await tx.footer.findUniqueOrThrow({
-      where: { id: input.id },
-    });
+  ): Promise<string> {
+    const footer = input.id
+      ? await tx.footer.findUniqueOrThrow({ where: { id: input.id } })
+      : ((await tx.footer.findFirst({
+          // The newest footer is the one `index` lists first.
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        })) ?? (await tx.footer.create({ data: {} })));
     const logo = input.logo && (await this.upload(input.logo));
-    if (logo && footer.logo) outcome.stale.push(footer.logo);
+    const removed = !logo && input.remove_logo === true;
+    if ((logo || removed) && footer.logo) outcome.stale.push(footer.logo);
     const data = {
       introduction: input.introduction,
       copyright: input.copyright,
-      ...(logo ? { logo } : {}),
+      ...(logo ? { logo } : removed ? { logo: null } : {}),
     };
-    await tx.footer.update({ where: { id: input.id }, data });
-    outcome.translate.push({ key: KEYS.footer, id: input.id });
+    await tx.footer.update({ where: { id: footer.id }, data });
+    outcome.translate.push({ key: KEYS.footer, id: footer.id });
+    return footer.id;
   }
 
   private async saveSocial(
@@ -143,6 +149,7 @@ export class FooterService implements OnModuleInit {
           footerId,
           icon: await this.upload(input.icon as UploadedFile),
           url: input.url,
+          name: input.name,
         },
       });
       return;
@@ -159,7 +166,7 @@ export class FooterService implements OnModuleInit {
     if (icon) outcome.stale.push(row.icon);
     await tx.socialMedia.update({
       where: { id: row.id },
-      data: { url: input.url, ...(icon ? { icon } : {}) },
+      data: { url: input.url, name: input.name, ...(icon ? { icon } : {}) },
     });
   }
 
@@ -345,7 +352,9 @@ export class FooterService implements OnModuleInit {
 }
 
 function references(input: FooterInput): Reference[] {
-  const refs: Reference[] = [{ path: 'id', table: 'footer', id: input.id }];
+  const refs: Reference[] = input.id
+    ? [{ path: 'id', table: 'footer', id: input.id }]
+    : [];
   input.social_media?.forEach((social, i) => {
     if (social.id) {
       refs.push({

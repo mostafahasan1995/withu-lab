@@ -1,8 +1,11 @@
 import { Module } from '@nestjs/common';
+import { HostResponseModule } from '../chat/host-response.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { PricingModule } from '../pricing/pricing.module';
 import { BlockedDateService } from './blocked-dates/blocked-date.service';
 import { BlockedDatesController } from './blocked-dates/blocked-dates.controller';
+import { BusinessCalendarController } from './calendar/business-calendar.controller';
+import { BusinessCalendarService } from './calendar/business-calendar.service';
 import { CatalogTranslation } from './common/catalog-translation';
 import { MediaService } from './common/media.service';
 import { OptionalOrdinary } from './common/optional-ordinary.service';
@@ -51,7 +54,7 @@ import { UnitReadService } from './units/unit-read.service';
  * `discount_price` comes from `UNIT_PRICE_QUOTER`, provided by `PricingModule`.
  */
 @Module({
-  imports: [NotificationsModule, PricingModule],
+  imports: [NotificationsModule, PricingModule, HostResponseModule],
   controllers: [
     // Unit search and public views
     PublicUnitsController,
@@ -72,6 +75,8 @@ import { UnitReadService } from './units/unit-read.service';
     BusinessPricesController,
     AdminPricesController,
     BlockedDatesController,
+    // Business calendar
+    BusinessCalendarController,
   ],
   providers: [
     CatalogTranslation,
@@ -90,6 +95,7 @@ import { UnitReadService } from './units/unit-read.service';
     PropertyService,
     PriceService,
     BlockedDateService,
+    BusinessCalendarService,
     SortService,
     CategoryService,
     TypeService,

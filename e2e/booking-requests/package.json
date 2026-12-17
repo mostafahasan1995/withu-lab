@@ -1,0 +1,14 @@
+{
+  "name": "withu-lab-booking-requests-e2e",
+  "private": true,
+  "description": "Browser end-to-end test of the owner's booking requests (accept / refuse) and the guest's My Bookings (pay now, countdown, payment result windows, the 24 h deadline) on the web app and the real backend.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.15.0",
+    "pg": "^8.16.0"
+  }
+}

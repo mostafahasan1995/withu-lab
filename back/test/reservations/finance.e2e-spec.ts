@@ -78,7 +78,7 @@ describe('Payment methods, payout methods, payments due and statements (e2e)', (
       res.body.data.paymentMethods.map((row: Json) => row.name).sort(),
     ).toEqual(['Bank', 'Cash', 'DeferredPayment', 'Network']);
     expect(res.body.data.banks).toEqual([
-      { id: expect.any(String), account_name: 'Main account' },
+      { id: expect.any(String), account_name: 'Main account', bank_name: null },
     ]);
   });
 

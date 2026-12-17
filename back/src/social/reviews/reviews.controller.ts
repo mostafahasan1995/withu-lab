@@ -17,7 +17,12 @@ import type { PageRequest } from '../../common/pagination/paginate';
 import { UseValidationStyle } from '../../common/validation/validation-style.decorator';
 import type { User, UserOrdinary } from '../../generated/prisma/client';
 import { BusinessReviewsService } from './business-reviews.service';
-import { AddUnitReviewDto, BusinessReviewDto } from './review.dto';
+import {
+  AddUnitReviewDto,
+  BusinessReviewDto,
+  StayReviewDto,
+} from './review.dto';
+import { StayReviewsService } from './stay-reviews.service';
 import {
   type OwnerReviewQuery,
   UnitReviewsService,
@@ -29,6 +34,7 @@ export class ReviewsController {
   constructor(
     private readonly unitReviews: UnitReviewsService,
     private readonly businessReviews: BusinessReviewsService,
+    private readonly stayReviews: StayReviewsService,
   ) {}
 
   @Get('unitReviews')
@@ -73,8 +79,28 @@ export class ReviewsController {
   @Get('ordinaries/review')
   @OrdinaryAuth()
   @ResponseMessage('Data displayed successfully')
-  tenantList(@CurrentUser() tenant: UserOrdinary, @Page() page: PageRequest) {
-    return this.unitReviews.tenantList(tenant.id, page);
+  tenantList(
+    @CurrentUser() tenant: UserOrdinary,
+    @Page() page: PageRequest,
+    @Query('search') search?: string,
+  ) {
+    return this.unitReviews.tenantList(tenant.id, page, search);
+  }
+
+  /**
+   * «قيّم إقامتك»: the guest rates one of their finished bookings, the unit and the host together
+   * (once per booking). 404 not the caller's, 422 not finished, 409 already reviewed.
+   */
+  @Post('ordinaries/reservation/:id/review')
+  @OrdinaryAuth()
+  @UseValidationStyle('laravel')
+  @ResponseMessage('Data created successfully')
+  reviewStay(
+    @CurrentUser() tenant: UserOrdinary,
+    @Param('id') id: string,
+    @Body() dto: StayReviewDto,
+  ) {
+    return this.stayReviews.review(tenant.id, id, dto);
   }
 
   @Post('ordinaries/business_review')

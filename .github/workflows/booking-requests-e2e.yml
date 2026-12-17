@@ -1,0 +1,143 @@
+# Browser end-to-end test of the booking requests (design A-12) and the guest's "حجوزاتي" (design
+# "user bookings"): the owner accepts a request (confirmation) and its card waits for the payment with
+# the server's countdown; the guest sees "ادفع الآن" and the countdown, pays the deposit in the
+# "اتمام الدفع" window through the fake payment provider (the test signs its webhook and follows the
+# return URL back to "حجوزاتي") and gets the confirming and confirmed windows; the owner sees «مقبول».
+# The owner refuses with a reason (the designed dialog) and both sides see «ملغي»; the backend's
+# accept refusals in Arabic; a failed payment, its window and the retry; the 24 h deadline passing
+# (moved into the past in the database) and the backend's unpaid job cancelling the booking; English
+# and phone width. The real backend (Postgres + Redis, seeded, fake env, OTP 0000) and the web app,
+# driven by Playwright in Arabic at 1440 px. Screenshots, videos, traces and the HTML report are
+# uploaded as artifacts.
+name: booking-requests-e2e
+
+on:
+  push:
+    paths:
+      - "back/**"
+      - "front/**"
+      - "e2e/booking-requests/**"
+      - ".github/workflows/booking-requests-e2e.yml"
+  pull_request:
+    paths:
+      - "back/**"
+      - "front/**"
+      - "e2e/booking-requests/**"
+      - ".github/workflows/booking-requests-e2e.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: booking-requests-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+  NEXT_TELEMETRY_DISABLED: "1"
+  TURBO_TELEMETRY_DISABLED: "1"
+  API_PORT: "4000"
+  DATABASE_URL: postgresql://withu:withu@localhost:5432/withu?schema=public
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: withu
+          POSTGRES_USER: withu
+          POSTGRES_PASSWORD: withu
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U withu -d withu" --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7.4.11-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: back/.nvmrc
+          cache: npm
+          cache-dependency-path: back/package-lock.json
+
+      - name: backend - install, db:setup, seed
+        working-directory: back
+        run: |
+          cp .env.ci.example .env
+          sed -i -e "s/^PORT=.*/PORT=$API_PORT/" -e "s#^STORAGE_PUBLIC_URL=.*#STORAGE_PUBLIC_URL=http://localhost:$API_PORT/uploads#" .env
+          npm ci --no-audit --no-fund
+          npm run db:setup
+          npm run seed
+      - name: backend - start
+        working-directory: back
+        run: |
+          nohup node --env-file=.env dist/main > /tmp/api.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -fsS "http://localhost:$API_PORT/health" && { echo; echo "API up after ${i}s"; exit 0; }
+            sleep 1
+          done
+          cat /tmp/api.log; exit 1
+
+      - name: front - install and build web
+        working-directory: front
+        run: |
+          corepack enable pnpm
+          pnpm install --frozen-lockfile
+          pnpm exec turbo run build --filter="@withu/web..."
+      - name: front - start web (:3000)
+        working-directory: front
+        run: |
+          dir=apps/web/.next/standalone
+          cp -r apps/web/.next/static $dir/apps/web/.next/static
+          [ ! -d apps/web/public ] || cp -r apps/web/public $dir/apps/web/public
+          (cd $dir && NODE_ENV=production PORT=3000 HOSTNAME=127.0.0.1 \
+            API_URL=http://localhost:$API_PORT APP_URL=http://localhost:3000 \
+            STORAGE_URL=http://localhost:$API_PORT/uploads \
+            SESSION_SECRET=ci-fake-web-session-secret-not-real-0123456789 \
+            nohup node apps/web/server.js > /tmp/web.log 2>&1 &)
+          for i in $(seq 1 60); do curl -fsS http://localhost:3000/healthz > /dev/null && exit 0; sleep 1; done
+          cat /tmp/web.log; exit 1
+
+      - name: playwright - install
+        working-directory: e2e/booking-requests
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: playwright - booking requests scenarios
+        working-directory: e2e/booking-requests
+        env:
+          WEB_URL: http://localhost:3000
+          API_URL: http://localhost:4000
+          OTP_FIXED_CODE: "0000"
+          # The fake gateway's webhook secret of back/.env.ci.example (a fake value).
+          PAYMENT_WEBHOOK_SECRET: ci-fake-payment-webhook-secret
+        # The deadline scenario runs the backend's unpaid job once with back/dist and back/.env
+        # (tests/unpaid-job.cjs) instead of waiting for its next quarter hour.
+        run: npx playwright test
+
+      - name: upload - screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: booking-requests-screenshots
+          path: |
+            e2e/booking-requests/shots/
+            e2e/booking-requests/videos/
+          if-no-files-found: warn
+      - name: upload - playwright report, videos and traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: booking-requests-playwright-report
+          path: |
+            e2e/booking-requests/playwright-report/
+            e2e/booking-requests/test-results/
+          if-no-files-found: warn
+      - name: logs
+        if: always()
+        run: |
+          for f in api web; do echo "===== $f"; tail -n 120 /tmp/$f.log || true; done

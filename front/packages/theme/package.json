@@ -9,6 +9,7 @@
   "exports": {
     "./tokens.css": "./tokens.css",
     "./tailwind.css": "./tailwind.css",
+    "./admin-themes.css": "./admin-themes.css",
     "./config": "./src/theme.config.ts",
     "./fonts": "./src/fonts.ts",
     "./logo": "./src/logo.tsx"

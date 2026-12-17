@@ -20,6 +20,8 @@ model User {
   companyName                 String?             @map("company_name")
   email                       String?
   commercialRegistrationNo    String?             @map("commercial_registration_no")
+  /// City chosen at the web provider sign-up (`business/register`); null for older accounts.
+  cityId                      String?             @map("city_id") @db.Uuid
   about                       String?
   identityResidence           String?             @unique @map("identity_residence")
   identityType                IdentityType?       @map("identity_type")
@@ -40,6 +42,7 @@ model User {
   createdAt                   DateTime            @default(now()) @map("created_at")
   updatedAt                   DateTime            @updatedAt @map("updated_at")
 
+  city                     City?                     @relation(fields: [cityId], references: [id], onDelete: NoAction)
   // catalog
   properties               Property[]
   services                 Service[]
@@ -90,6 +93,7 @@ model User {
   // hr
   employees                Employee[]
   settingsHr               SettingsHr[]
+  hrSettingsFiles          HrSettingsFile[]
   employeeRewards          EmployeeReward[]
   socialInsurancePlans     SocialInsurancePlan[]
   employeeDiscounts        EmployeeDiscount[]
@@ -103,6 +107,7 @@ model User {
   tempMedia                TempMedia[]
 
   @@index([email])
+  @@index([cityId])
   @@map("users")
 }
 
