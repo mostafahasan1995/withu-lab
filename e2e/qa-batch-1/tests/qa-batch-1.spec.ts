@@ -67,6 +67,9 @@ async function unitOf(title: string, values: Json, property = PROPERTY_NAME) {
     description: "وحدة لاختبار إصلاحات الدفعة الأولى.",
     is_complete: true,
     reservation_status: "available",
+    // A complete unit has its check-in and check-out times (QA batch 2, B4).
+    access_time: "16:00",
+    leaving_time: "12:00",
     reservation_type: "auto",
     num_unit: "101",
     num_person_guest: 4,
