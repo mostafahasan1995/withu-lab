@@ -421,7 +421,7 @@ test("1. the booking page v2: header, parties, unit, chips, grouped rent, money 
   await expect(a.locator('[data-field="property"]')).toHaveText(PROPERTY);
   await expect(a.locator('[data-field="unit"]')).toHaveText(UNIT_NIGHT);
   await expect(a.locator('[data-field="unit-number"]')).toHaveText("9");
-  await expect(a.locator('[data-field="source"]')).toHaveText("حجز استقبال");
+  await expect(a.locator('[data-field="source"]')).toHaveText("استقبال"); // reception-booking-v2 renamed the source «حجز استقبال» -> «استقبال»
   await expect(a.locator('[data-field="unit-address"]')).toHaveText("الرياض، شارع العليا");
   await expect(a).not.toContainText("نوع الحجز");
   await expect(a.locator('[data-field="check-in"]')).toHaveText(plusDays(10));

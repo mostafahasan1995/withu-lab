@@ -412,7 +412,8 @@ test("4. book for someone else: the gift form, the gift in the database, a cance
   await expect(form.locator("[data-field-error]")).toHaveCount(2);
   await snapOf(page.locator('[data-card="gift"]'), "gift-errors");
 
-  const giftPhone = `5${STAMP}9`;
+  // Not phones.e (05…9): since QA batch 2 both are stored as 9665…, the gift would find that account.
+  const giftPhone = `5${STAMP}4`;
   const identity = `1${STAMP}12`;
   await form.locator('input[name="gift-name"]').fill("محمد علي");
   await form.locator('input[name="gift-company"]').fill("شركة النخيل");
@@ -441,7 +442,7 @@ test("5. errors: an expired price is refreshed, a unit someone else just booked"
   const choice: Choice = { mode: "day", from: addDays(today, 60), to: addDays(today, 62), adults: 2 };
   await signInUser(page, phones.e, checkoutPath(s.main, choice));
   await expectPrice(page, await apiQuote(s.main, choice));
-  const guest = await one("SELECT id FROM user_ordinaries WHERE phone = $1", [phones.e]);
+  const guest = await one("SELECT id FROM user_ordinaries WHERE phone = $1", [`966${phones.e.slice(1)}`]);
   const latest = () =>
     one("SELECT id FROM reservation_prices WHERE owner_id = $1 ORDER BY created_at DESC LIMIT 1", [guest.id]);
   const snapshot = await latest();

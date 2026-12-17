@@ -192,7 +192,8 @@ test("hub: title, breadcrumb, the three cards and the sidebar entry", async ({ p
   // Sidebar: "المخزون" group open, "اعدادات المنتجات" right after "المستودعات", current.
   const group = page.locator('aside [data-nav-group="inventory"]');
   await expect(group).toHaveAttribute("open", "");
-  await expect(group.locator("a")).toHaveText(["المستودعات", "اعدادات المنتجات"]);
+  // QA B18 (qa-batch-3) added «المنتجات» (the products list) between them.
+  await expect(group.locator("a")).toHaveText(["المستودعات", "المنتجات", "اعدادات المنتجات"]);
   await expect(sideLink(page, HUB)).toHaveAttribute("aria-current", "page");
   // No entries for the pages without a design.
   await expect(page.locator("aside")).not.toContainText("الوثائق");
