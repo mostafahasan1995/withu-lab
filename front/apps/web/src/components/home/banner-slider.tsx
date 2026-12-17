@@ -149,8 +149,11 @@ export function BannerSlider({ slot, banners, priority, className }: Props) {
                 <span className="absolute inset-0 bg-scrim/45" />
               </div>
 
-              <div className="flex max-w-[24rem] flex-col items-start px-5 pt-8 pb-[3.875rem] sm:ps-[2.125rem] sm:pe-8">
-                <h2 className="text-[1.25rem] leading-[1.5rem] font-bold" data-slide-title>
+              <div className="flex flex-col items-start px-5 pt-8 pb-[3.875rem] sm:ps-[2.125rem] sm:pe-8">
+                <h2
+                  className="max-w-[23.75rem] text-[1.125rem] leading-[1.5rem] font-bold"
+                  data-slide-title
+                >
                   {banner.title.map((line, n) => (
                     <span key={n} className="block">
                       {line.map((run, r) =>
@@ -167,7 +170,7 @@ export function BannerSlider({ slot, banners, priority, className }: Props) {
                 </h2>
                 {banner.description ? (
                   <p
-                    className="mt-[1.125rem] line-clamp-3 text-[0.6875rem] leading-[1.375rem] font-bold"
+                    className="mt-[1.125rem] line-clamp-3 max-w-[23.75rem] text-[0.625rem] leading-[1.375rem] font-bold"
                     data-slide-description
                   >
                     {banner.description}
@@ -180,7 +183,7 @@ export function BannerSlider({ slot, banners, priority, className }: Props) {
                       ? { target: "_blank", rel: "noopener noreferrer" }
                       : {})}
                     data-slide-button
-                    className="mt-2 inline-flex h-7 items-center justify-center rounded-lg bg-primary px-[1.3125rem] text-[0.625rem] font-bold whitespace-nowrap text-primary-foreground transition-colors duration-(--duration-fast) hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-overlay-foreground focus-visible:outline-none"
+                    className="mt-2 inline-flex h-7 items-center justify-center rounded-lg bg-primary px-[1.3125rem] text-[0.5625rem] font-bold whitespace-nowrap text-primary-foreground transition-colors duration-(--duration-fast) hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-overlay-foreground focus-visible:outline-none"
                   >
                     {banner.button.text}
                     {banner.button.external ? (
