@@ -8,8 +8,10 @@ import {
   imageError,
   MAX_IMAGE_BYTES,
   moveId,
+  oneLineBreak,
   orderLabel,
   parseBannersQuery,
+  plainTitle,
   safeBack,
   sameOrder,
   toBanner,
@@ -65,6 +67,21 @@ describe("banner rows", () => {
     expect(moveId(order, "x", 0)).toBe(order);
     expect(sameOrder(order, ["a", "b", "c", "d"])).toBe(true);
     expect(sameOrder(order, ["b", "a", "c", "d"])).toBe(false);
+  });
+});
+
+describe("banner title (the site's orange words and line break)", () => {
+  it("shows a title as one plain line: no stars, the line break a space", () => {
+    expect(plainTitle("مكانك المفضل\nقد يكون *أقرب مما تتخيل.*")).toBe(
+      "مكانك المفضل قد يكون أقرب مما تتخيل.",
+    );
+    expect(plainTitle("لحظات تستحق أن تعيشها")).toBe("لحظات تستحق أن تعيشها");
+  });
+
+  it("keeps one line break at most in the field", () => {
+    expect(oneLineBreak("مكانك المفضل\nقد يكون")).toBe("مكانك المفضل\nقد يكون");
+    expect(oneLineBreak("a\r\nb\nc\n")).toBe("a\nb c ");
+    expect(oneLineBreak("بدون سطر")).toBe("بدون سطر");
   });
 });
 

@@ -72,6 +72,7 @@ describe("user dashboard nav", () => {
     expect(accountNav.map((entry) => entry.key)).toEqual([
       "bookings",
       "reviews",
+      "favorites",
       "settingsSection",
       "personal",
       "security",

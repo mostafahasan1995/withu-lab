@@ -23,6 +23,7 @@
   "size_string": "The {attribute} must be {size} characters.",
   "exists": "The selected {attribute} is invalid.",
   "unique": "The {attribute} has already been taken.",
+  "favorite_list_name_taken": "You already have a list with this name. Choose another name.",
   "size_array": "The {attribute} must contain {size} items.",
   "between_numeric": "The {attribute} must be between {min} and {max}.",
   "date_format": "The {attribute} does not match the format {format}.",

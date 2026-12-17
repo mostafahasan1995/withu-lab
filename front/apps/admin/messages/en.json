@@ -293,45 +293,74 @@
     },
     "bookings": {
       "title": "Bookings",
-      "subtitle": "Search bookings and follow their status and details.",
-      "search": {
-        "label": "Search bookings",
-        "placeholder": "Booking number, guest name, phone or unit"
-      },
-      "filters": {
-        "label": "Filter bookings",
-        "status": "Status",
-        "all": "All",
-        "from": "Check-in from",
-        "to": "Check-out by",
-        "apply": "Apply",
-        "clear": "Clear filters"
-      },
-      "columns": {
-        "booking": "Guest / booking",
-        "unit": "Unit",
-        "checkIn": "Check-in",
-        "checkOut": "Check-out",
-        "duration": "Length",
-        "amount": "Amount",
-        "status": "Status",
-        "details": "Details"
-      },
-      "view": "View details of booking {code}",
       "results": "{from}–{to} of {total}",
-      "searchLimited": "Text search covers the latest {count} bookings only. Narrow the results by status or date.",
+      "loading": "Loading bookings…",
+      "currency": "SAR",
+      "notShown": "Not shown",
+      "toolbar": {
+        "label": "Search bookings",
+        "search": "Search by booking number or tenant name",
+        "sort": "Order",
+        "apply": "Search",
+        "sorts": {
+          "latest": "Newest first",
+          "oldest": "Oldest first"
+        }
+      },
+      "status": {
+        "accept": "Accepted",
+        "pending": "Pending",
+        "payment_pending": "Awaiting payment",
+        "cancel": "Cancelled"
+      },
+      "card": {
+        "guest": "Tenant:",
+        "kind": "Property type",
+        "day": "Booking date",
+        "expand": "Show details of booking {code}",
+        "collapse": "Hide details of booking {code}"
+      },
+      "menu": {
+        "label": "Options of booking {code}",
+        "details": "Details",
+        "cancel": "Cancel",
+        "delete": "Delete",
+        "cancelled": "The booking is cancelled",
+        "cancelFirst": "Cancel the booking first"
+      },
+      "confirm": {
+        "close": "Close",
+        "dismiss": "Cancel",
+        "confirm": "Confirm",
+        "working": "Working…",
+        "cancel": {
+          "title": "Are you sure you want to cancel?",
+          "body": "You cannot restore this booking after cancelling it!"
+        },
+        "delete": {
+          "title": "Are you sure you want to delete?",
+          "body": "You cannot restore this booking after deleting it!"
+        }
+      },
+      "errors": {
+        "session": "Your session ended. Sign in again.",
+        "not_found": "This booking was not found.",
+        "rate_limited": "Too many requests. Wait a moment and try again.",
+        "unavailable": "Could not reach the server. Try again.",
+        "backend": "The request could not be completed. Try again."
+      },
       "empty": {
         "title": "No bookings yet.",
         "body": "Bookings show up here as soon as they arrive.",
-        "filteredTitle": "No bookings match.",
-        "filteredBody": "Try another search or other filters."
+        "filteredTitle": "No matching bookings.",
+        "filteredBody": "Try another booking number or name.",
+        "clear": "Show all bookings"
       },
       "error": {
-        "title": "Bookings could not be loaded.",
-        "body": "Something went wrong while reaching the server. Please try again.",
+        "title": "Could not load the bookings.",
+        "body": "Something went wrong while contacting the server. Try again.",
         "retry": "Try again"
       },
-      "loading": "Loading bookings…",
       "pagination": {
         "label": "Booking pages",
         "previous": "Previous",
@@ -339,56 +368,110 @@
         "page": "Page {page}"
       },
       "duration": {
-        "nights": "{count, plural, one {# night} other {# nights}}",
+        "days": "{count, plural, one {# day} other {# days}}",
         "hours": "{count, plural, one {# hour} other {# hours}}"
       },
+      "rentTypes": {
+        "day": "Daily",
+        "hour": "Hourly"
+      },
       "source": {
-        "with_u": "Online (With U)",
+        "with_u": "withU",
         "reception": "Reception booking"
       },
-      "guestType": {
-        "individual": "Individual",
-        "company": "Company"
+      "methods": {
+        "Cash": "Cash",
+        "Bank": "Bank transfer",
+        "Network": "Card terminal",
+        "DeferredPayment": "Deferred",
+        "CreditCard": "Credit card",
+        "Stc": "STC Pay"
       },
-      "drawer": {
-        "title": "Booking details",
-        "close": "Close details",
-        "loading": "Loading details…",
+      "expanded": {
+        "finalPrice": "Total price",
+        "guest": "Tenant information",
+        "rentType": "Booking type",
+        "guestName": "Tenant name",
+        "identity": "ID / residence",
+        "nationality": "Nationality",
+        "address": "Address",
+        "phone": "Phone number",
+        "missing": "Not available",
+        "unit": "Unit information",
+        "property": "Property name",
+        "unitTitle": "Unit title",
+        "duration": "Booking length",
+        "checkIn": "Check-in date",
+        "checkOut": "Check-out date",
+        "payment": "Payment information",
+        "method": "Payment method",
+        "source": "Booking source",
+        "total": "Subtotal",
+        "tax": "Tax amount",
+        "received": "Amount received",
+        "remaining": "Remaining",
+        "location": "Property location",
+        "building": "House number",
+        "zipCode": "Postal code",
+        "map": "Location of {place} on the map",
+        "enlargeMap": "Enlarge map",
         "notFound": "This booking was not found.",
-        "error": "The booking details could not be loaded.",
-        "retry": "Try again",
-        "sections": {
-          "stay": "Stay",
-          "guest": "Guest",
-          "property": "Property",
-          "payment": "Payment"
-        },
-        "fields": {
-          "checkIn": "Check-in",
-          "checkOut": "Check-out",
-          "duration": "Length",
-          "adults": "Companions",
-          "children": "Children",
-          "source": "Booking source",
-          "name": "Name",
-          "phone": "Phone",
-          "email": "Email",
-          "type": "Customer type",
-          "units": "Units",
-          "property": "Property",
-          "city": "City",
-          "address": "Address",
-          "lessor": "Lessor",
-          "lessorPhone": "Lessor phone",
-          "total": "Rent",
-          "discount": "Discount",
-          "tax": "Tax",
-          "insurance": "Insurance",
-          "final": "Total",
-          "received": "Paid",
-          "remaining": "Remaining",
-          "createdAt": "Created on"
-        }
+        "error": "Could not load the booking details."
+      },
+      "page": {
+        "title": "Booking details",
+        "metaTitle": "Booking {code}",
+        "print": "Print",
+        "error": "Could not load the booking.",
+        "number": "Booking number",
+        "qr": "QR code of booking {code}",
+        "lessor": "Lessor",
+        "guest": "Tenant information",
+        "commercialRegister": "Commercial registration no.",
+        "taxNumber": "Tax number",
+        "identity": "ID / residence",
+        "nationality": "Nationality",
+        "phone": "Phone number",
+        "address": "Address",
+        "unit": "Unit information",
+        "property": "Property name",
+        "unitTitle": "Unit title",
+        "unitNumber": "Unit number",
+        "source": "Booking source",
+        "from": "Booking starts",
+        "to": "To",
+        "features": "Unit features",
+        "none": "None",
+        "rent": "Rent details",
+        "noRent": "No rent details.",
+        "description": "Description",
+        "rentValue": "Rent",
+        "lineTotal": "Total",
+        "summary": "Financial summary",
+        "final": "Total",
+        "discount": "Discount",
+        "tax": "Tax",
+        "taxRate": "Tax {rate}%",
+        "insurance": "Insurance",
+        "received": "Amount received",
+        "remaining": "Remaining",
+        "terms": "Terms and cancellation policy",
+        "cancelPolicy": "Cancellation policy",
+        "conditions": "Terms",
+        "retry": "Try again"
+      },
+      "rentKinds": {
+        "deal": "Special offer",
+        "saturday": "Saturday",
+        "sunday": "Sunday",
+        "monday": "Monday",
+        "tuesday": "Tuesday",
+        "wednesday": "Wednesday",
+        "thursday": "Thursday",
+        "friday": "Friday",
+        "other_days": "Other days",
+        "hours": "Hours",
+        "service": "Service"
       }
     },
     "settings": {

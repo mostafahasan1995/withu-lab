@@ -31,6 +31,24 @@ model UnitFavorite {
   @@map("unit_favorite")
 }
 
+/// The units a tenant opened lately (web «شوهدت مؤخراً», `POST ordinaries/recent-views` once the
+/// stay page is shown): one row per unit, `viewed_at` = the last opening of its page; only the newest
+/// 20 per tenant are kept. The old automatic "recently viewed" favorites list (status true, 10 days)
+/// is kept as it was for the apps.
+model UnitView {
+  id             String       @id @default(uuid()) @db.Uuid
+  userOrdinaryId String       @map("user_ordinary_id") @db.Uuid
+  unitId         String       @map("unit_id") @db.Uuid
+  viewedAt       DateTime     @default(now()) @map("viewed_at")
+  userOrdinary   UserOrdinary @relation(fields: [userOrdinaryId], references: [id], onDelete: Cascade)
+  unit           Unit         @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@unique([userOrdinaryId, unitId])
+  @@index([userOrdinaryId, viewedAt])
+  @@index([unitId])
+  @@map("unit_views")
+}
+
 /// Tenant review of a unit. Ratings are 0.0 - 5.0.
 model UnitReview {
   id                String       @id @default(uuid()) @db.Uuid

@@ -12,6 +12,15 @@
         "social": "<b>Explore a wide choice</b> for your next stay",
         "scroll": "Scroll to explore"
       },
+      "banners": {
+        "heading": "WithU: your next stay starts here",
+        "carousel": "carousel",
+        "slider": "Banner {number}",
+        "slide": "slide",
+        "slideOf": "{number} of {count}",
+        "goTo": "Show slide {number} of {count}",
+        "newTab": "(opens in a new tab)"
+      },
       "steps": {
         "lead": "Everything you need for a better stay, in one place.",
         "label": "Booking steps",
@@ -201,6 +210,7 @@
         "label": "Personal space menu",
         "bookings": "My bookings",
         "reviews": "My reviews",
+        "favorites": "Favourites",
         "settingsSection": "Account settings",
         "personal": "Personal info",
         "security": "Login and security",
@@ -476,6 +486,93 @@
           "title": "Deactivate your account?",
           "body": "You will be signed out and cannot sign in to this account until the admin activates it again.",
           "confirm": "Deactivate account"
+        }
+      }
+    },
+    "favorites": {
+      "title": "Favourites",
+      "savedLists": "Saved lists",
+      "listsCount": "{count, plural, =0 {No lists} one {# list} other {# lists}}",
+      "unitsCount": "{count, plural, =0 {No units} one {# unit} other {# units}}",
+      "addList": "Add list",
+      "openList": "Open the list {name}",
+      "menu": "Options of the list {name}",
+      "rename": "Rename",
+      "delete": "Delete",
+      "back": "Back to favourites",
+      "browse": "Browse stays",
+      "error": "Your favourites could not be loaded",
+      "empty": {
+        "title": "No lists yet",
+        "body": "Create a list, or tap the heart on any stay to save it to a list."
+      },
+      "recent": {
+        "title": "Recently viewed",
+        "view": "View list",
+        "subtitle": "{count, plural, one {The last unit you viewed} other {The last # units you viewed}}",
+        "none": "You have not viewed any unit yet",
+        "emptyTitle": "You have not viewed any stay yet",
+        "emptyBody": "The stays you open show up here, newest first.",
+        "error": "Your recently viewed units could not be loaded"
+      },
+      "list": {
+        "error": "This list could not be loaded",
+        "remove": "Remove {title} from the list",
+        "removed": "The unit was removed from the list.",
+        "removeFailed": "The unit could not be removed. Try again.",
+        "noNote": "No note",
+        "addNote": "Add note",
+        "editNote": "Edit",
+        "empty": {
+          "title": "This list has no units",
+          "body": "Tap the heart on any stay and choose this list to save it here."
+        }
+      },
+      "popover": {
+        "title": "Add to",
+        "add": "Add to {name}",
+        "remove": "Remove from {name}",
+        "loading": "Loading…",
+        "failed": "Your lists could not be updated. Try again."
+      },
+      "dialogs": {
+        "add": {
+          "title": "Add list",
+          "subtitle": "Add a new favourites list"
+        },
+        "edit": {
+          "title": "Edit list",
+          "subtitle": "Edit the list details"
+        },
+        "nameLabel": "List name",
+        "namePlaceholder": "List name",
+        "note": {
+          "title": "Add note",
+          "editTitle": "Edit note",
+          "subtitle": "A note on the unit",
+          "label": "Note",
+          "placeholder": "Note"
+        },
+        "delete": {
+          "title": "Are you sure you want to delete the list?",
+          "body": "You cannot restore this list after deleting it!",
+          "confirm": "Confirm"
+        },
+        "save": "Save",
+        "saving": "Saving…",
+        "deleting": "Deleting…",
+        "cancel": "Cancel",
+        "close": "Close",
+        "errors": {
+          "required": "The list name is required.",
+          "tooLong": "The list name is too long: {max} characters at most.",
+          "noteTooLong": "The note is too long: {max} characters at most.",
+          "session": "Your session ended. Sign in again.",
+          "not_found": "This list no longer exists.",
+          "unavailable": "It could not be saved now. Try again.",
+          "rate_limited": "Too many requests. Wait a minute and try again.",
+          "invalid": "Check the details and try again.",
+          "backend": "It could not be saved. Try again."
         }
       }
     },

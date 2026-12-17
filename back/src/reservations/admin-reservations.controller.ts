@@ -1,9 +1,11 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
+  Post,
   Put,
   Query,
 } from '@nestjs/common';
@@ -43,6 +45,15 @@ export class AdminReservationsController {
     return this.actions.handleCancellation(dto);
   }
 
+  /** Cancels a booking now, as accepting a cancellation request does (no refund lines). */
+  @Post('cancellation/:id')
+  @HttpCode(200)
+  @ResponseMessage('The reservation has been successfully canceled')
+  async cancel(@Param('id') id: string) {
+    return orNotFound(await this.actions.cancelAsAdmin(id));
+  }
+
+  /** `search`: booking number or guest name; `sort=oldest`: oldest first (default newest). */
   @Get()
   @ResponseMessage(MSG.displayed)
   list(@Query() query: Record<string, unknown>, @Page() page: PageRequest) {
@@ -53,6 +64,8 @@ export class AdminReservationsController {
         status: filterText(query.status),
         from_date: filterText(query.from_date),
         to_date: filterText(query.to_date),
+        search: filterText(query.search),
+        sort: filterText(query.sort),
       },
       page,
     );
@@ -62,5 +75,13 @@ export class AdminReservationsController {
   @ResponseMessage(MSG.displayed)
   async show(@Param('id') id: string) {
     return orNotFound(await this.queries.show(ADMIN, id));
+  }
+
+  /** Only a cancelled booking can be deleted (soft delete), as on the lessor's route. */
+  @Delete(':id')
+  @HttpCode(200)
+  @ResponseMessage(MSG.deleted)
+  async remove(@Param('id') id: string) {
+    return orNotFound(await this.actions.removeCancelledAsAdmin(id));
   }
 }

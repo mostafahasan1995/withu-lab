@@ -89,24 +89,43 @@ export class ReservationActions {
    * The lessor's delete (business route): only a cancelled booking can be deleted (soft delete).
    * Null when it is not the lessor's; a booking that is not cancelled is refused.
    */
-  async removeCancelled(lessorId: string, id: string): Promise<true | null> {
+  removeCancelled(lessorId: string, id: string): Promise<true | null> {
+    return this.softDeleteCancelled(id, { userId: lessorId });
+  }
+
+  /** The admin's delete: the lessor's rule (only a cancelled booking, soft delete) for any booking. */
+  removeCancelledAsAdmin(id: string): Promise<true | null> {
+    return this.softDeleteCancelled(id, {});
+  }
+
+  /**
+   * The admin cancels a booking now: the same cancellation as accepting a cancellation request
+   * (units freed, promotions given back, invoices returned with no refund lines, the tenant and
+   * the lessor told). Null for an unknown id; an already cancelled booking is refused.
+   */
+  async cancelAsAdmin(id: string): Promise<true | null> {
     const found = isUuid(id)
       ? await this.prisma.reservation.findFirst({
-          where: { id, userId: lessorId, deletedAt: null },
+          where: { id, deletedAt: null },
           select: { status: true },
         })
       : null;
     if (!found) {
       return null;
     }
-    if (found.status !== 'cancel') {
-      throw fail('id', DELETE_NOT_CANCELLED);
+    if (found.status === 'cancel') {
+      throw fail(
+        'reservation_status_cancel',
+        'The reservation has already been canceled.',
+      );
     }
-    const { count } = await this.prisma.reservation.updateMany({
-      where: { id, userId: lessorId, deletedAt: null, status: 'cancel' },
-      data: { deletedAt: new Date() },
+    const outbox: Outbox = [];
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM reservations WHERE id = ${id}::uuid FOR UPDATE`;
+      await this.cancellation.cancel(tx, [id], outbox);
     });
-    return count > 0 ? true : null;
+    await this.send(outbox);
+    return true;
   }
 
   /** The lessor accepts a request: the tenant can now pay (old `accept`). */
@@ -375,6 +394,30 @@ export class ReservationActions {
   }
 
   // --- helpers
+
+  /** Soft-deletes a cancelled reservation matching `owner`; null when there is none, refused when not cancelled. */
+  private async softDeleteCancelled(
+    id: string,
+    owner: Prisma.ReservationWhereInput,
+  ): Promise<true | null> {
+    const found = isUuid(id)
+      ? await this.prisma.reservation.findFirst({
+          where: { id, deletedAt: null, ...owner },
+          select: { status: true },
+        })
+      : null;
+    if (!found) {
+      return null;
+    }
+    if (found.status !== 'cancel') {
+      throw fail('id', DELETE_NOT_CANCELLED);
+    }
+    const { count } = await this.prisma.reservation.updateMany({
+      where: { id, deletedAt: null, status: 'cancel', ...owner },
+      data: { deletedAt: new Date() },
+    });
+    return count > 0 ? true : null;
+  }
 
   private async loadForCancel(
     caller: Canceller,

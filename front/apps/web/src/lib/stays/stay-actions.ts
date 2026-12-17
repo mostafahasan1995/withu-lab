@@ -21,9 +21,7 @@ import {
  * each one only touches that user's own data (the backend reads the user from the token).
  *
  * - POST /reservation/CalculateTheReservationPrice   the quote (`reservation_source: with_u`)
- * - GET  /ordinaries/favorite/index                  the user's lists ("recently viewed" excluded)
- * - POST /ordinaries/favorite/add                    `{unit_id, favorite_id | group_name}` saves;
- *                                                    `{unit_id}` alone removes it from the lists
+ * - (saving: the favourite lists' heart, src/lib/account/favorites-actions.ts)
  * - GET  /ordinaries/ReasonComplaint                 report reasons
  * - POST /ordinaries/complaint/add                   `{unit_id, user_id (host), reason_complaint_id, complaint}`
  * - POST /ordinaries/chats                           `{unit_id, message, reservation_details}`
@@ -112,44 +110,6 @@ export type UserActionResult = { ok: true } | ({ ok: false } & (Failure | { erro
 async function userClient(locale: Locale) {
   const token = await viewerToken();
   return token ? api(locale, token) : null;
-}
-
-/** "حفظ" / "محفوظ": puts the unit in the user's first own list (a new one if needed), or out of all. */
-export async function setFavouriteAction(input: {
-  locale: string;
-  unitId: string;
-  save: boolean;
-  listName: string;
-}): Promise<UserActionResult & { saved?: boolean }> {
-  const locale = localeOf(input.locale);
-  if (!isUuid(String(input.unitId))) return { ok: false, error: "invalid" };
-  const client = await userClient(locale);
-  if (!client) return { ok: false, error: "session" };
-  const path = "/api/v1/ordinaries/favorite/add";
-  if (!input.save) {
-    const sent = await send(client, "POST", path, { unit_id: input.unitId });
-    // 404: the unit was in none of the lists, so it is not saved either way.
-    if (sent.ok || sent.status === 404) return { ok: true, saved: false };
-    return { ok: false, ...failureOf(sent.status, sent.body) };
-  }
-  const lists = await getData(client, "/api/v1/ordinaries/favorite/index", "");
-  if (!lists.ok) return { ok: false, ...failureOf(lists.status, null) };
-  const own = (Array.isArray(lists.data) ? lists.data.filter(isRow) : []).find(
-    (row) => row.status === false && typeof row.id === "string",
-  );
-  const name =
-    String(input.listName ?? "")
-      .trim()
-      .slice(0, 255) || "Favourites";
-  const sent = await send(
-    client,
-    "POST",
-    path,
-    own
-      ? { unit_id: input.unitId, favorite_id: own.id }
-      : { unit_id: input.unitId, group_name: name },
-  );
-  return sent.ok ? { ok: true, saved: true } : { ok: false, ...failureOf(sent.status, sent.body) };
 }
 
 export type ReasonsResult =

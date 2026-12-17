@@ -23,6 +23,7 @@ import { checkImage } from '../support/image-upload';
 import { closeBannerGap, rankedIds } from '../support/reorder';
 import { translatedData } from '../support/translated-data';
 import { AddBannerDto, BannerRankingDto, UpdateBannerDto } from './banner.dto';
+import { bannerTitleText } from './banner-title';
 
 export const BANNER_FOLDER = 'images/Banner';
 const KEY = 'Banners';
@@ -76,10 +77,8 @@ export class BannersService implements OnModuleInit {
     });
   }
 
-  list(page: PageRequest, search?: string) {
-    const where: Prisma.BannerWhereInput = search
-      ? { title: { contains: search, mode: 'insensitive' } }
-      : {};
+  async list(page: PageRequest, search?: string) {
+    const where = await this.titleSearch(search);
     return paginateOrAll(
       async (skip, take) =>
         this.present(
@@ -194,6 +193,28 @@ export class BannersService implements OnModuleInit {
     return this.present(
       await this.prisma.banner.findMany({ orderBy: DISPLAY_ORDER }),
     );
+  }
+
+  /**
+   * Title search of the admin list, on the title as the site shows it (`bannerTitleText`): the
+   * stars around the orange words do not count and a line break is a space, so «يكون أقرب»
+   * finds `قد يكون *أقرب مما تتخيل.*`. Case-insensitive; a search of only stars or spaces lists
+   * every banner.
+   */
+  private async titleSearch(
+    search?: unknown,
+  ): Promise<Prisma.BannerWhereInput> {
+    const term = typeof search === 'string' ? bannerTitleText(search) : '';
+    if (!term) {
+      return {};
+    }
+    const rows = await this.prisma.$queryRaw<{ id: string }[]>`
+      SELECT id FROM banners
+      WHERE strpos(
+        lower(regexp_replace(replace(title, '*', ''), '[[:space:]]+', ' ', 'g')),
+        lower(${term})
+      ) > 0`;
+    return { id: { in: rows.map((row) => row.id) } };
   }
 
   private async find(id: string): Promise<Banner> {
