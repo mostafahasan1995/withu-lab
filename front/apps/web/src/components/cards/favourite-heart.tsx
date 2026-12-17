@@ -200,10 +200,10 @@ export function FavouriteHeart({
               : "absolute end-0 top-full mt-2 max-h-80 w-64",
           )}
         >
-          <p className="shrink-0 border-b border-border px-4 py-3.5 text-start text-base font-bold text-foreground">
+          <p className="shrink-0 border-b border-border px-4 py-3 text-start text-base font-bold text-foreground">
             {t("title")}
           </p>
-          <div className="flex min-h-0 flex-col gap-0.5 overflow-y-auto p-2">
+          <div className="flex min-h-0 flex-col gap-0.5 overflow-y-auto p-1.5">
             {lists === null && !failed ? (
               <p className="px-2 py-3 text-sm text-muted-foreground" aria-live="polite">
                 {t("loading")}
@@ -219,12 +219,12 @@ export function FavouriteHeart({
                 aria-label={t(list.hasUnit ? "remove" : "add", { name: list.name })}
                 data-favourite-list={list.name}
                 data-has-unit={list.hasUnit ? "true" : "false"}
-                className="flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-start text-sm font-bold text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait"
+                className="flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2 text-start text-sm font-bold text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait"
               >
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "flex size-8 shrink-0 items-center justify-center rounded-full transition-colors",
+                    "flex size-6 shrink-0 items-center justify-center rounded-full transition-colors",
                     list.hasUnit
                       ? "bg-primary text-primary-foreground"
                       : "bg-muted text-foreground",
@@ -232,9 +232,9 @@ export function FavouriteHeart({
                   )}
                 >
                   {list.hasUnit ? (
-                    <CheckIcon className="size-4" strokeWidth={2.25} />
+                    <CheckIcon className="size-3.5" strokeWidth={2.25} />
                   ) : (
-                    <PlusIcon className="size-4" strokeWidth={1.75} />
+                    <PlusIcon className="size-3.5" strokeWidth={1.75} />
                   )}
                 </span>
                 <span className="min-w-0 truncate">{list.name}</span>

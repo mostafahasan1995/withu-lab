@@ -24,7 +24,8 @@ import {
 /**
  * The windows of «المفضلة» (design A08 -3 .. -6): «اضافة قائمة» / «تعديل قائمة» (the list name),
  * «إضافة ملاحظة» (the note of a unit in a list) and the delete confirmation. Native modal
- * <dialog>s: the page behind is inert, Esc and ✕ close them, Tab stays inside.
+ * <dialog>s: the page behind is inert, Esc and ✕ close them, Tab stays inside. They take clicks
+ * even inside the photo box of a stay card, which lets clicks through to the card link.
  */
 
 const inputClass =
@@ -112,7 +113,7 @@ function FieldDialog({
         // A click on the backdrop (the <dialog> itself, outside its box) closes it.
         if (event.target === dialog.current) dialog.current.close();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-[21.75rem] flex-col overflow-hidden rounded-2xl border border-border bg-card p-0 text-start text-card-foreground shadow-xl backdrop:bg-scrim/40 backdrop:backdrop-blur-sm open:flex"
+      className="pointer-events-auto m-auto w-[calc(100%-2rem)] max-w-[21.75rem] flex-col overflow-hidden rounded-2xl border border-border bg-card p-0 text-start text-card-foreground shadow-xl backdrop:bg-scrim/40 backdrop:backdrop-blur-sm open:flex"
     >
       <form noValidate onSubmit={submit} className="flex flex-col">
         <div className="flex items-start gap-3 border-b border-border px-5 py-4">
@@ -347,7 +348,7 @@ export function DeleteListDialog({
       onClick={(event) => {
         if (event.target === dialog.current) dialog.current.close();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-[19rem] rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-xl backdrop:bg-scrim/40 backdrop:backdrop-blur-sm"
+      className="pointer-events-auto m-auto w-[calc(100%-2rem)] max-w-[19rem] rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-xl backdrop:bg-scrim/40 backdrop:backdrop-blur-sm"
     >
       <button
         type="button"
