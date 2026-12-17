@@ -70,7 +70,7 @@ All additive; the old routes and the `Banner/active` row shape are unchanged.
 - Column `banners.sort` (int, default 0): the display order the admin sets by drag and drop. `admin/Banner/index` and `Banner/active` list by `sort`, then `created_at`, then `id`. A new banner goes last; a deleted one closes the gap. `sort` is not part of the `Banner/active` rows.
 - `num_slider` (1 or 2) is the slider of the website's home page: 1 = the big one, 2 = the small one.
 - `image`: jpeg, png, jpg, gif or webp of up to 10 MB (was 2 MB).
-- `title`: the website paints the words between stars orange and hides the stars (`قد يكون *أقرب مما تتخيل.*`) and breaks the line where the title has a line break (one at most is shown). The API stores and answers the title as typed; old clients show the stars as text.
+- `title`: the website paints the words between stars orange and hides the stars (`قد يكون *أقرب مما تتخيل.*`) and breaks the line where the title has a line break (one at most is shown). The API stores and answers the title as typed, line breaks as `\n` (a CRLF sent by a multipart form is stored as `\n`; same for `description`); old clients show the stars as text.
 
 | Method | Path | Actor | Request | Status | Success message | Notes |
 |---|---|---|---|---|---|---|

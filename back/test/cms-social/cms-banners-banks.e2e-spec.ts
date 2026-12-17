@@ -411,7 +411,8 @@ describe('CMS banners, banks and lookups (e2e)', () => {
         .post('/api/v1/admin/Banner/add')
         .set(asAdmin())
         .field({
-          title,
+          // A browser's multipart form sends the line break as CRLF.
+          title: title.replace('\n', '\r\n'),
           description: 'desc',
           name_button: 'عرض الاقامات',
           link: 'https://x.test/stays',
@@ -426,7 +427,7 @@ describe('CMS banners, banks and lookups (e2e)', () => {
       await prisma.banner.deleteMany({ where: { id } });
     });
 
-    it('stores the title as typed and serves it to the site', async () => {
+    it('stores the title with a \\n line break and serves it to the site', async () => {
       expect(
         (await prisma.banner.findUniqueOrThrow({ where: { id } })).title,
       ).toBe(title);
@@ -436,6 +437,17 @@ describe('CMS banners, banks and lookups (e2e)', () => {
       expect(
         (active.body.data as { id: string }[]).find((row) => row.id === id),
       ).toMatchObject({ title, num_slider: 2, name_button: 'عرض الاقامات' });
+    });
+
+    it('keeps \\n line breaks on update too', async () => {
+      await request(server())
+        .put(`/api/v1/admin/Banner/update/${id}`)
+        .set(asAdmin())
+        .field({ title: title.replace('\n', '\r\n'), description: 'a\r\nb' })
+        .expect(200);
+      expect(
+        await prisma.banner.findUniqueOrThrow({ where: { id } }),
+      ).toMatchObject({ title, description: 'a\nb' });
     });
 
     it('finds it by the text the site shows: no stars, the line break a space', async () => {
