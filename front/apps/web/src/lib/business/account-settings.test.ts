@@ -306,6 +306,18 @@ describe("personal information save", () => {
     });
   });
 
+  it("ignores an unset file input (0 bytes, even with a name) and saves as JSON", async () => {
+    backend.state.routes[`POST ${B}/updateProfileBusiness`] = { id: "u1" };
+    // Browsers submit an unset <input type=file> as a 0-byte File that often carries a filename.
+    const empty = new File([], "unset.bin", { type: "application/octet-stream" });
+    await expect(savePersonalAction({}, formOf({ ...filled, image: empty }))).rejects.toThrow(
+      "redirect /ar/business/settings/personal?notice=saved",
+    );
+    const call = backend.state.calls.at(-1);
+    expect(call?.body).not.toBeInstanceOf(FormData);
+    expect(call?.body).toMatchObject({ company_name: "منتجع أريج" });
+  });
+
   it("sends multipart with the image when an avatar is picked", async () => {
     backend.state.routes[`POST ${B}/updateProfileBusiness`] = { id: "u1" };
     const png = new File([new Uint8Array([1, 2, 3])], "me.png", { type: "image/png" });

@@ -204,7 +204,9 @@ export async function savePersonalAction(
   const checked = checkPersonal(values);
   if (!checked.ok) return { error: "invalid", fieldErrors: checked.fieldErrors, values, seq };
   const image = form.get("image");
-  const avatar = image instanceof File && (image.size > 0 || image.name !== "") ? image : null;
+  // An unset file input is submitted as a 0-byte File (often with a filename): only a real pick
+  // (with bytes) counts as a new avatar, otherwise the fields go as JSON (no multipart).
+  const avatar = image instanceof File && image.size > 0 ? image : null;
   if (avatar) {
     const problem = brandingProblem(avatar);
     // Reuse the branding image rule (JPEG / PNG / WebP up to 5 MB); surface it on the whole form.
@@ -221,15 +223,7 @@ export async function savePersonalAction(
   } else {
     sent = await sendData(client, "POST", UPDATE_PROFILE, checked.body);
   }
-  if (!sent.ok) {
-    // TEMP diagnostic: surface the backend's rejection body directly in the form message.
-    return {
-      ...failureOf(sent),
-      message: `DIAG ${sent.status} body=${JSON.stringify(sent.body)} sent=${JSON.stringify(checked.body)}`.slice(0, 500),
-      values,
-      seq,
-    };
-  }
+  if (!sent.ok) return { ...failureOf(sent), values, seq };
   // The view reads the profile on the same route; purge the router cache so the redirect below
   // shows the saved values (a redirect-only server action does not revalidate on its own).
   revalidatePath(`/${locale}${settingsRoutes.personal}`);

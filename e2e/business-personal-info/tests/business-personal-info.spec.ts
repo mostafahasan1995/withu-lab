@@ -123,40 +123,6 @@ test("view shows the profile, account data and about; the edit modal saves", asy
   });
   expect([200, 201]).toContain(seed.status);
 
-  // DIAGNOSTIC (separate account): replicate seed -> "save" (change company/tax/about, re-send the
-  // rest) via direct JSON to see the backend's exact response for the second update.
-  {
-    const dTok = await businessToken(`05${STAMP}88`);
-    const common = {
-      username: "د",
-      email: `d${STAMP}@mailinator.com`,
-      type_account: "company",
-      commercial_registration_no: "4030666662",
-      identity_type: "identity",
-      identity_residence: `306${STAMP}66`,
-    };
-    const dSeed = await api("POST", "business/updateProfileBusiness", dTok, {
-      ...common,
-      company_name: "منشأة د",
-      tax_number: `7${STAMP}00000`,
-      about: "x",
-    });
-    const dSave = await api("POST", "business/updateProfileBusiness", dTok, {
-      ...common,
-      company_name: "منشأة د الجديدة",
-      tax_number: `7${STAMP}11111`,
-      about: "y",
-    });
-    console.log(
-      "DIAG seed",
-      dSeed.status,
-      "save",
-      dSave.status,
-      "saveBody",
-      JSON.stringify(dSave.body).slice(0, 600),
-    );
-  }
-
   // ---------- The read view ----------
   await page.goto(PAGE);
   const view = page.locator('[data-page="business-personal"]');
