@@ -27,15 +27,18 @@ login() { # actor phone -> token
     -d "{\"phone\":\"$2\",\"code\":\"$CODE\"}" | jq -r '.data.access_token // empty'
 }
 
-echo "== login ordinary ($OPHONE) and business ($BPHONE)"
+echo "== login ordinary ($OPHONE) [the guest / signed-in user]"
 TOKEN=$(login ordinaries "$OPHONE"); [ -n "$TOKEN" ] || fail "no ordinary token"
-login business "$BPHONE" >/dev/null   # creates the business user row
-
 OID=$(psql_c "select id from user_ordinaries where phone='$OPHONE' order by created_at desc limit 1")
-BID=$(psql_c "select id from users where phone='$BPHONE' order by created_at desc limit 1")
 [ -n "$OID" ] || fail "ordinary row not found"
-[ -n "$BID" ] || fail "business row not found"
-echo "ordinary=$OID business=$BID"
+
+# Seed the business host directly: business OTP sign-up needs more than a phone (company sign-up
+# step), so it does not reliably leave a findable users row in CI. A direct insert is deterministic.
+echo "== seed the business host user"
+BID=$(psql_c "insert into users (id, phone, username, type_account, status_account, created_at, updated_at)
+  values (gen_random_uuid(), '$BPHONE', 'Chalet Host', 'business', 'active', now(), now()) returning id")
+[ -n "$BID" ] || fail "business host not seeded"
+echo "ordinary(guest)=$OID business(host)=$BID"
 
 echo "== seed a conversation with the host's opening message"
 CHAT_ID=$(psql_c "insert into chats (id, is_group, created_at, updated_at) values (gen_random_uuid(), false, now(), now()) returning id")
