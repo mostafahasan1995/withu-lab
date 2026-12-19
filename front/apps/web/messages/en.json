@@ -12,15 +12,6 @@
         "social": "<b>Explore a wide choice</b> for your next stay",
         "scroll": "Scroll to explore"
       },
-      "banners": {
-        "heading": "WithU: your next stay starts here",
-        "carousel": "carousel",
-        "slider": "Banner {number}",
-        "slide": "slide",
-        "slideOf": "{number} of {count}",
-        "goTo": "Show slide {number} of {count}",
-        "newTab": "(opens in a new tab)"
-      },
       "steps": {
         "lead": "Everything you need for a better stay, in one place.",
         "label": "Booking steps",
@@ -4621,7 +4612,7 @@
         "delete": "Delete",
         "deleteDialog": {
           "title": "Delete this product?",
-          "body": "The product leaves the lists; invoices that used it stay as they are."
+          "body": "You cannot restore the product after deleting it!"
         },
         "close": "Close",
         "confirm": "Confirm",
@@ -4639,11 +4630,12 @@
         "notice": {
           "created": "The product was added.",
           "updated": "The product changes were saved.",
-          "deleted": "The product was deleted."
+          "deleted": "The product was deleted.",
+          "imported": "The products were imported from the Excel file."
         },
         "columns": {
           "number": "ID",
-          "name": "Product name",
+          "name": "Product",
           "code": "Product code",
           "category": "Category",
           "brand": "Brand",
@@ -4651,8 +4643,10 @@
           "warehouse": "Warehouse",
           "purchasePrice": "Purchase price",
           "sellingPrice": "Selling price",
-          "quantity": "Quantity",
-          "actions": "Actions"
+          "quantity": "Current quantity",
+          "actions": "Actions",
+          "type": "Type",
+          "status": "Status"
         },
         "form": {
           "addTitle": "Add product",
@@ -4678,7 +4672,8 @@
             "forSale": "For sale",
             "sellingPrice": "Selling price (SAR)",
             "taxId": "Tax",
-            "taxType": "Tax type"
+            "taxType": "Tax type",
+            "currentQuantity": "Current quantity"
           },
           "placeholders": {
             "name": "Product name",
@@ -4692,7 +4687,8 @@
           "hints": {
             "forSale": "Shown at its selling price on sales invoices.",
             "sellingRequired": "A selling price is required because the product is for sale.",
-            "sellingOptional": "The selling price is optional while the product is not for sale."
+            "sellingOptional": "The selling price is optional while the product is not for sale.",
+            "currentQuantity": "Calculated automatically from purchase and sales invoices."
           },
           "needs": {
             "body": "To add a product you first need:",
@@ -4716,6 +4712,11 @@
             "rate_limited": "Too many requests. Wait a moment and try again.",
             "session": "Your session ended. Sign in again.",
             "choices": "Could not load the units, categories, brands and warehouses. Try again."
+          },
+          "sections": {
+            "info": "Product information",
+            "warehouse": "Warehouse and classification",
+            "prices": "Prices and tax"
           }
         },
         "deleteFailure": {
@@ -4725,6 +4726,55 @@
           "unavailable": "Could not reach the server. Try again.",
           "rate_limited": "Too many requests. Wait a moment and try again.",
           "session": "Your session ended. Sign in again."
+        },
+        "view": "View",
+        "lowStock": "Low stock",
+        "warehousesCount": "{count, plural, =0 {No warehouses} one {# warehouse} other {# warehouses}}",
+        "status": {
+          "forSale": "For sale",
+          "notForSale": "Not for sale"
+        },
+        "types": {
+          "product": "Product",
+          "combined": "Combined"
+        },
+        "excel": {
+          "export": "Export EXCEL",
+          "import": "Import EXCEL",
+          "importing": "Importing…",
+          "error": {
+            "required": "Choose an Excel file first.",
+            "type": "The file must be an Excel (xlsx) file.",
+            "size": "The file is too large.",
+            "backend": "Could not import the file. Check its contents and try again.",
+            "session": "Your session ended. Sign in again.",
+            "unavailable": "Could not reach the server. Try again."
+          }
+        },
+        "details": {
+          "title": "Product details",
+          "info": "Product information",
+          "prices": "Prices and stock",
+          "detailsText": "Details",
+          "warehouse": "Warehouse",
+          "category": "Category",
+          "brand": "Brand",
+          "unit": "Unit of measure",
+          "purchaseUnit": "Purchase unit",
+          "account": "Account",
+          "external": "External product",
+          "similar": "Similar to product",
+          "purchasePrice": "Purchase price",
+          "sellingPrice": "Selling price",
+          "tax": "Tax",
+          "taxIncluded": "Tax included",
+          "discount": "General discount",
+          "quantity": "Current quantity",
+          "alertQuantity": "Alert threshold",
+          "yes": "Yes",
+          "no": "No",
+          "close": "Close",
+          "notFound": "The product was not found"
         }
       }
     },

@@ -2,7 +2,7 @@ import { isLocale, type Locale } from "@withu/i18n";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
-import { SkeletonRows } from "@/components/shell/skeleton-rows";
+import { SkeletonRows } from "@/components/bookings/bookings-table";
 import { PendingEmpty, PendingError, PendingTable } from "@/components/properties/pending-table";
 import { UnitDialog } from "@/components/properties/unit-dialog";
 import { SettingsNotice } from "@/components/settings/notice";

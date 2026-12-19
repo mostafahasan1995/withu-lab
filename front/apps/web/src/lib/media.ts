@@ -12,8 +12,8 @@ export const MEDIA_ROUTE = "/media";
 /**
  * Storage folders the proxy serves: unit photos and the app's temp uploads (lookups too), the
  * image files of the HR settings page, the business logo and stamp (account settings), and the
- * business profile photo (the public host profile; the backend sends it on public answers), the
- * product brand images (product settings), and the banner photos of the home page's sliders.
+ * business profile photo (the public host profile; the backend sends it on public answers), and the
+ * product brand images (product settings).
  */
 export const MEDIA_PREFIXES = [
   "images/PropertySection/",
@@ -22,7 +22,6 @@ export const MEDIA_PREFIXES = [
   "images/Business/Seal/",
   "images/Business/Profile/",
   "images/ERP/Warehouse/ProductBrand/",
-  "images/Banner/",
 ] as const;
 
 /** What the proxy may answer with; anything else from the storage is refused. */

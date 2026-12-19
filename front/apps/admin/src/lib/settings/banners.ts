@@ -70,18 +70,6 @@ export function bannersOf(data: unknown): { rows: Banner[]; total: number } {
   return { rows, total };
 }
 
-/**
- * The title as the site shows it. The words between stars show orange on the site and the stars
- * are hidden; the title may break into two lines. Here (list rows, labels) it is one plain line.
- */
-export const plainTitle = (title: string) => title.replace(/\*/g, "").replace(/\s+/g, " ").trim();
-
-/** The title field keeps one line break at most: any further break becomes a space. */
-export function oneLineBreak(value: string): string {
-  const [first = "", ...rest] = value.replace(/\r\n?/g, "\n").split("\n");
-  return rest.length ? `${first}\n${rest.join(" ")}` : first;
-}
-
 /** "01", "02", … : the place of a row in the display order. */
 export const orderLabel = (index: number) => String(index + 1).padStart(2, "0");
 

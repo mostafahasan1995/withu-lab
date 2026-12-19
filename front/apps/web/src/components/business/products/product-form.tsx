@@ -70,6 +70,16 @@ const SELECT_CHOICES: Record<ProductSelectField, keyof ProductChoices> = {
   taxId: "taxes",
 };
 
+/** A titled card grouping fields into one of the design's sections (two columns from sm up). */
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-4 rounded-xl border border-border p-4 sm:p-5">
+      <h3 className="text-sm font-bold text-foreground">{title}</h3>
+      <div className="grid gap-4 sm:grid-cols-2">{children}</div>
+    </section>
+  );
+}
+
 export function ProductForm({
   id,
   productType,
@@ -268,9 +278,11 @@ function FormBody({
             </ul>
           </div>
         ) : null}
-        <div className="grid gap-4 sm:grid-cols-2">
+        {/* معلومات المنتج */}
+        <Section title={t("sections.info")}>
           {text("name")}
           {text("code")}
+          {select("categoryId")}
           <Field
             id={detailsIds.id}
             errorId={detailsIds.errorId}
@@ -289,14 +301,45 @@ function FormBody({
               className={cn(inputClass, "h-[5rem] resize-y py-2.5")}
             />
           </Field>
-          {select("categoryId")}
-          {select("brandId")}
-          {select("purchaseUnitId")}
-          {select("unitId")}
+        </Section>
+
+        {/* المستودع والتصنيف */}
+        <Section title={t("sections.warehouse")}>
           {select("warehouseId")}
-          {select("accountId")}
-          {number("purchasePrice")}
+          {select("brandId")}
+          {select("unitId")}
+          {select("purchaseUnitId")}
           {number("alertQuantity")}
+          <Field
+            id="product-currentQuantity"
+            errorId="product-currentQuantity-error"
+            label={t("fields.currentQuantity")}
+          >
+            <input
+              id="product-currentQuantity"
+              type="text"
+              inputMode="numeric"
+              dir="ltr"
+              readOnly
+              defaultValue={start.currentQuantity}
+              placeholder="0"
+              aria-describedby="product-currentQuantity-hint"
+              className={cn(inputClass, "cursor-not-allowed bg-muted/60 text-end")}
+            />
+            <span
+              id="product-currentQuantity-hint"
+              className="mt-1 block text-xs text-muted-foreground"
+            >
+              {t("hints.currentQuantity")}
+            </span>
+          </Field>
+          {select("accountId")}
+        </Section>
+
+        {/* الأسعار والضريبة */}
+        <Section title={t("sections.prices")}>
+          {number("purchasePrice")}
+          {select("taxId")}
           <label
             htmlFor="product-forSale"
             className="flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-muted/40 px-3 py-3 sm:col-span-2"
@@ -316,7 +359,6 @@ function FormBody({
             </span>
           </label>
           {number("sellingPrice")}
-          {select("taxId")}
           <Field
             id={taxTypeIds.id}
             errorId={taxTypeIds.errorId}
@@ -344,7 +386,7 @@ function FormBody({
           <p className="text-xs text-muted-foreground sm:col-span-2" data-selling-hint>
             {forSale ? t("hints.sellingRequired") : t("hints.sellingOptional")}
           </p>
-        </div>
+        </Section>
       </div>
       <div className="flex flex-wrap items-center justify-start gap-3 border-t border-border px-5 py-4 sm:px-6">
         <button

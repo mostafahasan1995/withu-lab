@@ -22,18 +22,21 @@ import { inventoryRoutes } from "./routes";
 
 export const PRODUCTS_PATH = inventoryRoutes.items;
 export const PRODUCTS_API = "/api/v1/business/ERP/Inventory/product";
+/** Excel: a GET download and a multipart upload (the owner's own products). */
+export const PRODUCTS_EXPORT_API = "/api/v1/business/exportProduct";
+export const PRODUCTS_IMPORT_API = "/api/v1/business/importProduct";
+/** Same-origin route that streams the export with the owner's bearer (locale added by the caller). */
+export const PRODUCTS_EXPORT_PATH = "/business/products/export";
 
 export const PRODUCT_COLUMNS = [
   "number",
   "name",
-  "code",
-  "category",
-  "brand",
-  "unit",
+  "type",
   "warehouse",
   "purchasePrice",
   "sellingPrice",
   "quantity",
+  "status",
 ] as const;
 export type ProductColumn = (typeof PRODUCT_COLUMNS)[number];
 export const isProductColumn = (value: unknown): value is ProductColumn =>
@@ -54,6 +57,12 @@ export type ProductRow = {
   brand: string | null;
   /** The sale unit (`product_unit`), with its short name. */
   unit: string | null;
+  /** The purchase unit (`purchase_unit`) name — for the read-only details modal. */
+  purchaseUnit: string | null;
+  /** The account name (`account_tree`) — for the details modal; null when the backend sent no name. */
+  account: string | null;
+  /** The tax label (name + rate) — for the details modal; null when the backend sent no name. */
+  taxLabel: string | null;
   warehouse: string | null;
   categoryId: string | null;
   brandId: string | null;
@@ -74,14 +83,24 @@ export type ProductRow = {
 };
 
 export type ProductFilters = { search: string | null; hide: ProductColumn[]; page: number };
-export type ProductPage = { rows: ProductRow[]; total: number; page: number; lastPage: number };
+export type ProductPage = {
+  rows: ProductRow[];
+  total: number;
+  page: number;
+  lastPage: number;
+  /** Distinct warehouses the owner has (for the card header "N مستودعات"); 0 when unknown. */
+  warehousesCount: number;
+};
 export type ProductResult = ({ state: "ok" } & ProductPage) | { state: "error" };
 
-export const PRODUCT_NOTICES = ["created", "updated", "deleted"] as const;
+export const PRODUCT_NOTICES = ["created", "updated", "deleted", "imported"] as const;
 export type ProductNotice = (typeof PRODUCT_NOTICES)[number];
 
 export type ProductDialog =
-  { type: "add" } | { type: "edit"; id: string } | { type: "delete"; id: string };
+  | { type: "add" }
+  | { type: "edit"; id: string }
+  | { type: "view"; id: string }
+  | { type: "delete"; id: string };
 
 export const PRODUCTS_PER_PAGE = 10;
 export const PRODUCT_SEARCH_MAX = 50;
@@ -114,6 +133,8 @@ export function parseProductDialog(params: SearchParams): ProductDialog | null {
   if (first(params.add) === "1") return { type: "add" };
   const edit = first(params.edit).trim();
   if (ID.test(edit)) return { type: "edit", id: edit };
+  const view = first(params.view).trim();
+  if (ID.test(view)) return { type: "view", id: view };
   const remove = first(params.delete).trim();
   return ID.test(remove) ? { type: "delete", id: remove } : null;
 }
@@ -130,6 +151,7 @@ export function productsHref(
   const dialog = extra.dialog;
   if (dialog?.type === "add") query.set("add", "1");
   if (dialog?.type === "edit") query.set("edit", dialog.id);
+  if (dialog?.type === "view") query.set("view", dialog.id);
   if (dialog?.type === "delete") query.set("delete", dialog.id);
   const text = query.toString();
   return text ? `${PRODUCTS_PATH}?${text}` : PRODUCTS_PATH;
@@ -176,6 +198,15 @@ const unitNameOf = (value: unknown): string | null => {
   return name && symbol && symbol !== name ? `${name} (${symbol})` : (name ?? symbol);
 };
 
+/** `ضريبة القيمة المضافة (15%)`: a tax's name with its rate, for the details modal. */
+const taxLabelOf = (value: unknown): string | null => {
+  if (!isRow(value)) return null;
+  const name = str(value.name);
+  const rate = num(value.rate ?? value.percentage ?? value.value);
+  if (!name) return rate === null ? null : `${rate}%`;
+  return rate === null ? name : `${name} (${rate}%)`;
+};
+
 const intOf = (value: unknown): number | null => {
   const n = num(value);
   return n === null ? null : Math.trunc(n);
@@ -196,6 +227,9 @@ export function toProductRow(raw: unknown): ProductRow | null {
     category: nameOf(raw.product_category),
     brand: nameOf(raw.product_brand),
     unit: unitNameOf(raw.product_unit),
+    purchaseUnit: unitNameOf(raw.purchase_unit),
+    account: nameOf(raw.account_tree),
+    taxLabel: taxLabelOf(raw.tax),
     warehouse: nameOf(raw.ware_house),
     categoryId: str(raw.product_category_id),
     brandId: str(raw.product_brand_id),
@@ -225,6 +259,7 @@ export function productPageOf(body: unknown): ProductPage | null {
     total: int(body.total, rows.length),
     page: int(body.current_page, 1),
     lastPage: Math.max(1, int(body.last_page, 1)),
+    warehousesCount: 0,
   };
 }
 
@@ -267,6 +302,8 @@ export type ProductValues = Record<
 > & {
   taxType: TaxType;
   forSale: boolean;
+  /** Read-only display of the stock (invoices move it); never posted. */
+  currentQuantity: string;
 };
 
 export type ProductErrorCode = "required" | "tooLong" | "number" | "integer" | "choice";
@@ -298,6 +335,7 @@ export function productValuesOf(row: ProductRow | null): ProductValues {
     alertQuantity: fixed(row?.alertQuantity ?? null),
     taxType: row?.taxType ?? "excluded",
     forSale: row?.forSale ?? false,
+    currentQuantity: fixed(row?.quantity ?? null),
   };
 }
 
@@ -404,7 +442,14 @@ export type ProductNeed = (typeof PRODUCT_NEEDS)[number];
 export const missingChoices = (choices: ProductChoices): ProductNeed[] =>
   PRODUCT_NEEDS.filter((need) => choices[need].length === 0);
 
-/** Text of a cell (prices with the currency; "-" when there is nothing). */
+/** Whether the stock is at or below the alert level (the "كمية منخفضة" badge). */
+export const isLowStock = (row: ProductRow): boolean =>
+  row.quantity !== null && row.alertQuantity !== null && row.quantity <= row.alertQuantity;
+
+/**
+ * Text of a plain cell (prices with the currency; "-" when there is nothing). The `name`, `type`,
+ * `quantity` and `status` columns carry an icon or a badge and are drawn by the table itself.
+ */
 export function productCellText(row: ProductRow, column: ProductColumn, currency: string): string {
   const money = (value: number | null) =>
     value === null ? "-" : `${amountFormat.format(value)} ${currency}`;
@@ -417,8 +462,12 @@ export function productCellText(row: ProductRow, column: ProductColumn, currency
       return row.forSale ? money(row.sellingPrice) : "-";
     case "quantity":
       return row.quantity === null ? "-" : integerFormat.format(row.quantity);
+    case "name":
+      return row.name || "-";
+    case "warehouse":
+      return row.warehouse || "-";
     default:
-      return row[column] || "-";
+      return "-";
   }
 }
 

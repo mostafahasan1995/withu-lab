@@ -86,13 +86,6 @@ describe("banners list (design banners-s)", () => {
     expect(linkTag(none, "/settings/banners")).toContain("href");
   });
 
-  it("shows a title with the site's stars and line break as one plain line", () => {
-    const starred = banner(A, "مكانك المفضل\nقد يكون *أقرب مما تتخيل.*", 1);
-    const plain = render(<BannersList rows={[starred]} total={1} q="" />);
-    expect(plain).toContain(">مكانك المفضل قد يكون أقرب مما تتخيل.</p>");
-    expect(plain).toContain('aria-label="تعديل مكانك المفضل قد يكون أقرب مما تتخيل."');
-  });
-
   it("renders in English", () => {
     const en = render(<BannersList rows={rows} total={3} q="" />, "en");
     expect(en).toContain("3 banners");
@@ -130,7 +123,7 @@ describe("banner dialogs (designs -3, -1, -2)", () => {
     const html = render(<BannerDialog banner={rows[2]!} closeHref="/settings/banners" />);
     expect(html).toContain(">تعديل</h2>");
     expect(html).toContain("تعديل بيانات البنر");
-    expect(html).toContain(">جبل</textarea>");
+    expect(html).toContain('value="جبل"');
     expect(html).toContain('value="https://withu.test/stays"');
     expect(html).toMatch(/<option value="2" selected="">2<\/option>/);
     expect(html).toContain('<input type="hidden" name="id" value="' + C + '"/>');
@@ -140,18 +133,6 @@ describe("banner dialogs (designs -3, -1, -2)", () => {
     expect(html).toContain('aria-label="حذف الصورة"');
     expect(html).toContain(">حفظ التغييرات</button>");
     expect(html).toContain("تُحفظ التعديلات بعد التأكيد");
-  });
-
-  it("takes the title in a one-line field that grows to its second line", () => {
-    const add = render(<BannerDialog banner={null} closeHref="/settings/banners" />);
-    expect(add).toMatch(
-      /<textarea id="banner-title" name="title" rows="1"[^>]*placeholder="ادخل العنوان"/,
-    );
-    const two = banner(B, "مكانك المفضل\nقد يكون *أقرب*", 1);
-    const edit = render(<BannerDialog banner={two} closeHref="/settings/banners" />);
-    expect(edit).toMatch(
-      /<textarea id="banner-title" name="title" rows="2"[^>]*>مكانك المفضل\nقد يكون \*أقرب\*<\/textarea>/,
-    );
   });
 
   it("asks before deleting", () => {

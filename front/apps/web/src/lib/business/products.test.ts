@@ -3,6 +3,7 @@ import {
   PRODUCT_COLUMNS,
   checkProduct,
   filtersOfProductsHref,
+  isLowStock,
   missingChoices,
   noProductFilters,
   parseProductDialog,
@@ -65,8 +66,8 @@ const valid = (over: Partial<ProductValues> = {}): ProductValues => ({
 
 describe("products list URL", () => {
   it("parses the search, hidden columns, page, notice and dialog", () => {
-    const f = parseProductFilters({ search: "  ماء ", hide: "code,nope,quantity", page: "3" });
-    expect(f).toEqual({ search: "ماء", hide: ["code", "quantity"], page: 3 });
+    const f = parseProductFilters({ search: "  ماء ", hide: "type,nope,quantity", page: "3" });
+    expect(f).toEqual({ search: "ماء", hide: ["type", "quantity"], page: 3 });
     expect(parseProductFilters({ page: "-2", search: "x".repeat(80) })).toMatchObject({
       page: 1,
       search: "x".repeat(50),
@@ -75,15 +76,16 @@ describe("products list URL", () => {
     expect(parseProductNotice({ notice: "hacked" })).toBeNull();
     expect(parseProductDialog({ add: "1" })).toEqual({ type: "add" });
     expect(parseProductDialog({ edit: ID })).toEqual({ type: "edit", id: ID });
+    expect(parseProductDialog({ view: ID })).toEqual({ type: "view", id: ID });
     expect(parseProductDialog({ delete: ID })).toEqual({ type: "delete", id: ID });
     expect(parseProductDialog({ edit: "../x" })).toBeNull();
   });
 
   it("builds the list href and reads it back; anything else is the plain list", () => {
-    const f = { search: "ماء", hide: ["code" as const], page: 2 };
+    const f = { search: "ماء", hide: ["type" as const], page: 2 };
     const href = productsHref(f, { notice: "updated", dialog: { type: "edit", id: ID } });
     expect(href).toBe(
-      `/business/inventory/items?search=${encodeURIComponent("ماء")}&hide=code&page=2&notice=updated&edit=${ID}`,
+      `/business/inventory/items?search=${encodeURIComponent("ماء")}&hide=type&page=2&notice=updated&edit=${ID}`,
     );
     expect(filtersOfProductsHref(productsHref(f))).toEqual(f);
     expect(filtersOfProductsHref("https://evil.example/business/inventory/items")).toEqual(
@@ -96,8 +98,8 @@ describe("products list URL", () => {
   });
 
   it("toggles columns and keeps at least one", () => {
-    expect(toggledProductColumns([], "code")).toEqual(["code"]);
-    expect(toggledProductColumns(["code", "brand"], "code")).toEqual(["brand"]);
+    expect(toggledProductColumns([], "type")).toEqual(["type"]);
+    expect(toggledProductColumns(["type", "status"], "type")).toEqual(["status"]);
     const allButName = PRODUCT_COLUMNS.filter((c) => c !== "name");
     expect(toggledProductColumns(allButName, "name")).toEqual(allButName);
   });
@@ -114,6 +116,7 @@ describe("product rows", () => {
       category: "مشروبات",
       brand: "نوفا",
       unit: "قطعة (pc)",
+      purchaseUnit: "كرتون (ctn)",
       warehouse: "المستودع الرئيسي",
       purchasePrice: 1.5,
       sellingPrice: 2.75,
@@ -141,16 +144,19 @@ describe("product rows", () => {
     expect(productPageOf([])).toBeNull();
   });
 
-  it("writes the cells: Latin amounts with the currency, '-' when empty or not for sale", () => {
+  it("writes the plain cells: Latin amounts with the currency, '-' when empty or not for sale", () => {
     const row = toProductRow(backendProduct({ count: 1250 }));
     if (!row) throw new Error("row");
     expect(productCellText(row, "number", "ر.س")).toBe("#12");
     expect(productCellText(row, "purchasePrice", "ر.س")).toBe("1.50 ر.س");
     expect(productCellText(row, "sellingPrice", "SAR")).toBe("2.75 SAR");
     expect(productCellText(row, "quantity", "SAR")).toBe("1,250");
-    expect(productCellText(row, "unit", "SAR")).toBe("قطعة (pc)");
+    expect(productCellText(row, "warehouse", "SAR")).toBe("المستودع الرئيسي");
     expect(productCellText({ ...row, forSale: false }, "sellingPrice", "SAR")).toBe("-");
-    expect(productCellText({ ...row, brand: null }, "brand", "SAR")).toBe("-");
+    expect(productCellText({ ...row, warehouse: null }, "warehouse", "SAR")).toBe("-");
+    // The stock sits at or below the alert quantity.
+    expect(isLowStock({ ...row, quantity: 5, alertQuantity: 5 })).toBe(true);
+    expect(isLowStock({ ...row, quantity: 6, alertQuantity: 5 })).toBe(false);
   });
 });
 
@@ -221,7 +227,8 @@ describe("product dialog", () => {
     form.set("forSale", "1");
     form.set("taxType", "included");
     const read = productValuesFrom(form);
-    expect(read).toEqual({ ...v, forSale: true });
+    // currentQuantity is display-only (never posted), so it comes back empty.
+    expect(read).toEqual({ ...v, forSale: true, currentQuantity: "" });
     expect(productBody(read)).toEqual({
       name: "مياه",
       code: "WATER-330",

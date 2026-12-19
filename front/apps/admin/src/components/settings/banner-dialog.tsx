@@ -1,6 +1,5 @@
 "use client";
 
-import { cn } from "@withu/ui";
 import { useLocale, useTranslations } from "next-intl";
 import { startTransition, useActionState, useState } from "react";
 import { ChevronEndIcon, PlusIcon } from "@/components/icons";
@@ -13,7 +12,6 @@ import {
   checkBanner,
   DESCRIPTION_MAX,
   emptyBannerValues,
-  oneLineBreak,
   TITLE_MAX,
   type Banner,
   type BannerField,
@@ -33,10 +31,6 @@ import { ImageField, type ImageChoice } from "./image-field";
 import { PencilIcon } from "./settings-icons";
 
 const FIRST_FIELD = "banner-slider";
-/** The fields in the dialog's order (the first one with an error gets the focus). */
-const FIELDS: BannerField[] = ["slider", "title", "description", "buttonText", "link", "image"];
-
-type FieldErrors = NonNullable<BannerFormState["fieldErrors"]>;
 
 /**
  * "اضافة بنر" (design -3) or "تعديل" (design -1). Saved with a server action; the list comes
@@ -52,33 +46,25 @@ export function BannerDialog({ banner, closeHref }: { banner: Banner | null; clo
     banner ? bannerValues(banner) : emptyBannerValues(),
   );
   const [image, setImage] = useState<ImageChoice>({ file: null, keepCurrent: editing });
-  // Errors found in the browser before sending (a wrong or too big image is never uploaded).
-  const [local, setLocal] = useState<{ seq: number; round: number; errors: FieldErrors } | null>(
-    null,
-  );
-  const [touched, setTouched] = useState<{ round: string; fields: Set<BannerField> }>({
-    round: "",
+  const [touched, setTouched] = useState<{ seq: number; fields: Set<BannerField> }>({
+    seq: 0,
     fields: new Set(),
   });
 
-  // Errors of the last check (the browser's, or the server's answer after it), minus the
-  // fields fixed since then.
+  // Errors of the last answer, minus the fields fixed since then.
   const seq = state.seq ?? 0;
-  const fromBrowser = local !== null && local.seq === seq;
-  const round = fromBrowser ? `b${local.round}` : `s${seq}`;
-  const reported: FieldErrors = fromBrowser ? local.errors : (state.fieldErrors ?? {});
   const live = checkBanner(values, { file: image.file, hasCurrent: image.keepCurrent });
-  const changed = touched.round === round ? touched.fields : new Set<BannerField>();
+  const changed = touched.seq === seq ? touched.fields : new Set<BannerField>();
   const errors = Object.fromEntries(
-    Object.entries(reported).filter(
+    Object.entries(state.fieldErrors ?? {}).filter(
       ([field]) => !changed.has(field as BannerField) || field in live,
     ),
-  ) as FieldErrors;
+  ) as BannerFormState["fieldErrors"] & object;
 
   const touch = (field: BannerField) =>
     setTouched((prev) => ({
-      round,
-      fields: new Set([...(prev.round === round ? prev.fields : []), field]),
+      seq,
+      fields: new Set([...(prev.seq === seq ? prev.fields : []), field]),
     }));
   const set = (field: keyof BannerValues) => (value: string) => {
     setValues((prev) => ({ ...prev, [field]: value }));
@@ -91,12 +77,6 @@ export function BannerDialog({ banner, closeHref }: { banner: Banner | null; clo
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const first = FIELDS.find((field) => field in live);
-    if (first) {
-      setLocal((prev) => ({ seq, round: (prev?.round ?? 0) + 1, errors: live }));
-      document.getElementById(`banner-${first}`)?.focus();
-      return;
-    }
     const form = new FormData(event.currentTarget);
     if (image.file) form.set("image", image.file, image.file.name);
     form.set("keepImage", image.keepCurrent ? "1" : "0");
@@ -165,17 +145,15 @@ export function BannerDialog({ banner, closeHref }: { banner: Banner | null; clo
             </div>
             <div className={fieldClass()}>
               {label("title")}
-              {/* One line like the design's field; it grows to a second line when the title
-                  has its line break (the site's two-line title). */}
-              <textarea
+              <input
                 id="banner-title"
                 name="title"
-                rows={values.title.includes("\n") ? 2 : 1}
+                type="text"
                 value={values.title}
-                onChange={(event) => set("title")(oneLineBreak(event.target.value))}
+                onChange={(event) => set("title")(event.target.value)}
                 placeholder={t("placeholders.title")}
                 maxLength={TITLE_MAX}
-                className={cn(inputClass, "h-auto resize-none py-[0.6875rem] leading-5")}
+                className={inputClass}
                 {...described("title")}
               />
               <FieldErrorText id="banner-title-error" error={errors.title} />

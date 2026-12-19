@@ -6,9 +6,11 @@ import {
   productPageOf,
   type ProductChoices,
   type ProductPage,
+  type ProductRow,
 } from "@/lib/business/products";
 import { navigationState } from "@/test/navigation-mock";
 import { countOf, render } from "@/test/render";
+import { ProductDetailsDialog } from "./product-details";
 import { ProductDeleteDialog, ProductDialog } from "./product-dialog";
 import { ProductsCard, ProductsError, ProductsNoticeBar, ProductsToolbar } from "./product-list";
 
@@ -18,6 +20,9 @@ vi.mock("@/lib/business/products-actions", () => ({
   saveProductAction: async () => ({}),
   deleteProductAction: async () => ({}),
 }));
+vi.mock("@/lib/business/products-excel-actions", () => ({
+  importProductsAction: async () => ({}),
+}));
 vi.mock("next/form", () => ({
   default: (props: React.ComponentProps<"form">) => <form {...props} />,
 }));
@@ -26,7 +31,7 @@ const ID = "5f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 const UNIT = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 const CATEGORY = "8f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 
-const list = productPageOf({
+const page = productPageOf({
   data: [
     {
       id: ID,
@@ -35,6 +40,7 @@ const list = productPageOf({
       details: "عبوة 330 مل",
       code: "WATER-330",
       count: 24,
+      alert_quantity: 5,
       purchase_price: "1.50",
       for_sale: true,
       selling_price: "2.75",
@@ -43,17 +49,21 @@ const list = productPageOf({
       product_category_id: CATEGORY,
       tax_type: "excluded",
       product_type: "product",
-      alert_quantity: 5,
       product_unit: { id: UNIT, name: "قطعة", symbol: "pc" },
+      purchase_unit: { id: UNIT, name: "كرتون", symbol: "ctn" },
       product_category: { id: CATEGORY, name: "مشروبات" },
       product_brand: { id: "b", name: "نوفا" },
       ware_house: { id: "w", name: "المستودع الرئيسي" },
+      account_tree: { id: "a", name: "المخزون" },
+      tax: { id: "t", name: "القيمة المضافة", rate: 15 },
     },
   ],
   total: 1,
   current_page: 1,
   last_page: 1,
 }) as ProductPage;
+/** The card header shows the owner's warehouse count. */
+const list: ProductPage = { ...page, warehousesCount: 4 };
 
 const option = (value: string, label: string) => [{ value, label }];
 const choices: ProductChoices = {
@@ -85,60 +95,71 @@ describe("sidebar inventory group", () => {
   });
 });
 
-describe("products list (QA B18)", () => {
-  it("renders the toolbar: search, columns, product settings and add", () => {
-    const html = render(<ProductsToolbar filters={{ ...noProductFilters, hide: ["code"] }} />);
+describe("products list (A19)", () => {
+  it("renders the toolbar: search, columns, Excel export/import, settings and add", () => {
+    const html = render(<ProductsToolbar filters={{ ...noProductFilters, hide: ["type"] }} />);
     expect(html).toContain('name="search"');
-    expect(html).toContain('<input type="hidden" name="hide" value="code"/>');
-    expect(countOf(html, "data-column=")).toBe(10);
+    expect(html).toContain('<input type="hidden" name="hide" value="type"/>');
+    expect(countOf(html, "data-column=")).toBe(8);
+    // Excel buttons.
+    expect(html).toContain('href="/ar/business/products/export"');
+    expect(html).toContain('data-export="products"');
+    expect(html).toContain("تصدير EXCEL");
+    expect(html).toContain('data-import-open="products"');
+    expect(html).toContain("استيراد EXCEL");
     expect(html).toContain('href="/business/inventory/products"');
     expect(html).toContain("إعدادات المنتجات");
-    expect(html).toContain('href="/business/inventory/items?hide=code&amp;add=1"');
+    expect(html).toContain('href="/business/inventory/items?hide=type&amp;add=1"');
     expect(html).not.toContain("style=");
   });
 
-  it("renders the table with every column and the row menu", () => {
+  it("renders the table with the design columns, badges and the row menu", () => {
     const html = render(<ProductsCard list={list} filters={noProductFilters} />);
     for (const head of [
       "المعرف",
-      "اسم المنتج",
-      "رمز المنتج",
-      "الفئة",
-      "العلامة التجارية",
-      "وحدة البيع",
+      "المنتج",
+      "النوع",
       "المستودع",
       "سعر الشراء",
       "سعر البيع",
-      "الكمية",
+      "الكمية الحالية",
+      "الحالة",
       "الاجراء",
     ]) {
       expect(html).toContain(head);
     }
     expect(countOf(html, "data-row=")).toBe(1);
-    for (const cell of [
-      "#12",
-      "WATER-330",
-      "مشروبات",
-      "نوفا",
-      "قطعة (pc)",
-      "1.50 ر.س",
-      "2.75 ر.س",
-    ]) {
+    for (const cell of ["#12", "مياه معدنية", "منتج", "1.50 ر.س", "2.75 ر.س", "المستودع الرئيسي"]) {
       expect(html).toContain(cell);
     }
-    expect(html).toContain("منتج واحد");
+    // Status badge (for sale) and the warehouses count in the header.
+    expect(html).toContain('data-status="for-sale"');
+    expect(html).toContain("متاح للبيع");
+    expect(html).toContain("4 مستودعات");
+    // The three row actions.
+    expect(html).toContain(`href="/business/inventory/items?view=${ID}"`);
     expect(html).toContain(`href="/business/inventory/items?edit=${ID}"`);
     expect(html).toContain(`href="/business/inventory/items?delete=${ID}"`);
     expect(html).not.toContain("style=");
   });
 
+  it("shows a low-stock badge and the not-for-sale status", () => {
+    const low: ProductRow = { ...(list.rows[0] as ProductRow), quantity: 3, forSale: false };
+    const html = render(
+      <ProductsCard list={{ ...list, rows: [low] }} filters={noProductFilters} />,
+    );
+    expect(html).toContain("كمية منخفضة");
+    expect(html).toContain('data-status="not-for-sale"');
+    expect(html).toContain("غير متاح للبيع");
+  });
+
   it("hides the chosen columns and shows the empty, filtered and error states", () => {
     const hidden = render(
-      <ProductsCard list={list} filters={{ ...noProductFilters, hide: ["code", "brand"] }} />,
+      <ProductsCard list={list} filters={{ ...noProductFilters, hide: ["warehouse", "type"] }} />,
     );
-    expect(countOf(hidden, "data-col=")).toBe(8);
-    expect(hidden).not.toContain("WATER-330");
-    const none = { rows: [], total: 0, page: 1, lastPage: 1 };
+    expect(countOf(hidden, "data-col=")).toBe(6);
+    expect(hidden).not.toContain("المستودع الرئيسي");
+    const none = { rows: [], total: 0, page: 1, lastPage: 1, warehousesCount: 0 };
     const empty = render(<ProductsCard list={none} filters={noProductFilters} />);
     expect(empty).toContain("لا توجد منتجات بعد");
     expect(empty).toContain('href="/business/inventory/items?add=1"');
@@ -152,15 +173,21 @@ describe("products list (QA B18)", () => {
     expect(render(<ProductsNoticeBar notice="created" filters={noProductFilters} />)).toContain(
       "تمت إضافة المنتج.",
     );
+    expect(render(<ProductsNoticeBar notice="imported" filters={noProductFilters} />)).toContain(
+      "تم استيراد المنتجات من ملف Excel.",
+    );
   });
 });
 
 describe("product dialogs", () => {
-  it("draws the add dialog with every field the backend requires", () => {
+  it("draws the add dialog in the design's sections with every field", () => {
     const html = render(
       <ProductDialog filters={noProductFilters} editing={false} row={null} choices={choices} />,
     );
     expect(html).toContain("إضافة منتج");
+    for (const section of ["معلومات المنتج", "المستودع والتصنيف", "الأسعار والضريبة"]) {
+      expect(html).toContain(section);
+    }
     for (const name of [
       "name",
       "code",
@@ -184,6 +211,8 @@ describe("product dialogs", () => {
       expect(html).toContain(label);
     }
     expect(html).toContain("السعر غير شامل الضريبة");
+    // The read-only current quantity (never posted).
+    expect(html).toContain('id="product-currentQuantity"');
     expect(html).not.toContain("data-product-needs");
     expect(html).not.toContain('name="id"');
     expect(html).not.toContain("style=");
@@ -224,6 +253,28 @@ describe("product dialogs", () => {
     expect(noChoices).toContain('data-state="choices"');
     const remove = render(<ProductDeleteDialog id={ID} filters={noProductFilters} />);
     expect(remove).toContain("هل أنت متأكد من حذف المنتج؟");
+    expect(remove).toContain("لا يمكنك استعادة المنتج بعد حذفه!");
     expect(remove).toContain(`value="${ID}"`);
+  });
+
+  it("draws the read-only details modal from the product", () => {
+    const row = list.rows[0] ?? null;
+    const html = render(
+      <ProductDetailsDialog row={row} filters={noProductFilters} currency="ر.س" />,
+    );
+    expect(html).toContain('data-dialog="product-details"');
+    expect(html).toContain("تفاصيل المنتج");
+    expect(html).toContain("مياه معدنية");
+    expect(html).toContain("WATER-330");
+    // Built from the row: warehouse, purchase unit, account, tax and the stock.
+    for (const value of ["المستودع الرئيسي", "كرتون (ctn)", "المخزون", "القيمة المضافة (15%)"]) {
+      expect(html).toContain(value);
+    }
+    expect(html).toContain('data-status="for-sale"');
+    // Gone product.
+    const gone = render(
+      <ProductDetailsDialog row={null} filters={noProductFilters} currency="ر.س" />,
+    );
+    expect(gone).toContain("لم يتم العثور على المنتج");
   });
 });
