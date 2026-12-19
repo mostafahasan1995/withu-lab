@@ -23,6 +23,7 @@ export const MEDIA_PREFIXES = [
   "images/Business/Profile/",
   "images/ERP/Warehouse/ProductBrand/",
   "images/Banner/",
+  "images/Chat/",
 ] as const;
 
 /** What the proxy may answer with; anything else from the storage is refused. */

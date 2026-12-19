@@ -17,6 +17,11 @@ import { isUuid } from "@/lib/business/query";
 import { cancelRefusalOf, REASON_MAX, type CancelResult } from "./bookings";
 import { getMyProfile, ordinaryClient, RESERVATIONS, UPDATE_PROFILE } from "./data";
 import {
+  deleteNotifications,
+  readAllNotifications,
+  readNotification,
+} from "./notifications-backend";
+import {
   checkPassword,
   checkProfile,
   cleanOrdinaryPhone,
@@ -207,4 +212,38 @@ export async function saveMyLocationAction(
   const sent = await send(client, "POST", UPDATE_PROFILE, checked.body);
   if (!sent.ok) return { ...formFailure(sent.status, sent.body), values, seq };
   redirect(`/${locale}${accountRoutes.location}?notice=saved`);
+}
+
+/* ---------- Notifications ---------- */
+
+export type NotifyResult = { ok: boolean };
+
+/** Click a notification row -> mark it read (`GET read/:id`). */
+export async function markNotificationReadAction(
+  locale: string,
+  id: string,
+): Promise<NotifyResult> {
+  if (!isUuid(id)) return { ok: false };
+  const client = await ordinaryClient(localeOf(locale));
+  if (!client) return { ok: false };
+  return { ok: await readNotification(client, id) };
+}
+
+/** "تعليم الكل كمقروء" -> mark every notification read (`GET readAll`). */
+export async function markAllNotificationsReadAction(locale: string): Promise<NotifyResult> {
+  const client = await ordinaryClient(localeOf(locale));
+  if (!client) return { ok: false };
+  return { ok: await readAllNotifications(client) };
+}
+
+/** "حذف المحدد" -> delete the selected notifications (`POST delete`, `{ values }`). */
+export async function deleteNotificationsAction(
+  locale: string,
+  ids: string[],
+): Promise<NotifyResult> {
+  const valid = Array.isArray(ids) ? ids.filter((id) => typeof id === "string" && isUuid(id)) : [];
+  if (!valid.length) return { ok: false };
+  const client = await ordinaryClient(localeOf(locale));
+  if (!client) return { ok: false };
+  return { ok: await deleteNotifications(client, valid) };
 }

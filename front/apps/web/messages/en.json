@@ -225,6 +225,63 @@
         "notifications": "Notifications",
         "chat": "Chats"
       },
+      "notifications": {
+        "title": "Notifications",
+        "unreadPill": "{count} unread",
+        "readAll": "Mark all as read",
+        "deleteSelected": "Delete selected",
+        "selectAll": "Select all",
+        "selectRow": "Select notification",
+        "fallbackTitle": "Notification",
+        "empty": {
+          "title": "No notifications",
+          "body": "Your notifications will appear here."
+        },
+        "error": "Couldn't load notifications"
+      },
+      "chat": {
+        "title": "Chats",
+        "searchLabel": "Search conversations",
+        "searchPlaceholder": "Search conversations",
+        "unknownParty": "User",
+        "mediaPreview": "Photo",
+        "price": "Price",
+        "currency": "SAR",
+        "read": "Seen",
+        "composerPlaceholder": "Type your message...",
+        "send": "Send",
+        "attach": "Attach a photo",
+        "removeFile": "Remove file",
+        "threadEmpty": "No messages yet",
+        "empty": {
+          "body": "No conversations yet",
+          "filtered": "No matching conversations"
+        },
+        "placeholder": {
+          "title": "Choose a conversation",
+          "body": "Pick a conversation from the list to see its messages."
+        },
+        "notFound": {
+          "title": "Conversation not found",
+          "body": "This conversation may have been deleted."
+        },
+        "error": "Couldn't load the conversation",
+        "errors": {
+          "type": "Only images are allowed (JPG or PNG).",
+          "tooBig": "The image is larger than 10 MB.",
+          "session": "Your session ended. Sign in again.",
+          "backend": "The message could not be sent. Try again."
+        },
+        "delete": {
+          "open": "Delete conversation",
+          "title": "Are you sure you want to delete the conversation?",
+          "body": "You can't restore this conversation after deleting it!",
+          "confirm": "Confirm",
+          "dismiss": "Cancel",
+          "working": "Deleting…",
+          "failed": "The conversation could not be deleted. Try again."
+        }
+      },
       "notice": {
         "saved": "Changes saved.",
         "password_updated": "Your password was updated.",

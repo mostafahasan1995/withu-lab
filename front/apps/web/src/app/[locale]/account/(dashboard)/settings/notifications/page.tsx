@@ -3,9 +3,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { SettingsTitle } from "@/components/account/account-parts";
-import { NotificationsInfo } from "@/components/business/account-settings/notifications";
-import { accountRoutes } from "@/lib/account/routes";
-import { getMyProfile } from "@/lib/account/data";
+import { MyNotifications, MyNotificationsError } from "@/components/account/my-notifications";
+import { getMyNotifications } from "@/lib/account/notifications";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -17,23 +16,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * "اشعارات" (design user-dashboard 12): where the account's messages go, as the design's
- * read-only text (the same page as the business one; no switches, the backend has no
- * notification preferences). The design's "Airbnb" reads "With U"; the phone is the user's, masked.
+ * "اشعارات" (design A11): the user's notifications inbox — the unread count, "تعليم الكل كمقروء",
+ * per-row read on click, and bulk delete of the checked rows. Reads use the signed-in user's token,
+ * so only this user's own notifications are shown; a failing backend shows the error state.
  */
 export default async function MyNotificationsPage({ params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
-  const result = await getMyProfile(locale);
+  const result = await getMyNotifications(locale);
 
   return (
     <div className="mx-auto flex max-w-[77.5rem] flex-col gap-4">
       <SettingsTitle page="notifications" />
-      <NotificationsInfo
-        phone={result.state === "ok" ? result.profile.phone : null}
-        securityHref={accountRoutes.security}
-      />
+      {result.state === "ok" ? <MyNotifications initial={result.rows} /> : <MyNotificationsError />}
     </div>
   );
 }

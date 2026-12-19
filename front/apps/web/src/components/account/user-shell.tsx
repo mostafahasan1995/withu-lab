@@ -1,6 +1,5 @@
 "use client";
 
-import { cn } from "@withu/ui";
 import Form from "next/form";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, type ReactNode } from "react";
@@ -100,15 +99,14 @@ export function UserShell({ children, signedInAs }: Props) {
           >
             <BellIcon className="size-5" />
           </Link>
-          <button
-            type="button"
-            aria-disabled="true"
-            className={cn(shellIconButton, "cursor-default")}
+          <Link
+            href={accountRoutes.chat}
+            className={shellIconButton}
             aria-label={t("topbar.chat")}
             data-topbar="chat"
           >
             <ChatIcon className="size-5" />
-          </button>
+          </Link>
         </>
       }
     >

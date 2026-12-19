@@ -103,6 +103,15 @@ jobs:
       - name: smoke - web and admin pages against the CI backend
         run: .github/scripts/e2e-smoke.sh
 
+      - name: tools - ensure psql client
+        run: command -v psql >/dev/null || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+
+      - name: scenario - notifications (design A11, API/DB)
+        run: .github/scripts/notifications-scenario.sh "http://localhost:$API_PORT"
+
+      - name: scenario - chat (design A09, API/DB)
+        run: .github/scripts/chat-scenario.sh "http://localhost:$API_PORT"
+
       - name: logs
         if: always()
         run: |

@@ -32,4 +32,11 @@ case "$got" in 30[0-9]*login*) ;; *) fail "business area should redirect a guest
 got=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' "$WEB/ar/business/properties/new")
 echo "GET $WEB/ar/business/properties/new (guest) -> $got"
 case "$got" in 30[0-9]*login*) ;; *) fail "business properties should redirect a guest to login" ;; esac
+# User dashboard routes added here (design A09 chat, A11 notifications): protected, so a guest is
+# sent to the login page. This proves the new pages are wired into the running app.
+for p in account/chat account/settings/notifications; do
+  got=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' "$WEB/ar/$p")
+  echo "GET $WEB/ar/$p (guest) -> $got"
+  case "$got" in 30[0-9]*login*) ;; *) fail "$p should redirect a guest to login" ;; esac
+done
 echo "E2E OK"
