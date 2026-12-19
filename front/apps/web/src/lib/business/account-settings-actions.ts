@@ -178,8 +178,11 @@ export async function saveBrandingAction(
 
 /**
  * "حفظ" of the personal info modal (design "معلومات شخصية"): the owner / company fields and, when
- * one was picked, the avatar (`image`). Sent as one multipart POST updateProfileBusiness. Phone
- * and city are not editable here (phone changes only through the security page's OTP flow).
+ * one was picked, the avatar (`image`). Phone and city are not editable here (phone changes only
+ * through the security page's OTP flow).
+ *
+ * The fields are sent as JSON (like the location form), which the backend accepts; only when an
+ * avatar is picked is the request multipart (the image file is a file part).
  */
 export async function savePersonalAction(
   prev: PersonalFormState,
@@ -201,10 +204,15 @@ export async function savePersonalAction(
   }
   const client = await businessClient(locale);
   if (!client) return { error: "session", values, seq };
-  const body = new FormData();
-  for (const [key, value] of Object.entries(checked.body)) body.append(key, value);
-  if (avatar) body.append("image", avatar, avatar.name);
-  const sent = await sendProfileFiles(client, body);
+  let sent: Sent;
+  if (avatar) {
+    const body = new FormData();
+    for (const [key, value] of Object.entries(checked.body)) body.append(key, value);
+    body.append("image", avatar, avatar.name);
+    sent = await sendProfileFiles(client, body);
+  } else {
+    sent = await sendData(client, "POST", UPDATE_PROFILE, checked.body);
+  }
   if (!sent.ok) return { ...failureOf(sent), values, seq };
   redirect(`/${locale}${settingsRoutes.personal}?notice=saved`);
 }
