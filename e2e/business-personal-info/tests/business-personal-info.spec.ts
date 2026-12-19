@@ -123,19 +123,30 @@ test("view shows the profile, account data and about; the edit modal saves", asy
   });
   expect([200, 201]).toContain(seed.status);
 
-  // PROBE: replicate the modal save as a direct JSON call to see the exact backend response.
-  const probe = await api("POST", "business/updateProfileBusiness", token, {
-    username: "محمد احمد",
-    email,
-    type_account: "company",
-    company_name: "منتجع أريج الجديد",
-    commercial_registration_no: "4030666666",
-    tax_number: `9${STAMP}00000`,
-    identity_type: "identity",
-    identity_residence: identity,
-    about: "probe about",
-  });
-  console.log("PROBE_STATUS", probe.status, "PROBE_BODY", JSON.stringify(probe.body));
+  // PROBE (separate account): does a direct MULTIPART updateProfileBusiness succeed, as the web
+  // sends it? Isolates whether the backend's multipart path or the web layer rejects the save.
+  {
+    const pToken = await businessToken(`05${STAMP}99`);
+    const fd = new FormData();
+    const fields: Record<string, string> = {
+      username: "بروب",
+      email: `p${STAMP}@mailinator.com`,
+      type_account: "company",
+      company_name: "منشأة بروب",
+      commercial_registration_no: "4030666661",
+      tax_number: `8${STAMP}00000`,
+      identity_type: "identity",
+      identity_residence: `206${STAMP}66`,
+      about: "probe about",
+    };
+    for (const [k, v] of Object.entries(fields)) fd.append(k, v);
+    const mp = await fetch(`${API}/api/v1/business/updateProfileBusiness`, {
+      method: "POST",
+      headers: { lang: "ar", authorization: `Bearer ${pToken}` },
+      body: fd,
+    });
+    console.log("MP_STATUS", mp.status, "MP_BODY", (await mp.text()).slice(0, 800));
+  }
 
   // ---------- The read view ----------
   await page.goto(PAGE);
