@@ -1,222 +1,168 @@
 import { describe, expect, it, vi } from "vitest";
-import { bookingRowsOf, lookupsOf, toBookingFull } from "@/lib/bookings/map";
-import { noFilters } from "@/lib/bookings/query";
-import type { BookingsList } from "@/lib/bookings/types";
-import { BOOKING_ID, listPage, lookupsData, reservationRow } from "@/test/admin-bookings";
+import { pageOf } from "@/lib/bookings/query";
+import type { BookingFilters } from "@/lib/bookings/types";
+import { mockBookings } from "@/mocks/bookings";
 import { countOf, render } from "@/test/render";
-import { BookingDetailsPage } from "./booking-details";
-import { BookingExpanded, ExpandedBody } from "./booking-expanded";
-import { BookingsCards, BookingsEmpty, BookingsError } from "./bookings-list";
-import { BookingsToolbar } from "./bookings-toolbar";
-import { PageHeading } from "./page-heading";
-import { ConfirmDialog, RowMenu } from "./row-menu";
+import { BookingDrawerBody, DrawerFrame } from "./booking-drawer";
+import { BookingsFilters } from "./bookings-filters";
+import { BookingsEmpty, BookingsError, BookingsSkeleton, BookingsTable } from "./bookings-table";
 
 vi.mock("@/i18n/navigation", () => import("@/test/navigation-mock"));
 // next/form needs the App Router; a plain form is enough for markup tests.
 vi.mock("next/form", () => ({
   default: (props: React.ComponentProps<"form">) => <form {...props} />,
 }));
-// The map is client-only (MapLibre); its place and its button label are enough here.
-vi.mock("./location-block", () => ({
-  LocationBlock: ({ label, enlarge }: { label: string; enlarge: string }) => (
-    <div data-map="true" aria-label={label}>
-      {enlarge}
-    </div>
-  ),
-}));
-vi.mock("@/lib/bookings/actions", () => ({
-  cancelBookingAction: vi.fn(),
-  deleteBookingAction: vi.fn(),
-}));
 
-const lookups = lookupsOf(lookupsData);
-const rows = bookingRowsOf(listPage, "ar", lookups);
-const list: BookingsList = { rows, total: 12, page: 1, lastPage: 2, perPage: 10 };
-const full = toBookingFull(reservationRow, "ar", lookups)!;
+const none: BookingFilters = { q: "", status: null, from: null, to: null, page: 1 };
+const list = (locale: "ar" | "en" = "ar", page = 1) => pageOf(mockBookings(locale), page);
 
-describe("toolbar", () => {
-  const html = render(<BookingsToolbar filters={{ q: "سالم", sort: "oldest", page: 3 }} />);
+describe("bookings filters", () => {
+  const html = render(<BookingsFilters filters={{ ...none, status: "pending", q: "سارة" }} />);
 
-  it("is a GET search form with the design's placeholder and the current text", () => {
+  it("has a status tab per status plus all, with the active one marked", () => {
+    expect(countOf(html, "data-status-tab=")).toBe(5);
+    expect(html).toMatch(/aria-current="page"[^>]*data-status-tab="pending"/);
+    expect(html).toContain(">بانتظار الموافقة<");
+    expect(html).toContain('href="/bookings?q=%D8%B3%D8%A7%D8%B1%D8%A9&amp;status=cancel"');
+  });
+
+  it("is a GET search form that keeps the status and shows the current values", () => {
     expect(html).toContain('action="/ar/bookings"');
     expect(html).toContain('role="search"');
-    expect(html).toContain('placeholder="البحث برقم الحجز أو اسم المستأجر"');
-    expect(html).toContain('value="سالم"');
+    expect(html).toContain('<input type="hidden" name="status" value="pending"/>');
+    expect(html).toContain('name="q"');
+    expect(html).toContain('value="سارة"');
+    expect(countOf(html, 'type="date"')).toBe(2);
+    expect(html).toContain("مسح الفلاتر");
   });
 
-  it("orders newest or oldest first, keeping the current order", () => {
-    expect(html).toContain(">الأحدث أولاً<");
-    expect(html).toMatch(/<option value="oldest" selected="">الأقدم أولاً<\/option>/);
+  it("hides the clear link without filters", () => {
+    expect(render(<BookingsFilters filters={none} />)).not.toContain("مسح الفلاتر");
   });
 });
 
-describe("cards", () => {
-  const html = render(
-    <BookingsCards list={list} filters={noFilters} expanded={null} details={null} />,
-  );
+describe("bookings table", () => {
+  const html = render(<BookingsTable list={list()} filters={none} selected={null} />);
 
-  it("shows the number, tenant, property type, booking day and total of each booking", () => {
-    expect(countOf(html, "<li data-booking=")).toBe(2);
-    expect(html).toContain("#BN000010");
-    expect(html).toContain("المستأجر:");
-    expect(html).toContain("سالم السالم");
-    expect(html).toContain(">شقة سكنية<");
-    expect(html).toContain("2026-11-23");
-    expect(html).toMatch(/data-amount="true"[^>]*>4,516<span[^>]*>SAR<\/span>/);
+  it("lists one page with status chips, amounts and stay dates", () => {
+    expect(countOf(html, "<tr")).toBe(11); // header + 10 rows
+    expect(html).toContain("1–10 من 14");
+    expect(html).toContain("عبدالله العتيبي");
+    expect(html).toContain("WU-1042");
+    expect(html).toContain("03/12/2026");
+    expect(html).toContain("05/12/2026");
+    expect(html).toContain("ليلتان");
+    expect(html).toContain("1,450 ر.س");
+    expect(html).toMatch(/data-status="accept"[^>]*>مؤكد/);
+    expect(html).toMatch(/data-status="payment_pending"[^>]*>بانتظار الدفع/);
   });
 
-  it("has a coloured status strip with the design's words", () => {
-    expect(html).toMatch(/data-status="accept"[^>]*bg-success[^>]*><span[^>]*>مقبول</);
-    expect(html).toMatch(/data-status="pending"[^>]*bg-highlight[^>]*><span[^>]*>بانتظار</);
-  });
-
-  it('shows "not shown" for a booking without a price', () => {
-    expect(countOf(html, 'data-amount="none"')).toBe(1);
-    expect(html).toContain("غير معروض");
-  });
-
-  it("expands a card through ?booking= and pages the list", () => {
-    expect(html).toContain(`href="/bookings?booking=${BOOKING_ID}"`);
-    expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain('aria-label="عرض تفاصيل الحجز BN000010"');
-    expect(html).toContain('href="/bookings?page=2"');
-  });
-
-  it("collapses an open card and shows its details under it", () => {
-    const open = render(
-      <BookingsCards
-        list={list}
-        filters={{ ...noFilters, q: "BN" }}
-        expanded={BOOKING_ID}
-        details={<p>details-here</p>}
-      />,
+  it("opens the drawer through ?booking= and keeps the filters", () => {
+    const filtered = render(
+      <BookingsTable list={list()} filters={{ ...none, status: "accept" }} selected={null} />,
     );
-    expect(open).toContain('data-expanded="true"');
-    expect(open).toContain(`href="/bookings?q=BN"`);
-    expect(open).toContain('aria-label="إخفاء تفاصيل الحجز BN000010"');
-    expect(countOf(open, "details-here")).toBe(1);
+    expect(filtered).toContain('href="/bookings?status=accept&amp;booking=mock-booking-WU-1042"');
+    // table + phone list each have a labelled link to the booking
+    expect(countOf(html, 'aria-label="عرض تفاصيل الحجز WU-1042"')).toBe(2);
   });
 
-  it("has empty and error states", () => {
-    expect(render(<BookingsEmpty filters={noFilters} />)).toContain("لا توجد حجوزات بعد.");
-    const filtered = render(<BookingsEmpty filters={{ ...noFilters, q: "x" }} />);
+  it("marks the open booking", () => {
+    const open = render(
+      <BookingsTable list={list()} filters={none} selected="mock-booking-WU-1041" />,
+    );
+    expect(open).toMatch(/data-booking="mock-booking-WU-1041" data-selected="true"/);
+  });
+
+  it("has pagination links with the current page", () => {
+    expect(html).toContain('aria-label="صفحات الحجوزات"');
+    expect(html).toMatch(/href="\/bookings\?page=2"[^>]*aria-label="الصفحة 2"/);
+    expect(html).toMatch(/aria-current="page"[^>]*>1</);
+    expect(html).toContain('aria-disabled="true"');
+    const second = render(<BookingsTable list={list("ar", 2)} filters={none} selected={null} />);
+    expect(second).toContain("11–14 من 14");
+    expect(second).toContain('href="/bookings"');
+  });
+
+  it("hides pagination on a single page and notes a limited search", () => {
+    const one = { ...pageOf(mockBookings("ar").slice(0, 3), 1), searchLimited: true };
+    const out = render(<BookingsTable list={one} filters={{ ...none, q: "x" }} selected={null} />);
+    expect(out).not.toContain("صفحات الحجوزات");
+    expect(out).toContain("البحث النصي يشمل أحدث 100 حجز فقط");
+  });
+});
+
+describe("states", () => {
+  it("has an empty state with and without filters", () => {
+    expect(render(<BookingsEmpty filters={none} />)).toContain("لا توجد حجوزات بعد.");
+    const filtered = render(<BookingsEmpty filters={{ ...none, status: "cancel" }} />);
     expect(filtered).toContain("لا توجد حجوزات مطابقة.");
     expect(filtered).toContain('href="/bookings"');
-    expect(render(<BookingsError filters={noFilters} />)).toContain('role="alert"');
+  });
+
+  it("has an error state with a retry link and a loading skeleton", () => {
+    const error = render(<BookingsError filters={{ ...none, page: 2 }} />);
+    expect(error).toContain('role="alert"');
+    expect(error).toContain('href="/bookings?page=2"');
+    expect(render(<BookingsSkeleton />)).toContain('aria-busy="true"');
   });
 });
 
-describe("row menu and dialogs", () => {
-  it("opens from the ⋮ button", () => {
-    const html = render(<RowMenu id={BOOKING_ID} code="BN000010" status="accept" />);
-    expect(html).toContain('aria-haspopup="menu"');
-    expect(html).toContain('aria-label="خيارات الحجز BN000010"');
+describe("booking drawer", () => {
+  const booking = mockBookings("ar")[3]!;
+  const html = render(
+    <DrawerFrame closeHref="/bookings?status=accept">
+      <BookingDrawerBody result={{ state: "ok", source: "mock", booking }} retryHref="/x" />
+    </DrawerFrame>,
+  );
+
+  it("is a labelled dialog that closes back to the list", () => {
+    expect(html).toContain('role="dialog"');
+    expect(html).toContain('aria-modal="true"');
+    expect(html).toContain("تفاصيل الحجز");
+    expect(countOf(html, 'href="/bookings?status=accept"')).toBe(2); // backdrop + close
+    expect(html).toContain('aria-label="إغلاق التفاصيل"');
   });
 
-  it("asks before a delete, with the design's texts", () => {
-    const html = render(<ConfirmDialog kind="delete" id={BOOKING_ID} onClose={() => {}} />);
-    expect(html).toContain("هل أنت متأكد من الحذف؟");
-    expect(html).toContain("لا يمكنك استعادة هذا الحجز بعد حذفه!");
-    expect(html).toContain(">تأكيد<");
-    expect(html).toContain(">إلغاء<");
-  });
-
-  it("asks before a cancel, with the design's texts", () => {
-    const html = render(<ConfirmDialog kind="cancel" id={BOOKING_ID} onClose={() => {}} />);
-    expect(html).toContain("هل انت متأكد من الإلغاء ؟");
-    expect(html).toContain("لا يمكنك استعادة هذا الحجز بعد إلغائه!");
-  });
-});
-
-describe("expanded card", () => {
-  const html = render(<BookingExpanded booking={full} />);
-
-  it("has the four boxes of the design", () => {
-    for (const title of [
-      "معلومات المستأجر",
-      "معلومات الوحدة",
-      "معلومات الدفع",
-      "معلومات موقع العقار",
-    ]) {
-      expect(html).toContain(title);
+  it("shows stay, guest, property and payment details, view only", () => {
+    for (const text of ["الإقامة", "الضيف", "العقار", "الدفع", "WU-1039", "نورة الشهري"]) {
+      expect(html).toContain(text);
     }
+    expect(html).toContain("08/12/2026 · 16:00");
+    expect(html).toContain("+966544567890");
+    expect(html).toContain("1,450 ر.س");
+    expect(html).toMatch(/data-status="payment_pending"/);
+    expect(html).not.toMatch(/<button|<form/);
   });
 
-  it("shows tenant, unit, payment and location values", () => {
-    expect(html).toContain(">باليوم<");
-    expect(html).toMatch(/data-field="identity"[\s\S]*?12345678/);
-    expect(html).toContain("17 يوم");
-    expect(html).toMatch(/data-field="method"[\s\S]*?كاش/);
-    expect(countOf(html, ">كاش<")).toBe(1);
-    expect(html).toContain(">withU<");
-    expect(html).toContain("الرياض-شارع العليا-العليا");
-    expect(html).toContain("الطابق 3");
-    expect(html).toContain("12251");
-    expect(html).toMatch(/data-field="remaining"[\s\S]*?4,316/);
-    expect(html).toContain('data-map="true"');
-    expect(html).toContain("تكبير الخريطة");
-  });
-
-  it("says so when the booking cannot be read", () => {
-    expect(render(<ExpandedBody result={{ state: "not_found" }} />)).toContain(
+  it("shows not-found and error bodies", () => {
+    expect(render(<BookingDrawerBody result={{ state: "not_found" }} retryHref="/x" />)).toContain(
       "لم يتم العثور على هذا الحجز.",
     );
-  });
-});
-
-describe("booking page", () => {
-  const html = render(<BookingDetailsPage booking={full} />);
-
-  it("has the header with the number, the logo and a QR code of the number", () => {
-    expect(html).toContain("#BN000010");
-    expect(html).toContain('data-qr="BN000010"');
-    expect(html).toContain('aria-label="رمز QR للحجز BN000010"');
+    const error = render(<BookingDrawerBody result={{ state: "error" }} retryHref="/retry" />);
+    expect(error).toContain("تعذّر تحميل تفاصيل الحجز.");
+    expect(error).toContain('href="/retry"');
   });
 
-  it("has the lessor and tenant rows", () => {
-    expect(html).toMatch(/data-field="commercial-register"[\s\S]*?11111111/);
-    expect(html).toMatch(/data-field="tax-number"[\s\S]*?741/);
-    expect(html).toContain("وائل الديري");
-    expect(html).toMatch(/data-field="nationality"[\s\S]*?سعودي/);
-  });
-
-  it("has the unit, the period, the features, the rent table and the money", () => {
-    expect(html).toMatch(/data-field="unit-number"[\s\S]*?>9</);
-    expect(html).toMatch(/data-field="check-in"[^>]*>2026-11-26</);
-    expect(html).toMatch(/data-field="days"[^>]*>17 يوم</);
-    expect(html).toContain("مصعد خاص");
-    expect(countOf(html, "data-rent-line=")).toBe(3);
-    expect(html).toContain("الخميس");
-    expect(html).toContain("3x250");
-    expect(html).toMatch(/data-field="final"[^>]*>4,516</);
-    expect(html).toContain("الضريبة 15%");
-    expect(html).not.toContain('data-field="insurance"');
-  });
-
-  it("has the terms and the cancellation policy, cleaned", () => {
-    expect(html).toContain("الشروط وسياسة الإلغاء");
-    expect(html).toContain("سياسة الإلغاء");
-    expect(html).toContain("الحفاظ على أثاث العقار.");
-    expect(html).not.toContain("<script");
-  });
-
-  it("is in English too", () => {
-    const en = render(<BookingDetailsPage booking={full} />, "en");
-    expect(en).toContain("Financial summary");
-    expect(en).toContain("17 days");
-  });
-});
-
-describe("page heading", () => {
-  it("names the page in the breadcrumb and hides in print", () => {
-    const html = render(
-      <PageHeading
-        title="الحجوزات"
-        trail={[{ label: "الحجوزات", href: "/bookings" }, { label: "تفاصيل الحجز" }]}
-      />,
+  it("renders in English and never uses inline styles (blocked by the CSP)", () => {
+    const en = render(
+      <>
+        <BookingsFilters filters={none} />
+        <BookingsTable list={list("en")} filters={none} selected={null} />
+        <DrawerFrame closeHref="/bookings">
+          <BookingDrawerBody
+            result={{ state: "ok", source: "mock", booking: mockBookings("en")[0]! }}
+            retryHref="/x"
+          />
+        </DrawerFrame>
+      </>,
+      "en",
     );
-    expect(html).toContain("print:hidden");
-    expect(html).toContain('href="/bookings"');
-    expect(html).toContain('aria-current="page">تفاصيل الحجز<');
+    expect(en).toContain("Booking details");
+    expect(en).toContain("Abdullah Alotaibi");
+    expect(en).toContain("2 nights");
+    expect(en).toContain("1–10 of 14");
+    expect(en).toContain("Check-in from");
+    expect(en).not.toContain("style=");
+    expect(html).not.toContain("style=");
   });
 });

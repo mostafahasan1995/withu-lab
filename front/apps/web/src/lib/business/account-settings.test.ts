@@ -108,6 +108,16 @@ describe("account settings helpers", () => {
       },
       logo: "/media/images/Business/Logo/logo_1.png",
       seal: null,
+      username: null,
+      typeAccount: null,
+      companyName: null,
+      commercialRegistrationNo: null,
+      taxNumber: null,
+      about: null,
+      identityType: null,
+      identityResidence: null,
+      image: null,
+      city: null,
     });
     expect(toAccountProfile({ user: null })).toBeNull();
   });

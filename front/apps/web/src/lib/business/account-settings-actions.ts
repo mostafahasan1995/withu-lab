@@ -9,8 +9,10 @@ import {
   BRANDING_FIELDS,
   brandingProblem,
   checkAddress,
+  checkPersonal,
   isPhoneCode,
   normalizeBusinessPhone,
+  PERSONAL_FIELDS,
   securityHref,
   settingsRoutes,
   type AddressFormState,
@@ -18,6 +20,8 @@ import {
   type BrandingField,
   type BrandingFormState,
   type BrandingProblem,
+  type PersonalFormState,
+  type PersonalValues,
   type PhoneChangeState,
 } from "./account-settings";
 import {
@@ -170,4 +174,37 @@ export async function saveBrandingAction(
   const sent = await sendProfileFiles(client, body);
   if (!sent.ok) return { ...failureOf(sent), seq };
   redirect(`/${locale}${settingsRoutes.branding}?notice=saved`);
+}
+
+/**
+ * "حفظ" of the personal info modal (design "معلومات شخصية"): the owner / company fields and, when
+ * one was picked, the avatar (`image`). Sent as one multipart POST updateProfileBusiness. Phone
+ * and city are not editable here (phone changes only through the security page's OTP flow).
+ */
+export async function savePersonalAction(
+  prev: PersonalFormState,
+  form: FormData,
+): Promise<PersonalFormState> {
+  const locale = localeOf(form.get("locale"));
+  const seq = (prev.seq ?? 0) + 1;
+  const values: PersonalValues = Object.fromEntries(
+    PERSONAL_FIELDS.map((field) => [field, text(form, field)]),
+  );
+  const checked = checkPersonal(values);
+  if (!checked.ok) return { error: "invalid", fieldErrors: checked.fieldErrors, values, seq };
+  const image = form.get("image");
+  const avatar = image instanceof File && (image.size > 0 || image.name !== "") ? image : null;
+  if (avatar) {
+    const problem = brandingProblem(avatar);
+    // Reuse the branding image rule (JPEG / PNG / WebP up to 5 MB); surface it on the whole form.
+    if (problem) return { error: "backend", message: problem, values, seq };
+  }
+  const client = await businessClient(locale);
+  if (!client) return { error: "session", values, seq };
+  const body = new FormData();
+  for (const [key, value] of Object.entries(checked.body)) body.append(key, value);
+  if (avatar) body.append("image", avatar, avatar.name);
+  const sent = await sendProfileFiles(client, body);
+  if (!sent.ok) return { ...failureOf(sent), values, seq };
+  redirect(`/${locale}${settingsRoutes.personal}?notice=saved`);
 }

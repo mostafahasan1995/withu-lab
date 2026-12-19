@@ -33,6 +33,7 @@ import {
   ReceiptIcon,
   StampIcon,
   SupplierIcon,
+  UserIcon,
   WarehouseIcon,
 } from "./nav-icons";
 
@@ -136,6 +137,7 @@ export const businessNav: readonly BusinessNavEntry[] = [
     ],
   },
   { key: "accountSettingsSection", section: true },
+  { key: "personal", href: accountSettingsRoutes.personal, icon: UserIcon },
   { key: "security", href: accountSettingsRoutes.security, icon: LockIcon },
   { key: "location", href: accountSettingsRoutes.location, icon: PinIcon },
   { key: "branding", href: accountSettingsRoutes.branding, icon: StampIcon },

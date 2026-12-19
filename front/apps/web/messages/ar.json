@@ -12,15 +12,6 @@
         "social": "<b>اكتشف خيارات متنوعة</b> لإقامتك القادمة",
         "scroll": "مرر للاكتشاف"
       },
-      "banners": {
-        "heading": "WithU: إقامتك القادمة تبدأ من هنا",
-        "carousel": "عرض شرائح",
-        "slider": "البنر {number}",
-        "slide": "شريحة",
-        "slideOf": "{number} من {count}",
-        "goTo": "عرض الشريحة {number} من {count}",
-        "newTab": "(يفتح في نافذة جديدة)"
-      },
       "steps": {
         "lead": "كل ما تحتاجه لإقامة أجمل، في مكان واحد.",
         "label": "خطوات الحجز",
@@ -884,6 +875,7 @@
         "items": "المنتجات",
         "products": "اعدادات المنتجات",
         "accountSettingsSection": "اعدادات الحساب",
+        "personal": "معلومات شخصية",
         "security": "تسجيل الدخول والامان",
         "location": "معلومات الموقع",
         "branding": "ختم وشعار المنشأة",
@@ -4264,6 +4256,81 @@
         }
       },
       "accountSettings": {
+        "personal": {
+          "title": "معلومات شخصية",
+          "subtitle": "معلومات شخصية",
+          "edit": "تعديل المعلومات",
+          "avatarAlt": "الصورة الشخصية",
+          "empty": "—",
+          "typeAccount": {
+            "business": "أعمال",
+            "company": "شركة"
+          },
+          "identityType": {
+            "identity": "الهوية",
+            "residence": "اقامة"
+          },
+          "profile": {
+            "typeAccount": "نوع الحساب",
+            "email": "البريد الإلكتروني",
+            "phone": "رقم الجوال",
+            "city": "المدينة"
+          },
+          "accountData": {
+            "title": "بيانات الحساب",
+            "identitySection": "معلومات الهوية",
+            "establishmentSection": "بيانات المنشأة",
+            "identityType": "نوع الهوية",
+            "identityResidence": "رقم الهوية",
+            "companyName": "اسم المنشأة",
+            "commercialRegistrationNo": "رقم السجل التجاري",
+            "taxNumber": "الرقم الضريبي"
+          },
+          "about": {
+            "title": "نبذة"
+          },
+          "dialog": {
+            "title": "تعديل المعلومات",
+            "subtitle": "تعديل بيانات الملف الشخصي",
+            "avatarLabel": "الصورة الشخصية",
+            "changeImage": "تغيير الصورة",
+            "ownerSection": "بيانات صاحب الحساب",
+            "establishmentSection": "بيانات المنشأة",
+            "viewOnly": "(للعرض فقط)",
+            "imageError": {
+              "file_type": "اختر صورة JPG أو PNG أو WebP.",
+              "file_size": "حجم الصورة أكبر من {max} ميغابايت."
+            }
+          },
+          "fields": {
+            "username": "الاسم الكامل",
+            "email": "البريد الالكتروني",
+            "identityType": "نوع الهوية",
+            "identityResidence": "رقم الهوية",
+            "phone": "رقم الجوال",
+            "city": "المدينة",
+            "typeAccount": "نوع الحساب",
+            "companyName": "اسم المنشأة",
+            "commercialRegistrationNo": "رقم السجل التجاري",
+            "taxNumber": "الرقم الضريبي",
+            "about": "نبذة"
+          },
+          "options": {
+            "identityType": {
+              "identity": "هوية",
+              "residence": "اقامة"
+            },
+            "typeAccount": {
+              "business": "أعمال",
+              "company": "شركة"
+            }
+          },
+          "tooLong": "النص أطول من {max} حرفاً.",
+          "emailError": "أدخل بريداً إلكترونياً صحيحاً.",
+          "save": "حفظ",
+          "saving": "جارٍ الحفظ…",
+          "cancel": "الغاء"
+        },
         "notice": {
           "phone_updated": "تم تحديث رقم الجوال. استخدم الرقم الجديد لتسجيل الدخول.",
           "saved": "تم حفظ التغييرات.",

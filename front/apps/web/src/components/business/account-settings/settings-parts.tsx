@@ -10,7 +10,7 @@ import type { SettingsNotice } from "@/lib/business/account-settings";
  * its breadcrumb, the note after a save, and the error state when the profile cannot be read.
  */
 
-export type SettingsPage = "security" | "location" | "branding" | "notifications";
+export type SettingsPage = "personal" | "security" | "location" | "branding" | "notifications";
 
 export function SettingsHeader({ page }: { page: SettingsPage }) {
   const t = useTranslations("web.business.accountSettings");

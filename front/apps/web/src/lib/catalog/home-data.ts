@@ -2,8 +2,6 @@ import "server-only";
 import type { Locale } from "@withu/i18n";
 import { cache } from "react";
 import { api } from "@/lib/auth";
-import { env } from "@/env";
-import { type HomeSliders, slidersOf } from "@/lib/catalog/banners";
 import type { ExperienceSummary, SearchCity, StayCategory, StaySummary } from "@/lib/catalog/types";
 import { unitCoverOf } from "@/lib/media";
 import { mockCities, mockExperiences, mockStays } from "@/mocks/home";
@@ -169,17 +167,4 @@ export async function getFeaturedStays(locale: Locale): Promise<StaySummary[]> {
 /** Mock only: the backend has no public experiences route yet. */
 export async function getFeaturedExperiences(locale: Locale): Promise<ExperienceSummary[]> {
   return mockExperiences(locale, Date.now());
-}
-
-/**
- * Real only: GET /Banner/active, the home page's two sliders (`num_slider` 1 big, 2 small) in
- * the admin's order. Empty sliders on a backend error: the page keeps its hero then.
- */
-export async function getHomeSliders(locale: Locale): Promise<HomeSliders> {
-  try {
-    const { data } = await api(locale).GET("/api/v1/Banner/active", { signal: signal() });
-    return slidersOf(rowsOf(data), locale, env().APP_URL);
-  } catch {
-    return { big: [], small: [] };
-  }
 }

@@ -12,15 +12,6 @@
         "social": "<b>Explore a wide choice</b> for your next stay",
         "scroll": "Scroll to explore"
       },
-      "banners": {
-        "heading": "WithU: your next stay starts here",
-        "carousel": "carousel",
-        "slider": "Banner {number}",
-        "slide": "slide",
-        "slideOf": "{number} of {count}",
-        "goTo": "Show slide {number} of {count}",
-        "newTab": "(opens in a new tab)"
-      },
       "steps": {
         "lead": "Everything you need for a better stay, in one place.",
         "label": "Booking steps",
@@ -884,6 +875,7 @@
         "items": "Products",
         "products": "Product settings",
         "accountSettingsSection": "Account settings",
+        "personal": "Personal information",
         "security": "Login & security",
         "location": "Site information",
         "branding": "Stamp & logo",
@@ -4264,6 +4256,81 @@
         }
       },
       "accountSettings": {
+        "personal": {
+          "title": "Personal information",
+          "subtitle": "Personal information",
+          "edit": "Edit information",
+          "avatarAlt": "Profile photo",
+          "empty": "—",
+          "typeAccount": {
+            "business": "Business",
+            "company": "Company"
+          },
+          "identityType": {
+            "identity": "National ID",
+            "residence": "Residence permit"
+          },
+          "profile": {
+            "typeAccount": "Account type",
+            "email": "Email",
+            "phone": "Mobile number",
+            "city": "City"
+          },
+          "accountData": {
+            "title": "Account data",
+            "identitySection": "Identity information",
+            "establishmentSection": "Establishment data",
+            "identityType": "Identity type",
+            "identityResidence": "Identity number",
+            "companyName": "Establishment name",
+            "commercialRegistrationNo": "Commercial registration number",
+            "taxNumber": "Tax number"
+          },
+          "about": {
+            "title": "About"
+          },
+          "dialog": {
+            "title": "Edit information",
+            "subtitle": "Edit your profile details",
+            "avatarLabel": "Profile photo",
+            "changeImage": "Change photo",
+            "ownerSection": "Account owner data",
+            "establishmentSection": "Establishment data",
+            "viewOnly": "(view only)",
+            "imageError": {
+              "file_type": "Choose a JPG, PNG or WebP image.",
+              "file_size": "The image is larger than {max} MB."
+            }
+          },
+          "fields": {
+            "username": "Full name",
+            "email": "Email",
+            "identityType": "Identity type",
+            "identityResidence": "Identity number",
+            "phone": "Mobile number",
+            "city": "City",
+            "typeAccount": "Account type",
+            "companyName": "Establishment name",
+            "commercialRegistrationNo": "Commercial registration number",
+            "taxNumber": "Tax number",
+            "about": "About"
+          },
+          "options": {
+            "identityType": {
+              "identity": "National ID",
+              "residence": "Residence permit"
+            },
+            "typeAccount": {
+              "business": "Business",
+              "company": "Company"
+            }
+          },
+          "tooLong": "The text is longer than {max} characters.",
+          "emailError": "Enter a valid email address.",
+          "save": "Save",
+          "saving": "Saving…",
+          "cancel": "Cancel"
+        },
         "notice": {
           "phone_updated": "The mobile number was updated. Use the new number to log in.",
           "saved": "The changes were saved.",

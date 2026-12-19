@@ -7,7 +7,6 @@ import {
   bannersHref,
   checkBanner,
   isUuid,
-  oneLineBreak,
   safeBack,
   type BannerField,
   type BannerValues,
@@ -57,8 +56,7 @@ export async function saveBannerAction(
   if (editing && !isUuid(id)) return { error: "not_found", seq };
   const values: BannerValues = {
     slider: textOf(form, "slider"),
-    // Browsers send the title's line break as CRLF; the site reads one "\n" at most.
-    title: oneLineBreak(textOf(form, "title")),
+    title: textOf(form, "title"),
     description: textOf(form, "description"),
     buttonText: textOf(form, "buttonText"),
     link: textOf(form, "link"),

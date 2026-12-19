@@ -56,6 +56,7 @@ describe("business nav", () => {
       "inventorySection",
       "inventory",
       "accountSettingsSection",
+      "personal",
       "security",
       "location",
       "branding",
@@ -91,6 +92,7 @@ describe("business nav", () => {
     expect(currentPage("/business/inventory/warehouses/abc")?.key).toBe("warehouses");
     expect(currentPage("/business/inventory/products")?.key).toBe("products");
     expect(currentPage("/business/inventory/products/brands")?.key).toBe("products");
+    expect(currentPage("/business/settings/personal")?.key).toBe("personal");
     expect(currentPage("/business/settings/security")?.key).toBe("security");
     expect(currentPage("/business/settings/location")?.key).toBe("location");
     expect(currentPage("/business/settings/branding")?.key).toBe("branding");
@@ -168,9 +170,9 @@ describe("business shell", () => {
     expect(linkTag(html, "/business/inventory/products")).toContain('aria-current="page"');
     expect(linkTag(html, "/business/inventory/warehouses")).not.toContain("aria-current");
     expect(html).toMatch(/<li[^>]*aria-current="page"[^>]*>اعدادات المنتجات<\/li>/);
-    // No entries for the pages without a design.
+    // No entries for the pages without a design (المعلومات الشخصية now has one, listed first).
     expect(html).not.toContain("الوثائق");
-    expect(html).not.toContain("معلومات شخصية");
+    expect(html).toContain("معلومات شخصية");
   });
 
   it("renders in English", () => {

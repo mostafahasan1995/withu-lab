@@ -6,14 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState, useTransition } from "react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { rankBannersAction } from "@/lib/settings/banners-actions";
-import {
-  bannersHref,
-  moveId,
-  orderLabel,
-  plainTitle,
-  sameOrder,
-  type Banner,
-} from "@/lib/settings/banners";
+import { bannersHref, moveId, orderLabel, sameOrder, type Banner } from "@/lib/settings/banners";
 import { GripIcon, ImageIcon, PencilIcon, TrashIcon } from "./settings-icons";
 
 type Status = "idle" | "saving" | "saved" | "failed";
@@ -110,9 +103,7 @@ export function BannersList({ rows, total, q }: { rows: Banner[]; total: number;
     const { id, start, order: next } = current;
     if (sameOrder(next, start)) return;
     const banner = byId.get(id);
-    setAnnounce(
-      t("moved", { title: plainTitle(banner?.title ?? ""), position: next.indexOf(id) + 1 }),
-    );
+    setAnnounce(t("moved", { title: banner?.title ?? "", position: next.indexOf(id) + 1 }));
     save(next, start);
   };
   const onKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, id: string) => {
@@ -122,9 +113,7 @@ export function BannersList({ rows, total, q }: { rows: Banner[]; total: number;
     const next = moveId(order, id, event.key === "ArrowUp" ? from - 1 : from + 1);
     if (next === order) return;
     setOrder(next);
-    setAnnounce(
-      t("moved", { title: plainTitle(byId.get(id)?.title ?? ""), position: next.indexOf(id) + 1 }),
-    );
+    setAnnounce(t("moved", { title: byId.get(id)?.title ?? "", position: next.indexOf(id) + 1 }));
     save(next, order);
   };
 
@@ -189,7 +178,6 @@ export function BannersList({ rows, total, q }: { rows: Banner[]; total: number;
         >
           {ordered.map((banner, index) => {
             const dragging = dragId === banner.id;
-            const title = plainTitle(banner.title);
             return (
               <li
                 key={banner.id}
@@ -209,7 +197,7 @@ export function BannersList({ rows, total, q }: { rows: Banner[]; total: number;
                   </span>
                   <button
                     type="button"
-                    aria-label={t("handle", { title })}
+                    aria-label={t("handle", { title: banner.title })}
                     aria-disabled={!canReorder || undefined}
                     data-drag-handle={banner.id}
                     onPointerDown={(event) => onPointerDown(event, banner.id)}
@@ -238,7 +226,7 @@ export function BannersList({ rows, total, q }: { rows: Banner[]; total: number;
                 )}
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <p className="truncate text-sm font-bold text-foreground" data-banner-title>
-                    {title}
+                    {banner.title}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">{banner.description}</p>
                 </div>
@@ -252,7 +240,7 @@ export function BannersList({ rows, total, q }: { rows: Banner[]; total: number;
                   <Link
                     href={bannersHref(q, { edit: banner.id })}
                     scroll={false}
-                    aria-label={t("edit", { title })}
+                    aria-label={t("edit", { title: banner.title })}
                     data-action="edit"
                     className={cn(iconButton, "text-info hover:bg-info/10")}
                   >
@@ -261,7 +249,7 @@ export function BannersList({ rows, total, q }: { rows: Banner[]; total: number;
                   <Link
                     href={bannersHref(q, { delete: banner.id })}
                     scroll={false}
-                    aria-label={t("delete", { title })}
+                    aria-label={t("delete", { title: banner.title })}
                     data-action="delete"
                     className={cn(iconButton, "text-destructive hover:bg-destructive/10")}
                   >
