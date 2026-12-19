@@ -222,9 +222,13 @@ export async function savePersonalAction(
     sent = await sendData(client, "POST", UPDATE_PROFILE, checked.body);
   }
   if (!sent.ok) {
-    // TEMP diagnostic: surface the backend's rejection in the server log.
-    console.error("PERSONAL_SAVE_FAIL", sent.status, JSON.stringify(sent.body), JSON.stringify(checked.body));
-    return { ...failureOf(sent), values, seq };
+    // TEMP diagnostic: surface the backend's rejection body directly in the form message.
+    return {
+      ...failureOf(sent),
+      message: `DIAG ${sent.status} body=${JSON.stringify(sent.body)} sent=${JSON.stringify(checked.body)}`.slice(0, 500),
+      values,
+      seq,
+    };
   }
   // The view reads the profile on the same route; purge the router cache so the redirect below
   // shows the saved values (a redirect-only server action does not revalidate on its own).
