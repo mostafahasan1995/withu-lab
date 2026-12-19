@@ -52,9 +52,16 @@ const text = (form: FormData, name: string) => {
   return typeof value === "string" ? value : "";
 };
 
-/** The backend's message of a 400 / 422, if any. */
-const messageOf = (sent: Extract<Sent, { ok: false }>) =>
-  isRow(sent.body) ? (str(sent.body.message) ?? undefined) : undefined;
+/** The backend's message of a 400 / 422, if any (NestJS returns a string or an array of them). */
+const messageOf = (sent: Extract<Sent, { ok: false }>) => {
+  if (!isRow(sent.body)) return undefined;
+  const message = sent.body.message;
+  if (Array.isArray(message)) {
+    const joined = message.filter((part): part is string => typeof part === "string").join("، ");
+    return joined || undefined;
+  }
+  return str(message) ?? undefined;
+};
 
 /** A failed write -> the generic error codes of the forms. */
 function failureOf(sent: Extract<Sent, { ok: false }>) {
@@ -214,7 +221,11 @@ export async function savePersonalAction(
   } else {
     sent = await sendData(client, "POST", UPDATE_PROFILE, checked.body);
   }
-  if (!sent.ok) return { ...failureOf(sent), values, seq };
+  if (!sent.ok) {
+    // TEMP diagnostic: surface the backend's rejection in the server log.
+    console.error("PERSONAL_SAVE_FAIL", sent.status, JSON.stringify(sent.body), JSON.stringify(checked.body));
+    return { ...failureOf(sent), values, seq };
+  }
   // The view reads the profile on the same route; purge the router cache so the redirect below
   // shows the saved values (a redirect-only server action does not revalidate on its own).
   revalidatePath(`/${locale}${settingsRoutes.personal}`);
