@@ -15,6 +15,7 @@ import {
   phoneChangeAction,
   saveBrandingAction,
   saveLocationAction,
+  savePersonalAction,
 } from "./account-settings-actions";
 
 /** Fake backend: `METHOD path` -> `data`, or an HTTP status (with an error body). */
@@ -63,6 +64,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`redirect ${url}`);
   },
 }));
+vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 
 const B = "/api/v1/business";
 const user = {
@@ -266,5 +268,72 @@ describe("location and branding saves", () => {
       seq: 1,
     });
     expect(await saveBrandingAction({}, formOf({}))).toEqual({ error: "empty", seq: 1 });
+  });
+});
+
+describe("personal information save", () => {
+  const filled = {
+    username: "محمد احمد",
+    email: "owner@example.com",
+    identityType: "identity",
+    identityResidence: "10654666666",
+    typeAccount: "company",
+    companyName: "منتجع أريج",
+    commercialRegistrationNo: "4030666666",
+    taxNumber: "3125478654125473",
+    about: "نبذة عن المنشأة",
+  };
+
+  it("saves the fields as JSON when no avatar is picked", async () => {
+    backend.state.routes[`POST ${B}/updateProfileBusiness`] = { id: "u1" };
+    await expect(savePersonalAction({}, formOf(filled))).rejects.toThrow(
+      "redirect /ar/business/settings/personal?notice=saved",
+    );
+    const call = backend.state.calls.at(-1);
+    expect(call?.key).toBe(`POST ${B}/updateProfileBusiness`);
+    // Plain JSON body (not FormData), with the fields mapped to the backend's snake_case names.
+    expect(call?.body).not.toBeInstanceOf(FormData);
+    expect(call?.body).toEqual({
+      username: "محمد احمد",
+      email: "owner@example.com",
+      identity_type: "identity",
+      identity_residence: "10654666666",
+      type_account: "company",
+      company_name: "منتجع أريج",
+      commercial_registration_no: "4030666666",
+      tax_number: "3125478654125473",
+      about: "نبذة عن المنشأة",
+    });
+  });
+
+  it("sends multipart with the image when an avatar is picked", async () => {
+    backend.state.routes[`POST ${B}/updateProfileBusiness`] = { id: "u1" };
+    const png = new File([new Uint8Array([1, 2, 3])], "me.png", { type: "image/png" });
+    await expect(savePersonalAction({}, formOf({ ...filled, image: png }))).rejects.toThrow(
+      "redirect /ar/business/settings/personal?notice=saved",
+    );
+    const body = backend.state.calls.at(-1)?.body as FormData;
+    expect(body).toBeInstanceOf(FormData);
+    expect((body.get("image") as File).name).toBe("me.png");
+    expect(body.get("company_name")).toBe("منتجع أريج");
+    expect(body.get("type_account")).toBe("company");
+  });
+
+  it("coerces the selects and rejects a bad email before calling the backend", async () => {
+    expect(await savePersonalAction({}, formOf({ ...filled, email: "not-an-email" }))).toEqual({
+      error: "invalid",
+      fieldErrors: { email: "email" },
+      values: expect.objectContaining({ email: "not-an-email" }),
+      seq: 1,
+    });
+    // A bogus select value falls back to the first allowed value.
+    backend.state.routes[`POST ${B}/updateProfileBusiness`] = { id: "u1" };
+    await expect(
+      savePersonalAction({}, formOf({ ...filled, identityType: "x", typeAccount: "y" })),
+    ).rejects.toThrow("redirect /ar/business/settings/personal?notice=saved");
+    expect(backend.state.calls.at(-1)?.body).toMatchObject({
+      identity_type: "identity",
+      type_account: "business",
+    });
   });
 });

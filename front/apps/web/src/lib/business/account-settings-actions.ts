@@ -2,6 +2,7 @@
 
 import { endSession } from "@withu/auth";
 import { defaultLocale, isLocale, type Locale } from "@withu/i18n";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { sessionConfig } from "@/lib/auth";
 import {
@@ -214,5 +215,8 @@ export async function savePersonalAction(
     sent = await sendData(client, "POST", UPDATE_PROFILE, checked.body);
   }
   if (!sent.ok) return { ...failureOf(sent), values, seq };
+  // The view reads the profile on the same route; purge the router cache so the redirect below
+  // shows the saved values (a redirect-only server action does not revalidate on its own).
+  revalidatePath(`/${locale}${settingsRoutes.personal}`);
   redirect(`/${locale}${settingsRoutes.personal}?notice=saved`);
 }
