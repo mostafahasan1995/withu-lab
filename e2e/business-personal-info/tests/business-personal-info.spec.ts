@@ -123,6 +123,20 @@ test("view shows the profile, account data and about; the edit modal saves", asy
   });
   expect([200, 201]).toContain(seed.status);
 
+  // PROBE: replicate the modal save as a direct JSON call to see the exact backend response.
+  const probe = await api("POST", "business/updateProfileBusiness", token, {
+    username: "محمد احمد",
+    email,
+    type_account: "company",
+    company_name: "منتجع أريج الجديد",
+    commercial_registration_no: "4030666666",
+    tax_number: `9${STAMP}00000`,
+    identity_type: "identity",
+    identity_residence: identity,
+    about: "probe about",
+  });
+  console.log("PROBE_STATUS", probe.status, "PROBE_BODY", JSON.stringify(probe.body));
+
   // ---------- The read view ----------
   await page.goto(PAGE);
   const view = page.locator('[data-page="business-personal"]');
