@@ -181,8 +181,18 @@ test("view shows the profile, account data and about; the edit modal saves", asy
   await dialog.locator("#personal-about").fill(newAbout);
   await dialog.locator('[data-save-personal="true"]').click();
 
-  // Back on the view; the modal is gone and the new values show.
-  await page.waitForURL((url) => url.pathname === PAGE && !url.search.includes("dialog"));
+  // Fail fast with the backend's message if the save was rejected, instead of a blind timeout.
+  const errBanner = page.locator('[data-dialog="edit"] [data-form-error]');
+  await expect
+    .poll(
+      async () => {
+        if (await errBanner.count())
+          return `REJECTED: ${(await errBanner.first().innerText()).trim()} @ ${page.url()}`;
+        return new URL(page.url()).search.includes("dialog") ? "pending" : "saved";
+      },
+      { timeout: 60_000 },
+    )
+    .toBe("saved");
   await expect(page.locator('[data-dialog="edit"]')).toHaveCount(0);
   await expect(view.locator('[data-field="companyName"]')).toHaveText(newCompany);
   await expect(view.locator('[data-field="taxNumber"]')).toHaveText(newTax);
