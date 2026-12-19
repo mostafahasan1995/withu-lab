@@ -119,8 +119,13 @@ async function createPrerequisites(token: string) {
   });
   expect([200, 201]).toContain(brandRes.status);
 
-  // A warehouse needs a real city id.
-  const city = await one("SELECT id FROM cities LIMIT 1");
+  // A warehouse needs a real city id. The CI seed ships no cities, so make one if needed.
+  const existing = await rows("SELECT id FROM cities LIMIT 1");
+  const city =
+    existing[0] ??
+    (await one(
+      "INSERT INTO cities (id, name, name_en, updated_at) VALUES (gen_random_uuid(), 'الرياض', 'Riyadh', now()) RETURNING id",
+    ));
   const warehouse = await api("POST", "business/ERP/Inventory/wareHouse", token, {
     name: `المستودع الرئيسي ${STAMP}`,
     phone: `05${STAMP}00`,
