@@ -45,7 +45,7 @@ export function ProductDetailsDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="product-details-title"
-        data-dialog="product-details"
+        data-dialog-panel="product-details"
         className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-[52rem] flex-col overflow-y-auto rounded-2xl bg-card text-card-foreground shadow-xl"
       >
         <header className="flex items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
