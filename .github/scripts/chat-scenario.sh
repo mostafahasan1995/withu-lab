@@ -12,8 +12,10 @@ CODE="${OTP_FIXED_CODE:-0000}"
 PGURL="postgresql://withu:withu@localhost:5432/withu"
 ORD_TYPE='App\Models\Authentication\UserOrdinary'
 BIZ_TYPE='App\Models\Authentication\User'
+# Both phones use the stored normalised form (9665 + 8 digits), so the DB lookup matches
+# (business/login normalises 05x/5x to 9665x; see common/phone/normalize-phone.ts).
 OPHONE="9665$(printf '%08d' $((RANDOM * RANDOM % 100000000)))"
-BPHONE="05$(printf '%08d' $((RANDOM * RANDOM % 100000000)))"
+BPHONE="9665$(printf '%08d' $((RANDOM * RANDOM % 100000000)))"
 
 fail() { echo "CHAT SCENARIO FAIL: $*" >&2; exit 1; }
 psql_c() { psql "$PGURL" -tAqc "$1"; }
