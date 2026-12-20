@@ -32,6 +32,7 @@ const CENTERS = "/ar/business/accounting/cost-centers";
 let db: Client;
 let token = "";
 let ownerId = "";
+let cityId = "";
 
 type Json = Record<string, unknown>;
 
@@ -90,16 +91,53 @@ async function openMenu(page: Page, id: string, action: "edit" | "delete") {
   await page.locator(`[data-dropdown="actions-${id}"] [data-action="${action}"]`).click();
 }
 
+/** A seeded city for the provider profile (the CI seed creates no city rows). */
+async function ensureCity() {
+  const existing = await rows(`SELECT id FROM cities WHERE deleted_at IS NULL LIMIT 1`);
+  cityId = existing.length
+    ? String(existing[0]!.id)
+    : String(
+        (
+          await one(
+            `INSERT INTO cities (id, name, updated_at) VALUES (gen_random_uuid(), 'الرياض', now())
+               RETURNING id`,
+          )
+        ).id,
+      );
+}
+
+/**
+ * Give the logged-in business account a profile so sign-in opens the dashboard (design B03: a new
+ * account with no profile is sent to provider sign-up first). 409 = it already has one.
+ */
+async function registerProfile(phone: string, bearer: string) {
+  const r = await api(
+    "POST",
+    "business/register/profile",
+    {
+      username: `مالك ${phone}`,
+      company_name: `منشأة ${phone}`,
+      email: `${phone}@example.com`,
+      city_id: cityId,
+    },
+    bearer,
+  );
+  expect([200, 201, 409]).toContain(r.status);
+}
+
+/** Sign in a business owner (new B03 flow: phone -> SMS -> 4-digit OTP) and land on `nextPath`. */
 async function login(page: Page, nextPath: string, phone = PHONE) {
-  await page.goto(`/ar/login?next=${encodeURIComponent(nextPath)}`);
-  await page.getByLabel("حساب أعمال").check();
-  await page.locator("#phone").fill(phone);
-  await page.getByRole("button", { name: "أرسل الرمز" }).click();
-  await page.locator("#code").fill(OTP);
-  await page.getByRole("button", { name: "تحقق ودخول" }).click();
-  await page.waitForURL((url) => url.pathname === nextPath);
-  token = await businessToken(phone);
-  ownerId = subOf(token);
+  const bearer = await businessToken(phone);
+  await registerProfile(phone, bearer);
+  await page.goto(`/ar/login/business?next=${encodeURIComponent(nextPath)}`);
+  await page.locator("#business-phone").fill(phone);
+  await page.locator('[data-send="sms"]').click();
+  const boxes = page.locator("[data-code-boxes] input");
+  await expect(boxes).toHaveCount(4);
+  for (let i = 0; i < OTP.length; i += 1) await boxes.nth(i).fill(OTP[i]!);
+  await page.waitForURL((url) => url.pathname === nextPath, { timeout: 60_000 });
+  token = bearer;
+  ownerId = subOf(bearer);
 }
 
 /** All of the owner's live cost centers, oldest first (the backend's order). */
@@ -115,6 +153,7 @@ test.beforeAll(async () => {
   mkdirSync(SHOTS, { recursive: true });
   db = new Client({ connectionString: DATABASE_URL });
   await db.connect();
+  await ensureCity();
 });
 test.afterAll(async () => {
   await db?.end();
