@@ -2,10 +2,12 @@
 # dialogs with name + code, duplicate-code 422, search box, columns, export menu, bulk delete, user
 # scoping) against the real backend (Postgres + Redis, seeded, fake env, OTP 0000) and the web app,
 # driven by Playwright in Arabic. Screenshots, videos, traces and the HTML report are uploaded as
-# artifacts. Dispatch-only so it does not join the path-filter storm on branch pushes.
+# artifacts. Scoped to the cost-centers branch so it does not join the path-filter storm.
 name: cost-centers-e2e
 
 on:
+  push:
+    branches: [cost-centers]
   workflow_dispatch:
 
 concurrency:
