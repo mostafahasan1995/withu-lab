@@ -15,9 +15,48 @@ const issuesOf = (run: () => unknown): string[] => {
 };
 
 describe('parseFooterRequest', () => {
-  it('needs only the footer id', () => {
+  it('takes the footer id, and works without it (the newest footer)', () => {
     expect(parseFooterRequest({ id: 'f1' })).toEqual({ id: 'f1' });
-    expect(issuesOf(() => parseFooterRequest({}))).toEqual(['id:required']);
+    expect(parseFooterRequest({})).toEqual({});
+    expect(parseFooterRequest({ id: '' })).toEqual({});
+  });
+
+  it('reads remove_logo as a Laravel boolean', () => {
+    expect(parseFooterRequest({ id: 'f1', remove_logo: '1' })).toEqual({
+      id: 'f1',
+      remove_logo: true,
+    });
+    expect(parseFooterRequest({ remove_logo: 'false' })).toEqual({
+      remove_logo: false,
+    });
+    expect(parseFooterRequest({ remove_logo: true })).toEqual({
+      remove_logo: true,
+    });
+    expect(parseFooterRequest({ remove_logo: '' })).toEqual({});
+    expect(issuesOf(() => parseFooterRequest({ remove_logo: 'yes' }))).toEqual([
+      'remove_logo:boolean',
+    ]);
+  });
+
+  it('reads the social media name: absent untouched, empty cleared', () => {
+    const input = parseFooterRequest({
+      id: 'f1',
+      social_media: [
+        { operation: 'create', icon: png, url: 'https://a.test', name: 'Fb' },
+        { operation: 'update', id: 's1', name: '' },
+        { operation: 'update', id: 's2', url: 'https://b.test' },
+      ],
+    });
+    expect(input.social_media?.[0]).toMatchObject({ name: 'Fb' });
+    expect(input.social_media?.[1]).toHaveProperty('name', null);
+    expect(input.social_media?.[2]).not.toHaveProperty('name');
+    expect(
+      issuesOf(() =>
+        parseFooterRequest({
+          social_media: [{ operation: 'update', id: 's1', name: ['x'] }],
+        }),
+      ),
+    ).toEqual(['social_media.0.name:string']);
   });
 
   it('tells an absent text field from a cleared one', () => {

@@ -17,6 +17,7 @@ import {
   CATEGORY_ID,
   PROPERTY_ID,
   SMOKE_ID,
+  TYPE_ID,
   UNIT_2_ID,
   UNIT_ID,
   WIFI_ID,
@@ -73,7 +74,7 @@ describe("properties list", () => {
     expect(html).toMatch(/data-unit-state="active"[^>]*>نشطة/);
     expect(html).toMatch(/data-unit-state="wait"[^>]*>بانتظار الموافقة/);
     expect(html).toContain(`href="${unitHref}"`);
-    expect(html).toContain(`href="/business/properties/${PROPERTY_ID}/units/new"`);
+    expect(html).toContain(`href="/business/properties/add?property=${PROPERTY_ID}"`);
     expect(html).toContain(`href="/business/properties/${PROPERTY_ID}/edit"`);
     expect(html).not.toContain("صفحات العقارات"); // one page: no page links
     expect(html).not.toContain("style=");
@@ -104,7 +105,7 @@ describe("properties list", () => {
   it("has empty, error and saved states", () => {
     const empty = render(<PropertiesEmpty filters={noPropertyFilters} />);
     expect(empty).toContain("لا توجد عقارات بعد.");
-    expect(empty).toContain('href="/business/properties/new"');
+    expect(empty).toContain('href="/business/properties/add"');
     const filtered = render(<PropertiesEmpty filters={{ ...noPropertyFilters, search: "x" }} />);
     expect(filtered).toContain("لا توجد عقارات مطابقة.");
     expect(filtered).toContain('href="/business/properties"');
@@ -183,7 +184,7 @@ describe("unit drawer", () => {
       "6 ضيوف",
       "Bedrooms",
       "650 ر.س",
-      "200 ر.س",
+      "20%",
       "حجز فوري",
       "يومي (لليلة)",
       "16:00",
@@ -295,6 +296,49 @@ describe("property and unit forms", () => {
       expect(html).toContain(text);
     }
     expect(html).not.toContain("style=");
+  });
+
+  it("asks the unit number, names the stay type like the wizard and hides the unit type (QA B9)", () => {
+    const html = render(
+      <UnitForm
+        propertyId={PROPERTY_ID}
+        unitId={UNIT_ID}
+        initial={unitFormValues(toUnitDetails(backendUnitDetails, "ar"))}
+        lookups={toUnitLookups(backendLookups)}
+        cancelHref="/x"
+      />,
+    );
+    expect(html).toMatch(/name="unitNumber"[^>]*value="101"/);
+    expect(html).toContain(">نوع المسكن");
+    expect(html).not.toContain("التصنيف");
+    // The unit type is not asked (the wizard never sets it): it is kept as saved.
+    expect(html).not.toContain("نوع الوحدة<");
+    expect(html).toContain(`type="hidden" name="unitTypeId" value="${TYPE_ID}"`);
+    expect(html).toContain(`type="hidden" name="roomsTypeId" value="${TYPE_ID}"`);
+    // Check-in and check-out are required; numbers keep LTR digits at the start of the form.
+    const tag = (name: string) => new RegExp(`<input[^>]*name="${name}"[^>]*>`).exec(html)?.[0];
+    expect(tag("checkIn")).toContain('required=""');
+    expect(tag("checkOut")).toContain('required=""');
+    expect(tag("guests")).toContain("rtl:text-end");
+    expect(tag("price")).toContain('dir="ltr"');
+  });
+
+  it("shows the unit number next to the system code in the lists (QA B8)", () => {
+    const html = render(<PropertiesResults list={list()} filters={noPropertyFilters} />);
+    expect(html).toContain("وحدة رقم 101");
+    expect(html).toContain("وحدة رقم B-2");
+    expect(html).toContain("#1");
+    const view = render(<PropertyView property={toPropertyDetails(backendProperty, "ar")!} />);
+    expect(view).toContain("وحدة رقم 101");
+  });
+
+  it("gives the coordinates example placeholders (QA B6)", () => {
+    const html = render(
+      <PropertyForm initial={propertyFormValues(null)} cities={[]} cancelHref="/x" />,
+    );
+    expect(html).toContain('placeholder="مثال: 24.7136"');
+    expect(html).toContain('placeholder="مثال: 46.6753"');
+    expect(html).not.toContain('placeholder="24.7136"');
   });
 
   it("shows field errors next to the field and the form error on top", () => {

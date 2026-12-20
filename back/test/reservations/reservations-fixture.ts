@@ -67,13 +67,7 @@ export async function createReservationsWorld(): Promise<ReservationsWorld> {
   });
   const methods = {} as ReservationsWorld['methods'];
   for (const name of METHODS) {
-    methods[name] = (
-      await prisma.paymentMethod.upsert({
-        where: { name },
-        create: { name },
-        update: {},
-      })
-    ).id;
+    methods[name] = await paymentMethodId(prisma, name);
   }
   const tokens = app.get(TokenService);
   const tenants: Tenant[] = [];
@@ -237,4 +231,29 @@ export async function createReservationsWorld(): Promise<ReservationsWorld> {
       await ctx.close();
     },
   };
+}
+
+/**
+ * The id of a shared payment method row. Suites run in parallel: when another one creates the
+ * same row at the same moment the upsert hits the unique name, and the row is read instead.
+ */
+async function paymentMethodId(
+  prisma: PrismaService,
+  name: string,
+): Promise<string> {
+  try {
+    return (
+      await prisma.paymentMethod.upsert({
+        where: { name },
+        create: { name },
+        update: {},
+      })
+    ).id;
+  } catch (error) {
+    if ((error as { code?: string }).code !== 'P2002') {
+      throw error;
+    }
+    return (await prisma.paymentMethod.findUniqueOrThrow({ where: { name } }))
+      .id;
+  }
 }

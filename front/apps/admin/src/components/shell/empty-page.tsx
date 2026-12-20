@@ -17,7 +17,7 @@ export function emptyPage(key: PageKey) {
     setRequestLocale(locale);
     const t = await getTranslations("admin");
     return (
-      <div className="mx-auto flex max-w-[1240px] flex-col gap-6">
+      <div className="mx-auto flex max-w-[77.5rem] flex-col gap-6">
         <h1 className="text-2xl font-extrabold text-foreground lg:text-3xl">{t(`nav.${key}`)}</h1>
         <section className="rounded-xl border border-dashed border-border bg-card px-6 py-16 text-center">
           <p className="font-bold text-foreground">{t("pages.emptyTitle")}</p>

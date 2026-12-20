@@ -24,6 +24,7 @@ import {
   CancellationDto,
   CompleteReservationDto,
 } from './lifecycle/lifecycle.dto';
+import { ReservationCheckout } from './booking/reservation-checkout.service';
 import { ReservationActions } from './lifecycle/reservation-actions.service';
 import {
   ReservationQueries,
@@ -40,6 +41,8 @@ const filtersOf = (query: Record<string, unknown>): ReservationFilters => ({
   to_date: filterText(query.to_date),
   unit_id: filterText(query.unit_id),
   payment_status: filterText(query.payment_status),
+  search: filterText(query.search),
+  sort: filterText(query.sort),
 });
 
 /** Reservations of the logged-in tenant (`ordinaries/reservation`). Fixed paths come before `:id`. */
@@ -50,6 +53,7 @@ export class OrdinaryReservationsController {
     private readonly routes: ReservationRoutes,
     private readonly queries: ReservationQueries,
     private readonly actions: ReservationActions,
+    private readonly checkout: ReservationCheckout,
   ) {}
 
   /** Opens the online payment of the deposit or full price when the unit books at once. */
@@ -139,6 +143,19 @@ export class OrdinaryReservationsController {
     @CurrentUser() user: UserOrdinary,
   ) {
     return this.actions.complete(user.id, reservationId ?? '', dto);
+  }
+
+  /**
+   * One online payment of the tenant's own reservations (404 for any other): the web result page
+   * polls it until it is no longer `pending` (`paid`, `failed` or `cancelled`).
+   */
+  @Get('payments/:paymentId')
+  @ResponseMessage(MSG.displayed)
+  async payment(
+    @Param('paymentId') paymentId: string,
+    @CurrentUser() user: UserOrdinary,
+  ) {
+    return orNotFound(await this.checkout.paymentOf(user.id, paymentId));
   }
 
   @Get(':id')
