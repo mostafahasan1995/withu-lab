@@ -2,6 +2,7 @@ import { isLocale } from "@withu/i18n";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { ProductDetailsDialog } from "@/components/business/products/product-details";
 import { ProductDeleteDialog, ProductDialog } from "@/components/business/products/product-dialog";
 import {
   ProductsCard,
@@ -41,17 +42,20 @@ export default async function ProductsPage({ params, searchParams }: Props) {
   const notice = parseProductNotice(query);
   const dialog = parseProductDialog(query);
   const t = await getTranslations("web.business.productList");
+  const tb = await getTranslations("web.business");
   const editing = dialog?.type === "edit";
+  const viewing = dialog?.type === "view";
   const open = dialog?.type === "add" || editing;
   const [result, choices] = await Promise.all([
     getProducts(locale, filters),
     open ? getProductChoices(locale) : null,
   ]);
+  const rowOf = (id: string) =>
+    (result.state === "ok" ? result.rows.find((row) => row.id === id) : undefined) ?? null;
   // The product being edited is usually on the shown page; otherwise it is looked up.
-  const edited = editing
-    ? ((result.state === "ok" ? result.rows.find((row) => row.id === dialog.id) : undefined) ??
-      (await getProduct(locale, dialog.id)))
-    : null;
+  const edited = editing ? (rowOf(dialog.id) ?? (await getProduct(locale, dialog.id))) : null;
+  // The details modal needs the full product (purchase unit, account, tax names), so always read it.
+  const viewed = viewing ? await getProduct(locale, dialog.id) : null;
 
   return (
     <div className="mx-auto flex max-w-[77.5rem] flex-col gap-6" data-page="products">
@@ -65,6 +69,9 @@ export default async function ProductsPage({ params, searchParams }: Props) {
       )}
       {open ? (
         <ProductDialog filters={filters} editing={editing} row={edited} choices={choices} />
+      ) : null}
+      {viewing ? (
+        <ProductDetailsDialog row={viewed} filters={filters} currency={tb("currencyShort")} />
       ) : null}
       {dialog?.type === "delete" ? <ProductDeleteDialog id={dialog.id} filters={filters} /> : null}
     </div>

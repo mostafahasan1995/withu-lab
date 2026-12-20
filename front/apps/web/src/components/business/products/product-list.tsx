@@ -1,8 +1,9 @@
 import { cn } from "@withu/ui";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { KebabIcon, TrashIcon } from "@/components/business/contracts/contract-icons";
 import { Dropdown } from "@/components/business/contracts/dropdown";
 import { PencilIcon, PlusIcon } from "@/components/business/icons";
+import { tones } from "@/components/business/panel";
 import { outlineLink, primaryLink } from "@/components/business/properties/parts";
 import {
   ColumnsMenu,
@@ -20,8 +21,10 @@ import { BoxIcon } from "@/components/business/warehouses/warehouse-icons";
 import { Link } from "@/i18n/navigation";
 import { PRODUCT_SETTINGS_PATH } from "@/lib/business/product-settings";
 import {
+  PRODUCTS_EXPORT_PATH,
   PRODUCTS_PATH,
   PRODUCT_COLUMNS,
+  isLowStock,
   noProductFilters,
   productCellText,
   productsHref,
@@ -32,22 +35,27 @@ import {
   type ProductPage,
   type ProductRow,
 } from "@/lib/business/products";
+import { DownloadIcon, EyeIcon } from "./product-icons";
+import { ProductsImport } from "./product-import";
 
 /**
- * The products list (QA B18, in the look of the product settings lists): search, columns, the
- * product settings link, add, the table with a ⋮ menu per row (edit, delete) and the pages; the
- * dialogs are opened by the URL. Server components: every choice is a link or a form.
+ * The products list ("المنتجات", QA B18, aligned to the A19 design): search, Excel import/export,
+ * columns, add; a table whose rows carry the product icon, type, prices, a current-quantity cell
+ * with a low-stock badge and a status badge, and a ⋮ menu (view, edit, delete). The dialogs are
+ * opened by the URL (server components: every choice is a link or a form).
  */
 
 const NS = "web.business.productList";
 
 /** Latin values kept in `dir="ltr"` inside the RTL table. */
-const LTR = new Set<ProductColumn>(["number", "code", "purchasePrice", "sellingPrice", "quantity"]);
-/** Names that wrap (ten columns fit the card from xl up); the rest stays on one line. */
-const WRAP = new Set<ProductColumn>(["name", "category", "brand", "unit", "warehouse"]);
+const LTR = new Set<ProductColumn>(["number", "purchasePrice", "sellingPrice", "quantity"]);
+/** Columns drawn with their own icon or badge (not plain `productCellText`). */
+const WRAP = new Set<ProductColumn>(["name", "warehouse"]);
 
 export function ProductsToolbar({ filters }: { filters: ProductFilters }) {
   const t = useTranslations(NS);
+  const locale = useLocale();
+  const back = productsHref(filters);
   return (
     <section
       aria-label={t("filtersLabel")}
@@ -70,6 +78,15 @@ export function ProductsToolbar({ filters }: { filters: ProductFilters }) {
             productsHref({ ...filters, hide: toggledProductColumns(filters.hide, column) })
           }
         />
+        <a
+          href={`/${locale}${PRODUCTS_EXPORT_PATH}`}
+          data-export="products"
+          className={cn(outlineLink, "h-11 px-5")}
+        >
+          <DownloadIcon className="size-4" />
+          {t("excel.export")}
+        </a>
+        <ProductsImport back={back} />
         <Link href={PRODUCT_SETTINGS_PATH} className={toolLink} data-settings-link="true">
           {t("settings")}
         </Link>
@@ -100,8 +117,8 @@ export function ProductsCard({ list, filters }: { list: ProductPage; filters: Pr
         <h2 id="products-card-title" className="text-base font-bold text-foreground">
           {t("title")}
         </h2>
-        <span className="text-xs text-muted-foreground" data-list-total>
-          {t("count", { count: list.total })}
+        <span className="text-xs text-muted-foreground" data-warehouses-count>
+          {t("warehousesCount", { count: list.warehousesCount })}
         </span>
       </header>
       {list.rows.length === 0 ? (
@@ -130,7 +147,7 @@ export function ProductsCard({ list, filters }: { list: ProductPage; filters: Pr
           }
         />
       ) : (
-        // Scrolls sideways below xl (ten columns); from xl up it fits and the menus may overflow.
+        // Scrolls sideways below xl; from xl up it fits and the menus may overflow.
         <div className="overflow-x-auto xl:overflow-visible">
           <ProductsTable rows={list.rows} filters={filters} />
         </div>
@@ -175,12 +192,10 @@ function ProductsTable({ rows, filters }: { rows: ProductRow[]; filters: Product
                   "px-3",
                   column === "number" ? "font-bold text-primary" : "font-bold",
                   WRAP.has(column) && "min-w-[6rem] whitespace-normal break-words",
-                  column === "name" && "min-w-[9rem]",
+                  column === "name" && "min-w-[11rem]",
                 )}
               >
-                <span dir={LTR.has(column) ? "ltr" : undefined}>
-                  {productCellText(row, column, tb("currencyShort"))}
-                </span>
+                <ProductCell row={row} column={column} currency={tb("currencyShort")} />
               </td>
             ))}
             <td className={cn(bodyCell, "px-3")}>
@@ -190,6 +205,69 @@ function ProductsTable({ rows, filters }: { rows: ProductRow[]; filters: Product
         ))}
       </tbody>
     </table>
+  );
+}
+
+/** One cell: the product icon + name, the type, the quantity with a low-stock badge, the status
+ * badge, or a plain `productCellText` value. */
+function ProductCell({
+  row,
+  column,
+  currency,
+}: {
+  row: ProductRow;
+  column: ProductColumn;
+  currency: string;
+}) {
+  const t = useTranslations(NS);
+  if (column === "name") {
+    return (
+      <span className="flex items-center gap-2.5">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <BoxIcon className="size-5" />
+        </span>
+        <span>{row.name || "-"}</span>
+      </span>
+    );
+  }
+  if (column === "type") {
+    return <span>{t(`types.${row.productType === "combined" ? "combined" : "product"}`)}</span>;
+  }
+  if (column === "quantity") {
+    return (
+      <span className="flex items-center gap-2" dir="ltr">
+        <span>{productCellText(row, column, currency)}</span>
+        {isLowStock(row) ? (
+          <span
+            data-low-stock
+            className="rounded-md bg-warning/10 px-2 py-0.5 text-[0.7rem] font-bold text-warning"
+          >
+            {t("lowStock")}
+          </span>
+        ) : null}
+      </span>
+    );
+  }
+  if (column === "status") {
+    return <StatusBadge forSale={row.forSale} />;
+  }
+  return (
+    <span dir={LTR.has(column) ? "ltr" : undefined}>{productCellText(row, column, currency)}</span>
+  );
+}
+
+function StatusBadge({ forSale }: { forSale: boolean }) {
+  const t = useTranslations(NS);
+  return (
+    <span
+      data-status={forSale ? "for-sale" : "not-for-sale"}
+      className={cn(
+        "inline-flex items-center rounded-md px-2.5 py-1 text-xs font-bold",
+        forSale ? tones.success : "bg-muted text-muted-foreground",
+      )}
+    >
+      {t(forSale ? "status.forSale" : "status.notForSale")}
+    </span>
   );
 }
 
@@ -204,6 +282,17 @@ function RowMenu({ row, filters }: { row: ProductRow; filters: ProductFilters })
       summary={<KebabIcon className="size-5" />}
     >
       <ul className="flex flex-col">
+        <li>
+          <Link
+            href={productsHref(filters, { dialog: { type: "view", id: row.id } })}
+            scroll={false}
+            className={menuItem}
+            data-action="view"
+          >
+            <EyeIcon className="size-4 text-muted-foreground" />
+            {t("view")}
+          </Link>
+        </li>
         <li>
           <Link
             href={productsHref(filters, { dialog: { type: "edit", id: row.id } })}

@@ -3,10 +3,11 @@ import type { Locale } from "@withu/i18n";
 import { cache } from "react";
 import { businessClient, getData, type Client } from "./data";
 import { getAccountOptions } from "./hr-records-data";
-import { isRow } from "./map";
+import { isRow, totalOf } from "./map";
 import { LOOKUP_API, lookupPageOf } from "./product-settings";
 import {
   PRODUCTS_API,
+  PRODUCTS_IMPORT_API,
   isProductId,
   productPageOf,
   productsQuery,
@@ -34,9 +35,15 @@ const TAXES = "/api/v1/business/taxes";
 export async function getProducts(locale: Locale, f: ProductFilters): Promise<ProductResult> {
   const client = await businessClient(locale);
   if (!client) return { state: "error" };
-  const result = await getData(client, PRODUCTS_API, productsQuery(f));
+  // The products page, plus the owner's warehouse count for the card header ("N مستودعات").
+  const [result, warehouses] = await Promise.all([
+    getData(client, PRODUCTS_API, productsQuery(f)),
+    getData(client, WAREHOUSES, "page=1&per_page=1"),
+  ]);
   const page = result.ok ? productPageOf(result.data) : null;
-  return page ? { state: "ok", ...page } : { state: "error" };
+  if (!page) return { state: "error" };
+  const warehousesCount = warehouses.ok ? (totalOf(warehouses.data) ?? 0) : 0;
+  return { state: "ok", ...page, warehousesCount };
 }
 
 /** One product of the owner (`GET product/:id` answers `null` for another owner's or a deleted one). */
@@ -92,6 +99,26 @@ export const getProductChoices = cache(async (locale: Locale): Promise<ProductCh
     accounts: accounts.map((account) => ({ value: account.id, label: account.label })),
   };
 });
+
+/**
+ * POST `importProduct` with the picked `.xlsx` as multipart field `file` (openapi-fetch sends
+ * FormData as it is). The envelope's `data`, or the status and error body (0: no answer).
+ */
+export async function importProducts(client: Client, file: File): Promise<Sent> {
+  const body = new FormData();
+  body.set("file", file, file.name || "products.xlsx");
+  try {
+    const { data, error, response } = await client.POST(
+      PRODUCTS_IMPORT_API as "/api/v1/business/property/add",
+      { body: body as never, signal: AbortSignal.timeout(30_000) },
+    );
+    const ok: unknown = data;
+    if (response.ok) return { ok: true, data: isRow(ok) ? ok.data : null };
+    return { ok: false, status: response.status, body: error };
+  } catch {
+    return { ok: false, status: 0, body: null };
+  }
+}
 
 /** DELETE `product/:id`: ok, or the status and error body (0: no answer). */
 export async function removeProduct(client: Client, id: string): Promise<Sent> {

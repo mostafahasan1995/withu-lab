@@ -76,6 +76,14 @@ export const WarehouseIcon = (props: IconProps) => (
   </Icon>
 );
 
+/** A person: personal information. */
+export const UserIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <circle cx="12" cy="8" r="3.75" />
+    <path d="M5 19.5c.9-3.3 3.5-5 7-5s6.1 1.7 7 5" />
+  </Icon>
+);
+
 /** A padlock: login and security. */
 export const LockIcon = (props: IconProps) => (
   <Icon {...props}>

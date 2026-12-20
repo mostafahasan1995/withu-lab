@@ -11,9 +11,10 @@ export const MEDIA_ROUTE = "/media";
 
 /**
  * Storage folders the proxy serves: unit photos and the app's temp uploads (lookups too), the
- * image files of the HR settings page, the business logo and stamp (account settings), and the
+ * image files of the HR settings page, the business logo and stamp (account settings), the
  * business profile photo (the public host profile; the backend sends it on public answers), the
- * product brand images (product settings), and the banner photos of the home page's sliders.
+ * product brand images (product settings), the banner photos of the home page's sliders, and the
+ * images sent in conversations (design A09 chat).
  */
 export const MEDIA_PREFIXES = [
   "images/PropertySection/",

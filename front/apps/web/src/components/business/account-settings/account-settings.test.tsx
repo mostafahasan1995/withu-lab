@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import type { AccountProfile } from "@/lib/business/account-settings";
 import { render } from "@/test/render";
 import { BrandingForm } from "./branding-form";
 import { LocationForm } from "./location-form";
 import { NotificationsInfo } from "./notifications";
+import { PersonalEditDialog, PersonalInfo } from "./personal-info";
 import { DeactivateDialog, DeactivateLink, PhoneDialog, SecurityCard } from "./security";
 import { SettingsHeader, SettingsNoticeBanner } from "./settings-parts";
 
@@ -13,7 +15,33 @@ vi.mock("@/lib/business/account-settings-actions", () => ({
   deactivateAccountAction: async () => {},
   saveLocationAction: async () => ({}),
   saveBrandingAction: async () => ({}),
+  savePersonalAction: async () => ({}),
 }));
+
+const companyProfile: AccountProfile = {
+  phone: "966558484844",
+  email: "vaqljubuna@mailinator.com",
+  address: {
+    country: null,
+    neighborhood: null,
+    street: null,
+    buildingNum: null,
+    postalCode: null,
+    subNumber: null,
+  },
+  logo: null,
+  seal: null,
+  username: "محمد احمد",
+  typeAccount: "company",
+  companyName: "منتجع أريج",
+  commercialRegistrationNo: "4030666666",
+  taxNumber: "3125478654125473",
+  about: "نستقبلكم منذ 2015، ونسعى لتقديم تجربة إقامة مريحة لضيوفنا.",
+  identityType: "identity",
+  identityResidence: "10654666666",
+  image: null,
+  city: "جدة",
+};
 
 describe("login and security (design 00)", () => {
   it("shows the login phone with the update link and the deactivate button", () => {
@@ -141,5 +169,64 @@ describe("notifications (design 03)", () => {
     expect(html).toContain("Account activity");
     expect(html).toContain('href="/account/settings/security"');
     expect(html).toContain("Login and security</a> page.");
+  });
+});
+
+describe("personal information (design business-account)", () => {
+  it("shows the profile card, account data and the about card for a company", () => {
+    const html = render(<PersonalInfo profile={companyProfile} />);
+    expect(html).toContain('data-page="business-personal"');
+    // Edit button opens the modal (?dialog=edit).
+    expect(html).toContain('href="/business/settings/personal?dialog=edit"');
+    expect(html).toContain("تعديل المعلومات");
+    // Profile card: name, the account-type badge and the contact rows.
+    expect(html).toContain("محمد احمد");
+    expect(html).toMatch(/data-field="typeAccountBadge"[^>]*>شركة</);
+    expect(html).toMatch(/data-field="email"[^>]*>vaqljubuna@mailinator\.com</);
+    expect(html).toMatch(/data-field="phone"[^>]*>\+966 558484844</);
+    expect(html).toMatch(/data-field="city"[^>]*>جدة</);
+    // Account data: identity and establishment.
+    expect(html).toContain("بيانات الحساب");
+    expect(html).toContain("معلومات الهوية");
+    expect(html).toContain("بيانات المنشأة");
+    expect(html).toMatch(/data-field="identityType"[^>]*>الهوية</);
+    expect(html).toMatch(/data-field="identityResidence"[^>]*>10654666666</);
+    expect(html).toMatch(/data-field="companyName"[^>]*>منتجع أريج</);
+    expect(html).toMatch(/data-field="commercialRegistrationNo"[^>]*>4030666666</);
+    expect(html).toMatch(/data-field="taxNumber"[^>]*>3125478654125473</);
+    expect(html).toContain("نبذة");
+    expect(html).toContain("نستقبلكم منذ 2015");
+    expect(html).not.toContain("style=");
+  });
+
+  it("shows the business badge for a sole business account", () => {
+    const html = render(
+      <PersonalInfo profile={{ ...companyProfile, typeAccount: "business", image: null }} />,
+    );
+    expect(html).toMatch(/data-field="typeAccountBadge"[^>]*>أعمال</);
+    expect(html).toContain('data-field="avatar-placeholder"');
+  });
+
+  it("renders the edit modal with the fields, selects and the read-only phone and city", () => {
+    const html = render(<PersonalEditDialog profile={companyProfile} />);
+    expect(html).toContain('data-dialog="edit"');
+    expect(html).toContain("تعديل المعلومات");
+    expect(html).toContain('data-personal-form="edit"');
+    // Editable fields, prefilled.
+    expect(html).toContain('id="personal-username"');
+    expect(html).toContain('value="محمد احمد"');
+    expect(html).toContain('id="personal-companyName"');
+    expect(html).toContain('id="personal-taxNumber"');
+    expect(html).toContain('name="image"');
+    expect(html).toContain("تغيير الصورة");
+    // Selects with the two options each.
+    expect(html).toMatch(/<select[^>]*id="personal-identityType"/);
+    expect(html).toMatch(/<select[^>]*id="personal-typeAccount"/);
+    // Read-only phone and city (للعرض فقط).
+    expect(html).toContain("(للعرض فقط)");
+    expect(html).toContain('data-field="phone-readonly"');
+    expect(html).toContain('data-field="city-readonly"');
+    expect(html).toContain('data-save-personal="true"');
+    expect(html).not.toContain("style=");
   });
 });

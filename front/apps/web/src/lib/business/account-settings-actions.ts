@@ -2,6 +2,7 @@
 
 import { endSession } from "@withu/auth";
 import { defaultLocale, isLocale, type Locale } from "@withu/i18n";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { sessionConfig } from "@/lib/auth";
 import {
@@ -9,8 +10,10 @@ import {
   BRANDING_FIELDS,
   brandingProblem,
   checkAddress,
+  checkPersonal,
   isPhoneCode,
   normalizeBusinessPhone,
+  PERSONAL_FIELDS,
   securityHref,
   settingsRoutes,
   type AddressFormState,
@@ -18,6 +21,8 @@ import {
   type BrandingField,
   type BrandingFormState,
   type BrandingProblem,
+  type PersonalFormState,
+  type PersonalValues,
   type PhoneChangeState,
 } from "./account-settings";
 import {
@@ -47,9 +52,16 @@ const text = (form: FormData, name: string) => {
   return typeof value === "string" ? value : "";
 };
 
-/** The backend's message of a 400 / 422, if any. */
-const messageOf = (sent: Extract<Sent, { ok: false }>) =>
-  isRow(sent.body) ? (str(sent.body.message) ?? undefined) : undefined;
+/** The backend's message of a 400 / 422, if any (NestJS returns a string or an array of them). */
+const messageOf = (sent: Extract<Sent, { ok: false }>) => {
+  if (!isRow(sent.body)) return undefined;
+  const message = sent.body.message;
+  if (Array.isArray(message)) {
+    const joined = message.filter((part): part is string => typeof part === "string").join("، ");
+    return joined || undefined;
+  }
+  return str(message) ?? undefined;
+};
 
 /** A failed write -> the generic error codes of the forms. */
 function failureOf(sent: Extract<Sent, { ok: false }>) {
@@ -170,4 +182,50 @@ export async function saveBrandingAction(
   const sent = await sendProfileFiles(client, body);
   if (!sent.ok) return { ...failureOf(sent), seq };
   redirect(`/${locale}${settingsRoutes.branding}?notice=saved`);
+}
+
+/**
+ * "حفظ" of the personal info modal (design "معلومات شخصية"): the owner / company fields and, when
+ * one was picked, the avatar (`image`). Phone and city are not editable here (phone changes only
+ * through the security page's OTP flow).
+ *
+ * The fields are sent as JSON (like the location form), which the backend accepts; only when an
+ * avatar is picked is the request multipart (the image file is a file part).
+ */
+export async function savePersonalAction(
+  prev: PersonalFormState,
+  form: FormData,
+): Promise<PersonalFormState> {
+  const locale = localeOf(form.get("locale"));
+  const seq = (prev.seq ?? 0) + 1;
+  const values: PersonalValues = Object.fromEntries(
+    PERSONAL_FIELDS.map((field) => [field, text(form, field)]),
+  );
+  const checked = checkPersonal(values);
+  if (!checked.ok) return { error: "invalid", fieldErrors: checked.fieldErrors, values, seq };
+  const image = form.get("image");
+  // An unset file input is submitted as a 0-byte File (often with a filename): only a real pick
+  // (with bytes) counts as a new avatar, otherwise the fields go as JSON (no multipart).
+  const avatar = image instanceof File && image.size > 0 ? image : null;
+  if (avatar) {
+    const problem = brandingProblem(avatar);
+    // Reuse the branding image rule (JPEG / PNG / WebP up to 5 MB); surface it on the whole form.
+    if (problem) return { error: "backend", message: problem, values, seq };
+  }
+  const client = await businessClient(locale);
+  if (!client) return { error: "session", values, seq };
+  let sent: Sent;
+  if (avatar) {
+    const body = new FormData();
+    for (const [key, value] of Object.entries(checked.body)) body.append(key, value);
+    body.append("image", avatar, avatar.name);
+    sent = await sendProfileFiles(client, body);
+  } else {
+    sent = await sendData(client, "POST", UPDATE_PROFILE, checked.body);
+  }
+  if (!sent.ok) return { ...failureOf(sent), values, seq };
+  // The view reads the profile on the same route; purge the router cache so the redirect below
+  // shows the saved values (a redirect-only server action does not revalidate on its own).
+  revalidatePath(`/${locale}${settingsRoutes.personal}`);
+  redirect(`/${locale}${settingsRoutes.personal}?notice=saved`);
 }

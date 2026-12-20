@@ -17,8 +17,9 @@ import { PHOTO_MAX_BYTES, PHOTO_TYPES } from "./unit-photos";
  *          `seal` image files (multipart)
  */
 
-/** The four pages, in the sidebar's order (agent of the shell adds the entries). */
+/** The pages, in the sidebar's order (agent of the shell adds the entries). */
 export const settingsRoutes = {
+  personal: "/business/settings/personal",
   security: "/business/settings/security",
   location: "/business/settings/location",
   branding: "/business/settings/branding",
@@ -34,6 +35,15 @@ export type NationalAddress = {
   subNumber: string | null;
 };
 
+/** Account type of a business owner: a sole business ("أعمال") or a company ("شركة"). */
+export type TypeAccount = "business" | "company";
+export const isTypeAccount = (v: unknown): v is TypeAccount => v === "business" || v === "company";
+
+/** Identity document kind: a national ID ("الهوية") or a residence permit ("اقامة"). */
+export type IdentityType = "identity" | "residence";
+export const isIdentityType = (v: unknown): v is IdentityType =>
+  v === "identity" || v === "residence";
+
 export type AccountProfile = {
   /** As stored: `9665…`. */
   phone: string | null;
@@ -42,12 +52,33 @@ export type AccountProfile = {
   /** `/media/…` URLs of the stored images, or null. */
   logo: string | null;
   seal: string | null;
+  /* ---- Personal info (design business-account "معلومات شخصية") ---- */
+  /** The owner's full name (the account has no company name of its own account record). */
+  username: string | null;
+  typeAccount: TypeAccount | null;
+  companyName: string | null;
+  commercialRegistrationNo: string | null;
+  taxNumber: string | null;
+  about: string | null;
+  identityType: IdentityType | null;
+  /** The identity / residence number ("رقم الهوية"). */
+  identityResidence: string | null;
+  /** `/media/…` URL of the profile photo (avatar), or null. */
+  image: string | null;
+  /**
+   * The city name ("المدينة"), when the backend sent one. The profile query does not eager-load
+   * the city relation, so this is usually null (only `city_id` is in the answer): a known gap.
+   */
+  city: string | null;
 };
 
 /** `GET business/profile` (`{ user }`) -> the settings' view, or null. */
 export function toAccountProfile(data: unknown): AccountProfile | null {
   const user = obj(obj(data).user);
   if (!isRow(obj(data).user)) return null;
+  // The city relation is not eager-loaded; take a name only if one happens to be present.
+  const cityRow = obj(user.city);
+  const city = str(user.city) ?? str(cityRow.name) ?? str(cityRow.title);
   return {
     phone: str(user.phone),
     email: str(user.email),
@@ -61,7 +92,27 @@ export function toAccountProfile(data: unknown): AccountProfile | null {
     },
     logo: mediaSrc(user.logo),
     seal: mediaSrc(user.seal),
+    username: str(user.username),
+    typeAccount: isTypeAccount(user.type_account) ? user.type_account : null,
+    companyName: str(user.company_name),
+    commercialRegistrationNo: str(user.commercial_registration_no),
+    taxNumber: str(user.tax_number),
+    about: str(user.about),
+    identityType: isIdentityType(user.identity_type) ? user.identity_type : null,
+    identityResidence: str(user.identity_residence),
+    image: mediaSrc(user.image),
+    city,
   };
+}
+
+/* ---------- Phone / city display ---------- */
+
+/** The stored business phone (`9665…`) shown as `+966 5…` (LTR); `-` when there is none. */
+export function displayPhone(phone: string | null): string {
+  if (!phone) return "-";
+  const digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("966")) return `+966 ${digits.slice(3)}`;
+  return `+${digits}`;
 }
 
 /* ---------- Notices ---------- */
@@ -221,3 +272,101 @@ export type BrandingFormState = {
   fieldErrors?: Partial<Record<BrandingField, BrandingProblem>>;
   seq?: number;
 };
+
+/* ---------- Personal information ("معلومات شخصية") ---------- */
+
+/** The edit modal of the personal info page (`?dialog=edit`). */
+export type PersonalDialog = "edit";
+export const parsePersonalDialog = (params: SearchParams): PersonalDialog | null =>
+  first(params.dialog) === "edit" ? "edit" : null;
+
+export const personalHref = (extra: { dialog?: PersonalDialog; notice?: SettingsNotice } = {}) => {
+  const query = new URLSearchParams();
+  if (extra.dialog) query.set("dialog", extra.dialog);
+  if (extra.notice) query.set("notice", extra.notice);
+  const text = query.toString();
+  return text ? `${settingsRoutes.personal}?${text}` : settingsRoutes.personal;
+};
+
+/** The editable fields of the "تعديل المعلومات" modal, in the design's order. */
+export const PERSONAL_FIELDS = [
+  "username",
+  "email",
+  "identityType",
+  "identityResidence",
+  "typeAccount",
+  "companyName",
+  "commercialRegistrationNo",
+  "taxNumber",
+  "about",
+] as const;
+export type PersonalField = (typeof PERSONAL_FIELDS)[number];
+export type PersonalValues = Partial<Record<PersonalField, string>>;
+
+/** The two `<select>` fields of the modal. Phone and city are read-only (not editable here). */
+export const PERSONAL_SELECTS = ["identityType", "typeAccount"] as const;
+
+/** Form field -> backend field of `updateProfileBusiness` (`UpdateBusinessProfileDto`). */
+export const PERSONAL_BACKEND_FIELDS: Record<PersonalField, string> = {
+  username: "username",
+  email: "email",
+  identityType: "identity_type",
+  identityResidence: "identity_residence",
+  typeAccount: "type_account",
+  companyName: "company_name",
+  commercialRegistrationNo: "commercial_registration_no",
+  taxNumber: "tax_number",
+  about: "about",
+};
+
+export const PERSONAL_MAX = 255;
+export const ABOUT_MAX = 2000;
+const maxOf = (field: PersonalField) => (field === "about" ? ABOUT_MAX : PERSONAL_MAX);
+
+export type PersonalFieldError = "too_long" | "email";
+
+export type PersonalFormState = {
+  error?: "invalid" | "backend" | "unavailable" | "session" | "rate_limited";
+  message?: string;
+  fieldErrors?: Partial<Record<PersonalField, PersonalFieldError>>;
+  values?: PersonalValues;
+  seq?: number;
+};
+
+/** The profile -> the modal's initial values. */
+export const personalValues = (profile: AccountProfile): PersonalValues => ({
+  username: profile.username ?? "",
+  email: profile.email ?? "",
+  identityType: profile.identityType ?? "identity",
+  identityResidence: profile.identityResidence ?? "",
+  typeAccount: profile.typeAccount ?? "business",
+  companyName: profile.companyName ?? "",
+  commercialRegistrationNo: profile.commercialRegistrationNo ?? "",
+  taxNumber: profile.taxNumber ?? "",
+  about: profile.about ?? "",
+});
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * The modal's text fields, checked lightly (length, and the email's shape when given) and mapped
+ * to the backend field names. The two selects are coerced to their allowed values; every field is
+ * sent, so an emptied field is cleared. Phone and city are not sent (not editable here).
+ */
+export function checkPersonal(
+  values: PersonalValues,
+):
+  | { ok: true; body: Record<string, string> }
+  | { ok: false; fieldErrors: Partial<Record<PersonalField, PersonalFieldError>> } {
+  const fieldErrors: Partial<Record<PersonalField, PersonalFieldError>> = {};
+  const body: Record<string, string> = {};
+  for (const field of PERSONAL_FIELDS) {
+    let value = (values[field] ?? "").trim();
+    if (field === "identityType") value = isIdentityType(value) ? value : "identity";
+    if (field === "typeAccount") value = isTypeAccount(value) ? value : "business";
+    if (value.length > maxOf(field)) fieldErrors[field] = "too_long";
+    else if (field === "email" && value && !EMAIL.test(value)) fieldErrors[field] = "email";
+    body[PERSONAL_BACKEND_FIELDS[field]] = value;
+  }
+  return Object.keys(fieldErrors).length > 0 ? { ok: false, fieldErrors } : { ok: true, body };
+}

@@ -68,6 +68,7 @@ export const inventoryRoutes = {
 
 /** Account settings ("اعدادات الحساب") section of the sidebar (pages built on another branch). */
 export const accountSettingsRoutes = {
+  personal: "/business/settings/personal",
   security: "/business/settings/security",
   location: "/business/settings/location",
   branding: "/business/settings/branding",
