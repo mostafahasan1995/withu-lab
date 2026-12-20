@@ -7,12 +7,16 @@ import { Client } from "pg";
  * The business account statement page (كشف الحسابات, design A15) against the real backend and web
  * app, in Arabic. The report is read-only, so its rows are seeded straight into Postgres (one
  * reservation with a 10% lessor commission + three account_statements linked to it):
- * 1. a fresh business registers via OTP, sees the empty report, then after seeding sees the four
- *    tiles with the summed amounts, the three rows with the % pill, and the totals row; the API
- *    returns the same rows and sums; search by booking number and by phone narrows the rows; the
- *    from/to date filter narrows them; copy / Excel / print export the shown rows + the totals;
- * 2. a second business never sees the first business's statements (UI empty state + API zero rows).
+ * 1. a business sees the empty report, then after seeding sees the four tiles with the summed
+ *    amounts, the three rows with the % pill and the totals row; the API returns the same rows and
+ *    sums; search by booking number and by phone narrows the rows; the from/to date filter narrows
+ *    them; copy / Excel / print export the shown rows + the totals;
+ * 2. a second business never sees the first business's statements (UI empty + API zero rows).
  * Every amount shown is checked against what was seeded.
+ *
+ * Login uses the business OTP flow (/login/business, B03). A business is created first through the
+ * API (which registers the account on its first login) and given a profile field, so the UI login
+ * lands on the dashboard instead of the sign-up step.
  */
 
 const API = process.env.API_URL ?? "http://localhost:4000";
@@ -21,9 +25,10 @@ const DATABASE_URL =
 const OTP = process.env.OTP_FIXED_CODE ?? "0000";
 const SHOTS = path.resolve(__dirname, "..", "shots");
 
+// Saudi mobiles as typed without the leading 0 (`5` + 8 digits), unique per run.
 const STAMP = String(Date.now()).slice(-6);
-const PHONE = `05${STAMP}11`;
-const OTHER_PHONE = `05${STAMP}22`;
+const PHONE = `5${STAMP}11`;
+const OTHER_PHONE = `5${STAMP}22`;
 const STATEMENT = "/ar/business/account-statement";
 
 // Booking numbers (letters + digits → the search treats them as a booking number, not a phone).
@@ -37,10 +42,8 @@ const GUEST_PHONE_2 = "966500000002";
 type Json = Record<string, unknown>;
 
 let db: Client;
-let token = "";
-let ownerId = "";
 
-async function api(method: string, route: string, body?: unknown, bearer = token) {
+async function api(method: string, route: string, body?: unknown, bearer = "") {
   const res = await fetch(`${API}/api/v1/${route}`, {
     method,
     headers: {
@@ -54,20 +57,23 @@ async function api(method: string, route: string, body?: unknown, bearer = token
   return { status: res.status, body: json };
 }
 
-async function businessToken(phone: string): Promise<string> {
-  const sent = await api("POST", "business/login", { phone, type_message: "sms" }, "");
-  expect([200, 201]).toContain(sent.status);
-  const checked = await api("POST", "business/checkCode", { phone, code: OTP }, "");
-  const access = (checked.body?.data as { access_token?: string } | undefined)?.access_token;
-  expect(access).toBeTruthy();
-  return String(access);
-}
-
 const subOf = (jwt: string) =>
   String(
     (JSON.parse(Buffer.from(jwt.split(".")[1] ?? "", "base64url").toString()) as { sub: string })
       .sub,
   );
+
+/** A business token through the OTP login, which creates the account on its first login. */
+async function businessToken(phone: string): Promise<{ token: string; id: string }> {
+  const sent = await api("POST", "business/login", { phone: `0${phone}`, type_message: "sms" });
+  expect([200, 201]).toContain(sent.status);
+  const checked = await api("POST", "business/checkCode", { phone: `0${phone}`, code: OTP });
+  expect([200, 201, 202]).toContain(checked.status);
+  const access = (checked.body?.data as { access_token?: string } | undefined)?.access_token;
+  expect(access, JSON.stringify(checked.body)).toBeTruthy();
+  const token = String(access);
+  return { token, id: subOf(token) };
+}
 
 async function rows(sql: string, params: unknown[] = []) {
   return (await db.query(sql, params)).rows as Json[];
@@ -89,22 +95,27 @@ async function snap(page: Page, name: string) {
 
 const tableRows = (page: Page) => page.locator("tbody tr[data-row]");
 
-async function login(page: Page, nextPath: string, phone = PHONE) {
-  await page.goto(`/ar/login?next=${encodeURIComponent(nextPath)}`);
-  await page.getByLabel("حساب أعمال").check();
-  await page.locator("#phone").fill(phone);
-  await page.getByRole("button", { name: "أرسل الرمز" }).click();
-  await page.locator("#code").fill(OTP);
-  await page.getByRole("button", { name: "تحقق ودخول" }).click();
-  await page.waitForURL((url) => url.pathname === nextPath);
-  token = await businessToken(phone);
-  ownerId = subOf(token);
+/**
+ * Registers the business through the API, gives it a profile (so the UI login reaches the
+ * dashboard, not the sign-up step), then signs in through the B03 OTP flow.
+ */
+async function registerAndLogin(page: Page, phone: string): Promise<string> {
+  const { id } = await businessToken(phone);
+  await db.query(
+    `UPDATE users SET username = COALESCE(NULLIF(username, ''), $2), company_name = $3 WHERE id = $1`,
+    [id, `مالك ${phone}`, `مؤسسة ${phone}`],
+  );
+  await page.goto("/ar/login/business");
+  await page.locator("#business-phone").fill(phone);
+  await page.locator('[data-send="sms"]').click();
+  await expect(page.locator('[data-step="code"]')).toBeVisible();
+  await page.locator('input[name="code_1"]').click();
+  await page.keyboard.type(OTP, { delay: 120 });
+  await page.waitForURL((url) => url.pathname.startsWith("/ar/business"), { timeout: 60_000 });
+  return id;
 }
 
-/**
- * One reservation (10% lessor commission) and three account statements linked to it, owned by
- * `userId`. `unique_id` is generated by the database default; `updated_at` has no DB default.
- */
+/** One reservation (10% lessor commission) and three linked account statements, owned by `userId`. */
 async function seedStatements(userId: string) {
   const reservation = await one(
     `INSERT INTO reservations (id, user_id, status, lessor_commission, tenant_commission, created_at, updated_at)
@@ -132,7 +143,7 @@ async function seedStatements(userId: string) {
 
 test.beforeAll(async () => {
   mkdirSync(SHOTS, { recursive: true });
-  db = new Client({ connectionString: DATABASE_URL });
+  db = new Client({ connectionString: DATABASE_URL.replace(/\?schema=public$/, "") });
   await db.connect();
 });
 test.afterAll(async () => {
@@ -141,7 +152,8 @@ test.afterAll(async () => {
 
 test.describe.serial("account statement", () => {
   test("1. tiles, table, totals, API sums, filters and export", async ({ page }) => {
-    await login(page, STATEMENT);
+    const ownerId = await registerAndLogin(page, PHONE);
+    await page.goto(STATEMENT);
     await expect(page.locator("h1")).toHaveText("كشف الحسابات");
     // Empty before anything is seeded.
     await expect(page.locator('[data-state="empty"]')).toContainText("لا توجد حسابات بعد");
@@ -150,7 +162,8 @@ test.describe.serial("account statement", () => {
     await seedStatements(ownerId);
 
     // The API returns the seeded rows and the matching sums.
-    const resp = await api("GET", "business/accountStatements/myAccountStatements");
+    const { token } = await businessToken(PHONE);
+    const resp = await api("GET", "business/accountStatements/myAccountStatements", undefined, token);
     expect(resp.status).toBe(200);
     const payload = resp.body?.data as { data: Json[]; sums: Json };
     expect(payload.data).toHaveLength(3);
@@ -189,7 +202,7 @@ test.describe.serial("account statement", () => {
     // Search by booking number: one row.
     await page.locator('input[name="search"]').fill(BN2);
     await page.locator('input[name="search"]').press("Enter");
-    await page.waitForURL(/search=/);
+    await page.waitForURL((url) => url.searchParams.get("search") === BN2);
     await expect(tableRows(page)).toHaveCount(1);
     await expect(tableRows(page).first()).toContainText(BN2);
     await snap(page, "statement-search-booking");
@@ -247,7 +260,8 @@ test.describe.serial("account statement", () => {
   });
 
   test("2. a second business never sees the first business's statements", async ({ page }) => {
-    const otherToken = await businessToken(OTHER_PHONE);
+    await registerAndLogin(page, OTHER_PHONE);
+    const { token: otherToken } = await businessToken(OTHER_PHONE);
     const theirs = await api(
       "GET",
       "business/accountStatements/myAccountStatements",
@@ -257,7 +271,7 @@ test.describe.serial("account statement", () => {
     expect(theirs.status).toBe(200);
     expect((theirs.body?.data as { data: Json[] }).data).toHaveLength(0);
 
-    await login(page, STATEMENT, OTHER_PHONE);
+    await page.goto(STATEMENT);
     await expect(page.locator("h1")).toHaveText("كشف الحسابات");
     await expect(page.locator('[data-state="empty"]')).toContainText("لا توجد حسابات بعد");
     await expect(page.locator("tbody tr[data-row]")).toHaveCount(0);
