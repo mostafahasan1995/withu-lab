@@ -31,7 +31,7 @@ export function FeaturedStays({ stays, className }: { stays: StaySummary[]; clas
             aria-pressed={filter === key}
             onClick={() => setFilter(key)}
             className={cn(
-              "h-[35px] min-w-[92px] rounded-lg border px-4 text-xs font-bold transition-colors duration-(--duration-fast) lg:w-[140px]",
+              "h-[2.1875rem] min-w-[5.75rem] rounded-lg border px-4 text-xs font-bold transition-colors duration-(--duration-fast) lg:w-[8.75rem]",
               filter === key
                 ? "border-primary/50 bg-accent-strong/70 text-primary"
                 : "border-border bg-card text-foreground hover:border-border-strong",
@@ -43,7 +43,7 @@ export function FeaturedStays({ stays, className }: { stays: StaySummary[]; clas
       </div>
       <Link
         href={routes.stays}
-        className="flex h-[37px] items-center gap-2 rounded-full border border-border bg-card px-4 text-xs font-medium text-foreground transition-colors hover:border-border-strong"
+        className="flex h-[2.3125rem] items-center gap-2 rounded-full border border-border bg-card px-4 text-xs font-medium text-foreground transition-colors hover:border-border-strong"
       >
         <FilterIcon className="size-4" strokeWidth={1.75} />
         {t("moreFilters")}
@@ -54,7 +54,7 @@ export function FeaturedStays({ stays, className }: { stays: StaySummary[]; clas
   return (
     <section
       aria-labelledby="home-featured"
-      className={cn(siteContainer, "pt-16 lg:pt-[100px]", className)}
+      className={cn(siteContainer, "pt-16 lg:pt-[6.25rem]", className)}
     >
       <SectionHeader id="home-featured" eyebrow={t("eyebrow")} title={t("title")} aside={chips} />
       {shown.length ? (

@@ -32,6 +32,8 @@ const location = {
 export const backendUnit = {
   id: UNIT_ID,
   unique_id: "1",
+  // The owner's own unit number: an integer when it is only digits.
+  num_unit: 101,
   property_id: PROPERTY_ID,
   title: "شاليه أريج ١",
   description: "شاليه بمسبح خاص وغرفتي نوم.",
@@ -54,6 +56,7 @@ export const backendPendingUnit = {
   ...backendUnit,
   id: UNIT_2_ID,
   unique_id: "4",
+  num_unit: "B-2",
   title: "استوديو الحديقة",
   status: "wait",
   num_person_guest: 2,
@@ -87,7 +90,8 @@ export const backendUnitDetails = {
   unit_type_id: TYPE_ID,
   type_hosting_id: HOSTING_ID,
   entry_method_id: ENTRY_ID,
-  deposit: "200",
+  // A percent of the booking total (backend price engine).
+  deposit: "20",
   access_time: "16:00:00",
   leaving_time: "12:00:00",
   house_rules: "ممنوع التدخين.",
@@ -157,6 +161,7 @@ export const validProperty = {
 
 export const validUnit = {
   title: "شاليه البحر",
+  unitNumber: "102",
   description: "",
   categoryId: CATEGORY_ID,
   unitTypeId: TYPE_ID,

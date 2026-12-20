@@ -31,6 +31,7 @@ describe('Seeder (e2e)', () => {
     'AllFeatures.ar',
     'TypeHostings.ar',
     'EntryMethods.ar',
+    'UnitMainInfos.ar',
   ];
   const CITY = 'جدة';
 
@@ -123,6 +124,27 @@ describe('Seeder (e2e)', () => {
       where: { key: 'TypeHostings.ar' },
     });
     expect(JSON.stringify(hostings.data)).toContain('المكان بالكامل');
+    // The rooms of the unit form (QA B9).
+    expect(nameOf(ar.main_info, 'غرف النوم')).toBeDefined();
+    expect(nameOf(ar.main_info, 'دورات المياه')).toBeDefined();
+    expect(nameOf(ar.main_info, 'الأسرّة')).toBeDefined();
+  });
+
+  it('names only (seed:names): writes the names again, adds no admin and no rows', async () => {
+    const before = await counts();
+    const admins = await prisma.admin.count();
+    await prisma.tempData.deleteMany({ where: { key: 'UnitMainInfos.ar' } });
+
+    await new Seeder(prisma).runNames();
+    await new Seeder(prisma).runNames();
+
+    expect(await counts()).toEqual(before);
+    expect(await prisma.admin.count()).toBe(admins);
+    const rooms = await prisma.tempData.findMany({
+      where: { key: 'UnitMainInfos.ar' },
+    });
+    expect(rooms).toHaveLength(1);
+    expect(JSON.stringify(rooms[0].data)).toContain('غرف النوم');
   });
 
   it('gives a known city its English name', async () => {

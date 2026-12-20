@@ -333,17 +333,27 @@ describe('Add-property wizard and approval (e2e)', () => {
   });
 
   it('completes the unit and the property, then hides the draft', async () => {
+    const final = {
+      property_id: propertyId,
+      unit_id: unitId,
+      title: 'E2E final title',
+      is_complete_unit: 1,
+      is_complete_property: 1,
+      num_step: 20,
+    };
+    // A complete unit needs its check-in and check-out times (QA B4).
+    const missing = await request(server())
+      .put('/api/v1/business/property/updatePropertyUnit')
+      .set(OWNER)
+      .send(final)
+      .expect(400);
+    expect(missing.body.message).toBe(
+      'The access time field is required. \n The leaving time field is required.',
+    );
     const res = await request(server())
       .put('/api/v1/business/property/updatePropertyUnit')
       .set(OWNER)
-      .send({
-        property_id: propertyId,
-        unit_id: unitId,
-        title: 'E2E final title',
-        is_complete_unit: 1,
-        is_complete_property: 1,
-        num_step: 20,
-      })
+      .send({ ...final, access_time: '15:00', leaving_time: '12:00' })
       .expect(200);
     expect(res.body.data.property.is_complete).toBe(1);
     expect(res.body.data.unit).toMatchObject({
@@ -411,8 +421,11 @@ describe('Add-property wizard and approval (e2e)', () => {
       (u: { id: string }) => u.id === unitId,
     ) as {
       property: { user: { id: string } };
+      created_at: string;
     };
     expect(queued.property.user.id).toBe(ownerId);
+    // The day the owner added it, for the admin approvals page.
+    expect(queued.created_at).toMatch(/^\d{4}-\d{2}-\d{2}T/);
 
     await request(server())
       .put(`/api/v1/admin/unit/acceptUnit/${unitId}`)
@@ -495,5 +508,227 @@ describe('Add-property wizard and approval (e2e)', () => {
       where: { id: res.body.data.unit_id as string },
     });
     expect(unit).toMatchObject({ propertyId, title: 'E2E second' });
+  });
+
+  it('saves furnished, the deposit percent and both day and hour prices', async () => {
+    const res = await request(server())
+      .post('/api/v1/business/property/add')
+      .set(OWNER)
+      .send({
+        num_step: 1,
+        is_complete_unit: 1,
+        property_id: propertyId,
+        nameUnit: 'E2E furnished',
+        descriptionUnit: 'Day and hour',
+        access_time: '16:00',
+        leaving_time: '11:00',
+        reservation_type: 'auto',
+        furnished: 1,
+        deposit: 30,
+        price: 400,
+        type: 'day',
+        hour_price: 60,
+      })
+      .expect(201);
+    const added = res.body.data.unit_id as string;
+    const unit = await ctx.prisma.unit.findUniqueOrThrow({
+      where: { id: added },
+      include: { price: true },
+    });
+    expect(unit.furnished).toBe(true);
+    expect(Number(unit.deposit)).toBe(30);
+    expect(unit.price).toMatchObject({ type: 'day' });
+    expect(Number(unit.price?.price)).toBe(400);
+    expect(Number(unit.price?.hourPrice)).toBe(60);
+
+    const shown = await request(server())
+      .get(`/api/v1/business/unit/show/${added}`)
+      .set(OWNER)
+      .expect(200);
+    expect(shown.body.data).toMatchObject({
+      furnished: true,
+      deposit: '30',
+      price: { price: '400', type: 'day', hour_price: '60' },
+    });
+
+    // A later step changes them; a unit without the fields keeps null (old clients).
+    await request(server())
+      .put('/api/v1/business/property/updatePropertyUnit')
+      .set(OWNER)
+      .send({ unit_id: added, furnished: 0, hour_price: null, num_step: 2 })
+      .expect(200);
+    const changed = await ctx.prisma.unit.findUniqueOrThrow({
+      where: { id: added },
+      include: { price: true },
+    });
+    expect(changed.furnished).toBe(false);
+    expect(changed.price?.hourPrice).toBeNull();
+    const old = await ctx.prisma.unit.findUniqueOrThrow({
+      where: { id: unitId },
+      include: { price: true },
+    });
+    expect(old.furnished).toBeNull();
+    expect(old.price?.hourPrice).toBeNull();
+  });
+
+  it('validates furnished and the hour price', async () => {
+    const res = await request(server())
+      .post('/api/v1/business/property/add')
+      .set(OWNER)
+      .send({
+        num_step: 1,
+        property_id: propertyId,
+        nameUnit: 'E2E invalid',
+        furnished: 'yes',
+        hour_price: 'cheap',
+      })
+      .expect(400);
+    expect(res.body.message.split(' \n ')).toEqual([
+      'The hour price must be an integer.',
+      'The furnished field must be true or false.',
+    ]);
+  });
+
+  describe('QA rules: letters, unit numbers, check-in and check-out', () => {
+    const add = (body: object, lang = 'en') =>
+      request(server())
+        .post('/api/v1/business/property/add')
+        .set({ ...OWNER, lang })
+        .send({ num_step: 1, ...body });
+
+    it('refuses names, a city or a street without a letter (QA B5)', async () => {
+      const name = await add({
+        nameProperty: '..',
+        location: { city: 'Riyadh' },
+      }).expect(400);
+      expect(name.body.message).toBe(
+        'The property name must contain at least one letter (Arabic or English).',
+      );
+      const place = await add({
+        nameProperty: 'E2E letters',
+        location: { city: '..', street: '12' },
+      }).expect(400);
+      expect(place.body.message.split(' \n ')).toEqual([
+        'The city must contain at least one letter (Arabic or English).',
+        'The street must contain at least one letter (Arabic or English).',
+      ]);
+      const unit = await add(
+        { property_id: propertyId, nameUnit: '...' },
+        'ar',
+      ).expect(400);
+      expect(unit.body.message).toBe(
+        'يجب أن يحتوي اسم الوحدة على حرف واحد على الأقل (عربي أو إنجليزي).',
+      );
+      const title = await request(server())
+        .put('/api/v1/business/property/updatePropertyUnit')
+        .set(OWNER)
+        .send({ unit_id: unitId, title: '..', num_step: 3 })
+        .expect(400);
+      expect(title.body.message).toBe(
+        'The title must contain at least one letter (Arabic or English).',
+      );
+      const property = await request(server())
+        .put(`/api/v1/business/property/update/${propertyId}`)
+        .set(OWNER)
+        .send({ nameProperty: '. .' })
+        .expect(400);
+      expect(property.body.message).toBe(
+        'The property name must contain at least one letter (Arabic or English).',
+      );
+      // Arabic and Latin names with digits and dots pass.
+      await add({
+        nameProperty: 'برج 2.',
+        location: { city: 'الرياض', street: 'St. 15' },
+      }).expect(201);
+      expect(await ctx.prisma.property.count({ where: { name: '..' } })).toBe(
+        0,
+      );
+    });
+
+    it('a unit created complete needs check-in and check-out (QA B4)', async () => {
+      const res = await add(
+        {
+          property_id: propertyId,
+          nameUnit: 'E2E no times',
+          is_complete_unit: 1,
+          access_time: '15:00',
+        },
+        'ar',
+      ).expect(400);
+      expect(res.body.message).toBe('وقت الخروج مطلوب.');
+      // A draft (not complete) may still leave them for a later step (the app's wizard).
+      await add({
+        property_id: propertyId,
+        nameUnit: 'E2E draft times',
+      }).expect(201);
+    });
+
+    it('keeps unit numbers unique within a property (QA B8)', async () => {
+      const first = await add({
+        property_id: propertyId,
+        nameUnit: 'E2E unit 101',
+        num_unit: '101',
+      }).expect(201);
+      const firstId = first.body.data.unit_id as string;
+
+      for (const num_unit of ['101', ' 101 ']) {
+        const taken = await add({
+          property_id: propertyId,
+          nameUnit: 'E2E unit 101 again',
+          num_unit,
+        }).expect(400);
+        expect(taken.body.message).toBe(
+          'The unit number is already used by another unit of this property. Choose another number.',
+        );
+      }
+      const ar = await add(
+        { property_id: propertyId, nameUnit: 'E2E 101 ar', num_unit: '101' },
+        'ar',
+      ).expect(400);
+      expect(ar.body.message).toBe(
+        'رقم الوحدة مستخدم لوحدة أخرى في نفس العقار. اختر رقمًا آخر.',
+      );
+
+      // Another unit of the property may not take it on edit; the unit itself keeps it.
+      const second = await add({
+        property_id: propertyId,
+        nameUnit: 'E2E unit 102',
+        num_unit: '102',
+      }).expect(201);
+      const secondId = second.body.data.unit_id as string;
+      await request(server())
+        .put('/api/v1/business/property/updatePropertyUnit')
+        .set(OWNER)
+        .send({ unit_id: secondId, num_unit: '101', num_step: 2 })
+        .expect(400);
+      await request(server())
+        .put(`/api/v1/business/unit/update/${secondId}`)
+        .set(OWNER)
+        .send({ num_unit: '101' })
+        .expect(400);
+      await request(server())
+        .put('/api/v1/business/property/updatePropertyUnit')
+        .set(OWNER)
+        .send({
+          unit_id: firstId,
+          num_unit: '101',
+          title: 'E2E unit 101 renamed',
+          num_step: 2,
+        })
+        .expect(200);
+      const units = await ctx.prisma.unit.findMany({
+        where: { propertyId, numUnit: '101' },
+      });
+      expect(units.map((u) => u.id)).toEqual([firstId]);
+
+      // A new property starts its own numbers.
+      const other = await add({
+        nameProperty: 'E2E other building',
+        location: { city: 'Jeddah' },
+        nameUnit: 'E2E other 101',
+        num_unit: '101',
+      }).expect(201);
+      expect(other.body.data.unit_id).toEqual(expect.any(String));
+    });
   });
 });

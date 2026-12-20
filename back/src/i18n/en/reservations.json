@@ -4,5 +4,8 @@
   "cant_add_payment_way": "you cant add new payment way",
   "invalid_signature": "Invalid payment signature",
   "unknown_payment": "Unknown payment",
-  "gateway_unavailable": "The payment service is not available now, please try again"
+  "gateway_unavailable": "The payment service is not available now, please try again",
+  "review_exists": "This booking has already been reviewed.",
+  "review_not_ended": "You can rate your stay after it ends.",
+  "review_unavailable": "This booking cannot be reviewed."
 }

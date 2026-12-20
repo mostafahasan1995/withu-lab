@@ -28,7 +28,7 @@ export function ExperienceCard({ experience, className }: Props) {
           src={experience.image}
           alt=""
           fill
-          sizes="(min-width: 1280px) 416px, (min-width: 640px) 50vw, 100vw"
+          sizes="(min-width: 1440px) 28.89vw, (min-width: 1280px) 416px, (min-width: 640px) 50vw, 100vw"
           className="absolute inset-0 size-full object-cover transition-transform duration-(--duration-slow) group-hover:scale-[1.03]"
         />
         <div className="absolute start-2 top-2">
@@ -68,7 +68,7 @@ export function ExperienceCard({ experience, className }: Props) {
             aria-hidden="true"
             className="flex size-10 items-center justify-center rounded-full bg-accent text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
           >
-            <ArrowUpOutIcon className="size-[18px]" />
+            <ArrowUpOutIcon className="size-[1.125rem]" />
           </span>
         </div>
       </div>
