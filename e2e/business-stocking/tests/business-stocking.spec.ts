@@ -381,12 +381,29 @@ test("draft a count, approve it, and see stock adjusted and a balanced journal p
   expect(totalDebit).toBeCloseTo(totalCredit, 2);
   expect(totalDebit).toBeCloseTo(SHORTAGE, 2);
 
+  // The shortage debits the cost account the form chose (stored on the count), …
   const costLine = lines.find((l) => String(l.account_tree_id) === costAccountId);
-  const inventoryLine = lines.find((l) => String(l.account_tree_id) === inventoryAccountId);
   expect(costLine, "shortage cost line").toBeTruthy();
-  expect(inventoryLine, "inventory line").toBeTruthy();
   expect(Number(costLine!.debit)).toBeCloseTo(SHORTAGE, 2);
+  // … and credits the owner's inventory account. The backend resolves the inventory account by
+  // its `account_key` (a business gets a seeded chart on registration, so that is the account
+  // used here — not necessarily the extra row this test inserted). Match the credit line by role.
+  const inventoryLine = lines.find(
+    (l) => Number(l.credit) > 0 && Number(l.debit) === 0,
+  );
+  expect(inventoryLine, "inventory credit line").toBeTruthy();
   expect(Number(inventoryLine!.credit)).toBeCloseTo(SHORTAGE, 2);
+  const inventoryAccount = await one(
+    "SELECT account_key FROM account_trees WHERE id = $1",
+    [String(inventoryLine!.account_tree_id)],
+  );
+  expect(inventoryAccount.account_key).toBe("inventory");
+  // The inventory account this test inserted still exists and carries the inventory key.
+  const insertedInventory = await one(
+    "SELECT account_key FROM account_trees WHERE id = $1",
+    [inventoryAccountId],
+  );
+  expect(insertedInventory.account_key).toBe("inventory");
 
   const shown = await api("GET", `${STOCKING_API}/${stockingId}`, token);
   expect(shown.status).toBe(200);
