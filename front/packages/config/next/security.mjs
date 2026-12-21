@@ -18,6 +18,8 @@ export function buildCsp({ nonce, app, dev = false }) {
       "'self'",
       `'nonce-${nonce}'`,
       "'strict-dynamic'",
+      // The map labels' Arabic shaping plugin (web) is WebAssembly; this allows only wasm, not eval.
+      ...(app === "web" ? ["'wasm-unsafe-eval'"] : []),
       ...(dev ? ["'unsafe-eval'"] : []),
     ],
     // Dev (HMR) injects style tags without a nonce.

@@ -60,10 +60,19 @@ abstract class PriceRoutes {
 @Controller('business/PriceInterfaceSection')
 @BusinessAuth()
 export class BusinessPricesController extends PriceRoutes {
+  /** `search`: part of the property name; `sort=oldest`: oldest properties first (else newest). */
   @Get('displayAllUnitsWithPrice')
   @ResponseMessage(MSG.displayed)
-  list(@Page() page: PageRequest, @CurrentUser() user: User) {
-    return this.prices.ownerList(page, user.id);
+  list(
+    @Page() page: PageRequest,
+    @CurrentUser() user: User,
+    @Query('search') search?: string,
+    @Query('sort') sort?: string,
+  ) {
+    return this.prices.ownerList(page, user.id, {
+      search: filterText(search),
+      oldest: sort === 'oldest',
+    });
   }
 }
 

@@ -16,6 +16,8 @@ import {
 import { PaymentsDueService } from './payments-due/payments-due.service';
 import { PayoutMethodsController } from './payout-methods/payout-methods.controller';
 import { PayoutMethodsService } from './payout-methods/payout-methods.service';
+import { CustomerPaymentsController } from './customer-payments/customer-payments.controller';
+import { CustomerPaymentsService } from './customer-payments/customer-payments.service';
 
 /** Lessor account statements, payouts, payment methods and payout (receiving) methods. */
 @Module({
@@ -27,12 +29,14 @@ import { PayoutMethodsService } from './payout-methods/payout-methods.service';
     PayoutMethodsController,
     BusinessPaymentsController,
     AdminPaymentsController,
+    CustomerPaymentsController,
   ],
   providers: [
     AccountStatementsService,
     PaymentMethodsService,
     PayoutMethodsService,
     PaymentsDueService,
+    CustomerPaymentsService,
   ],
   exports: [AccountStatementsService, PaymentMethodsService],
 })

@@ -36,7 +36,7 @@ export class PublicUnitsController {
   @ResponseMessage(MSG.displayed)
   async showUnitById(@Param('id') id: string, @Req() request: Request) {
     await this.reads.assertShowable(id, null);
-    return this.reads.show(id, await this.ordinary.idOf(request));
+    return this.reads.show(id, await this.ordinary.idOf(request), true);
   }
 
   @Get('getUnitCustom/:id')

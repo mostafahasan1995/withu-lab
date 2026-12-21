@@ -1,0 +1,196 @@
+/*
+ * Admin preferences (the الإعدادات drawer of apps/admin): the dark theme and the six accent
+ * colours. Only apps/admin imports this file (after tailwind.css), so apps/web is unchanged.
+ *
+ * On <html> (set on the server from the preference cookies, then live by the drawer):
+ * - class "dark"            dark theme (no class: light);
+ * - data-accent="<name>"    accent colour (none: the brand purple, "الهوية").
+ * A subtree can be pinned with class "light" or "dark" and data-accent (the drawer previews).
+ */
+
+/* ---- Layer 1: dark surfaces, from the dark preview of the design (#1a191f page, #37343f lines) ---- */
+:root {
+  --night-950: #131218;
+  --night-900: #1a191f;
+  --night-850: #211f27;
+  --night-800: #2a2830;
+  --night-700: #37343f;
+  --night-600: #4a4753;
+  --night-400: #a19cab;
+  --night-100: #eeecf2;
+}
+
+/* ---- Layer 1: accent scales ----
+ * Step 600 is the swatch colour of the design. The other steps follow the brand-* curve
+ * (same OKLCH lightness and chroma ratios to step 600, the swatch hue), so the soft shades
+ * (50, 100, 300) and the dark ones (700-900) work like the brand ones.
+ * --tint-main is the light primary: 600, or 700 where white text on 600 is below 4.5:1.
+ * --tint-dark is the dark-theme primary: a light step that reads on the dark surfaces.
+ */
+:root,
+[data-accent="brand"] {
+  --tint-50: var(--brand-50);
+  --tint-100: var(--brand-100);
+  --tint-200: var(--brand-200);
+  --tint-300: var(--brand-300);
+  --tint-400: var(--brand-400);
+  --tint-500: var(--brand-500);
+  --tint-600: var(--brand-600);
+  --tint-700: var(--brand-700);
+  --tint-800: var(--brand-800);
+  --tint-900: var(--brand-900);
+  --tint-main: var(--tint-600);
+  --tint-dark: var(--tint-300);
+}
+
+/* أسود */
+[data-accent="black"] {
+  --tint-50: #f2f2f2;
+  --tint-100: #e7e7e7;
+  --tint-200: #d1d1d1;
+  --tint-300: #8c8c8c;
+  --tint-400: #5b5b5b;
+  --tint-500: #343434;
+  --tint-600: #171717;
+  --tint-700: #111111;
+  --tint-800: #0c0c0c;
+  --tint-900: #070707;
+  /* Black cannot be read on a dark page: the dark theme turns it into near white. */
+  --tint-dark: #e4e4e7;
+}
+
+/* فيروزي (white on 600 is 3.8:1, on 700 5.2:1) */
+[data-accent="turquoise"] {
+  --tint-50: #eff8f7;
+  --tint-100: #e1f1ef;
+  --tint-200: #c4e5e1;
+  --tint-300: #97d0c9;
+  --tint-400: #65b9b0;
+  --tint-500: #39a49b;
+  --tint-600: #0d9289;
+  --tint-700: #057a72;
+  --tint-800: #0c625c;
+  --tint-900: #104b46;
+  --tint-main: var(--tint-700);
+}
+
+/* بنفسجي */
+[data-accent="violet"] {
+  --tint-50: #f4f2ff;
+  --tint-100: #ebe6ff;
+  --tint-200: #d9cfff;
+  --tint-300: #bda9ff;
+  --tint-400: #a17fff;
+  --tint-500: #8a5afb;
+  --tint-600: #783de8;
+  --tint-700: #6431c4;
+  --tint-800: #4f289c;
+  --tint-900: #3c2176;
+}
+
+/* وردي */
+[data-accent="pink"] {
+  --tint-50: #fff0f1;
+  --tint-100: #ffe2e5;
+  --tint-200: #ffc8cd;
+  --tint-300: #ff9ca9;
+  --tint-400: #fd6d84;
+  --tint-500: #ec4267;
+  --tint-600: #d91d53;
+  --tint-700: #b71444;
+  --tint-800: #921437;
+  --tint-900: #6f142a;
+}
+
+/* أصفر (white on 600 is 3.5:1, on 700 4.8:1) */
+[data-accent="yellow"] {
+  --tint-50: #fcf6ed;
+  --tint-100: #f8edde;
+  --tint-200: #f1ddc0;
+  --tint-300: #e6c38f;
+  --tint-400: #d7a85c;
+  --tint-500: #c79130;
+  --tint-600: #b77f00;
+  --tint-700: #996900;
+  --tint-800: #7b5506;
+  --tint-900: #5e420d;
+  --tint-main: var(--tint-700);
+}
+
+/* ---- Layer 2: semantic, light (same mapping as tokens.css, brand-* replaced by tint-*) ---- */
+:root:not(.dark),
+.light {
+  --background: var(--neutral-50);
+  --foreground: var(--neutral-900);
+  --card: var(--neutral-0);
+  --card-foreground: var(--neutral-900);
+  --popover: var(--neutral-0);
+  --popover-foreground: var(--neutral-900);
+  --primary: var(--tint-main);
+  --primary-foreground: var(--neutral-0);
+  --secondary: var(--tint-50);
+  --secondary-foreground: var(--tint-700);
+  --muted: var(--neutral-100);
+  --muted-foreground: var(--neutral-600);
+  --accent: var(--tint-50);
+  --accent-foreground: var(--tint-700);
+  --accent-strong: var(--tint-100);
+  --highlight: var(--orange-400);
+  --highlight-foreground: var(--neutral-900);
+  --destructive: var(--red-500);
+  --destructive-foreground: var(--neutral-0);
+  --success: var(--green-600);
+  --success-foreground: var(--neutral-0);
+  --warning: var(--amber-600);
+  --warning-foreground: var(--neutral-950);
+  --info: var(--sky-600);
+  --info-foreground: var(--neutral-0);
+  --border: var(--neutral-200);
+  --border-strong: var(--tint-300);
+  --input: var(--neutral-300);
+  --ring: var(--tint-500);
+  --overlay-foreground: var(--neutral-0);
+  --scrim: var(--neutral-950);
+
+  color-scheme: light;
+}
+
+/* ---- Layer 2: semantic, dark ----
+ * Soft shades are the accent mixed into the card colour, so every accent gets the same
+ * hover / selected / strong-line steps on the dark surfaces.
+ */
+.dark {
+  --background: var(--night-900);
+  --foreground: var(--night-100);
+  --card: var(--night-850);
+  --card-foreground: var(--night-100);
+  --popover: var(--night-800);
+  --popover-foreground: var(--night-100);
+  --primary: var(--tint-dark);
+  --primary-foreground: var(--night-950);
+  --secondary: color-mix(in oklab, var(--tint-dark) 12%, var(--night-850));
+  --secondary-foreground: var(--night-100);
+  --muted: var(--night-800);
+  --muted-foreground: var(--night-400);
+  --accent: color-mix(in oklab, var(--tint-dark) 12%, var(--night-850));
+  --accent-foreground: var(--tint-dark);
+  --accent-strong: color-mix(in oklab, var(--tint-dark) 22%, var(--night-850));
+  --highlight: var(--orange-400);
+  --highlight-foreground: var(--night-950);
+  --destructive: var(--red-400);
+  --destructive-foreground: var(--night-950);
+  --success: var(--green-400);
+  --success-foreground: var(--night-950);
+  --warning: var(--amber-400);
+  --warning-foreground: var(--night-950);
+  --info: var(--sky-200);
+  --info-foreground: var(--night-950);
+  --border: var(--night-700);
+  --border-strong: color-mix(in oklab, var(--tint-dark) 35%, var(--night-850));
+  --input: var(--night-600);
+  --ring: var(--tint-dark);
+  --overlay-foreground: var(--neutral-0);
+  --scrim: var(--night-950);
+
+  color-scheme: dark;
+}

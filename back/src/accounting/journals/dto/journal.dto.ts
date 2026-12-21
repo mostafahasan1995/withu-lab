@@ -41,6 +41,12 @@ export class JournalLineDto {
   @IsString()
   @MaxLength(1000)
   comment?: string | null;
+
+  /** One of the business' cost centers (new, optional). */
+  @Nullable()
+  @Trimmed()
+  @IsUuidValue()
+  cost_center_id?: string | null;
 }
 
 /** Old `StoreJournalRequest` (a `file` upload comes with the multipart body). */

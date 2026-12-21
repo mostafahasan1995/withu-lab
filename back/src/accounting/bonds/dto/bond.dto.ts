@@ -33,6 +33,10 @@ export class StoreBondDto {
   @IsString()
   description?: string | null;
 
+  @Nullable()
+  @IsString()
+  transfer_reference?: string | null;
+
   @Trimmed()
   @IsNotEmpty()
   @IsDateValue()
@@ -53,6 +57,10 @@ export class UpdateBondDto {
   @Nullable()
   @IsString()
   description?: string | null;
+
+  @Nullable()
+  @IsString()
+  transfer_reference?: string | null;
 
   @Nullable()
   @IsDateValue()
