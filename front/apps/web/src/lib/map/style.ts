@@ -1,4 +1,4 @@
-import type { StyleSpecification } from "maplibre-gl";
+import type { LayerSpecification, StyleSpecification } from "maplibre-gl";
 
 /** Colours of the map, read from the theme tokens (--map-*) at runtime. */
 export type MapColors = {
@@ -7,6 +7,8 @@ export type MapColors = {
   area: string;
   water: string;
   building: string;
+  label: string;
+  labelHalo: string;
 };
 
 /** Token names in packages/theme/tokens.css. */
@@ -16,14 +18,90 @@ export const mapColorTokens: Record<keyof MapColors, string> = {
   area: "--map-area",
   water: "--map-water",
   building: "--map-building",
+  label: "--map-label",
+  labelHalo: "--map-label-halo",
 };
+
+/** The glyph font of the labels (OpenFreeMap fonts, served through /map/fonts). */
+export const LABEL_FONT = "Noto Sans Regular";
+export const LABEL_FONTS = [LABEL_FONT, "Noto Sans Bold"] as const;
+
+/** Same-origin copy of the RTL text plugin (Arabic letter shaping) the labels need. */
+export const RTL_TEXT_PLUGIN = "/map/mapbox-gl-rtl-text.js";
+
+/** A name in the page language, else the local name (OpenMapTiles `name:<lang>` fields). */
+function nameExpression(locale: "ar" | "en") {
+  return (locale === "ar"
+    ? ["coalesce", ["get", "name:ar"], ["get", "name"]]
+    : [
+        "coalesce",
+        ["get", "name:en"],
+        ["get", "name:latin"],
+        ["get", "name"],
+      ]) as unknown as string;
+}
+
+/** Street and area (district, town, city) names, for the maps where a place is picked. */
+function labelLayers(colors: MapColors, locale: "ar" | "en"): LayerSpecification[] {
+  const text = nameExpression(locale);
+  const paint = {
+    "text-color": colors.label,
+    "text-halo-color": colors.labelHalo,
+    "text-halo-width": 1.4,
+  };
+  return [
+    {
+      id: "road-label",
+      type: "symbol",
+      source: "osm",
+      "source-layer": "transportation_name",
+      minzoom: 12,
+      filter: [
+        "in",
+        ["get", "class"],
+        ["literal", ["motorway", "trunk", "primary", "secondary", "tertiary", "minor"]],
+      ],
+      layout: {
+        "symbol-placement": "line",
+        "text-field": text,
+        "text-font": [LABEL_FONT],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 12, 10, 16, 13] as unknown as number,
+        "text-max-angle": 30,
+      },
+      paint,
+    },
+    {
+      id: "place-label",
+      type: "symbol",
+      source: "osm",
+      "source-layer": "place",
+      filter: [
+        "in",
+        ["get", "class"],
+        ["literal", ["city", "town", "village", "suburb", "quarter", "neighbourhood"]],
+      ],
+      layout: {
+        "text-field": text,
+        "text-font": [LABEL_FONT],
+        "text-size": ["match", ["get", "class"], "city", 15, "town", 14, 12] as unknown as number,
+        "text-max-width": 8,
+      },
+      paint,
+    },
+  ];
+}
 
 /**
  * Flat map in the With U look (grey land, white streets, purple green-spaces, pale water), no
  * labels, as in the stays map design. OpenMapTiles schema layers from OpenFreeMap, served through
- * the same-origin route /map/tiles (CSP `connect-src 'self'`).
+ * the same-origin route /map/tiles (CSP `connect-src 'self'`). `labels` adds street and area
+ * names in that language (the location pickers, QA B2/B15), with glyphs from /map/fonts.
  */
-export function mapStyle(origin: string, colors: MapColors): StyleSpecification {
+export function mapStyle(
+  origin: string,
+  colors: MapColors,
+  { labels }: { labels?: "ar" | "en" } = {},
+): StyleSpecification {
   const roadWidth = (base: number) =>
     [
       "interpolate",
@@ -39,6 +117,7 @@ export function mapStyle(origin: string, colors: MapColors): StyleSpecification 
 
   return {
     version: 8,
+    ...(labels ? { glyphs: `${origin}/map/fonts/{fontstack}/{range}.pbf` } : {}),
     sources: {
       osm: {
         type: "vector",
@@ -135,6 +214,7 @@ export function mapStyle(origin: string, colors: MapColors): StyleSpecification 
         layout: { "line-cap": "round", "line-join": "round" },
         paint: { "line-color": colors.road, "line-width": roadWidth(1) },
       },
+      ...(labels ? labelLayers(colors, labels) : []),
     ],
   };
 }

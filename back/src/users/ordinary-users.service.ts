@@ -81,7 +81,10 @@ export class OrdinaryUsersService {
     );
   }
 
-  /** The user's own profile; an admin asks for any user by id. Null when there is none. */
+  /**
+   * The user's own profile; an admin asks for any user by id. Null when there is none.
+   * `last_update_password_at` is the date itself (ISO), next to the old "3 days ago" text.
+   */
   async show(id: string | undefined, onlyActive: boolean) {
     const user =
       id && isUuid(id)
@@ -93,7 +96,12 @@ export class OrdinaryUsersService {
             },
           })
         : null;
-    return user && presentOrdinary(user);
+    return (
+      user && {
+        ...presentOrdinary(user),
+        last_update_password_at: user.lastUpdatePassword?.toISOString() ?? null,
+      }
+    );
   }
 
   /** Soft-deletes the account; its tokens stop working because the guard skips deleted users. */
@@ -122,13 +130,13 @@ export class OrdinaryUsersService {
     );
   }
 
-  /** The old password is checked unless the account has none yet. */
+  /** The old password is checked unless the account has none yet (then it may be left out). */
   async updatePassword(
     user: UserOrdinary,
-    oldPassword: string,
+    oldPassword: string | undefined,
     newPassword: string,
   ) {
-    if (user.password && !(await compare(oldPassword, user.password))) {
+    if (user.password && !(await compare(oldPassword ?? '', user.password))) {
       throw new BadRequestException('auth.incorrect_old_password');
     }
     return presentOrdinary(

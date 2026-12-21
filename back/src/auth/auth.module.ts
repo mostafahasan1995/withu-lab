@@ -42,6 +42,6 @@ import { TokenService } from './token/token.service';
     { provide: SMS_PROVIDER, useClass: LogSmsProvider },
     { provide: MAIL_SENDER, useClass: LogMailSender },
   ],
-  exports: [TokenService, OtpService, OtpMessenger],
+  exports: [TokenService, OtpService, OtpMessenger, PhoneLoginService],
 })
 export class AuthModule {}

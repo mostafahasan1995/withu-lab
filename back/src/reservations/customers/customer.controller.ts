@@ -37,14 +37,21 @@ export class CustomerController {
     return this.customers.reservations(user.id, id);
   }
 
+  /** `q`: part of the name, company, phone, identity number or readable number. */
   @Get('FiltersAndSearch')
   @ResponseMessage(MSG.ok)
   filtered(
     @Query('type') type: unknown,
+    @Query('q') q: unknown,
     @Page() page: PageRequest,
     @CurrentUser() user: User,
   ) {
-    return this.customers.filtered(user.id, filterText(type), page);
+    return this.customers.filtered(
+      user.id,
+      filterText(type),
+      page,
+      filterText(q),
+    );
   }
 
   /** `per_page` 0 (the default) answers a plain array. */
@@ -62,6 +69,7 @@ export class CustomerController {
         type: filterText(query.type),
         tax_number: filterText(query.tax_number),
         type_account: filterText(query.type_account),
+        q: filterText(query.q),
       },
       page,
     );

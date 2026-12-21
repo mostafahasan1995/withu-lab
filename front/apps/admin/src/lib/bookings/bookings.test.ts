@@ -1,230 +1,186 @@
 import { describe, expect, it } from "vitest";
-import { mockBookings } from "@/mocks/bookings";
-import { money, riyadhDayOf, timeOf } from "./format";
-import { toBookingDetails, toBookingRow } from "./map";
+import {
+  BOOKING_ID,
+  CATEGORY_ID,
+  listPage,
+  lookupsData,
+  reservationRow,
+} from "@/test/admin-bookings";
+import { money, riyadhDayOf, stayTime } from "./format";
+import { bookingRowsOf, lookupsOf, rentLinesOf, toBookingFull, toBookingRow } from "./map";
+import { qrModules } from "./qr";
 import {
   backendQuery,
+  bookingHref,
   bookingsHref,
-  matchesFilters,
-  pageOf,
+  noFilters,
   pageWindow,
   parseFilters,
   parseSelected,
-  searchesLocally,
 } from "./query";
-import type { BookingFilters } from "./types";
 
-const none: BookingFilters = { q: "", status: null, from: null, to: null, page: 1 };
-const UUID = "0b6c1c9e-0000-4000-8000-000000000001";
+const lookups = lookupsOf(lookupsData);
 
 describe("URL search params -> filters", () => {
-  it("reads every filter", () => {
-    expect(
-      parseFilters({
-        q: "  BN0001 ",
-        status: "pending",
-        from: "2026-12-01",
-        to: "2026-12-31",
-        page: "3",
-      }),
-    ).toEqual({ q: "BN0001", status: "pending", from: "2026-12-01", to: "2026-12-31", page: 3 });
+  it("reads the search, the order and the page", () => {
+    expect(parseFilters({ q: "  BN0001 ", sort: "oldest", page: "3" })).toEqual({
+      q: "BN0001",
+      sort: "oldest",
+      page: 3,
+    });
   });
 
   it("drops invalid values instead of failing", () => {
-    expect(
-      parseFilters({ status: "deleted", from: "2026-02-30", to: "tomorrow", page: "-2" }),
-    ).toEqual(none);
-    expect(parseFilters({ page: "abc", q: ["first", "second"] })).toEqual({ ...none, q: "first" });
+    expect(parseFilters({ sort: "price", page: "-2" })).toEqual(noFilters);
+    expect(parseFilters({ page: "abc", q: ["first", "second"] })).toEqual({
+      ...noFilters,
+      q: "first",
+    });
     expect(parseFilters({ q: "x".repeat(300) }).q).toHaveLength(100);
+    expect(parseFilters({ page: "999999999" }).page).toBe(100_000);
   });
 
-  it("swaps a reversed date range", () => {
-    const f = parseFilters({ from: "2026-12-31", to: "2026-12-01" });
-    expect([f.from, f.to]).toEqual(["2026-12-01", "2026-12-31"]);
-  });
-
-  it("reads the open booking", () => {
-    expect(parseSelected({ booking: UUID })).toBe(UUID);
-    expect(parseSelected({ booking: "../etc" })).toBeNull();
+  it("reads the expanded card id and ignores junk", () => {
+    expect(parseSelected({ booking: BOOKING_ID })).toBe(BOOKING_ID);
+    expect(parseSelected({ booking: "../x" })).toBeNull();
     expect(parseSelected({})).toBeNull();
   });
 });
 
-describe("filters -> GET /admin/reservation query", () => {
-  it("sends page, per_page and the backend filter names", () => {
-    const query = backendQuery({
-      ...none,
-      status: "payment_pending",
-      from: "2026-12-01",
-      to: "2026-12-31",
-      page: 2,
-    });
-    expect(Object.fromEntries(new URLSearchParams(query))).toEqual({
-      page: "2",
-      per_page: "10",
-      status: "payment_pending",
-      from_date: "2026-12-01",
-      to_date: "2026-12-31 23:59:59",
-    });
+describe("backend query and links", () => {
+  it("sends the search and the order to GET /admin/reservation", () => {
+    expect(backendQuery(noFilters)).toBe("page=1&per_page=10");
+    expect(backendQuery({ q: "#BN0001", sort: "oldest", page: 2 })).toBe(
+      "page=2&per_page=10&search=%23BN0001&sort=oldest",
+    );
   });
 
-  it("sends a reservation id to the `id` filter", () => {
-    expect(new URLSearchParams(backendQuery({ ...none, q: UUID })).get("id")).toBe(UUID);
-    expect(searchesLocally({ ...none, q: UUID })).toBe(false);
+  it("keeps the filters in the page links, the default order left out", () => {
+    expect(bookingsHref(noFilters)).toBe("/bookings");
+    expect(bookingsHref({ q: "سالم", sort: "oldest", page: 2 }, { booking: BOOKING_ID })).toBe(
+      `/bookings?q=%D8%B3%D8%A7%D9%84%D9%85&sort=oldest&page=2&booking=${BOOKING_ID}`,
+    );
+    expect(bookingHref(BOOKING_ID)).toBe(`/bookings/${BOOKING_ID}`);
   });
 
-  it("scans the latest 100 rows for a text search (no backend search param)", () => {
-    const params = new URLSearchParams(backendQuery({ ...none, q: "Sarah", page: 4 }));
-    expect(params.get("page")).toBe("1");
-    expect(params.get("per_page")).toBe("100");
-    expect(params.has("q")).toBe(false);
-    expect(params.has("search")).toBe(false);
+  it("windows the page numbers", () => {
+    expect(pageWindow(1, 3)).toEqual([1, 2, 3]);
+    expect(pageWindow(5, 10)).toEqual([1, null, 4, 5, 6, null, 10]);
   });
 });
 
-describe("page links", () => {
-  it("keeps the filters in the URL and drops defaults", () => {
-    expect(bookingsHref(none)).toBe("/bookings");
-    expect(bookingsHref({ ...none, q: "سارة", status: "cancel", page: 2 })).toBe(
-      "/bookings?q=%D8%B3%D8%A7%D8%B1%D8%A9&status=cancel&page=2",
-    );
-    expect(bookingsHref({ ...none, from: "2026-12-01" }, { booking: "abc" })).toBe(
-      "/bookings?from=2026-12-01&booking=abc",
-    );
-  });
-
-  it("shows a window of page numbers with gaps", () => {
-    expect(pageWindow(1, 1)).toEqual([1]);
-    expect(pageWindow(2, 5)).toEqual([1, 2, 3, 4, 5]);
-    expect(pageWindow(1, 20)).toEqual([1, 2, null, 20]);
-    expect(pageWindow(10, 20)).toEqual([1, null, 9, 10, 11, null, 20]);
-    expect(pageWindow(20, 20)).toEqual([1, null, 19, 20]);
-  });
-});
-
-describe("filtering the mock data like the backend", () => {
-  const rows = mockBookings("en");
-
-  it("filters by status, check-in from, check-out by and text", () => {
-    expect(rows.filter((r) => matchesFilters(r, { ...none, status: "cancel" }))).toHaveLength(2);
-    const inRange = rows.filter((r) =>
-      matchesFilters(r, { ...none, from: "2026-12-10", to: "2026-12-16" }),
-    );
-    expect(inRange.map((r) => r.code)).toEqual(["WU-1038", "WU-1037", "WU-1036", "WU-1035"]);
-    expect(rows.filter((r) => matchesFilters(r, { ...none, q: "palm" })).length).toBeGreaterThan(0);
-    expect(rows.filter((r) => matchesFilters(r, { ...none, q: "wu-1041" }))).toHaveLength(1);
-    expect(rows.filter((r) => matchesFilters(r, { ...none, q: "552345678" }))).toHaveLength(2);
-  });
-
-  it("pages the rows and clamps a page past the end", () => {
-    const first = pageOf(rows, 1);
-    expect([first.rows.length, first.total, first.lastPage]).toEqual([10, 14, 2]);
-    const past = pageOf(rows, 9);
-    expect([past.page, past.rows.length]).toEqual([2, 4]);
-    expect(pageOf([], 1)).toMatchObject({ rows: [], total: 0, page: 1, lastPage: 1 });
-  });
-});
-
-describe("backend reservation -> view models", () => {
-  const listRow = {
-    id: UUID,
-    unique_id: "BN000123",
-    status: "payment_pending",
-    reservation_source: "reception",
-    rent_type: "day",
-    num_days: 2,
-    num_hours: 0,
-    from: "2026-12-03 16:00:00",
-    to: "2026-12-05 12:00:00",
-    final_price: "1450.5",
-    user_ordinary: { username: "سارة", phone: "+966552345678" },
-    property: { name: "Areej Resort", translated_data: { name: "منتجع أريج" } },
-    units: [{ title: "Areej Chalet", translated_data: null }],
-  };
-
-  it("maps an admin/reservation list row", () => {
-    expect(toBookingRow(listRow, "ar")).toEqual({
-      id: UUID,
-      code: "BN000123",
-      guest: "سارة",
-      phone: "+966552345678",
-      unit: "Areej Chalet",
-      property: "منتجع أريج",
-      checkIn: "2026-12-03 16:00:00",
-      checkOut: "2026-12-05 12:00:00",
-      duration: { unit: "nights", count: 2 },
-      amount: 1450.5,
-      status: "payment_pending",
-      source: "reception",
+describe("backend rows -> cards", () => {
+  it("maps a page: bad rows dropped, the lessor's saved name for a nameless guest", () => {
+    const rows = bookingRowsOf(listPage, "ar", lookups);
+    expect(rows.map((r) => r.code)).toEqual(["BN000010", "BN000011"]);
+    expect(rows[0]).toMatchObject({
+      id: BOOKING_ID,
+      guest: "سالم السالم",
+      phone: "966550610408",
+      unit: "شقة غير مفروشة",
+      kind: "شقة سكنية",
+      amount: 4516,
+      status: "accept",
+      source: "with_u",
+      duration: { unit: "days", count: 17 },
+      createdAt: "2026-11-23T09:30:00.000000Z",
     });
   });
 
-  it("reads hourly rent, company tenants and skips unknown statuses", () => {
-    const row = toBookingRow(
-      {
-        id: "x1",
-        status: "accept",
-        rent_type: "hour",
-        num_hours: 5,
-        user_ordinary: { company_name: "ACME" },
-      },
-      "en",
-    );
-    expect(row?.duration).toEqual({ unit: "hours", count: 5 });
-    expect(row?.guest).toBe("ACME");
-    expect(row?.unit).toBe("-");
-    expect(row?.code).toBe("x1");
-    expect(toBookingRow({ id: "x2", status: "weird" }, "en")).toBeNull();
-    expect(toBookingRow({ status: "accept" }, "en")).toBeNull();
+  it("has no amount for a booking without a price, and falls back to the unit title", () => {
+    const second = bookingRowsOf(listPage, "ar", lookups)[1];
+    expect(second).toMatchObject({ amount: null, kind: "شاليه البحر", guest: "نورة" });
+    expect(toBookingRow({ ...reservationRow, final_price: null }, "ar")?.amount).toBeNull();
   });
 
-  it("maps an admin/reservation/:id body for the drawer", () => {
-    const details = toBookingDetails(
-      {
-        ...listRow,
-        escorts: 3,
-        escorts_child: 1,
-        total_price: "1261.3",
-        rent_discount_amount: "0",
-        state_tax_amount: "189.2",
-        insurance: "0",
-        received_amount: "0",
-        remaining_amount: "1450.5",
-        created_at: "2026-11-20T21:30:00.000000Z",
-        user_ordinary: { username: "Sarah", email: "s@example.com", type: "individual" },
-        property: {
-          name: "Areej Resort",
-          location: { city: "Riyadh", neighborhood: "Al Malqa", street: "King Fahd Rd" },
-          user: { username: "Areej Hospitality", phone: "+966500000001" },
-        },
-        units: [{ title: "Chalet A" }, { title: "Chalet B" }],
-      },
-      "en",
-    );
-    expect(details).toMatchObject({
-      guest: "Sarah",
-      guestEmail: "s@example.com",
-      guestType: "individual",
-      escorts: 3,
-      escortsChild: 1,
-      city: "Riyadh",
-      address: "Al Malqa, King Fahd Rd",
-      lessor: "Areej Hospitality",
-      lessorPhone: "+966500000001",
-      units: ["Chalet A", "Chalet B"],
-      price: { total: 1261.3, discount: 0, tax: 189.2, final: 1450.5, remaining: 1450.5 },
-    });
+  it("reads category and feature names of /translatedConfig, skipping empty ones", () => {
+    expect(lookups.categories.get(CATEGORY_ID)).toBe("شقة سكنية");
+    expect(lookups.categories.has("bad")).toBe(false);
+    expect(lookupsOf(null).features.size).toBe(0);
   });
 });
 
-describe("formatting", () => {
-  it("formats times, Riyadh days and amounts", () => {
-    expect(timeOf("2026-12-03 16:00:00")).toBe("16:00");
-    expect(timeOf("2026-12-03")).toBeNull();
-    // 21:30 UTC is already the next day in Riyadh (UTC+3).
-    expect(riyadhDayOf("2026-11-20T21:30:00.000000Z")).toBe("2026-11-21");
-    expect(riyadhDayOf(null)).toBeNull();
-    expect(money(1450.5, "SAR")).toBe("1,450.5 SAR");
+describe("backend reservation -> booking page", () => {
+  const full = toBookingFull(reservationRow, "ar", lookups)!;
+
+  it("has the lessor with commercial register and tax number", () => {
+    expect(full.lessor).toEqual({
+      name: "وائل الديري",
+      phone: "966550610408",
+      address: "الورود، حي الورود، الرياض، سعودية",
+      identity: null,
+      nationality: null,
+      commercialRegister: "11111111",
+      taxNumber: "741",
+    });
+  });
+
+  it("takes the guest's identity, nationality and phone from the lessor's record", () => {
+    expect(full.guestInfo).toMatchObject({
+      name: "سالم السالم",
+      identity: "12345678",
+      nationality: "سعودي",
+      phone: "966550610409",
+      address: "صقلية، سعودية",
+    });
+  });
+
+  it("has the unit, the address, the features in the request language and the money", () => {
+    expect(full).toMatchObject({
+      unitNumber: "9",
+      rentType: "day",
+      address: "الرياض-شارع العليا-العليا",
+      location: { building: "الطابق 3", zipCode: "12251", lat: 24.7136, lng: 46.6753 },
+      features: ["مصعد خاص"],
+      payments: [
+        { name: "Cash", amount: 150 },
+        { name: "Cash", amount: 50 },
+      ],
+      taxRate: 15,
+      price: { discount: 200, tax: 532.5, final: 4516, received: 200, remaining: 4316 },
+    });
+  });
+
+  it("lists the rent lines: weekday groups first, other days, then services", () => {
+    expect(full.rentLines).toEqual([
+      { kind: "thursday", title: "شقة غير مفروشة", count: 3, price: 250, total: 750 },
+      { kind: "other_days", title: "شقة غير مفروشة", count: 14, price: 200, total: 2800 },
+      { kind: "service", title: "تقديم وجبات", count: 1, price: 50, total: 50 },
+    ]);
+    expect(
+      rentLinesOf(
+        { details_unit_prices: [{ title: "قاعة", num_hours: 3, hours: { afterPrice: 90 } }] },
+        "ar",
+      ),
+    ).toEqual([{ kind: "hours", title: "قاعة", count: 3, price: 90, total: 270 }]);
+    expect(rentLinesOf(null, "ar")).toEqual([]);
+  });
+
+  it("cleans the terms HTML: no script, the alignment class becomes an attribute", () => {
+    expect(full.terms.conditions).toContain("الحفاظ على أثاث العقار.");
+    expect(full.terms.conditions).not.toContain("script");
+    expect(full.terms.cancellationPolicy).toContain('align="center"');
+    expect(full.terms.cancellationPolicy).not.toContain("class=");
+  });
+
+  it("is null for a row without an id or status", () => {
+    expect(toBookingFull({ id: BOOKING_ID }, "ar")).toBeNull();
+  });
+});
+
+describe("format and QR", () => {
+  it("formats amounts, days and stay times", () => {
+    expect(money(4516, "SAR")).toBe("4,516 SAR");
     expect(money(null, "SAR")).toBe("-");
+    expect(riyadhDayOf("2026-11-23T22:30:00.000000Z")).toBe("2026-11-24");
+    expect(riyadhDayOf("junk")).toBeNull();
+    expect(stayTime("2026-11-26 14:00:00", true)).toBe("2026-11-26 14:00");
+    expect(stayTime("2026-11-26 00:00:00", false)).toBe("2026-11-26");
+  });
+
+  it("encodes the booking number as a QR code", () => {
+    const modules = qrModules("BN000010");
+    expect(modules?.length).toBeGreaterThan(20);
+    expect(qrModules("")).toBeNull();
   });
 });

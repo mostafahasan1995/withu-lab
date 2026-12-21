@@ -1,11 +1,13 @@
 import type { Locale } from "@withu/i18n";
+import { loginHref } from "@/lib/login-routes";
 
 /** The part of a web session the guards look at. */
 type SessionLike = { actor: string } | null;
 
 /**
  * Where a request for the business area goes instead, or null when it may stay:
- * guests -> login (back here afterwards), other accounts (ordinary users) -> their account page.
+ * guests -> the business sign-in form (back here afterwards), other accounts (ordinary users) ->
+ * their account page.
  * src/proxy.ts already sends requests without a session cookie to the login page.
  */
 export function businessRedirect(
@@ -13,7 +15,7 @@ export function businessRedirect(
   locale: Locale,
   path: string,
 ): string | null {
-  if (!session) return `/${locale}/login?${new URLSearchParams({ next: path })}`;
+  if (!session) return loginHref(locale, "business", path);
   if (session.actor !== "business") return `/${locale}/account`;
   return null;
 }

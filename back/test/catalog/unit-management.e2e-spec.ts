@@ -344,6 +344,77 @@ describe('Unit management routes (e2e)', () => {
     ).toBe(0);
   });
 
+  it('lets the owner turn a unit on only after an admin accepted it', async () => {
+    const setStatus = (status: string, headers = OWNER) =>
+      request(server())
+        .put(business(`updateStatus/${unitId}`))
+        .set(headers)
+        .send({ status });
+    const statusInDb = async () =>
+      (await ctx.prisma.unit.findUniqueOrThrow({ where: { id: unitId } }))
+        .status;
+    // Never reviewed (a unit the old route let its owner switch on), now off.
+    await ctx.prisma.unit.update({
+      where: { id: unitId },
+      data: { status: 'inactive', acceptByAdmin: null },
+    });
+
+    const refused = await setStatus('active').expect(422);
+    expect(refused.body).toEqual({
+      success: false,
+      message:
+        'The unit can be activated only after the administration approves it.',
+    });
+    const arabic = await setStatus('active', {
+      ...owner.headers,
+      lang: 'ar',
+    }).expect(422);
+    expect(arabic.body.message).toBe(
+      'لا يمكن تفعيل الوحدة قبل موافقة الإدارة عليها.',
+    );
+    expect(await statusInDb()).toBe('inactive');
+
+    // Refused by the admin: still not.
+    await ctx.prisma.unit.update({
+      where: { id: unitId },
+      data: { status: 'refuse', acceptByAdmin: 'refused' },
+    });
+    await setStatus('active').expect(422);
+    expect(await statusInDb()).toBe('refuse');
+    // Another owner gets the ownership error first, as before.
+    await setStatus('active', STRANGER).expect(400);
+
+    // Accepted: the owner switches it off and on again.
+    await request(server())
+      .put(`/api/v1/admin/unit/acceptUnit/${unitId}`)
+      .set(ADMIN)
+      .send({ status: 'accepted', message: 'ok' })
+      .expect(200);
+    expect((await setStatus('inactive').expect(200)).body.data).toBe(true);
+    expect(await statusInDb()).toBe('inactive');
+    expect((await setStatus('active').expect(200)).body.data).toBe(true);
+    expect(await statusInDb()).toBe('active');
+
+    // The admin can switch on any unit.
+    await ctx.prisma.unit.update({
+      where: { id: unitId },
+      data: { status: 'inactive', acceptByAdmin: null },
+    });
+    const byAdmin = await request(server())
+      .put(`/api/v1/admin/unit/updateStatus/${unitId}`)
+      .set(ADMIN)
+      .send({ status: 'active' })
+      .expect(200);
+    expect(byAdmin.body.data).toBe(true);
+    expect(await statusInDb()).toBe('active');
+
+    // The next test expects the unit switched off.
+    await ctx.prisma.unit.update({
+      where: { id: unitId },
+      data: { status: 'inactive' },
+    });
+  });
+
   it('serves the owner lookups and the extra details with the calendar', async () => {
     await ctx.prisma.blockedDate.create({
       data: { unitId, blockedDate: new Date('2030-01-05T00:00:00Z') },

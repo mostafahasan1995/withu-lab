@@ -228,6 +228,28 @@ describe('Purchase invoices and bill payments (e2e)', () => {
       expect(none.body.data).toEqual([]);
     });
 
+    it('searches by invoice number, readable id or supplier name', async () => {
+      const search = (text: string, headers = H) =>
+        request(f.server())
+          .get(`${BASE}/accountingInvoice/purchases`)
+          .query({ search: text })
+          .set(headers)
+          .expect(200);
+      for (const text of [
+        'inv-1',
+        invoiceUnique,
+        `#${invoiceUnique}`,
+        supplier.name,
+      ]) {
+        const res = await search(text);
+        expect(res.body.data.map((row: { id: string }) => row.id)).toEqual([
+          invoiceId,
+        ]);
+      }
+      expect((await search('no-such-invoice')).body.data).toEqual([]);
+      expect((await search('INV-1', f.other.headers)).body.data).toEqual([]);
+    });
+
     it('lists the product lines of an invoice', async () => {
       const res = await request(f.server())
         .get(`${BASE}/accountingInvoice/productInvoices/${invoiceId}`)
@@ -273,6 +295,14 @@ describe('Purchase invoices and bill payments (e2e)', () => {
       expect(
         await f.prisma.productInvoice.count({ where: { invoiceId } }),
       ).toBe(1);
+      // 3 bought before, replaced by 4: the stock holds the new quantity only.
+      expect(
+        (
+          await f.prisma.product.findUniqueOrThrow({
+            where: { id: product.id },
+          })
+        ).count,
+      ).toBe(4);
       const entries = await entryOf(
         f.prisma,
         JOURNAL_SOURCE.ACCOUNTING_INVOICE,
