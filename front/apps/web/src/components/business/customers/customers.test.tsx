@@ -71,9 +71,9 @@ describe("sidebar reviews group and customers", () => {
     expect(html).toMatch(/<details open=""[^>]*data-nav-group="reviews"/);
     expect(html).toContain("التقييمات");
     expect(html).toContain('href="/business/reviews/units"');
-    expect(html).toContain('href="/business/reviews/experiences"');
+    expect(html).toContain('href="/business/reviews/facility"');
     expect(html).toContain("تقييم العقارات");
-    expect(html).toContain("تقييم التجارب");
+    expect(html).toContain("تقييم المنشأة");
     expect(html).toContain('href="/business/customers"');
     expect(html).toContain("العملاء");
     navigationState.pathname = "/business/customers/abc";
