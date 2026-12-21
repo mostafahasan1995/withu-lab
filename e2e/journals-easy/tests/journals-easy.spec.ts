@@ -84,17 +84,37 @@ async function snap(page: Page, name: string) {
 const tableRows = (page: Page) => page.locator("tbody tr[data-row]");
 const row = (page: Page, id: string) => page.locator(`tbody tr[data-row="${id}"]`);
 
-/** Sign in a business owner through the UI (phone -> SMS -> OTP) and land on `nextPath`. */
+/**
+ * Give the account a business profile so the sign-in lands on the dashboard (the business login
+ * sends a profile-less account to the provider sign-up first). The fields are the ones
+ * `hasBusinessProfile` checks.
+ */
+async function ensureProfile(userId: string) {
+  await db.query(
+    `UPDATE users SET company_name = COALESCE(NULLIF(company_name, ''), 'منشأة اختبار'),
+       username = COALESCE(NULLIF(username, ''), 'مالك اختبار') WHERE id = $1`,
+    [userId],
+  );
+}
+
+/**
+ * Sign in a business owner. First get a token over the API (creates the account and clears the
+ * one-time code), give the account a profile, then sign in through the UI (phone -> SMS -> 4-digit
+ * OTP) and land on `nextPath`.
+ */
 async function login(page: Page, nextPath: string, phone = PHONE) {
-  await page.goto(`/ar/login?next=${encodeURIComponent(nextPath)}`);
-  await page.getByLabel("حساب أعمال").check();
-  await page.locator("#phone").fill(phone);
-  await page.getByRole("button", { name: "أرسل الرمز" }).click();
-  await page.locator("#code").fill(OTP);
-  await page.getByRole("button", { name: "تحقق ودخول" }).click();
+  const bearer = await businessToken(phone);
+  const id = subOf(bearer);
+  await ensureProfile(id);
+  await page.goto(`/ar/login/business?next=${encodeURIComponent(nextPath)}`);
+  await page.locator("#business-phone").fill(phone);
+  await page.locator('[data-send="sms"]').click();
+  const boxes = page.locator("[data-code-boxes] input");
+  await expect(boxes).toHaveCount(4);
+  for (let i = 0; i < OTP.length; i += 1) await boxes.nth(i).fill(OTP[i]!);
   await page.waitForURL((url) => url.pathname === nextPath, { timeout: 60_000 });
-  token = await businessToken(phone);
-  ownerId = subOf(token);
+  token = bearer;
+  ownerId = id;
 }
 
 /** Two postable (leaf) account ids from the owner's seeded chart (seeds it on first read). */
