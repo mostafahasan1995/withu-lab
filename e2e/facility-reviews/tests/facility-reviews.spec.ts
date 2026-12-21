@@ -78,12 +78,18 @@ async function snap(page: Page, name: string) {
 }
 
 async function login(page: Page, nextPath: string, phone: string) {
-  await page.goto(`/ar/login?next=${encodeURIComponent(nextPath)}`);
-  await page.getByLabel("حساب أعمال").check();
-  await page.locator("#phone").fill(phone);
-  await page.getByRole("button", { name: "أرسل الرمز" }).click();
-  await page.locator("#code").fill(OTP);
-  await page.getByRole("button", { name: "تحقق ودخول" }).click();
+  // Since header-business-auth a business account without a profile gets the sign-up form first:
+  // make the account (API login) and give it a name, so the code opens `nextPath` as before.
+  await businessToken(phone);
+  await db.query("UPDATE users SET username = $2 WHERE phone = $1", [
+    `966${phone.slice(1)}`,
+    `e2e ${phone}`,
+  ]);
+  await page.goto(`/ar/login/business?next=${encodeURIComponent(nextPath)}`);
+  await page.locator("#business-phone").fill(phone);
+  await page.locator('[data-send="sms"]').click();
+  await page.locator('input[name="code_1"]').click();
+  await page.keyboard.type(OTP, { delay: 120 });
   await page.waitForURL((url) => url.pathname === nextPath);
   token = await businessToken(phone);
   ownerId = subOf(token);
