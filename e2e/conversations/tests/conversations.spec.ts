@@ -182,8 +182,9 @@ async function seedConversation(owner: string): Promise<Seeded> {
   const unitId = String(
     (
       await one(
-        `INSERT INTO units (id, title, main_image, updated_at)
-           VALUES (gen_random_uuid(), 'شاليه النخيل الفاخر', 'units/chalet.jpg', now()) RETURNING id`,
+        `INSERT INTO units (id, title, "main-image", reservation_type, updated_at)
+           VALUES (gen_random_uuid(), 'شاليه النخيل الفاخر', 'units/chalet.jpg', 'auto', now())
+           RETURNING id`,
       )
     ).id,
   );
