@@ -33,7 +33,7 @@ import {
  * its value is valid again.
  */
 
-const NS = "web.business.journalsEasy.form";
+const NS = "web.business.entriesCustody.journalsEasy.form";
 const PREFIX = "journal-easy";
 
 const selectClass = cn(inputClass, "appearance-none pe-9");

@@ -26,7 +26,7 @@ export function JournalEasyDialog({
   types: readonly string[];
   accounts: AccountOption[];
 }) {
-  const t = useTranslations("web.business.journalsEasy.form");
+  const t = useTranslations("web.business.entriesCustody.journalsEasy.form");
   const closeHref = easyHref(filters);
   return (
     <PromoOverlay closeHref={closeHref} focusId="journal-easy-type" dialog="journal-easy-form">

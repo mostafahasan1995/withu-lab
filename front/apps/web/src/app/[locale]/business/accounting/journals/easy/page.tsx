@@ -28,7 +28,7 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Search
 export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
-  const t = await getTranslations({ locale, namespace: "web.business.journalsEasy" });
+  const t = await getTranslations({ locale, namespace: "web.business.entriesCustody.journalsEasy" });
   return { title: t("title"), robots: { index: false } };
 }
 
@@ -45,7 +45,7 @@ export default async function JournalsEasyPage({ params, searchParams }: Props) 
   const filters = parseEasyFilters(query);
   const notice = parseEasyNotice(query);
   const dialog = parseEasyDialog(query);
-  const t = await getTranslations("web.business.journalsEasy");
+  const t = await getTranslations("web.business.entriesCustody.journalsEasy");
   const result = await getJournalsEasy(locale, filters);
   const open = dialog?.type === "add" || dialog?.type === "edit";
   const editing = dialog?.type === "edit";

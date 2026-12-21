@@ -38,7 +38,7 @@ import {
  * is a link or a form. There is no delete (the backend has no easy-journal delete).
  */
 
-const NS = "web.business.journalsEasy";
+const NS = "web.business.entriesCustody.journalsEasy";
 
 function cellText(
   row: JournalEasyRow,
