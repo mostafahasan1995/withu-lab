@@ -68,7 +68,7 @@ export function PaymentDetailsView({ payment }: { payment: PaymentDetails }) {
 
       <div
         data-cards
-        className="flex flex-col gap-6 lg:flex-row-reverse lg:items-start print:hidden"
+        className="flex flex-col gap-6 lg:flex-row lg:items-start print:hidden"
       >
         {/* البيانات (wider) */}
         <section

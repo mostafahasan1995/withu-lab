@@ -53,7 +53,7 @@ jobs:
       - name: backend - install, db:setup, seed
         working-directory: back
         run: |
-          cp .env.ci.example .env
+          cp .env.example .env
           sed -i -e "s/^PORT=.*/PORT=$API_PORT/" -e "s#^STORAGE_PUBLIC_URL=.*#STORAGE_PUBLIC_URL=http://localhost:$API_PORT/uploads#" .env
           npm ci --no-audit --no-fund
           npm run db:setup
