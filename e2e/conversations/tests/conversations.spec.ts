@@ -267,12 +267,21 @@ test.describe.serial("business conversations (A17)", () => {
     );
     expect(unread).toHaveLength(0);
 
+    // Control: the backend accepts a send with the owner token (isolates the UI from the backend).
+    const control = await api("POST", "business/chats/send", {
+      chat_id: seeded.chatId,
+      message: "رسالة تحقّق عبر الواجهة البرمجية",
+    });
+    expect(control.status, `send API: ${JSON.stringify(control.body)}`).toBe(200);
+
     // Composer: the owner sends a reply.
     const reply = "تفضل، الشاليه متاح لهذه التواريخ.";
     await thread.locator('[data-composer] input[name="message"]').fill(reply);
     await thread.locator('[data-action="send"]').click();
 
-    // It persists as a message from the owner (the backend accepted the send).
+    // It persists as a message from the owner (the backend accepted the send). If it does not,
+    // surface the composer's error so the cause is visible in the report.
+    const alert = thread.locator('[data-composer] [role="alert"]');
     let sentId = "";
     await expect(async () => {
       const found = await rows(
@@ -281,7 +290,10 @@ test.describe.serial("business conversations (A17)", () => {
                  AND deleted_at IS NULL`,
         [seeded.chatId, ownerId, reply],
       );
-      expect(found).toHaveLength(1);
+      if (found.length !== 1) {
+        const note = (await alert.count()) ? await alert.first().innerText() : "(no composer error)";
+        throw new Error(`reply not persisted yet; composer says: ${note}`);
+      }
       sentId = String(found[0]!.id);
     }).toPass({ timeout: 15_000 });
 
