@@ -1,4 +1,3 @@
-import { cn } from "@withu/ui";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { ChevronEndIcon } from "@/components/business/icons";
@@ -67,7 +66,10 @@ export function PaymentDetailsView({ payment }: { payment: PaymentDetails }) {
     <div className="mx-auto flex max-w-[77.5rem] flex-col gap-6" data-page="payment-details">
       <PaymentsSubHeader />
 
-      <div className="flex flex-col gap-6 lg:flex-row-reverse lg:items-start print:hidden">
+      <div
+        data-cards
+        className="flex flex-col gap-6 lg:flex-row-reverse lg:items-start print:hidden"
+      >
         {/* البيانات (wider) */}
         <section
           aria-label={t("dataTitle")}
@@ -172,17 +174,15 @@ const detailDay = (day: string | null) => {
 function ReceiptPrintable({ payment }: { payment: PaymentDetails }) {
   const t = useTranslations("web.business.payments.details");
   const row = (label: string, value: ReactNode) => (
-    <div className="flex items-center justify-between gap-4 border-b border-black/10 py-2 text-sm">
-      <span className="text-black/60">{label}</span>
-      <span className="font-bold text-black">{value}</span>
+    <div className="flex items-center justify-between gap-4 border-b border-border py-2 text-sm">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="font-bold text-foreground">{value}</span>
     </div>
   );
   return (
-    <div data-receipt className="hidden print:block print:p-6 print:text-black">
+    <div data-receipt className="hidden text-foreground print:block print:p-6">
       <h2 className="mb-1 text-xl font-extrabold">{t("receiptTitle")}</h2>
-      <p className="mb-5 text-sm text-black/60">
-        {payment.trxRef ?? ""}
-      </p>
+      <p className="mb-5 text-sm text-muted-foreground">{payment.trxRef ?? ""}</p>
       {row(t("party"), payment.party ?? "-")}
       {row(t("phone"), <span dir="ltr">{payment.phone ?? "-"}</span>)}
       {row(t("description"), payment.description ?? "-")}
