@@ -27,7 +27,7 @@ export default async function NewPropertyPage({ params }: Props) {
   const back = propertiesHref(noPropertyFilters);
 
   return (
-    <div className="mx-auto flex max-w-[960px] flex-col gap-6">
+    <div className="mx-auto flex max-w-[60rem] flex-col gap-6">
       <FormPageHeader title={t("newTitle")} subtitle={t("newSubtitle")} />
       <PropertyForm initial={propertyFormValues(null)} cities={cities} cancelHref={back} />
     </div>

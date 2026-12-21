@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AccountingModule } from '../accounting/accounting.module';
 import { ProductExcelController } from './excel/product-excel.controller';
 import { ProductExcelService } from './excel/product-excel.service';
 import {
@@ -18,6 +19,7 @@ import { WarehousesService } from './warehouses/warehouses.service';
 
 /** ERP inventory: warehouses, products with their lookups, stock counts and the product Excel sheet. */
 @Module({
+  imports: [AccountingModule],
   controllers: [
     ProductCategoriesController,
     ProductBrandsController,

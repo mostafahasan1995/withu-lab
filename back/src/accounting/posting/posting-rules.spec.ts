@@ -10,6 +10,7 @@ import {
   salesInvoiceLines,
   salesReturnLines,
   settleParts,
+  stockCountLines,
 } from './posting-rules';
 
 const accounts: RoleAccounts = {
@@ -130,6 +131,53 @@ describe('purchase rules', () => {
       vat: '0/15',
     });
     balanced(lines);
+  });
+});
+
+describe('stock count rules', () => {
+  const amounts = (excess: string, shortage: string) => ({
+    revenueAccount: 'surplus',
+    costAccount: 'shortageCost',
+    excess,
+    shortage,
+  });
+  const triple = (l: { accountTreeId: string; debit: unknown; credit: unknown }) =>
+    `${l.accountTreeId}:${String(l.debit)}/${String(l.credit)}`.replace(
+      /\.00/g,
+      '',
+    );
+
+  it('debits inventory and credits revenue for a surplus', () => {
+    const lines = stockCountLines('inventory', amounts('150.00', '0'));
+    expect(lines.map(triple)).toEqual([
+      'inventory:150/0',
+      'surplus:0/150',
+    ]);
+    balanced(lines);
+  });
+
+  it('debits the cost account and credits inventory for a shortage', () => {
+    const lines = stockCountLines('inventory', amounts('0', '70.00'));
+    expect(lines.map(triple)).toEqual([
+      'shortageCost:70/0',
+      'inventory:0/70',
+    ]);
+    balanced(lines);
+  });
+
+  it('posts both sides and still balances when a count has surplus and shortage', () => {
+    const lines = stockCountLines('inventory', amounts('150.00', '70.00'));
+    expect(lines.map(triple)).toEqual([
+      'inventory:150/0',
+      'surplus:0/150',
+      'shortageCost:70/0',
+      'inventory:0/70',
+    ]);
+    balanced(lines);
+  });
+
+  it('posts nothing when there is no difference', () => {
+    expect(stockCountLines('inventory', amounts('0', '0'))).toEqual([]);
   });
 });
 

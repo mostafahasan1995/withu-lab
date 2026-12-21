@@ -2,6 +2,7 @@ import { cookieNameOf } from "@withu/auth/cookie";
 import { buildCsp, createNonce } from "@withu/config/next";
 import { defaultLocale, isLocale } from "@withu/i18n";
 import { NextResponse, type NextRequest } from "next/server";
+import { loginKindFor } from "@/lib/login-routes";
 
 /** Pages that need a session. The rest of the site is public. */
 const PROTECTED_PREFIXES = ["/account", "/business"];
@@ -11,7 +12,8 @@ const isProtected = (page: string) =>
 
 /**
  * 1. Paths without a language prefix go to the Arabic version (`/` -> `/ar`).
- * 2. Protected pages without a session cookie -> login page, keeping the path in `?next=`.
+ * 2. Protected pages without a session cookie -> their sign-in form (business area -> business,
+ *    account -> user), keeping the path in `?next=`.
  *    (Only a first gate: the session is decrypted and checked on the server.)
  * 3. Every page gets a Content-Security-Policy with a fresh nonce; Next.js reads the
  *    nonce from the request header and puts it on its own scripts.
@@ -29,7 +31,7 @@ export function proxy(request: NextRequest) {
   const page = `/${rest.join("/")}`.replace(/\/+$/, "") || "/";
   if (isProtected(page) && !request.cookies.has(cookieNameOf("web", dev))) {
     const url = request.nextUrl.clone();
-    url.pathname = `/${first}/login`;
+    url.pathname = `/${first}/login/${loginKindFor(page) ?? "user"}`;
     url.search = "";
     url.searchParams.set("next", `${pathname}${search}`);
     return NextResponse.redirect(url);

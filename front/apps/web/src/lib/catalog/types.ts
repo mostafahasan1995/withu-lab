@@ -61,7 +61,12 @@ export type StayListing = StaySummary & {
 };
 
 /** One choice of the filter panel (property type, amenity, ...). */
-export type FilterOption = { id: string; label: string };
+export type FilterOption = {
+  id: string;
+  label: string;
+  /** Property types only: the category's own icon (`image`), when the backend has one. */
+  icon?: string | null;
+};
 
 /** Choices of the filter panel. */
 export type StayFilterOptions = {

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnprocessableEntityException } from '@nestjs/common';
 import Decimal from 'decimal.js';
 import { toApiRow } from '../../common/serialization/to-api-row';
 import { isUuid } from '../../common/validation/is-uuid';
@@ -342,15 +342,33 @@ export class UnitManagementService {
     return true;
   }
 
-  /** `true` when the unit exists (the old query returned the number of changed rows). */
-  async updateStatus(unitId: string, status: string): Promise<boolean> {
+  /**
+   * `true` when the unit exists (the old query returned the number of changed rows).
+   * An owner can turn a unit on only after an admin accepted it (422); admins can always.
+   */
+  async updateStatus(
+    unitId: string,
+    status: string,
+    caller: Caller,
+  ): Promise<boolean> {
     if (!isUuid(unitId)) {
       return false;
     }
+    const next = UnitStatus[status as keyof typeof UnitStatus];
+    const needsAcceptance =
+      caller.kind === 'business' && next === UnitStatus.active;
+    // The acceptance is part of the update, so an admin's refusal at the same moment cannot slip through.
     const { count } = await this.prisma.unit.updateMany({
-      where: { id: unitId, deletedAt: null },
-      data: { status: UnitStatus[status as keyof typeof UnitStatus] },
+      where: {
+        id: unitId,
+        deletedAt: null,
+        ...(needsAcceptance && { acceptByAdmin: UnitAdminDecision.accepted }),
+      },
+      data: { status: next },
     });
+    if (count === 0 && needsAcceptance && (await this.find(unitId))) {
+      throw new UnprocessableEntityException('catalog.unit_not_accepted');
+    }
     return count > 0;
   }
 

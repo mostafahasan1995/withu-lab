@@ -6,6 +6,7 @@ import {
   HttpCode,
   Param,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { BusinessAuth } from '../auth/guards/auth.decorators';
@@ -19,7 +20,11 @@ import { PaymentMethodsService } from '../finance/payment-methods/payment-method
 import { ReservationPriceDto } from '../pricing/calculator/reservation-price.dto';
 import { AddReservationDto } from './booking/add-reservation.dto';
 import { ReservationActions } from './lifecycle/reservation-actions.service';
-import { CancellationDto } from './lifecycle/lifecycle.dto';
+import {
+  CancellationDto,
+  UpdateReservationDto,
+} from './lifecycle/lifecycle.dto';
+import { ReservationEdit } from './lifecycle/reservation-edit.service';
 import { isTruthyFlag } from './common/flags';
 import {
   ReservationQueries,
@@ -36,6 +41,8 @@ const filtersOf = (query: Record<string, unknown>): ReservationFilters => ({
   to_date: filterText(query.to_date),
   unit_id: filterText(query.unit_id),
   payment_status: filterText(query.payment_status),
+  search: filterText(query.search),
+  sort: filterText(query.sort),
 });
 
 /** Reservations of the logged-in lessor (`business/reservation`). Fixed paths come before `:id`. */
@@ -47,6 +54,7 @@ export class BusinessReservationsController {
     private readonly queries: ReservationQueries,
     private readonly actions: ReservationActions,
     private readonly paymentMethods: PaymentMethodsService,
+    private readonly edit: ReservationEdit,
   ) {}
 
   @Get('payment-methods')
@@ -138,17 +146,30 @@ export class BusinessReservationsController {
     return this.actions.accept(user.id, id);
   }
 
+  /** New dates (reception bookings: priced again, invoice updated) and/or the note. */
+  @Put('update/:id')
+  @ResponseMessage(MSG.updated)
+  async update(
+    @Param('id') id: string,
+    @Body() dto: UpdateReservationDto,
+    @CurrentUser() user: User,
+  ) {
+    orNotFound(await this.edit.update(user.id, id, dto));
+    return orNotFound(await this.queries.show(this.scope(user), id));
+  }
+
   @Get(':id')
   @ResponseMessage(MSG.displayed)
   async show(@Param('id') id: string, @CurrentUser() user: User) {
     return orNotFound(await this.queries.show(this.scope(user), id));
   }
 
+  /** Only a cancelled booking can be deleted (soft delete). */
   @Delete(':id')
   @HttpCode(200)
   @ResponseMessage(MSG.deleted)
   async remove(@Param('id') id: string, @CurrentUser() user: User) {
-    return orNotFound(await this.actions.remove(user.id, id));
+    return orNotFound(await this.actions.removeCancelled(user.id, id));
   }
 
   private scope(user: User): ReservationScope {

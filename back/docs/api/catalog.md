@@ -6,10 +6,10 @@
 
 | Method | Path | Actor + middleware | Controller@method | Request | Status | Success message | Notes | Source |
 |---|---|---|---|---|---|---|---|---|
-| GET | `/api/v1/displayActiveUnits` | public + localization | `UnitController@displayActiveUnits` | DisplayActiveUnitsRequest [V400] | 200 | "Data displayed successfully" | `per_page` default 8. Main public search. Filters: `type, num_person_guest, reservation_type, lng_max, lat_max, lat_min, lng_min, min_price, max_price, category_id, startDate, endDate, unit_type_id, feature_ids, get_count, main_info_id, main_info_count, get_offer, get_deal`. Only active units of active owners; date range excludes reserved / blocked units. Errors: 500 "Some problem please try again". | api/api.php:28 |
-| GET | `/api/v1/showUnitById/{id}` | public + localization | `UnitController@showUnitById` | ShowUnitRequest [V400] | 200 | "Data displayed successfully" | `ShowUnitRequest` validates the path id. Errors: 500 "Some problem please try again". | api/api.php:29 |
-| GET | `/api/v1/getUnitCustom/{id}` | public + localization | `UnitController@getUnitCustom` | none | 200 | "Data displayed successfully" | Unit with a custom relation set. Errors: 500 "Some problem please try again". | api/api.php:30 |
-| GET | `/api/v1/getOneUnitWithRelationsTrans/{id}` | public + localization | `UnitController@getOneUnitWithRelationsTrans` | none | 200 | "Data displayed successfully" | Unit with relations and `translated_data` (auto-translation JSON for the request locale). Errors: 500 "Some problem please try again". | api/api.php:31 |
+| GET | `/api/v1/displayActiveUnits` | public + localization | `UnitController@displayActiveUnits` | DisplayActiveUnitsRequest [V400] | 200 | "Data displayed successfully" | `per_page` default 8. Main public search. Filters: `type, num_person_guest, reservation_type, lng_max, lat_max, lat_min, lng_min, min_price, max_price, category_id, startDate, endDate, unit_type_id, feature_ids, get_count, main_info_id, main_info_count, get_offer, get_deal`, and (web host profile) `owner_id` (the units of that business user; not a UUID: none) and `search` (part of the unit `title`, case ignored; blank: no filter). Only active units an admin accepted (`accept_by_admin = accepted`), of active owners; date range excludes reserved / blocked units. Errors: 500 "Some problem please try again". | api/api.php:28 |
+| GET | `/api/v1/showUnitById/{id}` | public + localization | `UnitController@showUnitById` | ShowUnitRequest [V400] | 200 | "Data displayed successfully" | `ShowUnitRequest` validates the path id; a unit an admin has not accepted is "The unit is not found." (400). `property.user` (the owner) has its private fields as null: `phone`, `email`, `identity_residence`, `identity_type`, `tax_number`, `commercial_registration_no`, `national_address_*`; the reviewers (`property.user.reviews[].user_ordinary`, `user_reviews[].userOrdinary`) have `full_address`, `date_of_birth` and `national_address_*` as null. `property.user.response_rate` / `response_time`: the host's chat answers over the last 90 days. A conversation is a chat of the host with a guest in which the guest wrote in the window; it starts at the guest's first message of the window and the host's next message is the reply. `response_rate` = percent (0-100, rounded) replied within 24 h; `response_time` = bucket of the median reply delay (`within_hour` ≤ 1 h, `within_few_hours` ≤ 6 h, `within_day` ≤ 24 h, `more_than_day`; null when none was replied). An unanswered chat younger than 24 h is not counted yet; both null with fewer than 3 counted chats. `entry_method` = `{id, name}` (name translated when the translation job has it) or null; `current_offer` = the offer the price engine applies today (active, in its period, uses left: `{id, name, type_offer, value_offer, from, to, ...}`) or null; `current_deal` = the running deal (`{id, price, expire_at, ...}`) or null. Errors: 500 "Some problem please try again". | api/api.php:29 |
+| GET | `/api/v1/getUnitCustom/{id}` | public + localization | `UnitController@getUnitCustom` | none | 200 | "Data displayed successfully" | Unit with a custom relation set. Only accepted units (else `description` is null). Errors: 500 "Some problem please try again". | api/api.php:30 |
+| GET | `/api/v1/getOneUnitWithRelationsTrans/{id}` | public + localization | `UnitController@getOneUnitWithRelationsTrans` | none | 200 | "Data displayed successfully" | Unit with relations and `translated_data` (auto-translation JSON for the request locale). Only accepted units (else 500, like an unknown id). Errors: 500 "Some problem please try again". | api/api.php:31 |
 | GET | `/api/v1/public/common/getUnitsDistributionWithFilters` | public (no `localization`) | `UnitController@getUnitsDistributionWithFilters` | none | 200 | "Data displayed successfully" | Counts / map distribution of units for the search filters. Errors: 500 "Some problem please try again". | api/api.php:52 |
 
 ## Lookups and config (4)
@@ -37,7 +37,7 @@
 
 | Method | Path | Actor + middleware | Controller@method | Request | Status | Success message | Notes | Source |
 |---|---|---|---|---|---|---|---|---|
-| GET | `/api/v1/property/{id?}` | public (no `localization`) | `PropertyController@displayAllProperties` | none | 200 | "ok" | `per_page` default 8. Filters `search`, `status`, `created_at`. Business route: own properties. Public route `property/{id?}`: properties of business `{id}` (without id `userId` is null). Public, no `localization`. Errors: 500 "Some problem please try again". | api/api.php:61 |
+| GET | `/api/v1/property/{id?}` | public (no `localization`) | `PropertyController@displayAllProperties` | none | 200 | "ok" | `per_page` default 8. Filters `search`, `status`, `created_at`. Business route: own properties. Public route `property/{id?}`: properties of business `{id}` (without id `userId` is null), with only the units an admin accepted. Public, no `localization`. Errors: 500 "Some problem please try again". | api/api.php:61 |
 | POST | `/api/v1/business/property/add` | business (`auth:api`) + localization | `PropertyController@addPropertyBusiness` | addUnitRequest [V400] | 201 | "Data created successfully" | Add-property wizard: **no try/catch**, uses `$request->all()` after `addUnitRequest` validation. In one transaction: property (or existing), unit, images (WebP on `do_spaces`, `images()` relation), main info, price (`day`/`hour` type), features, etc. `UnitObserver` / `PropertyObserver` / `PropertyLocationObserver` dispatch the auto-translation job. | api/apiBusiness.php:104 |
 | GET | `/api/v1/business/property` | business (`auth:api`) + localization | `PropertyController@displayAllProperties` | none | 200 | "ok" | `per_page` default 8. Filters `search`, `status`, `created_at`. Business route: own properties. Public route `property/{id?}`: properties of business `{id}` (without id `userId` is null). Errors: 500 "Some problem please try again". | api/apiBusiness.php:106 |
 | DELETE | `/api/v1/business/property/{id}` | business (`auth:api`) + localization | `PropertyController@destroy` | none | 200 | "Data deleted successfully" | `PropertyObserver::deleted` (AppServiceProvider) cascades: deals, favorites, reviews, reservations, complaints and units of the property. Errors: 404 "not found data"; 500 "Some problem please try again". | api/apiBusiness.php:108 |
@@ -63,6 +63,20 @@
 | PUT | `/api/v1/admin/Banner/update/{idBanner}` | admin (`auth:api_admin`) + localization | `BannerController@update` | UpdateRequest [V400] | 200 | "Update data successfully" | Signature `update(string $idBanner, UpdateRequest)`. Errors: 404 "not found data"; 500 "Some problem please try again". | api/apiAdmin.php:362 |
 | DELETE | `/api/v1/admin/Banner/delete/{idBanner}` | admin (`auth:api_admin`) + localization | `BannerController@delete` | none | 200 | "Data deleted successfully" | Errors: 404 "not found data"; 500 "Some problem please try again". | api/apiAdmin.php:364 |
 
+### Additions of the new API: banners (admin «البنرات» page and the website's two home sliders)
+
+All additive; the old routes and the `Banner/active` row shape are unchanged.
+
+- Column `banners.sort` (int, default 0): the display order the admin sets by drag and drop. `admin/Banner/index` and `Banner/active` list by `sort`, then `created_at`, then `id`. A new banner goes last; a deleted one closes the gap. `sort` is not part of the `Banner/active` rows.
+- `num_slider` (1 or 2) is the slider of the website's home page: 1 = the big one, 2 = the small one.
+- `image`: jpeg, png, jpg, gif or webp of up to 10 MB (was 2 MB).
+- `title`: the website paints the words between stars orange and hides the stars (`قد يكون *أقرب مما تتخيل.*`) and breaks the line where the title has a line break (one at most is shown). The API stores and answers the title as typed, line breaks as `\n` (a CRLF sent by a multipart form is stored as `\n`; same for `description`); old clients show the stars as text.
+
+| Method | Path | Actor | Request | Status | Success message | Notes |
+|---|---|---|---|---|---|---|
+| GET | `/api/v1/admin/Banner/index` | admin | `page`, `per_page`, `search` | 200 | "Data displayed successfully" | `search` matches part of the title as the website shows it: stars ignored, a line break or a run of spaces is one space, case-insensitive (so «يكون أقرب» finds `قد يكون *أقرب مما تتخيل.*`). A search of only stars or spaces lists every banner. Rows have `sort`. |
+| POST | `/api/v1/admin/Banner/updateRanking` | admin | `ids`: banner ids in the new order (1 to 500, no repeats) [V400 "The ids field is required." / "The selected ids is invalid."] | 200 | "Update data successfully" | The ids get `sort` 1, 2, ... in that order; banners missing from `ids` follow, keeping their order. `data` = every banner in the new order. |
+
 ## CMS: pages (5)
 
 | Method | Path | Actor + middleware | Controller@method | Request | Status | Success message | Notes | Source |
@@ -72,6 +86,31 @@
 | PUT | `/api/v1/admin/settings/page/{id}` | admin (`auth:api_admin`) + localization | `PageController@update` | updatePageRequest [V400] | 200 | "ok" | Errors: 500 "Some problem please try again". | api/apiAdmin.php:517 |
 | GET | `/api/v1/admin/settings/page` | admin (`auth:api_admin`) + localization | `PageController@index` | none | 200 | "ok" | `per_page` default 0 (0 = no pagination, plain array). All pages. Errors: 500 "Some problem please try again". | api/apiAdmin.php:519 |
 | DELETE | `/api/v1/admin/settings/page/destroy/{id}` | admin (`auth:api_admin`) + localization | `PageController@destroy` | DeleteRequest [V400] | 200 | "ok" | `data:true`. Errors: 500 "Some problem please try again". | api/apiAdmin.php:521 |
+
+### Additions of the new API: site pages (admin terms, privacy and contact pages)
+
+New routes, all additive; the five `settings/page` routes above are unchanged. `{key}` is `terms`, `privacy` or `contact` (anything else: 404 "not found data"). Tables `site_pages` (one row per key: `hero_title`, `hero_description`, `hero_badge`, `hero_color_from` / `hero_color_to` `#RRGGBB`, default `#281D3C` / `#644896`, and the contact details `email`, `phone`, `working_hours`) and `site_page_items` (`title`, `description`, `position` 1, 2, ...). Every route answers the whole page: the row in snake_case, `last_updated_at` (the latest `updated_at` of the page and its items: the website's «آخر تحديث»; deleting a clause touches the page row, so it counts too) plus `items` in position order. A page never saved answers `id: null`, empty texts, the default colours, `last_updated_at: null` and `items: []`.
+
+| Method | Path | Actor | Request | Status | Success message | Notes |
+|---|---|---|---|---|---|---|
+| GET | `/api/v1/settings/site-page/{key}` | public | none | 200 | "Data displayed successfully" | For the website. |
+| GET | `/api/v1/admin/settings/site-page/{key}` | admin | none | 200 | "Data displayed successfully" | Same data. |
+| PUT | `/api/v1/admin/settings/site-page/{key}` | admin | `hero_title` (max 255), `hero_description` (max 1000), `hero_badge` (max 255), `hero_color_from`, `hero_color_to` (`#RRGGBB`), `email`, `phone` (digits, optional leading `+`, spaces, dashes, brackets), `working_hours` (max 255) [V400] | 200 | "Update data successfully" | Only the fields sent change; `null` or `""` clears a text. The first save creates the row. |
+| POST | `/api/v1/admin/settings/site-page/{key}/items` | admin | `title` (required, max 255), `description` (max 5000) [V400] | 200 | "Data created successfully" | Added at the end. |
+| PUT | `/api/v1/admin/settings/site-page/{key}/items/reorder` | admin | `ids`: every item id of the page once, in the new order [V400 "The selected ids is invalid."] | 200 | "Update data successfully" | Positions become 1, 2, ... |
+| PUT | `/api/v1/admin/settings/site-page/{key}/items/{id}` | admin | `title`, `description` (only the fields sent change) [V400] | 200 | "Update data successfully" | 404 for an id of another page or an unknown id. |
+| DELETE | `/api/v1/admin/settings/site-page/{key}/items/{id}` | admin | none | 200 | "Data deleted successfully" | The items after it move up one position. 404 as above. |
+
+### Additions of the new API: contact messages (the website's contact form)
+
+New routes, all additive. Table `contact_messages`: `name`, `email`, `phone` (stored as `9665` + 8 digits), `message`, `read_at` (null until the admin first opens the message), `created_at`. Every row is answered in snake_case plus `is_read`.
+
+| Method | Path | Actor | Request | Status | Success message | Notes |
+|---|---|---|---|---|---|---|
+| POST | `/api/v1/contact-us/messages` | public (no login) | `name` (required, max 255), `email` (optional, an e-mail, max 255), `phone` (optional, a Saudi mobile `05XXXXXXXX`, `5XXXXXXXX` or `9665XXXXXXXX`; spaces, dashes, brackets and a leading `+` are ignored), `message` (required, max 5000) [V422 `{ success, message, errors }`, translated by `lang`] | 201 | "Data created successfully" | `data` = the stored message. No captcha; the app's rate limit applies like on every route (60 requests a minute per visitor IP, then 429 "Too Many Attempts."). |
+| GET | `/api/v1/admin/contact-us/messages` | admin | `page`, `per_page` (default 10, max 100), `search` (part of the name, e-mail or phone; a phone typed with `0` or `+966` matches), `status` (`read` / `unread`; any other value lists nothing) | 200 | "Data displayed successfully" | Laravel-style page, newest first. |
+| GET | `/api/v1/admin/contact-us/messages/{id}` | admin | none | 200 | "Data displayed successfully" | The message; the first open sets `read_at` (later opens keep it). 404 "not found data" for an unknown id. |
+| DELETE | `/api/v1/admin/contact-us/messages/{id}` | admin | none | 200 | "Data deleted successfully" | `data: true`. 404 as above. |
 
 ## CMS: footer (3)
 
@@ -107,7 +146,7 @@
 | PUT | `/api/v1/business/unit/updateServices/{id}` | business (`auth:api`) + localization | `UnitController@updateUnitServices` | none | 200 | "Update data successfully" | No FormRequest (raw request). Errors: 404 "not found data"; 500 "Some problem please try again". | api/apiBusiness.php:147 |
 | PUT | `/api/v1/business/unit/updateMainItems/{id}` | business (`auth:api`) + localization | `UnitController@updateUnitMainItems` | UpdateUnitMainDescriptionRequest [V400] | 200 | "Update data successfully" | Errors: 404 "not found data"; 500 "Some problem please try again". | api/apiBusiness.php:149 |
 | PUT | `/api/v1/business/unit/updateImages/{id}` | business (`auth:api`) + localization | `UnitController@updateUnitImages` | none | 200 | "Update data successfully" | No FormRequest; multipart images stored on `do_spaces` (WebP), old ones deleted per request. Errors: 404 "not found data"; 500 "Some problem please try again". | api/apiBusiness.php:151 |
-| PUT | `/api/v1/business/unit/updateStatus/{id}` | business (`auth:api`) + localization | `UnitController@updateUnitStatus` | UpdateUnitStatusRequest [V400] | 200 | "Update data successfully" | `data` = bool result. Errors: 404 "not found data"; 500 "Some problem please try again". | api/apiBusiness.php:153 |
+| PUT | `/api/v1/business/unit/updateStatus/{id}` | business (`auth:api`) + localization | `UnitController@updateUnitStatus` | UpdateUnitStatusRequest [V400] | 200 | "Update data successfully" | `data` = bool result. `active` only for a unit an admin accepted (`accept_by_admin = accepted`); `inactive` / `refuse` as before. Errors: 422 key `catalog.unit_not_accepted` ("The unit can be activated only after the administration approves it."); 404 "not found data"; 500 "Some problem please try again". | api/apiBusiness.php:153 |
 | PUT | `/api/v1/business/unit/updateReservationStatus/{id}` | business (`auth:api`) + localization | `UnitController@updateUnitReservationStatus` | UpdateUnitReservationStatusRequest [V400] | 200 | "Update data successfully" | Errors: 404 "not found data"; 500 "Some problem please try again". | api/apiBusiness.php:155 |
 | GET | `/api/v1/business/unit/Names` | business (`auth:api`) + localization | `UnitController@unitsNames` | none | 200 | "Data displayed successfully" | `per_page` default 8. Marked unused in the route file. Errors: 500 "Some problem please try again". | api/apiBusiness.php:157 |
 | GET | `/api/v1/business/unit/configUnitsForOwner` | business (`auth:api`) + localization | `UnitController@configUnitsForOwner` | none | 200 | "ok" | `per_page` default 0 (0 = no pagination, plain array). Lookups for the owner's unit forms. Errors: 500 "Some problem please try again". | api/apiBusiness.php:159 |
@@ -128,7 +167,7 @@
 | PUT | `/api/v1/admin/unit/updateServices/{id}` | admin (`auth:api_admin`) + localization | `UnitController@updateUnitServices` | none | 200 | "Update data successfully" | No FormRequest (raw request). Errors: 404 "not found data"; 500 "Some problem please try again". | api/apiAdmin.php:258 |
 | PUT | `/api/v1/admin/unit/updateMainItems/{id}` | admin (`auth:api_admin`) + localization | `UnitController@updateUnitMainItems` | UpdateUnitMainDescriptionRequest [V400] | 200 | "Update data successfully" | Errors: 404 "not found data"; 500 "Some problem please try again". | api/apiAdmin.php:260 |
 | PUT | `/api/v1/admin/unit/updateImages/{id}` | admin (`auth:api_admin`) + localization | `UnitController@updateUnitImages` | none | 200 | "Update data successfully" | No FormRequest; multipart images stored on `do_spaces` (WebP), old ones deleted per request. Errors: 404 "not found data"; 500 "Some problem please try again". | api/apiAdmin.php:262 |
-| PUT | `/api/v1/admin/unit/updateStatus/{id}` | admin (`auth:api_admin`) + localization | `UnitController@updateUnitStatus` | UpdateUnitStatusRequest [V400] | 200 | "Update data successfully" | `data` = bool result. Errors: 404 "not found data"; 500 "Some problem please try again". | api/apiAdmin.php:264 |
+| PUT | `/api/v1/admin/unit/updateStatus/{id}` | admin (`auth:api_admin`) + localization | `UnitController@updateUnitStatus` | UpdateUnitStatusRequest [V400] | 200 | "Update data successfully" | `data` = bool result. The admin can set any status (no acceptance check). Errors: 404 "not found data"; 500 "Some problem please try again". | api/apiAdmin.php:264 |
 
 ## Features (lookup for the add-property wizard) (2)
 
@@ -221,6 +260,26 @@
 | DELETE | `/api/v1/ordinaries/favorite/deleteUnit/{idUnit}` | ordinary (`auth:api_ord`) + localization | `FavoriteController@deleteUnit` | none | 200 | "Data deleted successfully" | Errors: 404 "not found data"; 500 "Some problem please try again". | api/apiOrdinaries.php:96 |
 | POST | `/api/v1/ordinaries/favorite/addNote` | ordinary (`auth:api_ord`) + localization | `FavoriteController@addNoteToFavoriteUnit` | addNoteToFavoriteUnitRequest [V400] | 200 | "Data created successfully" | Status 200 with "Data created successfully". Errors: 500 "Some problem please try again". | api/apiOrdinaries.php:98 |
 
+### Additions of the new API: favourite lists, notes and recently viewed units (web, design A08)
+
+New routes, all additive; the seven `ordinaries/favorite/*` routes above keep working as they did (the apps). Both use the same tables: a list is a `favorites` row with `status` false (`name` = `group_name`), its units are `unit_favorite` rows with their `note`. Differences of the new routes: a unit may be in **several** lists (the old `add` still takes it out of the tenant's other lists), a list name is unique per tenant (case ignored) and has at most 50 characters, a note at most 200 (empty = none). The automatic "recently viewed" list of the apps (`status` true) is never listed or changed here.
+
+Every route needs a tenant token (401 otherwise) and only reads or changes the tenant's own lists: another tenant's list (or an unknown or malformed id) answers 404 "not found data". Field errors are 422 `{ success, message, errors }`, translated by `lang`. A list is answered as `{ id, name, units_count, cover_image, created_at, updated_at }` (+ `has_unit` when asked): `units_count` and `cover_image` (stored path of the newest shown unit's `main-image`, else its first photo, else null) count only the units the public search lists (active, accepted, complete, not deleted, on a complete property); a unit that is switched off later stays in the list but is not shown or counted. Units are answered as the stay cards of `displayActiveUnits` (same fields, `favorite_status` of the tenant).
+
+| Method | Path | Actor | Request | Status | Success message | Notes |
+|---|---|---|---|---|---|---|
+| GET | `/api/v1/ordinaries/favorite-lists` | ordinary | `unit_id` (optional query) | 200 | "Data displayed successfully" | The tenant's lists, oldest first. With `unit_id`, each list has `has_unit` (whether it holds that unit): the heart's «إضافة الى». |
+| POST | `/api/v1/ordinaries/favorite-lists` | ordinary | `name` (required, trimmed, max 50, unique per tenant: 422 «لديك قائمة بهذا الاسم. اختر اسمًا آخر.»), `unit_id` (optional: a listed unit, else 422 `exists`) [V422] | 201 | "Data created successfully" | The new list; with `unit_id` the unit is put in it at once (the first heart of a tenant without lists). |
+| GET | `/api/v1/ordinaries/favorite-lists/{id}` | ordinary | none | 200 | "Data displayed successfully" | The list plus `units`: its shown units, newest added first, each a stay card plus `note` (null = none) and `added_at`. |
+| PUT | `/api/v1/ordinaries/favorite-lists/{id}` | ordinary | `name` (same rules; the list's own name again is fine) [V422] | 200 | "Update data successfully" | The renamed list. |
+| DELETE | `/api/v1/ordinaries/favorite-lists/{id}` | ordinary | none | 200 | "Data deleted successfully" | `data: true`. The list and its rows go; the units are untouched. |
+| POST | `/api/v1/ordinaries/favorite-lists/{id}/units` | ordinary | `unit_id` (required, a listed unit, else 422 `exists`) [V422] | 201 | "Data created successfully" | Puts the unit in the list (already there: no change). Answers the list. |
+| PUT | `/api/v1/ordinaries/favorite-lists/{id}/units/{unitId}` | ordinary | `note` (optional, max 200; empty or missing clears it) [V422] | 200 | "Update data successfully" | `{ list_id, unit_id, note }`. 404 when the unit is not in the list. |
+| DELETE | `/api/v1/ordinaries/favorite-lists/{id}/units/{unitId}` | ordinary | none | 200 | "Data deleted successfully" | Takes the unit out of this list only. Answers the list. 404 when it was not in it. |
+| GET | `/api/v1/ordinaries/favorite-units` | ordinary | none | 200 | "Data displayed successfully" | `{ unit_ids }`: every unit in the tenant's lists (the filled hearts of the stay cards). |
+| POST | `/api/v1/ordinaries/recent-views` | ordinary | `unit_id` (required, a unit that is not deleted, else 422 `exists`) [V422] | 201 | "Data created successfully" | The web's stay page was shown: the unit becomes the tenant's newest view (table `unit_views`, one row per unit, the newest 20 per tenant are kept; guests store nothing). `{ unit_id, viewed_at }`. Called by the page once it is on the screen: `GET showUnitById/{id}` also runs for the web's link prefetches, so it does not store this view (its old view count and the apps' 10-day "recently viewed" list are unchanged). |
+| GET | `/api/v1/ordinaries/recent-views` | ordinary | none | 200 | "Data displayed successfully" | «شوهدت مؤخراً»: the units the tenant opened, newest first, as stay cards plus `viewed_at`; hidden units are left out. |
+
 ## Comments (3)
 
 | Method | Path | Actor + middleware | Controller@method | Request | Status | Success message | Notes | Source |
@@ -281,3 +340,51 @@
 | POST | `/api/v1/admin/PropertySection/Feature/add` | admin (`auth:api_admin`) + localization | `UnitFeatureController@addFeature` | AddRequest [V400] | 201 | "Data created successfully" | Errors: 500 "Some problem please try again". | api/apiAdmin.php:165 |
 | POST | `/api/v1/admin/PropertySection/Feature/update/{id}` | admin (`auth:api_admin`) + localization | `UnitFeatureController@updateFeature` | UpdateRequest [V422] | 200 | "Update data successfully" | Errors: 404 "not found data"; 500 "Some problem please try again". | api/apiAdmin.php:167 |
 | DELETE | `/api/v1/admin/PropertySection/Feature/delete/{id}` | admin (`auth:api_admin`) + localization | `UnitFeatureController@deleteFeature` | none | 200 | "Data deleted successfully" | Errors: 404 "not found data"; 500 "Some problem please try again". | api/apiAdmin.php:169 |
+
+## Changes for the web user dashboard
+
+- `GET ordinaries/review`: new optional `search` (rating, readable number, review text or unit title, case-insensitive). Still only the caller's own reviews.
+
+## Additions of the new API: business calendar (4)
+
+The web business calendar ("التقويم"). All routes are business (`auth:api`) + localization and answer
+another owner's unit, or an unknown one, with 404 "not found data". Validation errors are 422
+`{ success, message, errors }`. The calendar also uses existing routes: the minimum / maximum nights and
+the availability window go through `PUT business/unit/updateTimingData/{unit_id}`, a discount percent
+through `PUT business/unit/updateLongPriceUnit/{unit_id}` (`price` adds it, `updated_price` changes it,
+`deleted_price` turns it off).
+
+| Method | Path | Request | Status | Success message | Notes |
+|---|---|---|---|---|---|
+| GET | `/api/v1/business/calendar/units` | none | 200 | "Data displayed successfully" | The owner's complete units of complete properties, property then unit: `id`, `title`, `property_id`, `property_name`, `rent_type` (`day` / `hour`). |
+| GET | `/api/v1/business/calendar/{unit}` | `month` (`Y-m`, default this month, app time zone) | 200 | "Data displayed successfully" | `unit`: `title`, `property_name`, `rent_type`, `base_price` (`prices.price`), `hour_price`, `less_time_reservation`, `more_time_reservation` (0 = no limit), `availability_window` (months, text), `discounts` (every `long_prices` row, oldest first: `id`, `key`, `name`, `num_day`, `enabled` = the unit has it, `percent` or null) and `enabled_discounts`. `month`, `today` and `days`: per day `date`, `price` (before discounts), `source` (`day` = its own price, `weekend` = the Thursday / Friday / Saturday price of a day unit, `base`), `day_price`, `blocked` (a whole-day block), `blocked_hours` (a part-day block of an hour unit), `past`, and `booking` `{ id, unique_id, guest }` when an accepted or payment-pending booking holds the day (else null). |
+| PUT | `/api/v1/business/calendar/{unit}/days` | `from` (`Y-m-d`), `to` (optional, `Y-m-d`, at most 366 days), `status` (`available` / `blocked`), `price` (money, 2 decimals; null or "" removes the day's own price); `status` or `price` required | 200 | "Update data successfully" | Changes every day from `from` to `to`; days a booking holds are skipped. `blocked` writes a whole-day `blocked_dates` row (also on an hour unit), `available` removes the day's rows; `price` is a `unit_day_prices` row. Answer: `changed`, `skipped_booked` and the new `days` (as above). 422 for a past `from` (app time zone), `to` before `from`, neither `status` nor `price`, or a bad value. |
+| PUT | `/api/v1/business/calendar/{unit}/base-price` | `price` (money, 2 decimals) | 200 | "Update data successfully" | Sets `prices.price` (a day unit's night price, an hour unit's hour price); a unit without a price row gets one (`type` day). Answer `{ base_price }`. |
+
+Price engine: a night of a day booking costs its `unit_day_prices` price when it has one, else the
+weekend price of its weekday, else `prices.price`; the hours of an hour booking cost the price of their
+date when the booking takes `prices.price` (no `hour_price`). The discounts (deal, new-property
+promotion, long stay, offer, coupon, owner discount) apply on top as before. In
+`CalculateTheReservationPrice`, a night with its own price is a `days` group of its own keyed by its date
+(`"2026-12-10": { beforePrice, afterPrice, count, ... }`); units without date prices answer exactly as
+before.
+
+## Changes for the QA fixes (2026-12-13, owner-approved)
+
+Each rule only checks what a request sends, so the app's step-by-step wizard keeps working. Errors use the
+route's validation style (400 `{ message }` on these routes) and are translated (`lang`).
+
+- Letters: `nameProperty`, `nameUnit`, a unit `title`, `location.city` and `location.street`, when filled, need
+  at least one Arabic or Latin letter (`..` or `12` is refused, `needs_letter`). Routes: `business/property/add`,
+  `updatePropertyUnit`, `property/update/{id}`, `unit/update/{id}` (business and admin).
+- Unit number: `num_unit` is unique within its property (trimmed, case ignored, deleted units left out;
+  `unit_number_taken`), on a new unit of an existing property and on a change of an existing unit. A new property
+  starts its own numbers. `num_unit` is saved trimmed.
+- Check-in and check-out: a unit sent with `is_complete_unit: 1` needs `access_time` and `leaving_time` (`H:i`),
+  sent now or already saved (`required`). Drafts may still leave them for a later step.
+- Lookup names in the request language: the rooms (`main_infos` of `business/allFeatures`, `UnitMainInfos`
+  translations) and the stay type, unit type and hosting type of the units in `business/property`,
+  `property/{id}`, `admin/property` and `business/property/show/{id}`.
+- Seed: the Arabic names of the rooms (غرف النوم, دورات المياه, الأسرّة). `npm run seed:names` (or
+  `node dist/seed/names.js` in the API image) writes only the names (lookups and known cities): no admin, no rows,
+  safe to run again on the shared test server.

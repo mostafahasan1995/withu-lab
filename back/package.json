@@ -9,12 +9,14 @@
   },
   "scripts": {
     "postinstall": "prisma generate",
-    "db:setup": "prisma db execute --file prisma/sql/sequences.sql && prisma db push",
+    "db:setup": "prisma db execute --file prisma/sql/sequences.sql && prisma db push && prisma db execute --file prisma/sql/reference-defaults.sql && prisma db execute --file prisma/sql/hr-permissions.sql",
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\"",
     "seed": "nest build && node --env-file=.env dist/seed/run.js",
+    "seed:names": "node --env-file-if-exists=.env dist/seed/names.js",
     "webhook": "node --env-file=.env scripts/send-webhook.mjs",
+    "demo:seed": "node scripts/demo-data/seed.mjs",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
@@ -52,7 +54,8 @@
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "sanitize-html": "^2.18.2"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.11",
@@ -64,6 +67,7 @@
     "@types/node": "^24.19.2",
     "@types/pg": "^8.23.1",
     "@types/qrcode": "^1.5.6",
+    "@types/sanitize-html": "^2.16.2",
     "@types/supertest": "^7.2.1",
     "dotenv": "^18.0.9",
     "jest": "^30.5.2",

@@ -158,6 +158,30 @@ describe('Coupons (e2e)', () => {
     expect(none.body.data.total).toBe(0);
   });
 
+  it('sorts the filtered list newest first, or oldest first with sort=oldest', async () => {
+    const later = await request(server())
+      .post(api(`${base}/addCoupon`))
+      .set(world.OWNER)
+      .send(coupon({ name: 'Later', code: 'LATER' }))
+      .expect(201);
+    const list = (sort: string) =>
+      request(server())
+        .get(api(`${base}/indexCouponWithFiltersAndSearch${sort}`))
+        .set(world.OWNER)
+        .expect(200);
+    const newest = await list('');
+    expect(newest.body.data.data.map((c: Body) => c.code)).toEqual([
+      'LATER',
+      'SUMMER',
+    ]);
+    const oldest = await list('?sort=oldest');
+    expect(oldest.body.data.data.map((c: Body) => c.code)).toEqual([
+      'SUMMER',
+      'LATER',
+    ]);
+    await ctx.prisma.coupon.delete({ where: { id: later.body.data.id } });
+  });
+
   it('updates a coupon and hides it from other lessors', async () => {
     const res = await request(server())
       .post(api(`${base}/updateCoupon/${couponId}`))

@@ -2,19 +2,32 @@
  * Site links used by the header and the footer. Paths are without the locale prefix
  * (the next-intl Link adds /ar or /en).
  *
- * TODO: stays, experiences, provider sign-up, bookings and the content pages do not exist yet;
- * they get built in the next steps. Update a path here and both header and footer follow.
+ * Update a path here and both header and footer follow.
  */
 export const routes = {
   home: "/",
   stays: "/stays",
+  /** Public host profile: `/hosts/<business user id>`. */
+  hosts: "/hosts",
   stayTypes: "/stays",
   experiences: "/experiences",
+  /** Chooser between the two sign-in forms (keeps `?next=`). */
   login: "/login",
+  loginUser: "/login/user",
+  /**
+   * Business sign-in and service-provider sign-up are one flow: phone, code, then the business
+   * dashboard, or the sign-up form for a phone without a business profile.
+   */
+  loginBusiness: "/login/business",
   account: "/account",
   myBookings: "/account/bookings",
-  becomeProvider: "/providers/join",
-  helpCenter: "/help",
+  /** «اشترك كمزود خدمة»: a provider is a business account, so it starts the business flow. */
+  becomeProvider: "/login/business",
+  /** The flow's sign-up form (a signed-in business account without a profile). */
+  providerSignup: "/register/provider",
+  /** Contact us (form and contact details); the footer's help centre opens it. */
+  contact: "/contact",
+  helpCenter: "/contact",
   privacy: "/privacy",
   terms: "/terms",
 } as const;

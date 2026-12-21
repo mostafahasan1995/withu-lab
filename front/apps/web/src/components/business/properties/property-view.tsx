@@ -13,7 +13,7 @@ import { Link } from "@/i18n/navigation";
 import {
   editPropertyHref,
   editUnitHref,
-  newUnitHref,
+  addWizardHref,
   noPropertyFilters,
   propertiesHref,
   propertyHref,
@@ -103,9 +103,14 @@ function UnitItem({ propertyId, unit: u }: { propertyId: string; unit: UnitSumma
             </Link>
           )}
           <span className="text-xs text-muted-foreground">{meta}</span>
-          {u.code ? (
-            <span className="text-[11px] text-muted-foreground" dir="ltr">
-              #{u.code}
+          {u.unitNumber || u.code ? (
+            <span className="flex flex-wrap gap-x-2 text-[0.6875rem] text-muted-foreground">
+              {u.unitNumber ? (
+                <span data-unit-number={u.unitNumber}>
+                  {t("unitNumber", { number: u.unitNumber })}
+                </span>
+              ) : null}
+              {u.code ? <span dir="ltr">#{u.code}</span> : null}
             </span>
           ) : null}
         </div>
@@ -145,7 +150,7 @@ export function PropertyView({ property: p }: { property: PropertyDetails }) {
   const coordinates = l.lat && l.lng ? `${l.lat}, ${l.lng}` : null;
 
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-6" data-property-details={p.id}>
+    <div className="mx-auto flex max-w-[77.5rem] flex-col gap-6" data-property-details={p.id}>
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex min-w-0 flex-col gap-2">
           <BackToList />
@@ -168,7 +173,7 @@ export function PropertyView({ property: p }: { property: PropertyDetails }) {
             <PencilIcon className="size-4" />
             {t("editProperty")}
           </Link>
-          <Link href={newUnitHref(p.id)} className={primaryLink}>
+          <Link href={addWizardHref(p.id)} className={primaryLink}>
             <PlusIcon className="size-4" />
             {t("addUnit")}
           </Link>
@@ -214,7 +219,7 @@ export function PropertyView({ property: p }: { property: PropertyDetails }) {
             title={`${t("property.units")} (${p.units.length})`}
             subtitle={t("property.unitsHint")}
             action={
-              <Link href={newUnitHref(p.id)} className={cn(outlineLink, "h-9 px-3")}>
+              <Link href={addWizardHref(p.id)} className={cn(outlineLink, "h-9 px-3")}>
                 <PlusIcon className="size-4" />
                 <span className="hidden sm:inline">{t("addUnit")}</span>
                 <span className="sr-only sm:hidden">{t("addUnit")}</span>
@@ -253,7 +258,7 @@ export function PropertyProblem({
 }) {
   const t = useTranslations(`web.business.properties.${kind}`);
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-6">
+    <div className="mx-auto flex max-w-[77.5rem] flex-col gap-6">
       <BackToList />
       <section
         role={state === "error" ? "alert" : undefined}

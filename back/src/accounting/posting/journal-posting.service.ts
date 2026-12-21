@@ -12,12 +12,14 @@ import {
   RoleAccounts,
   Role,
   SalesAmounts,
+  StockCountAmounts,
   paymentVoucherLines,
   purchaseInvoiceLines,
   purchaseReturnLines,
   receiptVoucherLines,
   salesInvoiceLines,
   salesReturnLines,
+  stockCountLines,
 } from './posting-rules';
 import { JOURNAL_SOURCE, JournalSourceType } from './source-types';
 
@@ -52,6 +54,8 @@ export interface BillPaymentPosting extends Posting {
   accountTreeId: string | null;
   amountPaid: MoneyInput;
 }
+
+export interface StockingPosting extends Posting, StockCountAmounts {}
 
 /**
  * Automatic journal entries for business events. Other modules (e-invoices, reservations)
@@ -142,6 +146,21 @@ export class JournalPostingService {
       ['creditors'],
       (accounts) =>
         paymentVoucherLines(accounts as RoleAccounts, cash, input.amountPaid),
+    );
+  }
+
+  /**
+   * Approved stock count: Dr inventory / Cr the chosen revenue account for the excess value,
+   * Dr the chosen cost account / Cr inventory for the shortage value. A count with no
+   * difference posts nothing.
+   */
+  postStocking(input: StockingPosting, tx?: Db) {
+    return this.post(
+      JOURNAL_SOURCE.STOCKING,
+      input,
+      tx,
+      ['inventory'],
+      (accounts) => stockCountLines(accounts.inventory as string, input),
     );
   }
 

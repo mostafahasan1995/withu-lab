@@ -11,7 +11,11 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
-import { IsNumeric, IsTimeOfDay } from '../../common/validation/laravel-rules';
+import {
+  IsBooleanLike,
+  IsNumeric,
+  IsTimeOfDay,
+} from '../../common/validation/laravel-rules';
 import { Trimmed } from '../../common/validation/trimmed.decorator';
 
 export const WEEK_DAYS = [
@@ -24,7 +28,10 @@ export const WEEK_DAYS = [
   'saturday',
 ] as const;
 
-/** `AddRequest` and `UpdateRequest` of the old employee routes (the rules are the same). */
+/**
+ * `AddRequest` and `UpdateRequest` of the old employee routes (the rules are the same).
+ * Optional fields may also be sent as `null` to empty them (the web edit dialog does).
+ */
 export class EmployeeDto {
   @IsOptional()
   @Trimmed()
@@ -169,4 +176,12 @@ export class EmployeeDto {
   @IsArray()
   @IsString({ each: true })
   permissionsId?: string[];
+
+  /**
+   * New, optional ("هل لديه لوحة تحكم؟" of the web dialog): `false` removes the employee's
+   * dashboard login (name, password and permissions). Without it nothing changes.
+   */
+  @IsOptional()
+  @IsBooleanLike()
+  dashboard?: boolean | string | number;
 }

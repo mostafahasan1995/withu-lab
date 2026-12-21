@@ -172,3 +172,33 @@ export function paymentVoucherLines(
     line(cashAccount, 'credit', amount),
   ];
 }
+
+/** Value (quantity × price) of the excess and of the missing quantities of a stock count. */
+export interface StockCountAmounts {
+  /** Revenue account chosen for excess quantities (settings key picked by the user). */
+  revenueAccount: string;
+  /** Cost account chosen for missing quantities. */
+  costAccount: string;
+  /** Value of the lines counted higher than the system (≥ 0). */
+  excess: MoneyInput;
+  /** Value of the lines counted lower than the system (≥ 0, the absolute shortage). */
+  shortage: MoneyInput;
+}
+
+/**
+ * Approved stock count. Excess: Dr inventory, Cr the revenue account. Shortage: Dr the cost
+ * account, Cr inventory. Inventory nets the two sides, so the entry always balances.
+ */
+export function stockCountLines(
+  inventoryAccount: string,
+  amounts: StockCountAmounts,
+): JournalLineInput[] {
+  const excess = round2(amounts.excess);
+  const shortage = round2(amounts.shortage);
+  return nonZero([
+    line(inventoryAccount, 'debit', excess, 'Inventory surplus'),
+    line(amounts.revenueAccount, 'credit', excess, 'Inventory surplus revenue'),
+    line(amounts.costAccount, 'debit', shortage, 'Inventory shortage cost'),
+    line(inventoryAccount, 'credit', shortage, 'Inventory shortage'),
+  ]);
+}

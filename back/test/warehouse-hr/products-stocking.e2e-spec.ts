@@ -1,6 +1,7 @@
 import '../infra/storage-env';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
+import { JOURNAL_SOURCE } from '../../src/accounting/posting/source-types';
 import { createWorld, World } from './world';
 
 jest.setTimeout(60_000);
@@ -60,6 +61,19 @@ describe('Products and stock counts (e2e)', () => {
     warehouseId = (
       await prisma.wareHouse.create({ data: { userId, name: 'Depot' } })
     ).id;
+    // Approving a count posts to the business' inventory account (role `inventory`).
+    await prisma.accountTree.create({
+      data: {
+        position: 2,
+        nameEn: 'Inventory',
+        nameAr: 'المخزون',
+        code: `INV-${tag}`,
+        accountKey: 'inventory',
+        canReceiveAndPay: true,
+        accountNature: 'debit',
+        userId,
+      },
+    });
   });
 
   afterAll(() =>
@@ -257,6 +271,77 @@ describe('Products and stock counts (e2e)', () => {
         .expect(400);
     });
 
+    it('lists each product with its units, category, brand and warehouse names (web list)', async () => {
+      const all = await request(server())
+        .get(`${inventory}/product?per_page=10`)
+        .set(world.headers)
+        .expect(200);
+      const cola = (all.body.data.data as Record<string, unknown>[]).find(
+        (row) => row.id === id,
+      );
+      expect(cola).toMatchObject({
+        product_unit: { id: unitId, name: 'Piece', symbol: 'pc' },
+        purchase_unit: { id: unitId, name: 'Piece', symbol: 'pc' },
+        product_category: { id: categoryId, name: 'Soda' },
+        product_brand: { id: brandId, name: 'Fizz' },
+        ware_house: { id: warehouseId, name: 'Depot' },
+      });
+    });
+
+    it('searches the list by name, code or readable id, only in the own products', async () => {
+      const search = async (text: string, headers = world.headers) =>
+        (
+          await request(server())
+            .get(`${inventory}/product`)
+            .query({ search: text, per_page: 10 })
+            .set(headers)
+            .expect(200)
+        ).body.data.data.map((row: { id: string }) => row.id) as string[];
+      const pack = await world.prisma.product.findFirstOrThrow({
+        where: { code: `PACK-${tag}` },
+      });
+      expect(await search('zero')).toEqual([id]);
+      expect(await search(`pack-${tag}`)).toEqual([pack.id]);
+      expect(await search(`#${pack.uniqueId}`)).toEqual([pack.id]);
+      expect((await search(tag)).sort()).toEqual([id, pack.id].sort());
+      expect(await search('nothing like it')).toEqual([]);
+      expect(await search('zero', world.otherHeaders)).toEqual([]);
+    });
+
+    it('updates the selling price, tax and account (new optional fields), checked like the store', async () => {
+      const otherTax = await world.prisma.tax.create({
+        data: { name: `WH zero ${tag}`, value: '0' },
+      });
+      const updated = await request(server())
+        .put(`${inventory}/product/${id}`)
+        .set(world.headers)
+        .send({
+          selling_price: '5.5',
+          tax_id: otherTax.id,
+          account_tree_id: world.accountId,
+          product_type: 'product',
+        })
+        .expect(200);
+      expect(updated.body.data).toMatchObject({
+        selling_price: '5.50',
+        tax_id: otherTax.id,
+        account_tree_id: world.accountId,
+      });
+      const bad = await request(server())
+        .put(`${inventory}/product/${id}`)
+        .set(world.headers)
+        .send({ tax_id: randomUUID(), product_type: 'product' })
+        .expect(400);
+      expect(bad.body.message).toBe('The selected tax id is invalid.');
+      // Back to the first tax, so the stock counts below keep their numbers.
+      await request(server())
+        .put(`${inventory}/product/${id}`)
+        .set(world.headers)
+        .send({ selling_price: 4, tax_id: taxId, product_type: 'product' })
+        .expect(200);
+      await world.prisma.tax.delete({ where: { id: otherTax.id } });
+    });
+
     it('deletes a product (soft) and removes it from the lists', async () => {
       const pack = await world.prisma.product.findFirstOrThrow({
         where: { code: `PACK-${tag}` },
@@ -349,6 +434,25 @@ describe('Products and stock counts (e2e)', () => {
         /^images\/ERP\/Warehouse\/Stocking\/count_\d{14}_.*\.png$/,
       );
       stockingId = res.body.data.id;
+
+      // Saving without a draft approves at once: stock becomes the counted quantities...
+      expect(
+        (await world.prisma.product.findUniqueOrThrow({ where: { id: cola.id } }))
+          .count,
+      ).toBe(14);
+      expect(
+        (await world.prisma.product.findUniqueOrThrow({ where: { id: tea } }))
+          .count,
+      ).toBe(2);
+      // ...and one balanced journal is posted for the surplus and the shortage.
+      const journal = await world.prisma.journal.findFirstOrThrow({
+        where: { sourceType: JOURNAL_SOURCE.STOCKING, sourceId: stockingId },
+        include: { lines: true },
+      });
+      const total = (side: 'debit' | 'credit') =>
+        journal.lines.reduce((sum, line) => sum + Number(line[side]), 0);
+      expect(total('debit')).toBeCloseTo(total('credit'));
+      expect(total('debit')).toBeCloseTo(24); // inventory +12 surplus, cost 12 shortage
     });
 
     it('requires the file, a known warehouse of yours and existing products', async () => {
@@ -411,6 +515,135 @@ describe('Products and stock counts (e2e)', () => {
       expect(
         await world.prisma.stocking.count({ where: { id: stockingId } }),
       ).toBe(0);
+    });
+  });
+
+  describe('draft and approval', () => {
+    let apple: string;
+    let revenueId: string;
+    let costId: string;
+    let draftId: string;
+
+    const draftCount = (lines: { id: string; current: number; actual: number }[]) =>
+      lines.reduce(
+        (req, line, i) =>
+          req
+            .field(`products[${i}][product_id]`, line.id)
+            .field(`products[${i}][current_quantity]`, String(line.current))
+            .field(`products[${i}][actual_quantity]`, String(line.actual)),
+        request(server())
+          .post(`${inventory}/stocking`)
+          .set(world.headers)
+          .field('ware_house_id', warehouseId)
+          .field('date', '2025-04-01')
+          .field('is_draft', '1')
+          .field('revenue_excess_quantities', revenueId)
+          .field('cost_missing_quantities', costId)
+          .field('description', 'Draft count'),
+      );
+
+    beforeAll(async () => {
+      const { prisma, userId } = world;
+      const makeAccount = async (name: string) =>
+        (
+          await prisma.accountTree.create({
+            data: {
+              position: 3,
+              nameEn: name,
+              nameAr: name,
+              code: `${name}-${tag}`,
+              canReceiveAndPay: true,
+              accountNature: 'credit',
+              userId,
+            },
+          })
+        ).id;
+      revenueId = await makeAccount('Surplus');
+      costId = await makeAccount('Shortage');
+      apple = (
+        await prisma.product.create({
+          data: {
+            userId,
+            name: 'Apple',
+            code: `APPLE-${tag}`,
+            purchasePrice: '5',
+            count: 20,
+          },
+        })
+      ).id;
+    });
+
+    it('saves a draft without touching the stock or the books', async () => {
+      const res = await draftCount([{ id: apple, current: 20, actual: 12 }])
+        .attach('file', PNG, { filename: 'draft.png', contentType: 'image/png' })
+        .expect(201);
+      expect(res.body.data).toMatchObject({
+        is_draft: true,
+        // (12 - 20) * 5 = -40
+        missing_quantity_amount: '-40.00',
+        excess_quantity_amount: '0.00',
+      });
+      draftId = res.body.data.id;
+      // Stock is untouched and nothing is posted yet.
+      expect(
+        (await world.prisma.product.findUniqueOrThrow({ where: { id: apple } }))
+          .count,
+      ).toBe(20);
+      expect(
+        await world.prisma.journal.count({
+          where: { sourceType: JOURNAL_SOURCE.STOCKING, sourceId: draftId },
+        }),
+      ).toBe(0);
+    });
+
+    it('approves the draft: counted quantity becomes the stock and a journal is posted', async () => {
+      const res = await request(server())
+        .patch(`${inventory}/stocking/${draftId}/approve`)
+        .set(world.headers)
+        .expect(200);
+      expect(res.body).toMatchObject({
+        message: 'Data updated successfully',
+        data: { is_draft: false },
+      });
+      // Apple counted at 12: the shortage of 8 pieces leaves the stock.
+      expect(
+        (await world.prisma.product.findUniqueOrThrow({ where: { id: apple } }))
+          .count,
+      ).toBe(12);
+      // Shortage of 40.00: Dr the cost account, Cr inventory.
+      const journal = await world.prisma.journal.findFirstOrThrow({
+        where: { sourceType: JOURNAL_SOURCE.STOCKING, sourceId: draftId },
+        include: { lines: true },
+      });
+      const costLine = journal.lines.find((l) => l.accountTreeId === costId);
+      expect(Number(costLine?.debit)).toBeCloseTo(40);
+      const debit = journal.lines.reduce((s, l) => s + Number(l.debit), 0);
+      const credit = journal.lines.reduce((s, l) => s + Number(l.credit), 0);
+      expect(debit).toBeCloseTo(credit);
+      expect(debit).toBeCloseTo(40);
+    });
+
+    it('refuses to approve a count that is already approved', async () => {
+      const again = await request(server())
+        .patch(`${inventory}/stocking/${draftId}/approve`)
+        .set(world.headers)
+        .expect(400);
+      expect(again.body.message).toBe('warehouse.stocking_already_approved');
+    });
+
+    it('does not approve another business\u2019 count', async () => {
+      const draft = await draftCount([{ id: apple, current: 12, actual: 10 }])
+        .attach('file', PNG, { filename: 'd2.png', contentType: 'image/png' })
+        .expect(201);
+      await request(server())
+        .patch(`${inventory}/stocking/${draft.body.data.id}/approve`)
+        .set(world.otherHeaders)
+        .expect(400);
+      // The other business cannot see it, so the stock is still the draft's starting stock.
+      expect(
+        (await world.prisma.product.findUniqueOrThrow({ where: { id: apple } }))
+          .count,
+      ).toBe(12);
     });
   });
 });

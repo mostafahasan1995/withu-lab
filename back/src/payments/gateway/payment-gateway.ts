@@ -8,6 +8,11 @@ export interface CheckoutRequest {
   amount: string;
   currency: string;
   description: string;
+  /**
+   * Where the provider sends the payer back after the payment (the web result page), already
+   * carrying `reservation_id` and `payment_id` in its query. Absent for clients that gave none.
+   */
+  returnUrl?: string;
 }
 
 export interface Checkout {
