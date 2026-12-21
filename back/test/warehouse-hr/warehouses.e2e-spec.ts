@@ -188,6 +188,184 @@ describe('Warehouses, config and statistics (e2e)', () => {
     });
   });
 
+  describe('invoices of a warehouse', () => {
+    const morph =
+      'App\\Models\\ERP\\Accounting\\ElectronicInvoices\\ElectronicInvoices';
+
+    it('lists the sales e-invoices that sold its products, with only its lines', async () => {
+      const main = await world.prisma.wareHouse.findFirstOrThrow({
+        where: { userId: world.userId, deletedAt: null },
+      });
+      const tea = await world.prisma.product.findFirstOrThrow({
+        where: { wareHouseId: main.id },
+      });
+      const second = await world.prisma.wareHouse.create({
+        data: { userId: world.userId, name: 'Second store' },
+      });
+      const sugar = await world.prisma.product.create({
+        data: {
+          userId: world.userId,
+          wareHouseId: second.id,
+          name: 'Sugar',
+          code: 'S1',
+        },
+      });
+      const invoice = (total: string) =>
+        world.prisma.electronicInvoice.create({
+          data: {
+            invoiceType: 'simplified',
+            supplyDate: new Date('2026-12-01'),
+            date: new Date('2026-12-01'),
+            from: world.userId,
+            paymentMethods: [],
+            totalIncludingVat: total,
+          },
+        });
+      const line = (invoiceId: string, item: { id: string; name: string }) =>
+        world.prisma.electronicInvoiceProduct.create({
+          data: {
+            itemId: item.id,
+            itemName: item.name,
+            categoryName: '-',
+            quantity: '1',
+            invoiceableType: morph,
+            invoiceableId: invoiceId,
+          },
+        });
+      const purchases: string[] = [];
+      const both = await invoice('20');
+      const onlySugar = await invoice('5');
+      try {
+        await line(both.id, tea);
+        await line(both.id, sugar);
+        await line(onlySugar.id, sugar);
+
+        const res = await request(server())
+          .get(`${inventory}/wareHouse/${main.id}/invoices?per_page=10`)
+          .set(world.headers)
+          .expect(200);
+        expect(res.body.message).toBe(DONE);
+        expect(res.body.data).toMatchObject({ total: 1, per_page: 10 });
+        expect(res.body.data.data[0]).toMatchObject({
+          id: both.id,
+          total_including_VAT: '20.00',
+          invoice_type: 'simplified',
+        });
+        expect(
+          res.body.data.data[0].products.map(
+            (p: { item_id: string }) => p.item_id,
+          ),
+        ).toEqual([tea.id]);
+
+        const other = await request(server())
+          .get(`${inventory}/wareHouse/${second.id}/invoices`)
+          .set(world.headers)
+          .expect(200);
+        expect(other.body.data.total).toBe(2);
+
+        for (const [headers, target] of [
+          [world.otherHeaders, main.id],
+          [world.headers, 'not-a-uuid'],
+        ] as const) {
+          await request(server())
+            .get(`${inventory}/wareHouse/${target}/invoices`)
+            .set(headers)
+            .expect(400);
+        }
+        await request(server())
+          .get(`${inventory}/wareHouse/${main.id}/invoices`)
+          .expect(401);
+
+        // Purchase invoices (`type=purchases`): only this warehouse's lines, with the product name.
+        const purchase = await world.prisma.accountingInvoice.create({
+          data: {
+            userId: world.userId,
+            invoiceNumber: `P-${tag}`,
+            supplierName: 'Tea supplier',
+            totalBalance: '57.50',
+          },
+        });
+        const returned = await world.prisma.accountingInvoice.create({
+          data: {
+            userId: world.userId,
+            invoiceNumber: `R-${tag}`,
+            type: 'returned',
+          },
+        });
+        purchases.push(purchase.id, returned.id);
+        await world.prisma.productInvoice.createMany({
+          data: [
+            {
+              userId: world.userId,
+              invoiceId: purchase.id,
+              productId: tea.id,
+              count: 20,
+              total: '50',
+            },
+            {
+              userId: world.userId,
+              invoiceId: purchase.id,
+              productId: sugar.id,
+              count: 3,
+              total: '7.5',
+            },
+            {
+              userId: world.userId,
+              invoiceId: returned.id,
+              productId: tea.id,
+              count: 1,
+              total: '2.5',
+            },
+          ],
+        });
+        const bought = await request(server())
+          .get(`${inventory}/wareHouse/${main.id}/invoices?type=purchases`)
+          .set(world.headers)
+          .expect(200);
+        expect(bought.body.data.total).toBe(1);
+        expect(bought.body.data.data[0]).toMatchObject({
+          id: purchase.id,
+          invoice_number: `P-${tag}`,
+          supplier_name: 'Tea supplier',
+          total_balance: '57.50',
+          type: 'purchase',
+        });
+        expect(bought.body.data.data[0].products).toEqual([
+          expect.objectContaining({
+            product_id: tea.id,
+            count: 20,
+            product_name: 'Tea',
+          }),
+        ]);
+        // Sales stay the default; another owner still gets 400.
+        const sales = await request(server())
+          .get(`${inventory}/wareHouse/${main.id}/invoices?type=sales`)
+          .set(world.headers)
+          .expect(200);
+        expect(sales.body.data.data[0].id).toBe(both.id);
+        await request(server())
+          .get(`${inventory}/wareHouse/${main.id}/invoices?type=purchases`)
+          .set(world.otherHeaders)
+          .expect(400);
+      } finally {
+        await world.prisma.productInvoice.deleteMany({
+          where: { invoiceId: { in: purchases } },
+        });
+        await world.prisma.accountingInvoice.deleteMany({
+          where: { id: { in: purchases } },
+        });
+        await world.prisma.electronicInvoiceProduct.deleteMany({
+          where: { invoiceableId: { in: [both.id, onlySugar.id] } },
+        });
+        await world.prisma.electronicInvoice.deleteMany({
+          where: { id: { in: [both.id, onlySugar.id] } },
+        });
+        await world.prisma.product.delete({ where: { id: sugar.id } });
+        await world.prisma.wareHouse.delete({ where: { id: second.id } });
+      }
+    });
+  });
+
   describe('config and statistics', () => {
     it('lists the form lookups of the current user only, plus global taxes', async () => {
       await world.prisma.productBrand.createMany({
@@ -266,5 +444,21 @@ describe('Warehouses, config and statistics (e2e)', () => {
       .set(world.headers)
       .expect(200);
     expect(list.body.data.total).toBe(0);
+
+    // The deleted warehouse's phone and email can be used again.
+    const again = await request(server())
+      .post(`${inventory}/wareHouse`)
+      .set(world.headers)
+      .send({
+        ...warehouse,
+        phone: mine.phone,
+        email: mine.email,
+        city_id: cityId,
+      })
+      .expect(200);
+    expect(again.body.data).toMatchObject({
+      phone: mine.phone,
+      email: mine.email,
+    });
   });
 });

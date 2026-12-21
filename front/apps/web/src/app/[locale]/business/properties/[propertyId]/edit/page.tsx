@@ -33,7 +33,7 @@ export default async function EditPropertyPage({ params }: Props) {
   const property = result.property;
 
   return (
-    <div className="mx-auto flex max-w-[960px] flex-col gap-6">
+    <div className="mx-auto flex max-w-[60rem] flex-col gap-6">
       <FormPageHeader
         title={t("editTitle")}
         subtitle={t("editSubtitle", { name: property.name })}

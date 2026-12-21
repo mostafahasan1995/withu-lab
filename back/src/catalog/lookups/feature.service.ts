@@ -174,7 +174,7 @@ export class FeatureService {
       p.service.findMany({ where: { userId: ownerId } }),
     ]);
     // Names in the page's language, when the translation job (or the seed) has them.
-    const [tFeatures, tTypes, tCategories, tHostings, tEntryMethods] =
+    const [tFeatures, tTypes, tCategories, tHostings, tEntryMethods, tRooms] =
       await Promise.all(
         [
           TRANSLATION_KEYS.features,
@@ -182,6 +182,7 @@ export class FeatureService {
           TRANSLATION_KEYS.categories,
           TRANSLATION_KEYS.hostings,
           TRANSLATION_KEYS.entryMethods,
+          TRANSLATION_KEYS.mainInfos,
         ].map((key) => this.extras.translatedRows(key)),
       );
     const named = (rows: Row[], translated: Row[] | null) =>
@@ -193,11 +194,16 @@ export class FeatureService {
       safety_element: named(safetyElement, tFeatures),
       unit_types: unitTypes.map(({ allowedMainInfos, ...type }) => ({
         ...withTranslatedNames(presentType(type), tTypes),
-        main_infos: allowedMainInfos.map(({ unitMainInfo }) => ({
-          id: unitMainInfo.id,
-          name: unitMainInfo.name,
-          image: unitMainInfo.image,
-        })),
+        main_infos: allowedMainInfos.map(({ unitMainInfo }) =>
+          withTranslatedNames(
+            {
+              id: unitMainInfo.id,
+              name: unitMainInfo.name,
+              image: unitMainInfo.image,
+            },
+            tRooms,
+          ),
+        ),
       })),
       exceptions: exceptions.map(presentException),
       main_description: mainDescription.map(presentMainDescription),

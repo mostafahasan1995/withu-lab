@@ -35,8 +35,9 @@ export class ProductsController {
     @CurrentUser() user: User,
     @Page(0) page: PageRequest,
     @Query('type') type?: string,
+    @Query('search') search?: string,
   ) {
-    return this.service.list(user.id, page, type || undefined);
+    return this.service.list(user.id, page, type || undefined, search);
   }
 
   @Post()

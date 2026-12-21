@@ -123,6 +123,62 @@ export class ReservationInvoicing {
     }
   }
 
+  /**
+   * After the lessor changed the dates of a reception booking (new price): the same invoice gets
+   * the new totals, discount, balance and status, and its journal entry is posted again. Posting
+   * is idempotent per invoice, so the entry's lines are replaced, never doubled. The payments
+   * already taken (receipt vouchers, `partial_payment`) stay as they are.
+   */
+  async updateInvoice(tx: Db, reservation: Reservation): Promise<void> {
+    if (!reservation.invoiceId || !reservation.userId) {
+      return;
+    }
+    const invoice = await tx.electronicInvoice.findUniqueOrThrow({
+      where: { id: reservation.invoiceId },
+    });
+    const details = reservation.priceCalculationDetails as Record<
+      string,
+      unknown
+    >;
+    const paid = money(invoice.partialPayment);
+    const taxable = money(reservation.totalPrice).minus(
+      reservation.lessorCommissionAmount,
+    );
+    const vat = money(reservation.stateTaxAmountFromLessor);
+    const total = taxable.plus(vat);
+    const discount = details.lessor_discount_details as {
+      type: 'fixed' | 'percent';
+      value: number;
+    } | null;
+    const updated = await tx.electronicInvoice.update({
+      where: { id: invoice.id },
+      data: {
+        status: this.statusOf(reservation.finalPrice, paid),
+        remainingBalance: total.minus(paid).toString(),
+        discount: discount?.value ?? reservation.lessorCommission,
+        discountType: discount?.type ?? 'percent',
+        totalDiscount: money(details.final_unit_price as number)
+          .minus(reservation.totalPrice)
+          .toString(),
+        totalTaxable: taxable.toString(),
+        totalVat: vat.toString(),
+        totalIncludingVat: total.toString(),
+      },
+    });
+    await this.posting.postEInvoice(
+      {
+        userId: reservation.userId,
+        sourceId: updated.id,
+        date: updated.date,
+        description: `Reservation invoice ${reservation.uniqueId ?? ''}`.trim(),
+        totalTaxable: updated.totalTaxable,
+        totalVat: updated.totalVat,
+        totalIncludingVat: updated.totalIncludingVat,
+      },
+      tx,
+    );
+  }
+
   /** One receipt voucher per payment line, booked on the account of its payment method. */
   async createReceipts(
     tx: Db,

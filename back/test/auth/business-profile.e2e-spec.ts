@@ -5,6 +5,7 @@ import { TokenService } from '../../src/auth/token/token.service';
 import { LocalFileStorage } from '../../src/infra/storage/local-file-storage';
 import { Admin, User, UserOrdinary } from '../../src/generated/prisma/client';
 import { PrismaService } from '../../src/prisma/prisma.service';
+import { privateBusinessFields, privateValues } from '../infra/private-fields';
 import {
   AuthTestApp,
   createAdmin,
@@ -108,6 +109,65 @@ describe('Business profile and admin management (e2e)', () => {
       expect(existsSync(resolve('storage', 'uploads', logo))).toBe(false);
     });
 
+    it('refuses a logo or seal that is not an image, keeping the old file', async () => {
+      const before = await prisma.user.findUniqueOrThrow({
+        where: { id: owner.id },
+      });
+      const res = await http()
+        .post('/api/v1/business/updateProfileBusiness')
+        .set('lang', 'en')
+        .set(auth)
+        .attach('seal', Buffer.from('<html></html>'), {
+          filename: 'seal.html',
+          contentType: 'text/html',
+        })
+        .expect(400);
+      expect(res.body.message).toBe('The seal must be an image.');
+      const after = await prisma.user.findUniqueOrThrow({
+        where: { id: owner.id },
+      });
+      expect(after.seal).toBe(before.seal);
+    });
+
+    it('national address: building number 4 digits, postal code 5 digits, empty clears', async () => {
+      const bad = await http()
+        .post('/api/v1/business/updateProfileBusiness')
+        .set('lang', 'en')
+        .set(auth)
+        .send({
+          national_address_building_num: '12',
+          national_address_postal_code: '1234',
+        })
+        .expect(400);
+      expect(bad.body.message).toContain('format is invalid');
+      const letters = await http()
+        .post('/api/v1/business/updateProfileBusiness')
+        .set('lang', 'en')
+        .set(auth)
+        .send({ national_address_postal_code: '12a45' })
+        .expect(400);
+      expect(letters.body.success).toBe(false);
+
+      const ok = await http()
+        .post('/api/v1/business/updateProfileBusiness')
+        .set(auth)
+        .send({
+          national_address_building_num: ' 1234 ',
+          national_address_postal_code: '12251',
+        })
+        .expect(200);
+      expect(ok.body.data).toMatchObject({
+        national_address_building_num: '1234',
+        national_address_postal_code: '12251',
+      });
+      const cleared = await http()
+        .post('/api/v1/business/updateProfileBusiness')
+        .set(auth)
+        .send({ national_address_building_num: '' })
+        .expect(200);
+      expect(cleared.body.data.national_address_building_num).toBe('');
+    });
+
     it('reports a taken email with the 400 message style (V400)', async () => {
       const res = await http()
         .post('/api/v1/business/updateProfileBusiness')
@@ -171,6 +231,57 @@ describe('Business profile and admin management (e2e)', () => {
 
       expect(res.body.data.user.id).toBe(owner.id);
       expect(res.body.data.user).not.toHaveProperty('phone');
+    });
+
+    it('the public profile has the private fields as null; the owner still sees them', async () => {
+      const secret = privateBusinessFields();
+      await prisma.user.update({ where: { id: owner.id }, data: secret });
+      try {
+        const res = await http().get(`/api/v1/profile/${owner.id}`).expect(200);
+
+        expect(res.body.data.user).toMatchObject({
+          id: owner.id,
+          username: 'Owner',
+          email: null,
+          identity_residence: null,
+          identity_type: null,
+          tax_number: null,
+          commercial_registration_no: null,
+          national_address_country: null,
+          national_address_neighborhood: null,
+          national_address_street: null,
+          national_address_postal_code: null,
+          national_address_building_num: null,
+          national_address_sub_number: null,
+        });
+        expect(res.body.data.user).toHaveProperty('created_at');
+        expect(res.body.data).toHaveProperty('average_rating');
+        const text = JSON.stringify(res.body);
+        for (const value of [owner.phone, ...privateValues(secret)]) {
+          expect(text).not.toContain(value);
+        }
+
+        const own = await http()
+          .get('/api/v1/business/profile')
+          .set(auth)
+          .expect(200);
+        expect(own.body.data.user).toMatchObject({
+          id: owner.id,
+          phone: owner.phone,
+          email: secret.email,
+          identity_residence: secret.identityResidence,
+          tax_number: secret.taxNumber,
+          commercial_registration_no: secret.commercialRegistrationNo,
+          national_address_street: secret.nationalAddressStreet,
+        });
+      } finally {
+        await prisma.user.update({
+          where: { id: owner.id },
+          data: Object.fromEntries(
+            Object.keys(secret).map((key) => [key, null]),
+          ),
+        });
+      }
     });
 
     it('an unknown user is success:true with status 404 and user null', async () => {
@@ -248,6 +359,47 @@ describe('Business profile and admin management (e2e)', () => {
       expect(
         await prisma.phoneConfirmation.count({ where: { userId: owner.id } }),
       ).toBe(0);
+      await prisma.user.update({
+        where: { id: owner.id },
+        data: { phone: owner.phone },
+      });
+    });
+  });
+
+  describe('phone change with a local number', () => {
+    const mobile = randomMobile();
+
+    it('stores the new phone in the login form (9665...) and refuses an invalid one', async () => {
+      const bad = await http()
+        .post('/api/v1/business/sendConfirmPhone')
+        .set('lang', 'en')
+        .set(auth)
+        .send({
+          current_phone: owner.phone,
+          new_phone: '12345',
+          type_message: 'sms',
+        })
+        .expect(400);
+      expect(bad.body.message).toBe('incorrect your number phone');
+
+      const res = await http()
+        .post('/api/v1/business/sendConfirmPhone')
+        .set(auth)
+        .send({
+          current_phone: owner.phone,
+          new_phone: mobile.local,
+          type_message: 'sms',
+        })
+        .expect(200);
+      expect(res.body.data.new_phone).toBe(mobile.stored);
+      expect(outbox.sms.at(-1)?.to).toBe(mobile.stored);
+
+      const ok = await http()
+        .post('/api/v1/business/updatePhone')
+        .set(auth)
+        .send({ confirmation_code: outbox.codeFor(mobile.stored) })
+        .expect(200);
+      expect(ok.body.data.phone).toBe(mobile.stored);
       await prisma.user.update({
         where: { id: owner.id },
         data: { phone: owner.phone },

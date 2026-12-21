@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import Decimal from 'decimal.js';
 import { PageRequest, paginateOrAll } from '../../common/pagination/paginate';
+import { toLaravelTimestamp } from '../../common/serialization/to-api-row';
 import { isUuid } from '../../common/validation/is-uuid';
 import {
   ReservationMode,
@@ -18,6 +19,7 @@ import {
   parseLocal,
 } from '../common/app-days';
 import { TRANSLATION_KEYS } from '../common/catalog-translation';
+import { LISTED_UNIT } from '../common/listed-unit';
 import { problem, ruleKeyFailure } from '../common/failures';
 import { presentOffer } from '../common/row-presenters';
 import { withTranslatedNames } from '../common/translated-names';
@@ -33,6 +35,7 @@ import { UnitExtras } from '../units/unit-extras.service';
 import { SearchQuery } from '../units/unit.dto';
 import { asList, filled, type Filters, isFilled } from './filters';
 import { GeoCondition, propertyIdsInArea, toCoordinate } from './geo-filter';
+import { HOST_UNIT_KEYS, hostUnitFilters } from './host-unit-filters';
 import { EXTRA_UNIT_KEYS, unitExtraFilters } from './unit-extra-filters';
 
 const NO_UNITS = { id: { in: [] } } satisfies Prisma.UnitWhereInput;
@@ -59,6 +62,7 @@ const SEARCH_KEYS = [
   'get_offer',
   'get_deal',
   'asc',
+  ...HOST_UNIT_KEYS,
 ];
 
 const OWNER_KEYS = [
@@ -79,6 +83,30 @@ const isRentType = (value: unknown): value is RentType =>
 
 const isReservationMode = (value: unknown): value is ReservationMode =>
   value === 'auto' || value === 'request';
+
+/** What a stay card loads; `getDeal`: the latest deal, else only today's active one. */
+const cardInclude = (getDeal: boolean) =>
+  ({
+    ...PRICES,
+    category: true,
+    unitType: true,
+    ...MAIN_INFOS,
+    offers: true,
+    property: PROPERTY_WITH_LOCATION,
+    deals: {
+      where: {
+        deletedAt: null,
+        ...(getDeal
+          ? {}
+          : {
+              status: 'active' as const,
+              createdAt: dayBounds(localToday()) ?? undefined,
+            }),
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 1,
+    },
+  }) satisfies Prisma.UnitInclude;
 
 /** Public unit search, the owner's unit list and the admin queue of units waiting for approval. */
 @Injectable()
@@ -105,27 +133,7 @@ export class UnitSearchService {
     }
 
     const getOffer = Number(f.get_offer) === 1;
-    const getDeal = Number(f.get_deal) === 1;
-    const today = dayBounds(localToday());
-    const include = {
-      ...PRICES,
-      category: true,
-      unitType: true,
-      ...MAIN_INFOS,
-      offers: true,
-      property: PROPERTY_WITH_LOCATION,
-      deals: {
-        where: {
-          deletedAt: null,
-          // Without `get_deal`, only today's active deal is shown.
-          ...(getDeal
-            ? {}
-            : { status: 'active' as const, createdAt: today ?? undefined }),
-        },
-        orderBy: { createdAt: 'desc' },
-        take: 1,
-      },
-    } satisfies Prisma.UnitInclude;
+    const include = cardInclude(Number(f.get_deal) === 1);
 
     return paginateOrAll(
       async (skip, take) => {
@@ -145,6 +153,32 @@ export class UnitSearchService {
       () => this.prisma.unit.count({ where }),
       page,
     );
+  }
+
+  /**
+   * The stay cards (rows of `displayActiveUnits`, without dates) of these units, in the order of
+   * the ids. Units the public search does not list (inactive, not accepted, deleted, ...) are
+   * left out; `favorite_status` is the tenant's when `ordinaryId` is given.
+   */
+  async cards(unitIds: string[], ordinaryId: string | null) {
+    const ids = [...new Set(unitIds.filter(isUuid))];
+    if (ids.length === 0) {
+      return [];
+    }
+    const units = await this.prisma.unit.findMany({
+      where: { ...LISTED_UNIT, id: { in: ids } },
+      include: cardInclude(false),
+    });
+    const rows = await this.present(
+      units,
+      { getOffer: false, startDate: null, endDate: null },
+      ordinaryId,
+    );
+    // `present` keeps the order of `units`.
+    const byId = new Map(
+      units.map((unit, index) => [unit.id, { ...rows[index], id: unit.id }]),
+    );
+    return ids.flatMap((id) => byId.get(id) ?? []);
   }
 
   private async present(
@@ -237,6 +271,7 @@ export class UnitSearchService {
       );
     }
     and.push(...unitExtraFilters(f));
+    and.push(...hostUnitFilters(f));
 
     if (startDate && endDate) {
       const start = parseLocal(startDate);
@@ -343,19 +378,7 @@ export class UnitSearchService {
       });
     }
 
-    const where: Prisma.UnitWhereInput = {
-      deletedAt: null,
-      status: UnitStatus.active,
-      isComplete: true,
-      property: {
-        is: {
-          deletedAt: null,
-          isComplete: true,
-          user: { is: { deletedAt: null } },
-        },
-      },
-      AND: and,
-    };
+    const where: Prisma.UnitWhereInput = { ...LISTED_UNIT, AND: and };
     return { where, startDate, endDate };
   }
 
@@ -439,7 +462,10 @@ export class UnitSearchService {
     );
   }
 
-  /** `GET admin/unit/notAccepted`: units waiting for a decision, newest first. */
+  /**
+   * `GET admin/unit/notAccepted`: units waiting for a decision, newest first. New (additive):
+   * `created_at`, the day the owner added the unit (the unit model hides it elsewhere).
+   */
   async notAccepted(query: object, page: PageRequest) {
     const where: Prisma.UnitWhereInput = {
       deletedAt: null,
@@ -469,8 +495,8 @@ export class UnitSearchService {
           }),
         );
         return Promise.all(
-          units.map((unit) =>
-            this.presenter.unit(
+          units.map(async (unit) => ({
+            ...(await this.presenter.unit(
               {
                 ...unit,
                 property: unit.property && {
@@ -479,8 +505,9 @@ export class UnitSearchService {
                 },
               },
               { longPrices: 'search' },
-            ),
-          ),
+            )),
+            created_at: toLaravelTimestamp(unit.createdAt),
+          })),
         );
       },
       () => this.prisma.unit.count({ where }),

@@ -14,6 +14,7 @@ import {
   idOrNull,
   likeText,
   missing,
+  notOwned,
   notOwnedId,
   searchOr,
   toDateOnly,
@@ -30,6 +31,12 @@ const WITH_PERMISSIONS = {
 
 const fail = (path: string, rule: string, fallback: string) =>
   new ValidationFailedException([{ path, rule, args: {}, fallback }]);
+
+/** `dashboard` of the DTO: true / false, or undefined when it was not sent. */
+const dashboardOf = (value: EmployeeDto['dashboard']): boolean | undefined =>
+  value === undefined || value === null
+    ? undefined
+    : [true, 1, '1', 'true'].includes(value as never);
 
 @Injectable()
 export class EmployeesService {
@@ -73,7 +80,7 @@ export class EmployeesService {
   }
 
   async add(userId: string, dto: EmployeeDto, photo?: UploadedFile) {
-    await this.checkReferences(dto);
+    await this.checkReferences(userId, dto);
     // The column is NOT NULL: the old code crashed with a 500 when it was missing.
     if (!dto.employee_type_id) {
       throw fail(
@@ -95,7 +102,10 @@ export class EmployeesService {
         } as Prisma.EmployeeUncheckedCreateInput,
       });
       await tx.employeePermission.createMany({
-        data: this.permissionRows(created.id, dto.permissionsId),
+        data: this.permissionRows(
+          created.id,
+          dashboardOf(dto.dashboard) === false ? [] : dto.permissionsId,
+        ),
       });
       return created;
     });
@@ -110,14 +120,17 @@ export class EmployeesService {
     photo?: UploadedFile,
   ) {
     const current = await this.owned(userId, id);
-    await this.checkReferences(dto, id);
+    await this.checkReferences(userId, dto, id);
     const residencePermitPhoto = await this.savePhoto(photo);
     const data = await this.toData(dto);
 
     const updated = await this.prisma.$transaction(async (tx) => {
       await tx.employeePermission.deleteMany({ where: { employeeId: id } });
       await tx.employeePermission.createMany({
-        data: this.permissionRows(id, dto.permissionsId),
+        data: this.permissionRows(
+          id,
+          dashboardOf(dto.dashboard) === false ? [] : dto.permissionsId,
+        ),
       });
       return tx.employee.update({
         where: { id },
@@ -180,9 +193,16 @@ export class EmployeesService {
     return this.storage.save(photo, PHOTO_FOLDER);
   }
 
-  /** `unique` and `exists` rules of the request. */
-  private async checkReferences(dto: EmployeeDto, selfId?: string) {
-    if (dto.employee_name) {
+  /**
+   * `unique` and `exists` rules of the request. The manager must also be an employee of the
+   * same user (the old rule only checked that it exists).
+   */
+  private async checkReferences(
+    userId: string,
+    dto: EmployeeDto,
+    selfId?: string,
+  ) {
+    if (dto.employee_name && dashboardOf(dto.dashboard) !== false) {
       const taken = await this.prisma.employee.findFirst({
         where: { employeeName: dto.employee_name, id: { not: selfId } },
       });
@@ -206,9 +226,19 @@ export class EmployeesService {
     await exists('employee_type_id', dto.employee_type_id, (id) =>
       this.prisma.employeeType.findUnique({ where: { id } }),
     );
-    await exists('manager_id', dto.manager_id, (id) =>
-      this.prisma.employee.findUnique({ where: { id } }),
-    );
+    if (dto.manager_id !== undefined && dto.manager_id !== null) {
+      const manager = idOrNull(dto.manager_id)
+        ? await this.prisma.employee.findUnique({
+            where: { id: dto.manager_id },
+          })
+        : null;
+      if (!manager) {
+        throw missing('manager_id');
+      }
+      if (manager.userId !== userId) {
+        throw notOwned('manager_id');
+      }
+    }
     for (const [index, id] of (dto.permissionsId ?? []).entries()) {
       await exists(`permissionsId.${index}`, id, (permissionId) =>
         this.prisma.permission.findUnique({ where: { id: permissionId } }),
@@ -223,22 +253,37 @@ export class EmployeesService {
     }));
   }
 
-  /** Only the fields that were sent, as columns. */
+  /**
+   * Only the fields that were sent, as columns (`null` empties a field). `dashboard: false`
+   * removes the login name and password.
+   */
   private async toData(
     dto: EmployeeDto,
   ): Promise<Prisma.EmployeeUncheckedUpdateInput> {
-    const decimal = (value?: number) =>
-      value === undefined ? undefined : String(value);
-    const time = (value?: string) => (value ? toTimeOnly(value) : undefined);
+    const decimal = (value?: number | null) =>
+      value === undefined ? undefined : value === null ? null : String(value);
+    const time = (value?: string | null) =>
+      value === null ? null : value ? toTimeOnly(value) : undefined;
+    const login =
+      dashboardOf(dto.dashboard) === false
+        ? { employeeName: null, password: null }
+        : {
+            employeeName: dto.employee_name,
+            password: dto.password ? await hash(dto.password, 10) : undefined,
+          };
     return {
-      employeeName: dto.employee_name,
-      password: dto.password ? await hash(dto.password, 10) : undefined,
+      ...login,
       firstName: dto.first_name,
       lastName: dto.last_name,
-      birthDate: dto.birth_date ? toDateOnly(dto.birth_date) : undefined,
+      birthDate:
+        dto.birth_date === null
+          ? null
+          : dto.birth_date
+            ? toDateOnly(dto.birth_date)
+            : undefined,
       gender: dto.gender,
       nationality: dto.nationality,
-      employeeTypeId: dto.employee_type_id,
+      employeeTypeId: dto.employee_type_id ?? undefined,
       jobTitle: dto.job_title,
       ide: dto.ide,
       mobileNumber: dto.mobile_number,
@@ -248,7 +293,7 @@ export class EmployeesService {
       shiftEnd: time(dto.shift_end),
       overtimeStart: time(dto.overtime_start),
       overtimeEnd: time(dto.overtime_end),
-      holidays: dto.holidays,
+      holidays: dto.holidays ?? undefined,
       salary: decimal(dto.salary),
       housingAllowance: decimal(dto.housing_allowance),
       transportationAllowance: decimal(dto.transportation_allowance),

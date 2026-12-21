@@ -46,6 +46,30 @@ describe('FakePaymentGateway', () => {
     expect(a.checkoutUrl).toContain(a.providerPaymentId);
   });
 
+  it('carries the return URL in its checkout URL, so a test can send the payer back', async () => {
+    const back = 'http://localhost:3000/ar/booking/payment?payment_id=p1';
+    const plain = await gateway.createCheckout({
+      reference: 'p1',
+      amount: '10.00',
+      currency: 'SAR',
+      description: 'Reservation BN1',
+    });
+    const withReturn = await gateway.createCheckout({
+      reference: 'p1',
+      amount: '10.00',
+      currency: 'SAR',
+      description: 'Reservation BN1',
+      returnUrl: back,
+    });
+    expect(
+      new URL(plain.checkoutUrl).searchParams.get('return_url'),
+    ).toBeNull();
+    const url = new URL(withReturn.checkoutUrl);
+    expect(url.origin).toBe('https://pay.fake.local');
+    expect(url.searchParams.get('ref')).toBe('p1');
+    expect(url.searchParams.get('return_url')).toBe(back);
+  });
+
   it('reads a correctly signed event, from the raw body or the parsed one', () => {
     const request = signed(event);
     expect(gateway.parseWebhook(request)).toMatchObject({

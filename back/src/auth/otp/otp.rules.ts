@@ -21,3 +21,17 @@ export function otpStatus(
   }
   return entry.attempts >= maxAttempts ? 'locked' : 'open';
 }
+
+/** A new code for the same phone is refused for this long after the last one was sent. */
+export const RESEND_COOLDOWN_SECONDS = 60;
+
+/**
+ * Seconds left before another code may be sent for a phone whose current code was issued at
+ * `issuedAt` (0 when it may be sent now).
+ */
+export function resendWaitSeconds(issuedAt: Date, now: Date): number {
+  const elapsed = (now.getTime() - issuedAt.getTime()) / 1000;
+  return elapsed >= RESEND_COOLDOWN_SECONDS
+    ? 0
+    : Math.ceil(RESEND_COOLDOWN_SECONDS - elapsed);
+}

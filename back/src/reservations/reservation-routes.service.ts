@@ -6,7 +6,10 @@ import type { ReservationPriceDto } from '../pricing/calculator/reservation-pric
 import { ownerOf } from '../pricing/snapshot/price-snapshot.service';
 import type { AddReservationDto } from './booking/add-reservation.dto';
 import { BookingService } from './booking/booking.service';
-import type { BookingCaller } from './booking/booking-request-checks';
+import {
+  unitsTaken,
+  type BookingCaller,
+} from './booking/booking-request-checks';
 import { presentReservation } from './common/reservation-presenter';
 import { TimeFrameService } from './queries/time-frame.service';
 import type { TimeFrameDto } from './queries/time-frame.dto';
@@ -25,9 +28,24 @@ export class ReservationRoutes {
     private readonly booking: BookingService,
   ) {}
 
-  /** The quote is saved as a snapshot that only the caller can book from. */
-  quote(dto: ReservationPriceDto, caller: BookingCaller) {
-    return this.calculator.calculate(dto, ownerOf(caller.actor, caller.id));
+  /**
+   * The quote is saved as a snapshot that only the caller can book from. A lessor's quote (the
+   * dashboard's "add booking") also refuses units that are booked or blocked in the period, with
+   * the booking's own check and message, so the form says it when the dates are picked and not
+   * only at the final save. The tenants' quote is unchanged.
+   */
+  async quote(dto: ReservationPriceDto, caller: BookingCaller) {
+    const owner = ownerOf(caller.actor, caller.id);
+    if (caller.actor !== 'business') {
+      return this.calculator.calculate(dto, owner);
+    }
+    const now = new Date();
+    const details = await this.calculator.priceOf(dto, now);
+    const check = await this.calculator.recheck(details, now);
+    if (check.unavailableUnitIds.length) {
+      throw unitsTaken();
+    }
+    return this.calculator.saveQuote(details, owner, now);
   }
 
   async calendar(dto: TimeFrameDto) {

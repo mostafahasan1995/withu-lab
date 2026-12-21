@@ -40,15 +40,17 @@ export class PaymentMethodsService {
       }),
       this.prisma.bankAccount.findMany({
         where: { userId, deletedAt: null },
-        select: { id: true, accountName: true },
+        select: { id: true, accountName: true, bankName: true },
         orderBy: { createdAt: 'asc' },
       }),
     ]);
     return {
       paymentMethods,
-      banks: banks.map(({ id, accountName }) => ({
+      // `bank_name` is new (the bank of the account, e.g. for the web booking form).
+      banks: banks.map(({ id, accountName, bankName }) => ({
         id,
         account_name: accountName,
+        bank_name: bankName,
       })),
     };
   }

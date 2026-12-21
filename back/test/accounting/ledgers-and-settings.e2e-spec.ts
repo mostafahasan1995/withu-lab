@@ -13,7 +13,6 @@ const PNG = Buffer.from(
 describe('Pledges, fixed assets, settings, cost centers and taxes (e2e)', () => {
   let f: Fixture;
   let H: Record<string, string>;
-  const createdMethods: string[] = [];
   let taxId: string;
   let unitId: string;
 
@@ -28,24 +27,19 @@ describe('Pledges, fixed assets, settings, cost centers and taxes (e2e)', () => 
         data: { userId: f.business.id, name: 'Piece', symbol: 'pc' },
       })
     ).id;
+    // Shared reference rows (other suites use them at the same time): made if missing, kept.
     for (const name of ['Cash', 'DeferredPayment']) {
-      if (!(await f.prisma.paymentMethod.findUnique({ where: { name } }))) {
-        createdMethods.push(
-          (await f.prisma.paymentMethod.create({ data: { name } })).id,
-        );
-      }
+      await f.prisma.paymentMethod.upsert({
+        where: { name },
+        create: { name },
+        update: {},
+      });
     }
   });
   afterAll(async () => {
     await f.close(async () => {
       await f.prisma.fixedAsset.deleteMany({ where: { taxId } });
       await f.prisma.tax.delete({ where: { id: taxId } });
-      await f.prisma.paymentAccountSetting.deleteMany({
-        where: { paymentMethodId: { in: createdMethods } },
-      });
-      await f.prisma.paymentMethod.deleteMany({
-        where: { id: { in: createdMethods } },
-      });
     });
     rmSync(storageDir, { recursive: true, force: true });
   });
@@ -161,6 +155,154 @@ describe('Pledges, fixed assets, settings, cost centers and taxes (e2e)', () => 
       expect(await f.prisma.dataPledge.count({ where: { pledgeId: id } })).toBe(
         0,
       );
+    });
+  });
+
+  describe('pledges of the business custody page', () => {
+    let typeId: string;
+    let employeeId: string;
+    let hrPledge: string;
+    let typedPledge: string;
+
+    beforeAll(async () => {
+      typeId = (
+        await f.prisma.employeeType.create({ data: { name: 'Custody test' } })
+      ).id;
+      employeeId = (
+        await f.prisma.employee.create({
+          data: {
+            userId: f.business.id,
+            employeeTypeId: typeId,
+            firstName: 'Samer',
+            lastName: 'Samari',
+            jobTitle: 'Assistant supervisor',
+            mobileNumber: '966550611111',
+            gender: 'male',
+          },
+        })
+      ).id;
+    });
+    afterAll(async () => {
+      await f.prisma.dataPledge.deleteMany({
+        where: { pledge: { userId: f.business.id } },
+      });
+      await f.prisma.pledge.deleteMany({ where: { userId: f.business.id } });
+      await f.prisma.employee.deleteMany({ where: { id: employeeId } });
+      await f.prisma.employeeType.deleteMany({ where: { id: typeId } });
+    });
+
+    it('stores an HR pledge and a typed one; the list has the HR employee', async () => {
+      hrPledge = (
+        await request(f.server())
+          .post(`${BASE}/pledge`)
+          .set(H)
+          .send({
+            is_hr: true,
+            employee_id: employeeId,
+            cash_pledge: true,
+            amount: '150',
+            date: '2026-04-25',
+            receive_place: 'Head office',
+            data_pledge: [
+              {
+                address: 'Laptop',
+                quantity: 1,
+                description: 'Dell',
+                notes: 'new',
+              },
+              { address: 'Keys', quantity: 2 },
+              { address: 'Badge', quantity: 1 },
+            ],
+          })
+          .expect(200)
+      ).body.data.id;
+      typedPledge = (
+        await request(f.server())
+          .post(`${BASE}/pledge`)
+          .set(H)
+          .send({
+            employee_name: 'Shadi',
+            job_title: 'Manager',
+            date: '2026-05-10',
+            receive_place: 'Warehouse',
+          })
+          .expect(200)
+      ).body.data.id;
+      const res = await request(f.server())
+        .get(`${BASE}/pledge?per_page=10`)
+        .set(H)
+        .expect(200);
+      const rows = res.body.data.data as {
+        id: string;
+        employee: Record<string, unknown> | null;
+      }[];
+      expect(rows.find((row) => row.id === typedPledge)?.employee).toBeNull();
+      expect(rows.find((row) => row.id === hrPledge)?.employee).toMatchObject({
+        id: employeeId,
+        first_name: 'Samer',
+        last_name: 'Samari',
+        job_title: 'Assistant supervisor',
+        mobile_number: '966550611111',
+        gender: 'male',
+      });
+    });
+
+    it('searches by number, typed name, HR employee name, job title or place', async () => {
+      const search = async (text: string) =>
+        (
+          (
+            await request(f.server())
+              .get(`${BASE}/pledge?search=${encodeURIComponent(text)}`)
+              .set(H)
+              .expect(200)
+          ).body.data.data as { id: string }[]
+        ).map((row) => row.id);
+      const { uniqueId } = await f.prisma.pledge.findUniqueOrThrow({
+        where: { id: hrPledge },
+      });
+      expect(await search(`#${uniqueId}`)).toContain(hrPledge);
+      expect(await search('samer')).toEqual([hrPledge]);
+      expect(await search('supervisor')).toEqual([hrPledge]);
+      expect(await search('shadi')).toEqual([typedPledge]);
+      expect(await search('warehouse')).toEqual([typedPledge]);
+      expect(await search('nobody-here')).toEqual([]);
+      const theirs = await request(f.server())
+        .get(`${BASE}/pledge?search=samer`)
+        .set(f.other.headers)
+        .expect(200);
+      expect(theirs.body.data.total).toBe(0);
+    });
+
+    it('shows a pledge with its employee and items', async () => {
+      const res = await request(f.server())
+        .get(`${BASE}/pledge/${hrPledge}`)
+        .set(H)
+        .expect(200);
+      expect(res.body.data).toMatchObject({
+        id: hrPledge,
+        cash_pledge: 1,
+        is_hr: 1,
+        amount: '150.00',
+        date: '2026-04-25',
+        receive_place: 'Head office',
+        employee: { first_name: 'Samer', gender: 'male' },
+        items: [
+          {
+            address: 'Laptop',
+            quantity: 1,
+            description: 'Dell',
+            notes: 'new',
+            pledge_id: hrPledge,
+          },
+          { address: 'Keys', quantity: 2 },
+          { address: 'Badge', quantity: 1 },
+        ],
+      });
+      const typed = await request(f.server())
+        .get(`${BASE}/pledge/${typedPledge}`)
+        .set(H)
+        .expect(200);
+      expect(typed.body.data).toMatchObject({ employee: null, items: [] });
     });
   });
 
@@ -356,6 +498,23 @@ describe('Pledges, fixed assets, settings, cost centers and taxes (e2e)', () => 
           where: { userId: f.business.id },
         }),
       ).toBe(1);
+      const read = await request(f.server())
+        .get(`${BASE}/settings/general-settings`)
+        .set(H)
+        .expect(200);
+      expect(read.body.message).toBe(
+        'General settings retrieved successfully.',
+      );
+      expect(read.body.data).toMatchObject({
+        accounting_manager: 'Omar',
+        document_header_footer_color: '0xFF111111',
+        sales_and_return_policy: 'No returns',
+        user_id: f.business.id,
+      });
+      expect(read.body.data.signature).toMatch(
+        /^images\/ERP\/Accounting\/Settings\/GeneralSettings\//,
+      );
+      expect(read.body.data).not.toHaveProperty('created_at');
       const bad = await request(f.server())
         .post(`${BASE}/settings/general-settings`)
         .set(H)
