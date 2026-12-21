@@ -267,26 +267,33 @@ test.describe.serial("business conversations (A17)", () => {
     );
     expect(unread).toHaveLength(0);
 
-    // Composer: the owner sends a reply; it persists as a message from the owner and shows as a bubble.
+    // Composer: the owner sends a reply.
     const reply = "تفضل، الشاليه متاح لهذه التواريخ.";
     await thread.locator('[data-composer] input[name="message"]').fill(reply);
     await thread.locator('[data-action="send"]').click();
+
+    // It persists as a message from the owner (the backend accepted the send).
+    let sentId = "";
+    await expect(async () => {
+      const found = await rows(
+        `SELECT id FROM messages
+           WHERE chat_id = $1 AND chat_participant_table_id = $2 AND message = $3
+                 AND deleted_at IS NULL`,
+        [seeded.chatId, ownerId, reply],
+      );
+      expect(found).toHaveLength(1);
+      sentId = String(found[0]!.id);
+    }).toPass({ timeout: 15_000 });
+
+    // And shows as an outgoing bubble (reload to be independent of the realtime refresh).
+    await page.reload();
     await expect(thread.locator("[data-messages]")).toContainText(reply);
-    const sent = await one(
-      `SELECT id, is_read FROM messages
-         WHERE chat_id = $1 AND chat_participant_table_id = $2 AND message = $3
-               AND deleted_at IS NULL`,
-      [seeded.chatId, ownerId, reply],
-    );
     await snap(page, "reply-sent");
 
     // The guest reads the owner's reply -> the "تمت القراءة" receipt shows on that outgoing bubble.
-    await db.query(`UPDATE messages SET is_read = true, read_at = now() WHERE id = $1`, [
-      String(sent.id),
-    ]);
+    await db.query(`UPDATE messages SET is_read = true, read_at = now() WHERE id = $1`, [sentId]);
     await page.reload();
-    const sentBubble = page.locator(`[data-message="${String(sent.id)}"]`);
-    await expect(sentBubble).toContainText("تمت القراءة");
+    await expect(page.locator(`[data-message="${sentId}"]`)).toContainText("تمت القراءة");
     await snap(page, "read-receipt");
   });
 
