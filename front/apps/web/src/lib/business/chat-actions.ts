@@ -26,7 +26,9 @@ export async function sendBizMessageAction(prev: SendState, form: FormData): Pro
   const chatId = text(form, "chat_id");
   const message = text(form, "message").trim().slice(0, MESSAGE_MAX);
   const media = form.get("media");
-  const file = media instanceof File && (media.size > 0 || media.name !== "") ? media : null;
+  // An untouched file input is submitted as a 0-byte File (sometimes with a name): only a real
+  // pick (with bytes) counts as an attachment, otherwise the message goes as text only.
+  const file = media instanceof File && media.size > 0 ? media : null;
   if (!isUuid(chatId)) return { ok: false, error: "session", seq };
   if (!message && !file) return { ok: false, error: "empty", seq };
   if (file) {

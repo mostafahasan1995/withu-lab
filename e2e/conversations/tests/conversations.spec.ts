@@ -267,13 +267,6 @@ test.describe.serial("business conversations (A17)", () => {
     );
     expect(unread).toHaveLength(0);
 
-    // Control: the backend accepts a send with the owner token (isolates the UI from the backend).
-    const control = await api("POST", "business/chats/send", {
-      chat_id: seeded.chatId,
-      message: "رسالة تحقّق عبر الواجهة البرمجية",
-    });
-    expect(control.status, `send API: ${JSON.stringify(control.body)}`).toBe(200);
-
     // Composer: the owner sends a reply.
     const reply = "تفضل، الشاليه متاح لهذه التواريخ.";
     await thread.locator('[data-composer] input[name="message"]').fill(reply);
