@@ -32,8 +32,8 @@ for *.prisma files"). The generator output is relative to `schema.prisma`:
 | `schema.prisma` | generator, datasource, shared enums | 0 | 6 | db-schema |
 | `auth.prisma` | users, admins, tenants, OTP codes, employee permissions, notifications | 10 | 2 | auth |
 | `catalog.prisma` | properties, units, lookups, features, rules, services, media, prices, long-stay discounts, blocked dates | 25 | 6 | catalog |
-| `cms.prisma` | banners, pages, menus, footer, cities, languages, exchange rates, banks, complaint reasons | 12 | 2 | catalog (src/cms) |
-| `social.prisma` | favorites, reviews, comments, complaints | 6 | 0 | catalog (src/social) |
+| `cms.prisma` | banners, pages, site pages (terms, privacy, contact) and their items, contact messages, menus, footer, cities, languages, exchange rates, banks, complaint reasons | 15 | 3 | catalog (src/cms) |
+| `social.prisma` | favorites, recently viewed units, reviews, comments, complaints | 7 | 0 | catalog (src/social) |
 | `pricing.prisma` | coupons, offers, deals, price snapshots | 4 | 0 | reservations |
 | `reservations.prisma` | reservations, reserved units, notes, cancellations, WithU invoices, contracts, lessor terms, gateway payments | 8 | 6 | reservations |
 | `finance.prisma` | account statements, payouts, payment methods, payout methods, bank accounts, customer list | 7 | 1 | reservations (src/finance) |
@@ -44,7 +44,7 @@ for *.prisma files"). The generator output is relative to `schema.prisma`:
 | `hr.prisma` | employees, HR settings, rewards, discounts, insurance, salary accounts, attendance, advances, end of service | 10 | 4 | warehouse-hr |
 | `experiences.prisma` | exciting experiences and their lookups | 11 | 1 | not in the brief (see Open questions) |
 | `infra.prisma` | temp media, cached lookup translations | 2 | 0 | infra |
-| **Total** | | **134** | **47** | |
+| **Total** | | **135** | **47** | |
 
 Split decisions (differences from the brief):
 - `experiences.prisma` is new: the experiences feature (routes in `apiAdmin`/`apiBusiness`) did not fit any listed domain.
@@ -100,6 +100,7 @@ Domain enums:
 | NotificationType | general, personal | notifications.type |
 | MenuType | ordinary, business | menus.type |
 | MenuTarget | self, blank, top | menus.target |
+| SitePageKey | terms, privacy, contact | site_pages.key (new) |
 | UnitStatus | active, inactive, wait, refuse | units.status |
 | UnitReservationStatus | busy, reserved, available, maintenance | units.reservation_status |
 | UnitAdminDecision | accepted, refused | units.accept_by_admin (nullable) |
@@ -182,6 +183,9 @@ Legend: **+col** = column added (no old data unless noted), **−col** = column 
 |---|---|---|
 | banners | Banner | |
 | pages | Page | |
+| - | SitePage → **site_pages** | New (admin terms / privacy / contact pages): one row per `key` with the hero and contact details. |
+| - | SitePageItem → **site_page_items** | New: ordered clauses of the terms and privacy pages (`position` 1, 2, ...). |
+| - | ContactMessage → **contact_messages** | New: messages of the website's contact form (`name`, `email`, `phone` stored as `9665` + 8 digits, `message`, `read_at` set when the admin first opens it). |
 | menus | Menu | **+`translate_file_path`** (the translation job writes it for this model; the column was missing, so the write failed). |
 | footers | Footer | **+`translate_file_path`** (same reason). |
 | groups | Group | **+`translate_file_path`** (same reason). |
@@ -222,6 +226,7 @@ Legend: **+col** = column added (no old data unless noted), **−col** = column 
 | services | Service | type: price → Decimal(12,2). |
 | unit_service_pivots | UnitServicePivot | uq (unit_id, service_id). −`unique_id`. |
 | blocked_dates | BlockedDate | uq (unit_id, blocked_date) (`updateOrCreate` key). |
+| unit_day_prices | UnitDayPrice | New (business calendar): price of one date of a unit, uq (unit_id, date). |
 
 ### social.prisma
 
@@ -229,6 +234,7 @@ Legend: **+col** = column added (no old data unless noted), **−col** = column 
 |---|---|---|
 | favorites | Favorite | |
 | unit_favorite | UnitFavorite | uq (favorite_id, unit_id). −`deleted_at` (model has no SoftDeletes; `detach` hard-deletes). −`unique_id`. |
+| - | UnitView → **unit_views** | New (web «شوهدت مؤخراً», design A08): the stay pages a tenant opened on the web (`POST ordinaries/recent-views`), uq (user_ordinary_id, unit_id), `viewed_at` = the last opening; only the newest 20 per tenant are kept. −`unique_id`. The apps' automatic "recently viewed" favorites list is unchanged. |
 | unit_reviews | UnitReview | Soft-deleted, so no unique (user, unit). |
 | business_reviews | BusinessReview | uq (user_id, user_ordinary_id) (`updateOrCreate` key). |
 | comments | Comment | Morph `commentable_*`. No timestamps. |
@@ -496,13 +502,14 @@ checks deferred.
 
 - Columns: verification_codes.attempts / expires_at, phone_confirmations.attempts / expires_at,
   user_ordinaries.code_attempts, reservation_prices.owner_id / owner_type / expires_at,
-  journals.source_id / source_type.
+  journals.source_id / source_type, users.city_id (web provider sign-up).
 - Columns the old code already used but no migration created (check whether production has them; if so,
   copy them): financial_bonds.electronic_invoice_id, account_tree_journal.cost_center_id,
   creditor_notices.deleted_at, creditor_e_invoices.deleted_at, menus / footers / groups / items
   `.translate_file_path`.
 - Tables: employee_permissions (data from model_has_permissions), reservation_payments,
-  zatca_settings, zatca_documents.
+  zatca_settings, zatca_documents, hr_settings_files (files of the web HR settings page),
+  unit_day_prices (per-date prices of the business calendar).
 
 ## 12. Open questions
 

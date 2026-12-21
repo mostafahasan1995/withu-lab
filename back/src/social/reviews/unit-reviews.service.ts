@@ -33,6 +33,34 @@ const HIDDEN = ['updatedAt'];
 
 type ReviewRow = Prisma.UnitReviewGetPayload<object>;
 
+/** The `unit` of a listed review; `property_id` lets the owner open the unit's property. */
+const reviewUnitSelect = { id: true, title: true, propertyId: true } as const;
+
+/** The five scores of a unit review, as the requests name them. */
+export interface UnitScores {
+  cleanliness: number;
+  accuracy: number;
+  check_in: number;
+  communication: number;
+  value: number;
+}
+
+/** The columns of a review: the five scores, the text and their average (`rating`). */
+function reviewData(scores: UnitScores, reason: string | null) {
+  const columns = {
+    cleanliness: scores.cleanliness,
+    accuracy: scores.accuracy,
+    checkIn: scores.check_in,
+    communication: scores.communication,
+    value: scores.value,
+  };
+  return {
+    ...columns,
+    reason,
+    rating: overallRating(Object.values(columns)),
+  };
+}
+
 export interface OwnerReviewQuery {
   rating?: string;
   reason?: string;
@@ -120,11 +148,16 @@ export class UnitReviewsService implements OnModuleInit {
     );
   }
 
-  /** Reviews written by one tenant. */
-  tenantList(tenantId: string, page: PageRequest) {
+  /** Reviews written by one tenant, optionally searched (rating, readable number, text, unit title). */
+  async tenantList(tenantId: string, page: PageRequest, search?: string) {
+    const text = filled(search);
     return this.paged(
       page,
-      { deletedAt: null, userOrdinaryId: tenantId },
+      {
+        deletedAt: null,
+        userOrdinaryId: tenantId,
+        ...(text && { OR: await this.searchConditions(text) }),
+      },
       'desc',
       (rows) => this.withUnit(rows),
       'createdAt',
@@ -136,18 +169,7 @@ export class UnitReviewsService implements OnModuleInit {
     if (!isId(dto.unit_id)) {
       throw ruleFailure('unit_id', 'exists');
     }
-    const scores = {
-      cleanliness: dto.cleanliness,
-      accuracy: dto.accuracy,
-      checkIn: dto.check_in,
-      communication: dto.communication,
-      value: dto.value,
-    };
-    const data = {
-      ...scores,
-      reason: dto.reason ?? null,
-      rating: overallRating(Object.values(scores)),
-    };
+    const data = reviewData(dto, dto.reason ?? null);
 
     const review = await this.prisma.$transaction(async (tx) => {
       const locked = await tx.$queryRaw<{ id: string }[]>`
@@ -171,6 +193,40 @@ export class UnitReviewsService implements OnModuleInit {
       return saved;
     });
 
+    await this.translation.content(KEY, review.id);
+    return this.present(review);
+  }
+
+  /**
+   * The review of one finished booking («قيّم إقامتك»), inside the caller's transaction: a new row
+   * linked to the booking (`reservation_id`, unique), rated like `add` (the average of the five
+   * scores), then the unit's rating details again. Call `published` after the commit.
+   */
+  async createForBooking(
+    tx: Prisma.TransactionClient,
+    input: {
+      tenantId: string;
+      unitId: string;
+      reservationId: string;
+      scores: UnitScores;
+      reason: string | null;
+    },
+  ): Promise<ReviewRow> {
+    await tx.$queryRaw`SELECT id FROM units WHERE id = ${input.unitId}::uuid FOR UPDATE`;
+    const review = await tx.unitReview.create({
+      data: {
+        ...reviewData(input.scores, input.reason),
+        unitId: input.unitId,
+        userOrdinaryId: input.tenantId,
+        reservationId: input.reservationId,
+      },
+    });
+    await this.refreshUnitRating(tx, input.unitId);
+    return review;
+  }
+
+  /** A saved review as the API answers it, with its text queued for translation (like `add`). */
+  async published(review: ReviewRow) {
     await this.translation.content(KEY, review.id);
     return this.present(review);
   }
@@ -231,7 +287,7 @@ export class UnitReviewsService implements OnModuleInit {
             orderBy: [{ [orderBy]: direction }, { id: 'desc' }],
             include: {
               userOrdinary: { select: tenantSelect },
-              unit: { select: { id: true, title: true } },
+              unit: { select: reviewUnitSelect },
             },
             skip,
             take,
@@ -279,12 +335,14 @@ export class UnitReviewsService implements OnModuleInit {
     return rows.map((row) => row.id);
   }
 
+  /** Rating, readable number, review text, unit title or the tenant's name. */
   private async searchConditions(
     search: string,
   ): Promise<Prisma.UnitReviewWhereInput[]> {
     const like = { contains: search, mode: 'insensitive' } as const;
     return [
       { id: { in: await this.idsByRating(search) } },
+      { uniqueId: like },
       { reason: like },
       { unit: { title: like } },
       { userOrdinary: { username: like } },

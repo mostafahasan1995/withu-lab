@@ -3,6 +3,7 @@ import Decimal from 'decimal.js';
 import { decimalCast } from '../../cms/support/decimal-cast';
 import { toApiRow } from '../../common/serialization/to-api-row';
 import { ruleFailure } from '../../common/validation/rule-failure';
+import type { Prisma } from '../../generated/prisma/client';
 import { isId } from '../../infra/http/problems';
 import { PrismaService } from '../../prisma/prisma.service';
 import { BusinessReviewDto } from './review.dto';
@@ -19,19 +20,26 @@ export class BusinessReviewsService {
     if (!lessor) {
       throw ruleFailure('user_id', 'exists');
     }
-    const review = await this.prisma.businessReview.upsert({
+    return toApiRow(
+      await this.save(this.prisma, tenantId, lessor.id, dto.rating, dto.reason),
+    );
+  }
+
+  /** The tenant's review of the lessor: created, or the one they already wrote replaced. */
+  save(
+    db: Prisma.TransactionClient,
+    tenantId: string,
+    lessorId: string,
+    rating: number,
+    reason: string,
+  ) {
+    return db.businessReview.upsert({
       where: {
-        userId_userOrdinaryId: { userId: lessor.id, userOrdinaryId: tenantId },
+        userId_userOrdinaryId: { userId: lessorId, userOrdinaryId: tenantId },
       },
-      update: { rating: dto.rating, reason: dto.reason },
-      create: {
-        userId: lessor.id,
-        userOrdinaryId: tenantId,
-        rating: dto.rating,
-        reason: dto.reason,
-      },
+      update: { rating, reason },
+      create: { userId: lessorId, userOrdinaryId: tenantId, rating, reason },
     });
-    return toApiRow(review);
   }
 
   /** Reviews about the lessor, with their average and count. */
@@ -44,8 +52,10 @@ export class BusinessReviewsService {
     return {
       reviews: reviews.map((review) => ({
         id: review.id,
+        unique_id: review.uniqueId,
         reason: review.reason,
         rating: decimalCast(review.rating),
+        created_at: review.createdAt,
         UserOrdinary: {
           id: review.userOrdinary?.id ?? null,
           user_name: review.userOrdinary?.username ?? null,

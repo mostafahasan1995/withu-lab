@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  byteRangeOf,
   firstCoverOf,
   mediaPathOf,
   mediaPathOfSegments,
@@ -10,6 +11,10 @@ import {
   unitCoverOf,
   unitPhotosOf,
   upstreamUrlOf,
+  videoPathOf,
+  videoPathOfSegments,
+  videoSrc,
+  videoTypeOf,
 } from "./media";
 
 const COVER = "images/PropertySection/Unit/cover_20261128120000_a1b2c3.jpg";
@@ -25,6 +30,21 @@ describe("allow-list of stored photo paths", () => {
     expect(mediaPathOf("images/PropertySection/Unit/صورة_1.jpeg")).toBe(
       "images/PropertySection/Unit/صورة_1.jpeg",
     );
+  });
+
+  it("keeps the business logo, stamp, profile photo and the brand images (images only)", () => {
+    expect(mediaPathOf("images/Business/Logo/logo_1.png")).toBe("images/Business/Logo/logo_1.png");
+    expect(mediaPathOf("images/Business/Seal/seal_1.webp")).toBe(
+      "images/Business/Seal/seal_1.webp",
+    );
+    expect(mediaPathOf("images/Business/Profile/me.jpg")).toBe("images/Business/Profile/me.jpg");
+    expect(mediaPathOf("images/Business/Profile/me.svg")).toBeNull();
+    expect(mediaPathOf("images/ERP/Warehouse/ProductBrand/b_20261206120000_x.png")).toBe(
+      "images/ERP/Warehouse/ProductBrand/b_20261206120000_x.png",
+    );
+    expect(mediaPathOf("images/ERP/Warehouse/Product/p.png")).toBeNull();
+    expect(mediaPathOf("images/Business/Seal/seal.svg")).toBeNull();
+    expect(mediaPathOf("images/Business/Other/me.jpg")).toBeNull();
   });
 
   it("refuses other folders, other files and anything that could leave the storage", () => {
@@ -151,5 +171,40 @@ describe("which photo a unit is shown with", () => {
     );
     expect(firstCoverOf([unit({})])).toBeNull();
     expect(firstCoverOf(undefined)).toBeNull();
+  });
+});
+
+describe("unit videos", () => {
+  const VIDEO = "images/PropertySection/Unit/videos/stay_20261212131036_1c7aaa.webm";
+
+  it("plays only unit videos of the video folder through /media/video", () => {
+    expect(videoPathOf(VIDEO)).toBe(VIDEO);
+    expect(videoSrc(`/${VIDEO}`)).toBe(`/media/video/${VIDEO}`);
+    expect(videoPathOf("images/PropertySection/Unit/videos/a.MP4")).not.toBeNull();
+    for (const value of [
+      "images/PropertySection/Unit/cover.jpg",
+      "images/PropertySection/Unit/a.webm",
+      "images/PropertySection/Unit/videos/a.exe",
+      "images/PropertySection/Unit/videos/../../x.webm",
+      "https://evil.example/images/PropertySection/Unit/videos/a.webm",
+      "images/PropertySection/Unit/videos/a.webm?x=1",
+      null,
+      42,
+    ]) {
+      expect(videoPathOf(value)).toBeNull();
+    }
+    expect(videoPathOfSegments(VIDEO.split("/"))).toBe(VIDEO);
+    expect(videoPathOfSegments(["images", "PropertySection/Unit", "videos", "a.webm"])).toBeNull();
+  });
+
+  it("passes on video types and single byte ranges only", () => {
+    expect(videoTypeOf("video/webm; codecs=vp8")).toBe("video/webm");
+    expect(videoTypeOf("video/mp4")).toBe("video/mp4");
+    expect(videoTypeOf("text/html")).toBeNull();
+    expect(byteRangeOf("bytes=0-")).toBe("bytes=0-");
+    expect(byteRangeOf("bytes=100-200")).toBe("bytes=100-200");
+    expect(byteRangeOf("bytes=-")).toBeNull();
+    expect(byteRangeOf("bytes=0-1, 5-6")).toBeNull();
+    expect(byteRangeOf(null)).toBeNull();
   });
 });

@@ -18,6 +18,7 @@ import { CustomerService } from './customers/customer.service';
 import { ReservationInvoicing } from './invoicing/reservation-invoicing.service';
 import { CancelReservationService } from './lifecycle/cancel-reservation.service';
 import { ReservationActions } from './lifecycle/reservation-actions.service';
+import { ReservationEdit } from './lifecycle/reservation-edit.service';
 import { ReservationScheduler } from './lifecycle/reservation-scheduler';
 import { OrdinaryReservationsController } from './ordinary-reservations.controller';
 import { ReservationQueries } from './queries/reservation-queries.service';
@@ -65,6 +66,7 @@ import { TermsService } from './terms/terms.service';
     CancelReservationService,
     ReservationSettlement,
     ReservationActions,
+    ReservationEdit,
     ReservationScheduler,
   ],
   exports: [ReservationSettlement],

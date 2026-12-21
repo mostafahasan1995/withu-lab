@@ -21,6 +21,12 @@ const config: NextConfig = {
     "@withu/theme",
     "@withu/ui",
   ],
+  experimental: {
+    // The banner and footer forms post their images through server actions (10 MB at most, the
+    // backend's limit); proxy.ts runs first and buffers the body.
+    serverActions: { bodySizeLimit: "12mb" },
+    proxyClientMaxBodySize: "12mb",
+  },
   async headers() {
     // The Content-Security-Policy (with a per-request nonce) is set in src/proxy.ts.
     return [{ source: "/:path*", headers: staticSecurityHeaders("admin") }];
