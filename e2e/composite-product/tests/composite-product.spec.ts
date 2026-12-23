@@ -255,6 +255,7 @@ test.describe.serial("composite product (A-19)", () => {
 
     await page.fill("#product-name", COMPOSITE);
     await page.fill("#product-code", "P-1001");
+    await page.fill("#product-details", "قهوة عربية جاهزة التحضير مع مياه معدنية");
     await page.selectOption("#product-categoryId", { index: 1 });
     await page.selectOption("#product-brandId", { index: 1 });
     await page.selectOption("#product-unitId", { index: 1 });
