@@ -92,11 +92,31 @@ describe('Business and admin chat (e2e)', () => {
       expect(wrong.status).toBe(401);
     });
 
-    it('has no create or delete route (the old ones never worked)', async () => {
-      const del = await request(server())
-        .delete(`/api/v1/business/chats/${customerChat}`)
+    it('deletes a chat it takes part in, but not one of others', async () => {
+      const others = await seedChat(f, [f.tenant, f.outsider]);
+      const forbidden = await request(server())
+        .delete(`/api/v1/business/chats/${others}`)
         .set(f.owner.headers);
-      expect(del.status).toBe(404);
+      expect(forbidden.status).toBe(403);
+
+      const toDelete = await seedChat(
+        f,
+        [f.owner, f.tenant],
+        [{ from: f.tenant, text: 'delete me' }],
+      );
+      const del = await request(server())
+        .delete(`/api/v1/business/chats/${toDelete}`)
+        .set(f.owner.headers);
+      expect(del.status).toBe(200);
+      expect(del.body.data).toEqual([]);
+      const row = await f.prisma.chat.findUniqueOrThrow({
+        where: { id: toDelete },
+      });
+      expect(row.deletedAt).not.toBeNull();
+      const gone = await request(server())
+        .get(`/api/v1/business/chats/${toDelete}`)
+        .set(f.owner.headers);
+      expect(gone.status).toBe(404);
     });
   });
 

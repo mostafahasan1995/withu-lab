@@ -1,4 +1,4 @@
-# Checks each app on the shell runner of the server (Node 24 from /opt/alt, pnpm from corepack).
+# Checks each app on dedicated Withu runners (Node 24 and pinned pnpm 10).
 # Shared setup lives here; each app's jobs live in ci/<app>.yml.
 workflow:
   rules:
@@ -22,18 +22,14 @@ variables:
 
 default:
   tags:
-    - withunew-back-deploy
+    - withu-v2-front-check
   interruptible: true
   cache:
     key:
       files: [pnpm-lock.yaml]
     paths: [.pnpm-store/, .corepack/]
   before_script:
-    - export PATH="/opt/alt/alt-nodejs24/root/usr/bin:$PATH"
-    # pnpm version comes from the packageManager field of package.json.
-    - mkdir -p "$CI_PROJECT_DIR/.corepack/bin"
-    - corepack enable --install-directory "$CI_PROJECT_DIR/.corepack/bin" pnpm
-    - export PATH="$CI_PROJECT_DIR/.corepack/bin:$PATH"
+    - export PATH="/opt/node-v24.24.0-linux-x64/bin:/opt/withu-ci-tools/bin:$PATH"
     - node --version && pnpm --version
     - pnpm install --frozen-lockfile --store-dir .pnpm-store --prefer-offline
 

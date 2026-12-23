@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  Patch,
   Post,
   UploadedFile,
   UseInterceptors,
@@ -45,6 +46,12 @@ export class StockingController {
   @ResponseMessage('ok')
   show(@CurrentUser() user: User, @Param('id') id: string) {
     return this.service.show(user.id, id);
+  }
+
+  @Patch(':id/approve')
+  @ResponseMessage('Data updated successfully')
+  approve(@CurrentUser() user: User, @Param('id') id: string) {
+    return this.service.approve(user.id, id);
   }
 
   @Delete(':id')

@@ -1,5 +1,7 @@
 import {
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -7,6 +9,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
   normalizePhone,
   normalizePhoneOrFail,
+  storedPhoneForms,
 } from '../common/phone/normalize-phone';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -14,6 +17,7 @@ import {
   BusinessUserCreated,
 } from '../users/user-events';
 import { presentBusiness, presentOrdinary } from '../users/user.presenter';
+import { resendWaitSeconds } from './otp/otp.rules';
 import { OtpMessenger } from './otp/otp-messenger';
 import { OtpService } from './otp/otp.service';
 import { IssuedToken, TokenService } from './token/token.service';
@@ -52,11 +56,16 @@ export class PhoneLoginService {
       },
     },
     ordinary: {
+      // An account saved before phones were normalised is found under its old form.
       find: async (phone) => {
-        const user = await this.prisma.userOrdinary.findUnique({
-          where: { phone },
+        const forms = storedPhoneForms(phone);
+        const users = await this.prisma.userOrdinary.findMany({
+          where: { phone: { in: forms } },
         });
-        return user && this.ordinary(user);
+        const user = forms
+          .map((form) => users.find((row) => row.phone === form))
+          .find((row) => row !== undefined);
+        return user ? this.ordinary(user) : null;
       },
       create: async (phone) =>
         this.ordinary(
@@ -73,14 +82,18 @@ export class PhoneLoginService {
     private readonly events: EventEmitter2,
   ) {}
 
-  /** Returns the phone the code was sent to (normalised for business). */
+  /**
+   * Returns the phone the code was sent to, normalised (`9665…`). Both kinds take a Saudi mobile
+   * only (`05…`, `5…` or `9665…`; ordinary routes drop a leading `+`). A new code for the same
+   * phone within a minute of the last one is refused (429).
+   */
   async requestCode(
     actor: PhoneActor,
     rawPhone: string,
     channel: 'sms' | 'whatsapp',
   ): Promise<string> {
-    const phone =
-      actor === 'business' ? normalizePhoneOrFail(rawPhone) : rawPhone;
+    const phone = normalizePhoneOrFail(rawPhone);
+    await this.assertResendAllowed(phone);
 
     // The account is created on first login, before the code is verified (old behaviour).
     const account = await this.accounts[actor].find(phone);
@@ -102,27 +115,51 @@ export class PhoneLoginService {
     return phone;
   }
 
+  /**
+   * `beforeLogin` (the business sign-up) runs once the code is right, with the account id; it
+   * may refuse by throwing, and then the code stays usable. The answer shows the account as
+   * `beforeLogin` left it.
+   */
   async checkCode(
     actor: PhoneActor,
     rawPhone: string,
     code: string,
+    beforeLogin?: (accountId: string) => Promise<void>,
   ): Promise<Record<string, unknown> & IssuedToken> {
     // A phone that cannot be normalised has no code, so it fails like a wrong one.
-    const phone = actor === 'business' ? normalizePhone(rawPhone) : rawPhone;
+    const phone = normalizePhone(rawPhone);
     if (!phone || !(await this.codeIsValid(phone, code))) {
       throw new UnauthorizedException('auth.request_code_again');
     }
 
     const accounts = this.accounts[actor];
-    const account =
+    let account =
       (await accounts.find(phone)) ?? (await accounts.create(phone));
     if (account.deleted) {
       throw new ForbiddenException('auth.user_deactivated');
+    }
+    if (beforeLogin) {
+      await beforeLogin(account.id);
+      account = (await accounts.find(phone)) ?? account;
     }
 
     const token = await this.tokens.issue(actor, account.id);
     await this.prisma.verificationCode.deleteMany({ where: { phone } });
     return { ...account.present(), ...token };
+  }
+
+  /** 429 while the phone's current code is less than a minute old. */
+  private async assertResendAllowed(phone: string): Promise<void> {
+    const row = await this.prisma.verificationCode.findUnique({
+      where: { phone },
+      select: { expiresAt: true },
+    });
+    if (row && resendWaitSeconds(this.otp.issuedAt(row), new Date()) > 0) {
+      throw new HttpException(
+        'auth.code_resend_wait',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
   }
 
   // Every failure (no code, wrong, expired, too many attempts) answers the same 401.

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { InMemoryJobQueue } from '../../src/infra/queue/in-memory-job-queue';
@@ -190,6 +191,31 @@ describe('Reviews and complaints (e2e)', () => {
         unit: { id: unitId, title: `${PREFIX}unit` },
         user_ordinary: { username: `${PREFIX}sara` },
       });
+      expect(owner.body.data.data[0].unit.property_id).toEqual(
+        expect.any(String),
+      );
+      // By readable number, and by unit (a unit of another owner gives nothing).
+      const sara = owner.body.data.data[0] as { unique_id: string };
+      const byNumber = await request(server())
+        .get('/api/v1/business/review/unitWithFiltersAndSearch')
+        .set(asLessor())
+        .query({ search: sara.unique_id })
+        .expect(200);
+      expect(
+        byNumber.body.data.data.map((row: { id: string }) => row.id),
+      ).toContain(owner.body.data.data[0].id);
+      const byUnit = await request(server())
+        .get('/api/v1/business/review/unitWithFiltersAndSearch')
+        .set(asLessor())
+        .query({ unit_id: unitId })
+        .expect(200);
+      expect(byUnit.body.data.total).toBe(2);
+      const otherUnit = await request(server())
+        .get('/api/v1/business/review/unitWithFiltersAndSearch')
+        .set(asLessor())
+        .query({ unit_id: randomUUID() })
+        .expect(200);
+      expect(otherUnit.body.data.total).toBe(0);
       const byRating = await request(server())
         .get('/api/v1/business/review/unitWithFiltersAndSearch')
         .set(asLessor())
@@ -208,6 +234,32 @@ describe('Reviews and complaints (e2e)', () => {
         .expect(200);
       expect(mine.body.data.total).toBe(1);
       expect(mine.body.data.data[0].unit.id).toBe(unitId);
+
+      // The tenant's own list can be searched (unit title, text, number, rating).
+      const mineByUnit = await request(server())
+        .get('/api/v1/ordinaries/review')
+        .set(asTenant())
+        .query({ search: `${PREFIX}UNIT` })
+        .expect(200);
+      expect(mineByUnit.body.data.total).toBe(1);
+      const mineNone = await request(server())
+        .get('/api/v1/ordinaries/review')
+        .set(asTenant())
+        .query({ search: 'no such review text' })
+        .expect(200);
+      expect(mineNone.body.data.total).toBe(0);
+      // Another tenant's review never shows, even when the search matches it.
+      const others = await request(server())
+        .get('/api/v1/ordinaries/review')
+        .set(asTenant(tenant2))
+        .query({ search: 'nice' })
+        .expect(200);
+      expect(
+        others.body.data.data.every(
+          (row: { user_ordinary_id: string }) =>
+            row.user_ordinary_id === tenant2.id,
+        ),
+      ).toBe(true);
     });
 
     it('deletes only the own review and refreshes the unit rating', async () => {
@@ -273,6 +325,10 @@ describe('Reviews and complaints (e2e)', () => {
           { rating: '5', UserOrdinary: { user_name: `${PREFIX}ahmad` } },
         ],
       });
+      // The facility-reviews page needs the readable id and the date per row.
+      const [first] = mine.body.data.reviews as Array<Record<string, unknown>>;
+      expect(typeof first.unique_id).toBe('string');
+      expect(typeof first.created_at).toBe('string');
     });
   });
 

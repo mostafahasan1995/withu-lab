@@ -1,4 +1,4 @@
-# Checks every merge request and branch on the shell runner of the server (Node 24 from /opt/alt).
+# Checks merge requests and branches on the dedicated Withu check runner (Node 24).
 # The e2e job needs a Docker runner for its Postgres service, so it is manual.
 workflow:
   rules:
@@ -21,14 +21,14 @@ variables:
 default:
   image: node:24.22.2-trixie-slim
   tags:
-    - withunew-back-deploy
+    - withu-v2-back-check
   interruptible: true
   cache:
     key:
       files: [package-lock.json]
     paths: [.npm/]
   before_script:
-    - export PATH="/opt/alt/alt-nodejs24/root/usr/bin:$PATH"
+    - export PATH="/opt/node-v24.24.0-linux-x64/bin:$PATH"
     - node --version
     - npm ci --cache .npm --prefer-offline --no-audit --no-fund
 
@@ -71,88 +71,23 @@ build:
     paths: [dist/]
     expire_in: 1 week
 
-# Deploys the develop branch to the test server (api.withu.sa). Runs on the project runner on that server,
-# independently of the Docker-based checks above.
-deploy_test:
+# Deploy only after the preceding checks and build succeed.
+deploy_v2:
   stage: deploy
   inherit:
     default: false
   tags:
-    - withunew-back-deploy
-  needs: []
-  resource_group: withunew-back-test
+    - withu-v2-back-deploy
+  dependencies: []
+  resource_group: withu-v2-back
   interruptible: false
-  timeout: 20m
+  timeout: 30m
   environment:
-    name: test
-    url: https://api.withu.sa
+    name: v2-back
+    url: https://v2.api.withu.sa
   variables:
-    DEPLOY_USER: withu
-    DEPLOY_PATH: /home/withu/withunew-back
-    NODE_BIN: /opt/alt/alt-nodejs24/root/usr/bin
-    PM2_APP: withu-api
-    HEALTH_URL: http://127.0.0.1:4160/health
+    GIT_STRATEGY: none
   rules:
-    - if: '$CI_COMMIT_BRANCH == "develop" && $CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_COMMIT_BRANCH == "develop" && $CI_COMMIT_REF_PROTECTED == "true" && ($CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api")'
   script:
-    - |
-      set -Eeuo pipefail
-
-      as_user() { sudo -u "$DEPLOY_USER" -H "$@"; }
-
-      as_user test -s "$DEPLOY_PATH/.env"
-      as_user test -x "$NODE_BIN/node"
-
-      as_user mkdir -p "/home/$DEPLOY_USER/.deploy"
-      STAGING_PATH="$(as_user mktemp -d "/home/$DEPLOY_USER/.deploy/withunew-back.XXXXXX")"
-
-      case "$STAGING_PATH" in
-        "/home/$DEPLOY_USER/.deploy/withunew-back."*) ;;
-        *) echo "Invalid staging path"; exit 1 ;;
-      esac
-
-      cleanup_staging() {
-        as_user rm -rf -- "$STAGING_PATH"
-      }
-      trap cleanup_staging EXIT
-
-      tar -C "$CI_PROJECT_DIR" \
-        --exclude=./.git \
-        --exclude=./node_modules \
-        --exclude=./.env \
-        --exclude=./.env.* \
-        --exclude=./dist \
-        --exclude=./storage \
-        -cf - . | as_user tar -xf - -C "$STAGING_PATH"
-
-      as_user rsync -rltDz --delete --no-owner --no-group --omit-dir-times \
-        --exclude=/.git/ --exclude=/.env --exclude=/.env.* \
-        --exclude=/node_modules/ --exclude=/dist/ --exclude=/dist.previous/ --exclude=/storage/ \
-        "$STAGING_PATH/" "$DEPLOY_PATH/"
-
-      as_user env PATH="$NODE_BIN:$PATH" DEPLOY_PATH="$DEPLOY_PATH" PM2_APP="$PM2_APP" HEALTH_URL="$HEALTH_URL" bash -c '
-        set -Eeuo pipefail
-        cd "$DEPLOY_PATH"
-
-        # Keep the running build so a failed release can be rolled back.
-        rm -rf dist.previous
-        [ ! -d dist ] || cp -a dist dist.previous
-        rollback() {
-          echo "Deploy failed: restoring the previous build" >&2
-          rm -rf dist
-          [ ! -d dist.previous ] || mv dist.previous dist
-          pm2 restart "$PM2_APP" --update-env > /dev/null || true
-        }
-        trap rollback ERR
-
-        npm ci --no-audit --no-fund
-        npm run build
-        npm run db:setup
-        pm2 restart "$PM2_APP" --update-env
-        curl --fail --silent --show-error --retry 12 --retry-delay 3 --retry-connrefused --max-time 20 "$HEALTH_URL" > /dev/null
-
-        trap - ERR
-        rm -rf dist.previous
-      '
-
-      echo "WithU backend deployed to the test server."
+    - sudo -n /usr/local/sbin/withu-v2-deploy back "$CI_COMMIT_SHA"

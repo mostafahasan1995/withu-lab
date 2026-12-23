@@ -60,7 +60,7 @@ export function PropertyForm({ propertyId, initial, cities, cancelHref }: Props)
           inputMode="decimal"
           dir="ltr"
           maxLength={20}
-          placeholder="24.7136"
+          placeholder={t("placeholders.lat")}
           hint={t("hints.coordinates")}
         />
         <TextField
@@ -68,7 +68,7 @@ export function PropertyForm({ propertyId, initial, cities, cancelHref }: Props)
           inputMode="decimal"
           dir="ltr"
           maxLength={20}
-          placeholder="46.6753"
+          placeholder={t("placeholders.lng")}
         />
       </FormSection>
 

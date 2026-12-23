@@ -1,5 +1,10 @@
 import request from 'supertest';
 import {
+  privateBusinessFields,
+  privateTenantFields,
+  privateValues,
+} from '../infra/private-fields';
+import {
   businessIdOf,
   CatalogApp,
   createActor,
@@ -22,6 +27,7 @@ describe('Public unit search and views (e2e)', () => {
   let b: string; // hour unit, 4 guests, Jeddah
   let waiting: string; // status wait
   let draft: string; // not complete
+  let unaccepted: string; // active, but never accepted by an admin
   let reservationId: string;
   const server = () => ctx.app.getHttpServer();
   const search = (query: Record<string, unknown> = {}) =>
@@ -58,6 +64,7 @@ describe('Public unit search and views (e2e)', () => {
     });
     const base = {
       status: 'active' as const,
+      acceptByAdmin: 'accepted' as const,
       isComplete: true,
       reservationType: 'auto' as const,
       unitCategoryId: fx.categoryId,
@@ -96,12 +103,31 @@ describe('Public unit search and views (e2e)', () => {
     ).id;
     waiting = (
       await prisma.unit.create({
-        data: { ...base, propertyId: riyadh.id, status: 'wait', title: 'W' },
+        data: {
+          ...base,
+          propertyId: riyadh.id,
+          status: 'wait',
+          acceptByAdmin: null,
+          title: 'W',
+        },
       })
     ).id;
     draft = (
       await prisma.unit.create({
         data: { ...base, propertyId: riyadh.id, isComplete: false, title: 'D' },
+      })
+    ).id;
+    // Switched on by its owner before the admin decided (the old updateStatus allowed it).
+    unaccepted = (
+      await prisma.unit.create({
+        data: {
+          ...base,
+          propertyId: riyadh.id,
+          acceptByAdmin: null,
+          title: 'U',
+          description: 'Not reviewed yet',
+          features: { create: { allFeatureId: fx.featureId } },
+        },
       })
     ).id;
     const reservation = await prisma.reservation.create({
@@ -128,7 +154,7 @@ describe('Public unit search and views (e2e)', () => {
     await ctx.close();
   });
 
-  it('lists only active, complete units with the old paginator and unit shape', async () => {
+  it('lists only active, complete, accepted units with the old paginator and unit shape', async () => {
     const res = await search().expect(200);
     expect(res.body.message).toBe('Data displayed successfully');
     expect(idsOf(res)).toEqual([a, b].sort());
@@ -387,5 +413,165 @@ describe('Public unit search and views (e2e)', () => {
     expect(distribution.body.data.ranges).toHaveLength(4);
     expect(distribution.body.data.min).toBeLessThanOrEqual(50);
     expect(distribution.body.data.max).toBeGreaterThanOrEqual(100);
+  });
+
+  it('keeps units an admin has not accepted out of every public route', async () => {
+    const listed = idsOf(await search().expect(200));
+    expect(listed).not.toContain(unaccepted);
+    expect(listed).not.toContain(waiting);
+    expect((await search({ get_count: 1 }).expect(200)).body.data.count).toBe(
+      2,
+    );
+
+    for (const id of [unaccepted, waiting]) {
+      const detail = await request(server())
+        .get(`/api/v1/showUnitById/${id}`)
+        .set('lang', 'en')
+        .expect(400);
+      expect(detail.body.message).toBe('The unit is not found.');
+    }
+    const custom = await request(server())
+      .get(`/api/v1/getUnitCustom/${unaccepted}`)
+      .expect(200);
+    expect(custom.body.data).toEqual({ description: null });
+    await request(server())
+      .get(`/api/v1/getOneUnitWithRelationsTrans/${unaccepted}`)
+      .expect(500);
+
+    const publicList = await request(server())
+      .get(`/api/v1/property/${ownerId}`)
+      .query({ per_page: 10 })
+      .expect(200);
+    const publicUnits = (
+      publicList.body.data.data as { units: { id: string }[] }[]
+    ).flatMap((property) => property.units.map((unit) => unit.id));
+    expect(publicUnits.sort()).toEqual([a, b].sort());
+
+    // The owner still sees and opens them.
+    const own = await request(server())
+      .get('/api/v1/business/property')
+      .query({ per_page: 10 })
+      .set(owner.headers)
+      .expect(200);
+    const ownUnits = (
+      own.body.data.data as { units: { id: string }[] }[]
+    ).flatMap((property) => property.units.map((unit) => unit.id));
+    expect(ownUnits).toEqual(expect.arrayContaining([unaccepted, waiting]));
+    await request(server())
+      .get(`/api/v1/business/unit/show/${unaccepted}`)
+      .set(owner.headers)
+      .expect(200);
+  });
+
+  it('shows the owner and reviewers on the unit page without private data; owner and admin still see the owner', async () => {
+    const { prisma } = ctx;
+    const ownerSecret = privateBusinessFields();
+    const ownerRow = await prisma.user.update({
+      where: { id: ownerId },
+      data: ownerSecret,
+    });
+    const reviewerSecret = privateTenantFields();
+    const reviewer = await prisma.userOrdinary.create({
+      data: { username: 'Public Reviewer', ...reviewerSecret },
+    });
+    await prisma.businessReview.create({
+      data: {
+        userId: ownerId,
+        userOrdinaryId: reviewer.id,
+        rating: '4.0',
+        reason: 'Clean',
+      },
+    });
+    await prisma.termsConditionsUser.create({
+      data: { userId: ownerId, insurance: true, insuranceValue: 100 },
+    });
+    const admin = await createActor(ctx.app, 'admin');
+    try {
+      const res = await request(server())
+        .get(`/api/v1/showUnitById/${a}`)
+        .expect(200);
+      const user = res.body.data.property.user as Record<string, unknown>;
+      expect(user).toMatchObject({
+        id: ownerId,
+        username: 'Infra Test',
+        phone: null,
+        email: null,
+        identity_residence: null,
+        identity_type: null,
+        tax_number: null,
+        commercial_registration_no: null,
+        national_address_country: null,
+        national_address_neighborhood: null,
+        national_address_street: null,
+        national_address_postal_code: null,
+        national_address_building_num: null,
+        national_address_sub_number: null,
+      });
+      expect(user).toHaveProperty('created_at');
+      expect(user).toHaveProperty('terms_conditions_user.insurance', 1);
+      // Raw relation rows (with the reviewers' whole accounts) are not sent.
+      expect(user).not.toHaveProperty('business_reviews');
+      expect(user).not.toHaveProperty('terms_conditions');
+      expect(res.body.data.review_count).toBe(1);
+
+      const reviewers = [
+        (user.reviews as { user_ordinary: Record<string, unknown> }[])[0]
+          .user_ordinary,
+        (
+          res.body.data.user_reviews as {
+            userOrdinary: Record<string, unknown>;
+          }[]
+        )[0].userOrdinary,
+      ];
+      for (const shown of reviewers) {
+        expect(shown).toMatchObject({
+          id: reviewer.id,
+          username: 'Public Reviewer',
+          full_address: null,
+          date_of_birth: null,
+          national_address_street: null,
+          national_address_postal_code: null,
+        });
+        for (const key of [
+          'email',
+          'phone',
+          'password',
+          'identity_residence',
+        ]) {
+          expect(shown).not.toHaveProperty(key);
+        }
+      }
+
+      const text = JSON.stringify(res.body);
+      for (const value of [
+        ownerRow.phone,
+        ...privateValues(ownerSecret),
+        ...privateValues(reviewerSecret),
+      ]) {
+        expect(text).not.toContain(value);
+      }
+
+      for (const [path, headers] of [
+        [`/api/v1/business/unit/show/${a}`, owner.headers],
+        [`/api/v1/admin/unit/show/${a}`, admin.headers],
+      ] as const) {
+        const full = await request(server()).get(path).set(headers).expect(200);
+        expect(full.body.data.property.user).toMatchObject({
+          id: ownerId,
+          phone: ownerRow.phone,
+          email: ownerSecret.email,
+          identity_residence: ownerSecret.identityResidence,
+          tax_number: ownerSecret.taxNumber,
+          commercial_registration_no: ownerSecret.commercialRegistrationNo,
+          national_address_street: ownerSecret.nationalAddressStreet,
+        });
+      }
+    } finally {
+      await admin.remove();
+      await prisma.termsConditionsUser.deleteMany({
+        where: { userId: ownerId },
+      });
+      await prisma.userOrdinary.delete({ where: { id: reviewer.id } });
+    }
   });
 });

@@ -14,6 +14,9 @@ async function bootstrap() {
 
   const config =
     app.get<ConfigService<EnvironmentVariables, true>>(ConfigService);
-  await app.listen(config.get('PORT', { infer: true }));
+  await app.listen(
+    config.get('PORT', { infer: true }),
+    process.env.HOST ?? '0.0.0.0',
+  );
 }
 void bootstrap();

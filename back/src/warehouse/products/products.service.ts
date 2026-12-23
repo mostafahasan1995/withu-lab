@@ -10,6 +10,7 @@ import {
   type UploadedFile,
 } from '../../infra/storage/storage.types';
 import { PrismaService } from '../../prisma/prisma.service';
+import { lookupSearch } from '../lookups/lookups.service';
 import { assertOwned } from '../warehouse-support';
 import {
   CombinedItemDto,
@@ -25,6 +26,15 @@ const toBool = (value: unknown): boolean =>
   [true, 'true', 1, '1'].includes(value as never);
 const decimal = (value?: number | string) =>
   value === undefined ? undefined : String(value);
+
+/** Names of the lookups a list row refers to (new, additive: the web products list shows them). */
+const NAMED = {
+  productUnit: { select: { id: true, name: true, symbol: true } },
+  purchaseUnit: { select: { id: true, name: true, symbol: true } },
+  productCategory: { select: { id: true, name: true } },
+  productBrand: { select: { id: true, name: true } },
+  wareHouse: { select: { id: true, name: true } },
+} as const;
 
 /** Tables a product refers to, for the `exists` rules. */
 type Reference =
@@ -43,21 +53,26 @@ export class ProductsService {
     @Inject(FILE_STORAGE) private readonly storage: StorageAdapter,
   ) {}
 
-  /** `type` (any value) lists only products that can be sold now, with their unit prices. */
-  list(userId: string, page: PageRequest, type?: string) {
+  /**
+   * `type` (any value) lists only products that can be sold now, with their unit prices.
+   * `search` (new): part of the name or the code, or the readable id (`#12` or `12`). Each row
+   * also carries its units, category, brand and warehouse as `{ id, name }` (new, additive).
+   */
+  list(userId: string, page: PageRequest, type?: string, search?: unknown) {
     const where: Prisma.ProductWhereInput = {
       userId,
       deletedAt: null,
       ...(type
         ? { count: { gt: 0 }, forSale: true, productType: 'product' }
         : {}),
+      ...lookupSearch(search, ['name', 'code']),
     };
     return paginateOrAll(
       async (skip, take) =>
         this.withUnitPrices(
           await this.prisma.product.findMany({
             where,
-            include: type ? { unitPrices: true } : undefined,
+            include: { ...NAMED, ...(type ? { unitPrices: true } : {}) },
             orderBy: { createdAt: 'desc' },
             skip,
             take,
@@ -69,22 +84,38 @@ export class ProductsService {
     );
   }
 
-  /** The product with its account and category; null when it is not found. */
+  /**
+   * The product with its account and category; null when it is not found. A combined product also
+   * carries its components (`product_combined`): each the sub product's id, name and the count
+   * (new, additive — the details modal lists them).
+   */
   async show(userId: string, id: string) {
     const product = idOrNull(id)
       ? await this.prisma.product.findFirst({
           where: { id, userId, deletedAt: null },
-          include: { accountTree: true, productCategory: true },
+          include: {
+            accountTree: true,
+            productCategory: true,
+            combinedAsMain: {
+              where: { deletedAt: null },
+              include: { subProduct: { select: { id: true, name: true } } },
+              orderBy: { createdAt: 'asc' },
+            },
+          },
         })
       : null;
     if (!product) {
       return null;
     }
-    const { accountTree, productCategory, ...row } = product;
+    const { accountTree, productCategory, combinedAsMain, ...row } = product;
     return {
       ...apiRow(row),
       account_tree: accountTree && apiRow(accountTree),
       product_category: productCategory && apiRow(productCategory),
+      product_combined: combinedAsMain.map(({ subProduct, ...item }) => ({
+        ...apiRow(item),
+        sub_product: subProduct,
+      })),
     };
   }
 
@@ -180,32 +211,56 @@ export class ProductsService {
       userId,
     );
     await this.checkReferences([
+      ['account_tree_id', 'accountTree', dto.account_tree_id],
+      ['tax_id', 'tax', dto.tax_id],
       ['purchase_unit_id', 'productUnit', dto.purchase_unit_id],
       ['product_unit_id', 'productUnit', dto.product_unit_id],
       ['product_brand_id', 'productBrand', dto.product_brand_id],
       ['product_category_id', 'productCategory', dto.product_category_id],
       ['ware_house_id', 'wareHouse', dto.ware_house_id],
+      ...(dto.product_combined ?? []).map(
+        (item, index): [string, Reference, string] => [
+          `product_combined.${index}.sub_product_id`,
+          'product',
+          item.sub_product_id,
+        ],
+      ),
     ]);
     const path = await this.saveImage(image);
 
-    const row = await this.prisma.product.update({
-      where: { id },
-      data: {
-        name: dto.name,
-        details: dto.details,
-        code: dto.code,
-        purchasePrice: decimal(dto.purchase_price),
-        forSale: dto.for_sale === undefined ? undefined : toBool(dto.for_sale),
-        purchaseUnitId: dto.purchase_unit_id,
-        productUnitId: dto.product_unit_id,
-        alertQuantity: dto.alert_quantity,
-        image: path,
-        taxType: dto.tax_type,
-        productBrandId: dto.product_brand_id,
-        productCategoryId: dto.product_category_id,
-        wareHouseId: dto.ware_house_id,
-        productType: dto.product_type,
-      },
+    const row = await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.product.update({
+        where: { id },
+        data: {
+          name: dto.name,
+          details: dto.details,
+          code: dto.code,
+          purchasePrice: decimal(dto.purchase_price),
+          forSale:
+            dto.for_sale === undefined ? undefined : toBool(dto.for_sale),
+          sellingPrice: decimal(dto.selling_price),
+          taxId: dto.tax_id,
+          accountTreeId: dto.account_tree_id,
+          purchaseUnitId: dto.purchase_unit_id,
+          productUnitId: dto.product_unit_id,
+          alertQuantity: dto.alert_quantity,
+          image: path,
+          taxType: dto.tax_type,
+          productBrandId: dto.product_brand_id,
+          productCategoryId: dto.product_category_id,
+          wareHouseId: dto.ware_house_id,
+          productType: dto.product_type,
+        },
+      });
+      // Additive: only when `product_combined` is sent do the components change. A non-combined
+      // product that sends `[]` (or combined with new rows) replaces its old links.
+      if (dto.product_combined !== undefined) {
+        await tx.productsCombined.deleteMany({ where: { mainProductId: id } });
+        if (dto.product_type === 'combined') {
+          await this.storeCombined(tx, id, dto.product_combined);
+        }
+      }
+      return updated;
     });
     if (path && current.image) {
       await this.storage.delete(current.image);
@@ -318,20 +373,35 @@ export class ProductsService {
   }
 
   private withUnitPrices(
-    products: (Prisma.ProductGetPayload<object> & {
+    products: (Prisma.ProductGetPayload<{ include: typeof NAMED }> & {
       unitPrices?: object[];
     })[],
     withPrices: boolean,
   ) {
-    return products.map(({ unitPrices, ...row }) => ({
-      ...apiRow(row),
-      ...(withPrices
-        ? {
-            product_units_pivot: (unitPrices ?? []).map((price) =>
-              apiRow(price),
-            ),
-          }
-        : {}),
-    }));
+    return products.map(
+      ({
+        unitPrices,
+        productUnit,
+        purchaseUnit,
+        productCategory,
+        productBrand,
+        wareHouse,
+        ...row
+      }) => ({
+        ...apiRow(row),
+        product_unit: productUnit,
+        purchase_unit: purchaseUnit,
+        product_category: productCategory,
+        product_brand: productBrand,
+        ware_house: wareHouse,
+        ...(withPrices
+          ? {
+              product_units_pivot: (unitPrices ?? []).map((price) =>
+                apiRow(price),
+              ),
+            }
+          : {}),
+      }),
+    );
   }
 }

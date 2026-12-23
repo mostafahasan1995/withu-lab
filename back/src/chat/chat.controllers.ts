@@ -112,6 +112,13 @@ export class BusinessChatController extends ChatRoutes {
   ) {
     return this.chats.index(actor, page, search || undefined);
   }
+
+  // The business inbox (design A17) can delete a conversation, like the ordinary side.
+  @Delete(':chat_id')
+  @ResponseMessage('ok')
+  remove(@Member() actor: ChatActor, @Param('chat_id') chatId: string) {
+    return this.chats.remove(actor, chatId);
+  }
 }
 
 @Controller('ordinaries/chats')

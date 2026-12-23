@@ -267,6 +267,8 @@ model FinancialBond {
   amount              Decimal?           @db.Decimal(20, 2)
   amountWord          String?            @map("amount_word")
   file                String?
+  /// Free-text transfer reference number for the payment (e.g. a bank transfer ref).
+  transferReference   String?            @map("transfer_reference")
   /// Sales invoice paid by this receipt voucher.
   electronicInvoiceId String?            @map("electronic_invoice_id") @db.Uuid
   deletedAt           DateTime?          @map("deleted_at")

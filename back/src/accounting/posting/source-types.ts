@@ -15,6 +15,8 @@ export const JOURNAL_SOURCE = {
   FINANCIAL_BOND: 'App\\Models\\ERP\\Accounting\\FinancialBond',
   /** Payment of a purchase invoice (`bill_payments`). */
   BILL_PAYMENT: 'App\\Models\\ERP\\Accounting\\BillPayments',
+  /** Approved stock count (`stockings`). */
+  STOCKING: 'App\\Models\\ERP\\Warehouse\\Stocking',
 } as const;
 
 export type JournalSourceType =

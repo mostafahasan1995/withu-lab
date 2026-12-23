@@ -57,7 +57,7 @@ export class PublicPropertiesController {
   @ResponseMessage(MSG.ok)
   async ofNobody(@Page() page: PageRequest, @Query() query: ListQuery) {
     // Without an id the old route filtered by a null owner, which matches nothing.
-    return this.properties.list(page, filters(query), '');
+    return this.properties.list(page, filters(query), '', true);
   }
 
   @Get(':id')
@@ -67,7 +67,7 @@ export class PublicPropertiesController {
     @Page() page: PageRequest,
     @Query() query: ListQuery,
   ) {
-    return this.properties.list(page, filters(query), id);
+    return this.properties.list(page, filters(query), id, true);
   }
 }
 

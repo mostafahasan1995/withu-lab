@@ -1,12 +1,15 @@
 import { readSession } from "@withu/auth";
 import { isLocale } from "@withu/i18n";
-import { notFound, redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { notFound } from "next/navigation";
+import { redirect } from "@/lib/redirect";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { AdminShell } from "@/components/shell/admin-shell";
 import type { Workspace } from "@/components/shell/workspace-switcher";
 import { sessionConfig } from "@/lib/auth";
 import { getNavBadges } from "@/lib/dashboard/data";
+import { readPreferences } from "@/lib/preferences";
 
 type Props = { children: ReactNode; params: Promise<{ locale: string }> };
 
@@ -40,6 +43,7 @@ export default async function ProtectedLayout({ children, params }: Props) {
       workspaces={workspaces}
       currentWorkspace="admin"
       signedInAs={ta("signedInAs", { actor: ta(`actors.${session.actor}`) })}
+      preferences={readPreferences(await cookies())}
     >
       {children}
     </AdminShell>

@@ -31,6 +31,22 @@ export class AccountingSettingsService {
     @Inject(FILE_STORAGE) private readonly storage: FileStorage,
   ) {}
 
+  /** Current general settings + sale/return policy (defaults before the first save). */
+  async getGeneral(userId: string) {
+    const row = await this.prisma.accountingGeneralSetting.findUnique({
+      where: { userId },
+    });
+    if (!row) {
+      return {
+        accounting_manager: null,
+        signature: null,
+        document_header_footer_color: DEFAULT_COLOR,
+        sales_and_return_policy: null,
+      };
+    }
+    return this.present(row);
+  }
+
   async saveGeneral(
     userId: string,
     dto: GeneralSettingsDto,

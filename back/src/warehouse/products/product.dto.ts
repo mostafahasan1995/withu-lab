@@ -194,8 +194,15 @@ export class ProductDto {
   product_combined?: CombinedItemDto[];
 }
 
-/** ProductRequest, update: nearly every field is nullable, `product_type` stays required. */
+/**
+ * ProductRequest, update: nearly every field is nullable, `product_type` stays required. New
+ * (optional, additive): `selling_price`, `tax_id` and `account_tree_id`, checked like the store.
+ */
 export class ProductUpdateDto {
+  @IsOptional()
+  @IsUUID()
+  account_tree_id?: string;
+
   @IsOptional()
   @Trimmed()
   @IsString()
@@ -222,6 +229,15 @@ export class ProductUpdateDto {
   @IsOptional()
   @IsBooleanLike()
   for_sale?: boolean;
+
+  @IsOptional()
+  @IsNumeric()
+  @Type(() => Number)
+  selling_price?: number;
+
+  @IsOptional()
+  @IsUUID()
+  tax_id?: string;
 
   @IsOptional()
   @IsUUID()
@@ -256,4 +272,14 @@ export class ProductUpdateDto {
   @IsNotEmpty()
   @IsIn(PRODUCT_TYPES)
   product_type: (typeof PRODUCT_TYPES)[number];
+
+  /**
+   * Components of a combined product (additive): when sent they replace the product's current
+   * components. Omit the field to keep the stored components (old clients keep working).
+   */
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CombinedItemDto)
+  product_combined?: CombinedItemDto[];
 }

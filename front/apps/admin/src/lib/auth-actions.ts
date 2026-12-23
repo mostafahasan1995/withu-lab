@@ -9,7 +9,7 @@ import {
   type AuthErrorCode,
 } from "@withu/auth";
 import { defaultLocale, isLocale } from "@withu/i18n";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/redirect";
 import { z } from "zod";
 import { api, sessionConfig } from "./auth";
 
