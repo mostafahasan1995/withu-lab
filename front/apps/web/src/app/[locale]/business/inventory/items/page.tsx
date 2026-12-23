@@ -52,8 +52,9 @@ export default async function ProductsPage({ params, searchParams }: Props) {
   ]);
   const rowOf = (id: string) =>
     (result.state === "ok" ? result.rows.find((row) => row.id === id) : undefined) ?? null;
-  // The product being edited is usually on the shown page; otherwise it is looked up.
-  const edited = editing ? (rowOf(dialog.id) ?? (await getProduct(locale, dialog.id))) : null;
+  // Edit reads the full product (the list row carries no combined-product components), falling back
+  // to the shown page's row if the lookup fails.
+  const edited = editing ? ((await getProduct(locale, dialog.id)) ?? rowOf(dialog.id)) : null;
   // The details modal needs the full product (purchase unit, account, tax names), so always read it.
   const viewed = viewing ? await getProduct(locale, dialog.id) : null;
 

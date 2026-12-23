@@ -96,6 +96,11 @@ export class ProductsService {
           include: {
             accountTree: true,
             productCategory: true,
+            productBrand: true,
+            productUnit: true,
+            purchaseUnit: true,
+            wareHouse: true,
+            tax: true,
             combinedAsMain: {
               where: { deletedAt: null },
               include: { subProduct: { select: { id: true, name: true } } },
@@ -107,11 +112,27 @@ export class ProductsService {
     if (!product) {
       return null;
     }
-    const { accountTree, productCategory, combinedAsMain, ...row } = product;
+    const {
+      accountTree,
+      productCategory,
+      productBrand,
+      productUnit,
+      purchaseUnit,
+      wareHouse,
+      tax,
+      combinedAsMain,
+      ...row
+    } = product;
     return {
       ...apiRow(row),
       account_tree: accountTree && apiRow(accountTree),
       product_category: productCategory && apiRow(productCategory),
+      // Names for the details modal's info / prices sections (new, additive).
+      product_brand: productBrand && apiRow(productBrand),
+      product_unit: productUnit && apiRow(productUnit),
+      purchase_unit: purchaseUnit && apiRow(purchaseUnit),
+      ware_house: wareHouse && apiRow(wareHouse),
+      tax: tax && apiRow(tax),
       product_combined: combinedAsMain.map(({ subProduct, ...item }) => ({
         ...apiRow(item),
         sub_product: subProduct,
