@@ -135,6 +135,15 @@ const createdId = (body: { data?: unknown } | null): string => {
   return String(data.id ?? product.id ?? "");
 };
 
+/** POST and assert it was accepted, returning the new row's id (fails loudly with the route). */
+async function make(route: string, body: Json): Promise<string> {
+  const res = await api("POST", route, body);
+  expect([200, 201], `${route} -> ${res.status} ${JSON.stringify(res.body)}`).toContain(res.status);
+  const id = createdId(res.body);
+  expect(id, `id from ${route}`).toBeTruthy();
+  return id;
+}
+
 /** Walk the chart-of-accounts tree and return a posting (leaf) account id. */
 function firstLeafAccount(tree: unknown): string {
   const leaves: string[] = [];
@@ -216,43 +225,28 @@ test.describe.serial("composite product (A-19)", () => {
     taxId = String(((taxes.body?.data as Json[] | undefined)?.[0] as Json)?.id ?? "");
     expect(taxId, "a seeded tax").toBeTruthy();
 
-    categoryId = createdId(
-      (await api("POST", "business/ERP/Inventory/productCategory", { name: "مشروبات" })).body,
-    );
-    brandId = createdId(
-      (
-        await api("POST", "business/ERP/Inventory/productBrand", {
-          name: "أريج",
-          description: "علامة تجارية",
-        })
-      ).body,
-    );
-    saleUnitId = createdId(
-      (await api("POST", "business/ERP/Inventory/productUnit", { name: "قطعة", symbol: "pc" })).body,
-    );
-    purchaseUnitId = createdId(
-      (await api("POST", "business/ERP/Inventory/productUnit", { name: "كرتون", symbol: "ctn" }))
-        .body,
-    );
-    warehouseId = createdId(
-      (
-        await api("POST", "business/ERP/Inventory/wareHouse", {
-          name: "المستودع الرئيسي",
-          phone: "0500000000",
-          country: "SA",
-          city_id: cityId,
-        })
-      ).body,
-    );
-    for (const id of [accountId, categoryId, brandId, saleUnitId, purchaseUnitId, warehouseId]) {
-      expect(id).toBeTruthy();
-    }
+    categoryId = await make("business/ERP/Inventory/productCategory", { name: "مشروبات" });
+    brandId = await make("business/ERP/Inventory/productBrand", {
+      name: "أريج",
+      description: "علامة تجارية",
+    });
+    saleUnitId = await make("business/ERP/Inventory/productUnit", { name: "قطعة", symbol: "pc" });
+    purchaseUnitId = await make("business/ERP/Inventory/productUnit", {
+      name: "كرتون",
+      symbol: "ctn",
+    });
+    warehouseId = await make("business/ERP/Inventory/wareHouse", {
+      name: "المستودع الرئيسي",
+      phone: `05${STAMP}99`,
+      country: "SA",
+      city_id: cityId,
+      street: "شارع الملك فهد",
+      email: `warehouse-${STAMP}@example.com`,
+    });
 
     // Two simple sub-products to be the components.
-    subAId = createdId((await api("POST", "business/ERP/Inventory/product", simpleProductBody(SUB_A, "P-A"))).body);
-    subBId = createdId((await api("POST", "business/ERP/Inventory/product", simpleProductBody(SUB_B, "P-B"))).body);
-    expect(subAId).toBeTruthy();
-    expect(subBId).toBeTruthy();
+    subAId = await make("business/ERP/Inventory/product", simpleProductBody(SUB_A, "P-A"));
+    subBId = await make("business/ERP/Inventory/product", simpleProductBody(SUB_B, "P-B"));
 
     // --- the browser flow: add a combined product ----------------------------------------------
     await page.goto(`${ITEMS}?add=1`);
