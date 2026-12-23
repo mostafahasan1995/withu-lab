@@ -3,10 +3,7 @@
 import { cn } from "@withu/ui";
 import { useLocale, useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
-import {
-  ChevronDownIcon,
-  TrashIcon,
-} from "@/components/business/contracts/contract-icons";
+import { ChevronDownIcon, TrashIcon } from "@/components/business/contracts/contract-icons";
 import {
   FailureBox,
   Field,
@@ -311,7 +308,11 @@ function FormBody({
           {text("name")}
           {text("code")}
           {select("categoryId")}
-          <Field id="product-productType" errorId="product-productType-error" label={t("fields.type")}>
+          <Field
+            id="product-productType"
+            errorId="product-productType-error"
+            label={t("fields.type")}
+          >
             <div className="relative">
               <select
                 id="product-productType"
